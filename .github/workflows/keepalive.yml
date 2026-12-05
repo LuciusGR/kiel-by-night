@@ -1,5 +1,6 @@
 # Kiel by Night · Schutz gegen die Supabase-Pause nach 7 Tagen Inaktivität
-# Läuft montags und donnerstags (max. 4 Tage Abstand). Braucht die Repo-Secrets
+# Läuft alle 6 Stunden (4 Anfragen pro Tag; Supabase nennt „einige Anfragen pro Tag“
+# als üblicherweise ausreichend, zweimal pro Woche reichte nicht). Braucht die Repo-Secrets
 # SUPABASE_URL und SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions).
 # Hinweis GitHub: geplante Workflows in öffentlichen Repos werden nach 60 Tagen ohne
 # Repo-Aktivität automatisch deaktiviert. Dann unter Actions wieder aktivieren.
@@ -7,7 +8,7 @@ name: Supabase keepalive
 
 on:
   schedule:
-    - cron: "23 5 * * 1,4"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
