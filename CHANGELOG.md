@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.19.3 – 05.12.2026
+- **Betrieb: Keepalive alle 6 Stunden.** Supabase hat am 05.12.2026 trotz Ping (montags und donnerstags, alle Läufe grün) eine Pause-Warnung geschickt. Zwei Anfragen pro Woche genügen offenbar nicht als „Aktivität“. `keepalive.yml` ruft jetzt täglich viermal `rpc/ping` auf. Keine Migration, Rechte unverändert, keine Testläufe.
+
 ## 1.19.2 – 16.11.2026
 - **Karten: Knotenbild sitzt mittig, Verbindungen zeigen auf die Mitte.** Das Knotenbild war ein SVG ohne eigene Größe (nur `viewBox`). Chrome gibt solchen Bildern 300×150 als natürliche Größe, Cytoscape setzte es mit `background-fit: cover` ein: Das Bild war verschoben und angeschnitten, besonders bei starkem Zoom und auf dem Handy. Die Kanten liefen dadurch scheinbar neben die Mitte. Jetzt hat das SVG `width` und `height` (40×40, Maske der Legende 24×24) und wird mit `background-fit: contain` eingesetzt. Knotenmitte, Bildmitte und Umriss für die Kanten stimmen überein. Keine Migration, Rechte unverändert, keine Testläufe (auf Wunsch).
 
