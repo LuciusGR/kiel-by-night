@@ -415,3 +415,9 @@ body.map-lock{overflow:hidden}
 .map-grid.map-full .shape-legend{margin:0 0 8px}
 .map-grid.map-full .map-panel{max-height:none;min-height:0}
 @media (max-width:900px){.map-grid.map-full .map-panel:not(.sheet-open){display:none}}
+
+/* ---------- v1.24.3: Theme als Dropdown ---------- */
+.theme-pick{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.theme-pick select{background:transparent;color:inherit;border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:0 2px;margin:0;cursor:pointer;min-height:0}
+.theme-pick select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.theme-pick select option{background:var(--surface,#fff);color:var(--ink,#111);text-transform:none;letter-spacing:normal}

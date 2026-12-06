@@ -4,6 +4,7 @@ Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR f
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
 ## 1.24.3 – 06.12.2026
+- **Theme als Dropdown.** Stil und Farbmodus werden in der Kopfzeile nicht mehr durchgeklickt, sondern in einem Auswahlfeld „Theme“ direkt gewählt (Rulebook/Klassisch × Auto/Hell/Dunkel, sechs Einträge, am Handy im Menü). Gespeichert wird wie bisher (`kbn-theme`, `kbn-style`). `app.js` (`themePicker()` statt `cycleTheme()`), `theme.css`. Keine Migration, Rechte unverändert. Tests U07, U248, U248b, U249 und der Handy-Menü-Test angepasst.
 - **Karten: Namen 25 % größer, Legende im Vollbild.** Die Namen der Knoten stehen auf beiden Karten jetzt in 12,5 statt 10 px (`font-size` und `text-max-width` 130 → 162 in `cyStyle()`), auch im PNG-Download. Im Vollbild liegt die Legende (Symbole und Farben) zwischen Suche/Filtern und der Karte und kehrt nach dem Beenden an ihren Platz über der Karte zurück. Keine Migration, Rechte unverändert. Test U308 erweitert.
 
 ## 1.24.2 – 06.12.2026
