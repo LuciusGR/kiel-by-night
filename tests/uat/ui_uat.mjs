@@ -324,7 +324,7 @@ T("U42", "Charaktere", "Text in Bogen-Feldern erscheint als Text (kein HTML)", a
 T("U43", "Charaktere", "Bogen eines gelöschten/unbekannten Eintrags zeigt Hinweis", async () => {
   const p = await openApp("st", "chars"); await p.evaluate(() => { window.__db.characters.length = 0; });
   await p.evaluate(() => { location.hash = "#start"; }); await p.waitForTimeout(300); await nav(p, "Charaktere", 400);
-  assert.match(await p.locator("main").innerText(), /Noch keine Charaktere/); return p;
+  assert.match(await p.locator("main").innerText(), /Noch keine freigegebenen Charaktere/); return p;
 });
 
 // =====================================================================
@@ -1233,15 +1233,15 @@ T("U268", "Storyteller", "ST bearbeitet und löscht eine fremde Session-Notiz, d
   await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.locator(".session-item .confirm button", { hasText: /^Löschen$/ }).first().click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht\./);
   assert.equal((await db(p, "session_notes")).length, 0); return p;
 });
-T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler zu und löscht ihn; Spieler sehen weder 'Neuer Charakter' noch die Verwaltung", async () => {
-  const p = await openApp("st", "chars"); await p.getByRole("button", { name: "Neuer Charakter" }).click(); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Namen eintragen/);
-  await p.fill("#nc-name", "Marta Voss"); await p.fill("#nc-clan", "Nosferatu"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Charakter angelegt\./); await p.waitForTimeout(300);
+T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler zu und löscht ihn; Spieler sehen weder 'Leeren Charakter anlegen' noch die Verwaltung", async () => {
+  const p = await openApp("st", "chars"); await p.getByRole("button", { name: "Leeren Charakter anlegen" }).click(); await p.getByRole("button", { name: "Anlegen", exact: true }).click(); await waitToast(p, /Namen eintragen/);
+  await p.fill("#nc-name", "Marta Voss"); await p.fill("#nc-clan", "Nosferatu"); await p.getByRole("button", { name: "Anlegen", exact: true }).click(); await waitToast(p, /Charakter angelegt\./); await p.waitForTimeout(300);
   assert.equal(await p.locator("main h2").innerText(), "Marta Voss"); let c = (await db(p, "characters")).find(x => x.name === "Marta Voss"); assert.equal(c.clan, "Nosferatu"); assert.equal(c.owner_id, null); assert.equal(c.sort, 4);
   await p.locator("[data-admin=char] summary").click(); await p.selectOption("#ca-owner", { label: "Anna" }); await p.getByRole("button", { name: "Zuordnung speichern" }).click(); await waitToast(p, /Zuordnung gespeichert\./);
   assert.equal((await db(p, "characters")).find(x => x.name === "Marta Voss").owner_id, "22222222-2222-2222-2222-222222222222");
   await p.locator("[data-admin=char] summary").click(); await p.getByRole("button", { name: "Charakter löschen" }).click(); await p.getByRole("button", { name: "Ja, charakter löschen" }).click(); await waitToast(p, /Charakter gelöscht\./);
   assert.equal((await db(p, "characters")).length, 3); assert.equal(await hashOf(p), "#chars");
-  const q = await openApp("player", "chars"); assert.equal(await q.getByRole("button", { name: "Neuer Charakter" }).count(), 0); await q.locator("button.pc").first().click(); await q.waitForTimeout(300); assert.equal(await q.locator("[data-admin]").count(), 0); await q.close(); return p;
+  const q = await openApp("player", "chars"); assert.equal(await q.getByRole("button", { name: "Leeren Charakter anlegen" }).count(), 0); await q.locator("button.pc").first().click(); await q.waitForTimeout(300); assert.equal(await q.locator("[data-admin]").count(), 0); await q.close(); return p;
 });
 T("U270", "Storyteller", "Gruppe: Anzeigename und Rolle ändern, eigene Rolle gesperrt, Profil für ein neues Konto anlegen (User-ID wird geprüft); Spieler haben keinen Zugriff", async () => {
   const p = await openApp("st", "st/group"); const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
