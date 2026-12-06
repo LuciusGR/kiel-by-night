@@ -403,3 +403,14 @@ details.entry[open] .entry-preview{display:none}
 .dots-static{font-size:1.1rem;letter-spacing:.12em}
 .disc.merit .name{min-width:0;overflow-wrap:anywhere}
 .disc.merit textarea{grid-column:1 / -1}
+
+/* ---------- v1.24.1: Karte im Vollbild ---------- */
+.map-tools .full-btn{margin-left:auto}
+body.map-lock{overflow:hidden}
+.toast{z-index:80}
+.map-grid.map-full{position:fixed;inset:0;z-index:60;box-sizing:border-box;padding:12px;background:var(--paper);grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden}
+.map-grid.map-full>:first-child{display:flex;flex-direction:column;min-height:0}
+.map-grid.map-full .map-canvas{flex:1;height:auto;min-height:0}
+.map-grid.map-full .node-list{display:none}
+.map-grid.map-full .map-panel{max-height:none;min-height:0}
+@media (max-width:900px){.map-grid.map-full .map-panel:not(.sheet-open){display:none}}

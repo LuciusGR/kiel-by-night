@@ -1623,6 +1623,24 @@ T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anord
   return p;
 });
 
+T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Karte füllt das Fenster und wird neu bemessen, Esc und zweiter Klick beenden", async () => {
+  let last;
+  for (const [role, hash] of [["player", "map"], ["st", "st"]]) {
+    const p = await openApp(role, hash, { wait: 2500 }); last = p;
+    const btn = p.getByRole("button", { name: "Vollbild", exact: true }); assert.equal(await btn.count(), 1, role + ": Vollbild-Knopf fehlt");
+    await btn.click(); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const g = document.querySelector(".map-grid"), c = document.querySelector(".map-canvas"), b = c.getBoundingClientRect(); return { full: g.classList.contains("map-full"), lock: document.body.classList.contains("map-lock"), w: innerWidth, h: innerHeight, cw: b.width, ch: b.height, cyw: c._cyreg.cy.width(), cyh: c._cyreg.cy.height() }; });
+    assert.ok(r.full && r.lock, role + ": Vollbild nicht aktiv"); assert.ok(r.ch > r.h * 0.75, role + ": Karte zu niedrig " + r.ch + " von " + r.h); assert.ok(r.cw > r.w * 0.5, role + ": Karte zu schmal");
+    assert.ok(Math.abs(r.cyw - r.cw) < 3 && Math.abs(r.cyh - r.ch) < 3, role + ": Cytoscape nicht neu bemessen");
+    assert.equal(await p.getByRole("button", { name: "Vollbild beenden" }).count(), 1);
+    await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+    const r2 = await p.evaluate(() => ({ full: document.querySelector(".map-grid").classList.contains("map-full"), lock: document.body.classList.contains("map-lock") })); assert.ok(!r2.full && !r2.lock, role + ": Esc beendet das Vollbild nicht");
+    await p.getByRole("button", { name: "Vollbild", exact: true }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Vollbild beenden" }).click(); await p.waitForTimeout(300);
+    assert.equal(await p.locator(".map-grid.map-full").count(), 0, role + ": zweiter Klick beendet nicht");
+  }
+  return last;
+});
+
 // =====================================================================
 // Ausführen
 // =====================================================================

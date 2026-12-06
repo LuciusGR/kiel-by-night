@@ -93,7 +93,27 @@ export function MapView(root, src) {
   const actions = h("div", { class: "row", style: "margin-bottom:10px" });
   const status = h("span", { class: "muted", style: "font-size:.86rem" });
   let legendEl = src.legend ? shapeLegend() : null;
-  root.append(...[actions, legendEl, h("div", { class: "map-grid" }, h("div", { style: "min-width:0" }, tools, canvas, nodeList), panel)].filter(Boolean));
+  const grid = h("div", { class: "map-grid" }, h("div", { style: "min-width:0" }, tools, canvas, nodeList), panel);
+  root.append(...[actions, legendEl, grid].filter(Boolean));
+
+  // ---------- Vollbild ----------
+  // Der Kartenbereich (Suche, Filter, Karte, Detailfeld) füllt das ganze Fenster; zusätzlich der Vollbildmodus des Browsers, wo er möglich ist
+  // (am iPhone nicht), sonst bleibt es bei der Überlagerung. Beenden: Knopf, Esc oder Browser-Vollbild verlassen.
+  let full = false, fsSeen = false;
+  const fullBtn = h("button", { class: "btn small full-btn", type: "button", "aria-pressed": "false", onclick: () => setFull(!full) }, "Vollbild");
+  tools.append(fullBtn);
+  function setFull(on) {
+    if (on === full) return; full = on;
+    grid.classList.toggle("map-full", on); document.body.classList.toggle("map-lock", on);
+    fullBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; fullBtn.setAttribute("aria-pressed", String(on));
+    const de = document.documentElement;
+    try { if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
+    setTimeout(() => { if (alive && cy) { cy.resize(); cy.fit(undefined, 30); capZoom(); } }, 80);
+  }
+  const onFullKey = e => { if (e.key === "Escape" && full) setFull(false); };
+  const onFullChange = () => { if (full && fsSeen && !document.fullscreenElement) setFull(false); fsSeen = !!document.fullscreenElement; };
+  document.addEventListener("keydown", onFullKey); document.addEventListener("fullscreenchange", onFullChange);
+  onCleanup(() => { document.removeEventListener("keydown", onFullKey); document.removeEventListener("fullscreenchange", onFullChange); document.body.classList.remove("map-lock"); try { if (full && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} });
 
   // Zwei Modi für bearbeitbare Karten: Ansicht (Standard) sperrt Anlegen, Bearbeiten, Löschen, Verschieben und Neu anordnen.
   let mode = "view";

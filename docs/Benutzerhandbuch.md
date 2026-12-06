@@ -116,6 +116,8 @@ Die gemeinsame Karte der Coterie: **Was ihr über Kiels Nächte wisst.** Alle be
 - **Ansicht** (Standard): du kannst nichts ändern. Suchen, Filtern, Knoten antippen und die Karte verschieben oder zoomen geht.
 - **Bearbeitung:** zusätzlich „Person/Ort hinzufügen“, „Verbindung hinzufügen“, „Neu anordnen“, Knoten ziehen sowie „Bearbeiten“ und „Löschen“ im Detailfeld.
 
+**Vollbild:** Der Knopf **„Vollbild“** rechts neben den Filtern lässt die Karte das ganze Fenster füllen (Suche, Filter und Detailfeld bleiben). Beenden mit **„Vollbild beenden“** oder der Esc-Taste.
+
 Bedienung:
 - **Knoten antippen:** zeigt rechts (am Handy als Einblendung am unteren Rand über der Karte, mit „Schließen“) Typ, Tags, Beschreibung („Was wir wissen“) und alle Verbindungen mit Beschriftung und Details. Die Beschriftung steht auch auf der Linie in der Karte (beim Hineinzoomen). Ein Klick auf einen Namen in der Verbindungsliste springt zum Nachbarn.
 - **Suche** („Name suchen …“): findet Namen und Alias. Die Karte hebt alle Treffer hervor, rechts steht eine Liste mit einem aufklappbaren Eintrag je Treffer. Bei mehr als einem Treffer sind die Einträge zugeklappt, bei genau einem ist er aufgeklappt und die Karte springt dorthin. Aufklappen eines Eintrags zentriert die Karte auf den Knoten. Beispiel: „Decker“ zeigt Elizabeth und Karl. Ein leeres Suchfeld beendet die Suche. Das gilt für die Spielerkarte und für die Beziehungskarte des Storytellers.

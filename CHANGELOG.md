@@ -4,6 +4,7 @@ Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR f
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
 ## 1.24.1 – 06.12.2026
+- **Karten: Vollbild.** Auf Spielerkarte und Storytellerkarte gibt es oben rechts in der Filterzeile den Knopf **„Vollbild“**. Der Kartenbereich (Suche, Filter, Karte, Detailfeld) füllt dann das ganze Fenster, wo der Browser es erlaubt, zusätzlich im Vollbildmodus des Browsers (am iPhone nur als Überlagerung). Beenden mit **„Vollbild beenden“** oder Esc. Die Karte wird beim Wechsel neu eingepasst, am Handy erscheint das Detailfeld weiter als Einblendung unten. Nur `map.js` und `theme.css`, keine Migration, Rechte unverändert. Test U308.
 - **Karten: doppelte Zoom-Empfindlichkeit.** Das Mausrad zoomt auf Spielerkarte und Storytellerkarte doppelt so schnell (`wheelSensitivity: 2` in `map.js`, vorher Cytoscape-Standard 1). Keine Migration, Rechte unverändert, keine Testläufe.
 
 ## 1.24.0 – 06.12.2026
