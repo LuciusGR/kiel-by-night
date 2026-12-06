@@ -2,7 +2,8 @@
 // Der Creator speichert die Eingaben der Schritte (`creation`). Aus ihnen wird der Bogen (`sheet`) jedes Mal neu abgeleitet
 // (buildSheet) und gegen die Regeln geprüft (validate). Beides sind reine Funktionen und lassen sich ohne Browser testen.
 import {
-  ERAS, ATTR_DIST, SKILL_DISTS, FREE_SPEC_SKILLS, DISCIPLINES, CLANS, CAITIFF, THIN, OTHER_CLAN, PREDATORS, ADVANTAGES, THIN_MERITS, THIN_FLAWS, BUDGET,
+  ERAS, ATTR_DIST, SKILL_DISTS, FREE_SPEC_SKILLS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, CLANS, CLAN_VARIANTS, CAITIFF, THIN, OTHER_CLAN,
+  PREDATORS, ADVANTAGES, THIN_MERITS, THIN_FLAWS, PATHS, BUDGET,
 } from "./rules_v5.js";
 
 export const STEPS = ["Konzept", "Clan & Alter", "Attribute", "Fertigkeiten", "Disziplinen", "Jagd", "Überzeugungen", "Vorteile", "Prüfen"];
@@ -20,9 +21,9 @@ export function defaultCreation() {
     name: "", concept: "", mortalName: "", life: "", embrace: "",
     clan: "", otherClan: "", sire: "", sect: "", era: "neonate", gen: "12",
     attr, skillDist: "balanced", skills,
-    discNames: ["", ""], powers: {}, powersText: {}, ritual: "",
-    predator: { id: "", spec: 0, disc: "", alt: 0, split: [] },
-    convictions: [{ text: "", touchstone: "", note: "" }], ambition: "", desire: "",
+    discNames: ["", ""], powers: {}, powersText: {}, ritual: "", ceremony: "", formula: "", thinDisc: "", baneVariant: false,
+    predator: { id: "", spec: 0, disc: "", alt: 0, alt2: 0, split: [] },
+    path: "", convictions: [{ text: "", touchstone: "", note: "", path: false }], ambition: "", desire: "",
     adv: [], notes: "",
   };
 }
@@ -36,7 +37,7 @@ export function normCreation(c) {
   o.discNames = Array.isArray(c.discNames) ? [c.discNames[0] || "", c.discNames[1] || ""] : ["", ""];
   o.powers = c.powers && typeof c.powers === "object" ? c.powers : {};
   o.powersText = c.powersText && typeof c.powersText === "object" ? c.powersText : {};
-  o.convictions = Array.isArray(c.convictions) && c.convictions.length ? c.convictions.slice(0, 3).map(x => ({ text: "", touchstone: "", note: "", ...x })) : d.convictions;
+  o.convictions = Array.isArray(c.convictions) && c.convictions.length ? c.convictions.slice(0, 3).map(x => ({ text: "", touchstone: "", note: "", path: false, ...x })) : d.convictions;
   o.adv = Array.isArray(c.adv) ? c.adv : [];
   return o;
 }
@@ -58,16 +59,29 @@ export function allowedDisciplines(c) {
 }
 // Dots des Jäger-Typs: Disziplin, auf die der zusätzliche Punkt fällt
 export function predatorDisc(c) { const p = predOf(c); return p && c.predator.disc && p.discs.includes(c.predator.disc) ? c.predator.disc : ""; }
-// Endgültige Disziplin-Stufen: [{name, lvl}]
+// Alle Predator-Punkte in Disziplinen: fester Punkt (Sabbat) und gewählter Punkt
+export function predatorDiscs(c) { const p = predOf(c); if (!p || isThin(c)) return []; const l = []; if (p.fixed) l.push(p.fixed); const d = predatorDisc(c); if (d) l.push(d); return l; }
+export const ALCHEMY = "Thin-Blood Alchemy";
+export const hasThinMerit = (c, name) => c.adv.some(a => a.tb && a.name === name && a.kind !== "Nachteil");
+// Endgültige Disziplin-Stufen: [{name, lvl, alch?, thin?}]
 export function finalDisciplines(c) {
   const out = [];
   if (!isThin(c)) {
     if (c.discNames[0]) out.push({ name: c.discNames[0], lvl: 2 });
     if (c.discNames[1] && c.discNames[1] !== c.discNames[0]) out.push({ name: c.discNames[1], lvl: 1 });
+  } else { // Thin-Bloods: nur über Vorteile
+    if (hasThinMerit(c, "Discipline Affinity") && c.thinDisc) out.push({ name: c.thinDisc, lvl: 1, thin: true });
+    if (hasThinMerit(c, "Thin-blood Alchemist")) out.push({ name: ALCHEMY, lvl: 1, alch: true });
   }
-  const pd = isThin(c) ? "" : predatorDisc(c); // Thin-Bloods haben keine Disziplinen und keinen Jäger-Typ
-  if (pd) { const x = out.find(d => d.name === pd); if (x) x.lvl += 1; else out.push({ name: pd, lvl: 1 }); }
+  for (const pd of predatorDiscs(c)) { const x = out.find(d => d.name === pd); if (x) x.lvl += 1; else out.push({ name: pd, lvl: 1 }); }
   return out;
+}
+// Sperrgrund eines Katalogeintrags für diesen Charakter (leer = erlaubt)
+export function advBlock(c, cat) {
+  if (!cat) return "";
+  if (cat.only && clanName(c) !== cat.only) return "nur " + cat.only;
+  if (cat.sabbat && c.sect !== "Sabbat") return "nur Sabbat";
+  return "";
 }
 const powerAt = (c, name, lvl) => (c.powers[name] || [])[lvl - 1] || "";
 export const countDots = (obj, vals) => { const n = {}; for (const v of vals) n[v] = 0; for (const x of obj) if (x in n) n[x]++; return n; };
@@ -81,6 +95,7 @@ export function predatorMerits(c) {
   const out = [], src = "Jäger-Typ " + p.name;
   for (const g of p.grants || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
   if (p.alts) for (const g of p.alts[Math.max(0, Math.min(p.alts.length - 1, c.predator.alt | 0))] || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
+  if (p.alts2) for (const g of p.alts2[Math.max(0, Math.min(p.alts2.length - 1, c.predator.alt2 | 0))] || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
   (p.splits || []).forEach((s, i) => {
     const a = Math.max(0, Math.min(s.total, Number((c.predator.split || [])[i] ?? Math.ceil(s.total / 2)) | 0)), b = s.total - a;
     if (a) out.push({ kind: s.kind, name: s.parts[0], dots: a, note: src });
@@ -101,9 +116,11 @@ export function buildSheet(raw) {
   }
   sheet.disc = finalDisciplines(c).map(d => {
     let powers;
-    if (c.clan === OTHER_CLAN) powers = (c.powersText[d.name] || "").trim();
+    if (d.alch) powers = c.formula ? "Formula: " + c.formula : "";
+    else if (c.clan === OTHER_CLAN) powers = (c.powersText[d.name] || "").trim();
     else { const l = []; for (let i = 1; i <= d.lvl; i++) l.push(powerAt(c, d.name, i)); powers = l.filter(Boolean).join(", "); }
     if (d.name === "Blood Sorcery" && c.ritual) powers += (powers ? "; " : "") + "Ritual: " + c.ritual;
+    if (d.name === "Oblivion" && c.ceremony) powers += (powers ? "; " : "") + "Ceremony: " + c.ceremony;
     return { name: d.name, lvl: d.lvl, powers };
   });
   sheet.merits = [...predatorMerits(c), ...c.adv.map(a => ({ kind: a.kind, name: a.name, dots: a.dots | 0, note: a.note || "" }))];
@@ -114,10 +131,12 @@ export function buildSheet(raw) {
   sheet.concept = c.concept.trim(); sheet.predator = p ? p.name : ""; sheet.sire = c.sire.trim();
   sheet.generation = c.gen + ". Generation"; sheet.ambition = c.ambition.trim(); sheet.desire = c.desire.trim();
   sheet.touchstones = c.convictions.filter(x => x.text.trim() || x.touchstone.trim())
-    .map(x => "Conviction: " + x.text.trim() + "\nTouchstone: " + x.touchstone.trim() + (x.note.trim() ? " (" + x.note.trim() + ")" : "")).join("\n\n");
+    .map(x => (x.path ? "Path Conviction: " : "Conviction: ") + x.text.trim() + "\nTouchstone: " + x.touchstone.trim() + (x.note.trim() ? " (" + x.note.trim() + ")" : "")).join("\n\n");
   const notes = [];
   if (c.mortalName.trim()) notes.push("Name im Leben: " + c.mortalName.trim());
   if (c.sect) notes.push("Sekte: " + c.sect);
+  if (c.sect === "Sabbat" && c.path) notes.push("Path of Enlightenment: " + c.path);
+  if (c.baneVariant && CLAN_VARIANTS[clanName(c)]) notes.push("Bane-Variante (mit Zustimmung des Storytellers): " + CLAN_VARIANTS[clanName(c)]);
   if (c.life.trim()) notes.push("Menschliches Leben: " + c.life.trim());
   if (c.embrace.trim()) notes.push("Embrace: " + c.embrace.trim());
   if (c.notes.trim()) notes.push(c.notes.trim());
@@ -176,25 +195,50 @@ export function validate(raw) {
     }
   }
   const fin = finalDisciplines(c);
-  if (c.clan === OTHER_CLAN) { for (const d of fin) if (!(c.powersText[d.name] || "").trim()) err(4, "Trage die Kräfte für " + d.name + " ein (eine je Punkt).") }
-  else for (const d of fin) for (let i = 1; i <= d.lvl; i++) {
-    const pw = powerAt(c, d.name, i), list = (DISCIPLINES[d.name] || [])[i - 1] || [];
-    const base = d.name === c.discNames[0] ? 2 : d.name === c.discNames[1] ? 1 : 0; // ab dieser Stufe kommt der Punkt aus dem Jäger-Typ
-    if (!pw) err(i > base ? 5 : 4, d.name + ": Kraft für Stufe " + i + " fehlt.");
-    else if (!list.includes(pw)) err(4, d.name + ": „" + pw + "“ ist keine Kraft der Stufe " + i + ".");
+  if (c.clan === OTHER_CLAN) { for (const d of fin) if (!d.alch && !(c.powersText[d.name] || "").trim()) err(d.thin ? 7 : 4, "Trage die Kräfte für " + d.name + " ein (eine je Punkt).") }
+  else for (const d of fin) {
+    if (d.alch) continue;
+    for (let i = 1; i <= d.lvl; i++) {
+      const pw = powerAt(c, d.name, i), list = (DISCIPLINES[d.name] || [])[i - 1] || [];
+      const base = d.name === c.discNames[0] ? 2 : d.name === c.discNames[1] ? 1 : 0; // ab dieser Stufe kommt der Punkt aus dem Jäger-Typ
+      const stp = d.thin ? 7 : i > base ? 5 : 4;
+      if (!pw) err(stp, d.name + ": Kraft für Stufe " + i + " fehlt.");
+      else if (!list.includes(pw)) err(stp, d.name + ": „" + pw + "“ ist keine Kraft der Stufe " + i + ".");
+      else {
+        const am = AMALGAM[d.name + "|" + pw];
+        if (am) {
+          if (am.amalgam && !fin.some(x => x.name === am.amalgam[0] && x.lvl >= am.amalgam[1])) err(stp, pw + " ist eine Amalgam-Kraft und braucht " + am.amalgam[0] + " " + am.amalgam[1] + " (Punkt in der zweiten Disziplin).");
+          const have = (c.powers[d.name] || []).slice(0, d.lvl);
+          for (const pre of am.pre || []) if (!have.includes(pre)) err(stp, pw + " setzt die Kraft „" + pre + "“ voraus.");
+          if (am.preAny) { const o = fin.find(x => x.name === am.preAny[0]); if (!o || !(c.powers[o.name] || []).slice(0, o.lvl).some(q => am.preAny[1].includes(q))) err(stp, pw + " setzt eine dieser Kräfte voraus: " + am.preAny[1].join(" oder ") + " (" + am.preAny[0] + ")."); }
+        }
+      }
+    }
   }
   if (fin.some(d => d.name === "Blood Sorcery") && !c.ritual.trim()) err(4, "Blood Sorcery bringt ein Ritual der Stufe 1 gratis. Wähle eines.");
+  if (c.ceremony) {
+    const cer = CEREMONIES_L1.find(x => x.name === c.ceremony), ob = fin.find(d => d.name === "Oblivion");
+    if (!cer) err(4, "„" + c.ceremony + "“ ist keine Zeremonie der Stufe 1.");
+    else if (!ob || !(c.powers.Oblivion || []).slice(0, ob.lvl).includes(cer.pre)) err(4, cer.name + " setzt die Oblivion-Kraft „" + cer.pre + "“ voraus.");
+  } else {
+    const ob = fin.find(d => d.name === "Oblivion");
+    if (ob && (c.powers.Oblivion || []).slice(0, ob.lvl).some(q => CEREMONIES_L1.some(x => x.pre === q))) warn(4, "Mit deinen Oblivion-Kräften darfst du eine Zeremonie der Stufe 1 gratis wählen.");
+  }
+  if (thin && hasThinMerit(c, "Thin-blood Alchemist") && !FORMULAE_L1.includes(c.formula)) err(7, "Thin-blood Alchemist bringt eine Formel der Stufe 1 gratis. Wähle eine.");
+  if (thin && hasThinMerit(c, "Discipline Affinity") && !(c.thinDisc && DISCIPLINES[c.thinDisc])) err(7, "Discipline Affinity bringt einen Punkt in einer Disziplin. Wähle die Disziplin und ihre Kraft.");
 
   // 5 Jäger-Typ
   if (thin && p) err(5, "Thin-Bloods wählen keinen Jäger-Typ. Entferne die Auswahl.");
   else if (!p) { if (!thin) err(5, "Der Jäger-Typ fehlt (er bestimmt, wie du jagst)."); }
   else {
     if ((p.noClan || []).includes(clanName(c))) err(5, p.name + " ist für " + clanName(c) + " gesperrt.");
+    if (p.sabbat && c.sect !== "Sabbat") err(5, p.name + " gibt es nur für Sabbat-Charaktere (Sekte in Schritt 2).");
     if (p.maxBp != null && bpOf(c) > p.maxBp) err(5, p.name + " geht nicht ab Blood Potency 3.");
     if (!p.specs[c.predator.spec]) err(5, "Wähle die Spezialisierung des Jäger-Typs.");
     if (!predatorDisc(c)) err(5, "Wähle die Disziplin, die einen zusätzlichen Punkt bekommt.");
-    else if (p.only && p.only[c.predator.disc] && clanName(c) !== p.only[c.predator.disc]) err(5, c.predator.disc + " darf mit diesem Jäger-Typ nur " + p.only[c.predator.disc] + " wählen.");
-    if (p.alts && !p.alts[c.predator.alt]) err(5, "Wähle eine der Möglichkeiten für den Nachteil.");
+    else if (p.only && p.only[c.predator.disc] && !p.only[c.predator.disc].includes(clanName(c))) err(5, c.predator.disc + " darf mit diesem Jäger-Typ nur " + p.only[c.predator.disc].join(" oder ") + " wählen.");
+    if (p.alts && !p.alts[c.predator.alt]) err(5, "Wähle eine der Möglichkeiten beim Jäger-Typ.");
+    if (p.alts2 && !p.alts2[c.predator.alt2]) err(5, "Wähle eine der Möglichkeiten für den Haven-Nachteil.");
   }
 
   // 6 Überzeugungen
@@ -204,6 +248,10 @@ export function validate(raw) {
     if (!x.text.trim()) err(6, "Überzeugung " + (i + 1) + " hat keinen Text.");
     if (!x.touchstone.trim()) err(6, "Zu Überzeugung " + (i + 1) + " fehlt der Touchstone (ein lebender Mensch).");
   });
+  if (c.path && c.sect !== "Sabbat") err(6, "Paths of Enlightenment gibt es nur in der Sabbat (Sekte in Schritt 2) oder mit Zustimmung des Storytellers.");
+  if (c.path && !PATHS.includes(c.path)) err(6, "„" + c.path + "“ ist kein Path of Enlightenment.");
+  if (c.path && !cv.some(x => x.path)) err(6, "Bei einem Path of Enlightenment muss mindestens eine Conviction zum Pfad gehören (Haken „Pfad-Conviction“).");
+  if (!c.path && cv.some(x => x.path)) err(6, "Eine Pfad-Conviction braucht einen gewählten Path of Enlightenment.");
   if (!c.ambition.trim()) err(6, "Die Ambition fehlt (ein messbares langfristiges Ziel).");
   if (!c.desire.trim()) warn(6, "Noch kein Desire eingetragen (kurzfristiger Wunsch, wechselt von Session zu Session).");
 
@@ -221,10 +269,17 @@ export function validate(raw) {
     const cat = ADVANTAGES.find(x => x.name === a.name);
     if (cat && (a.dots < cat.dots[0] || a.dots > cat.dots[1])) err(7, a.name + ": " + (cat.dots[0] === cat.dots[1] ? cat.dots[0] : cat.dots[0] + " bis " + cat.dots[1]) + " Punkte erlaubt.");
     if (!(a.dots >= 1 && a.dots <= 5)) err(7, a.name + ": 1 bis 5 Punkte.");
+    const blk = advBlock(c, cat); if (blk) err(7, a.name + ": " + blk + ".");
     if (era.id !== "ancilla" && /^(Archaic|Living in the Past)$/.test(a.name)) err(7, a.name + " ist nur für Ancillae.");
+    if (a.name === "No Haven" && clanName(c) === "Ravnos") err(7, "Ravnos können No Haven bei der Erschaffung nicht nehmen.");
+    if (a.name === "Tempered Will" && fin.some(d => d.name === "Dominate" || d.name === "Presence")) err(7, "Tempered Will: keine Punkte in Dominate oder Presence erlaubt.");
+    if (a.name === "Nuit Mode" && bpOf(c) + (p ? p.bp : 0) > 1) err(7, "Nuit Mode gibt es nur bis Blood Potency 1.");
+    if (/^(Cobbler|Zeroed)$/.test(a.name) && !reg.some(x => x.name === "Mask" && x.dots >= 2)) err(7, a.name + " setzt Mask 2 voraus.");
+    if (a.name === "Twice-Cursed" && !CLAN_VARIANTS[clanName(c)]) err(7, "Twice-Cursed braucht einen Clan mit Bane-Variante.");
     if (clanName(c) === "Ventrue" && /^Iron Gullet/.test(a.name)) err(7, "Iron Gullet ist für Ventrue gesperrt.");
     if (thin && /^(Mawla|Retainers|Status)$/.test(a.name) || thin && /^Bonding/.test(a.name)) err(7, a.name + " können Thin-Bloods bei der Erschaffung nicht kaufen.");
   }
+  if (reg.filter(a => /^Loresheet/i.test(a.name)).length > 1) err(7, "Pro Charakter ist nur eine Loresheet erlaubt.");
   if (thin) {
     const tm = tb.filter(a => a.kind !== "Nachteil").length, tf = tb.filter(a => a.kind === "Nachteil").length;
     if (tm < 1 || tm > 3) err(7, "Thin-Bloods wählen 1 bis 3 Thin-Blood-Vorteile (gewählt: " + tm + ").");
