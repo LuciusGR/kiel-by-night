@@ -72,7 +72,7 @@ const nav = async (page, label, wait = 500) => { await page.locator("#nav button
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
-const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; return (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); }, [fn.toString(), arg]);
+const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; const r = (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); return r && typeof r === "object" && typeof r.cy === "function" ? null : r; /* Cytoscape-Sammlungen (z. B. von emit) nicht zurückgeben: Playwright würde das ganze Diagramm serialisieren, das dauerte Sekunden bis endlos (U231) */ }, [fn.toString(), arg]);
 
 const AREAS = {};
 function T(id, area, name, fn, o = {}) { (AREAS[area] = AREAS[area] || []).push(1); results.push({ id, area, name, fn, o, status: "?", detail: "" }); }
@@ -1659,16 +1659,19 @@ T("U309", "Layout", "Seitenbreite folgt dem Fenster: Kopfzeile, Inhalt und Fußz
 // Ausführen
 // =====================================================================
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
-for (const t of results) {
+// Aufteilung auf mehrere Prozesse: SHARD="i/n" (i ab 0) führt nur jeden n-ten Fall aus, Ergebnis in ui_results.<i>.json (zusammengeführt von run_parallel.mjs)
+const shard = process.env.SHARD ? process.env.SHARD.split("/").map(Number) : null;
+for (const [idx, t] of results.entries()) {
   if (only && !only.test(t.id)) { t.status = "SKIP"; continue; }
+  if (shard && idx % shard[1] !== shard[0]) { t.status = "SKIP"; continue; }
   let page = null; const t0 = Date.now();
-  try { page = await t.fn(); if (page && page.errors && page.errors.length && !["U02", "U16"].includes(t.id)) { /* nur melden, wenn Test nicht selbst Fehler erwartet */ if (page.errors.some(e => !/Invalid|Failed to fetch/.test(e))) throw new Error("JS-Fehler: " + page.errors[0]); } t.status = "PASS"; }
+  try { page = await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitlimit: Fall dauert länger als 120 s (hängt?)")), 120000).unref())]); if (page && page.errors && page.errors.length && !["U02", "U16"].includes(t.id)) { /* nur melden, wenn Test nicht selbst Fehler erwartet */ if (page.errors.some(e => !/Invalid|Failed to fetch/.test(e))) throw new Error("JS-Fehler: " + page.errors[0]); } t.status = "PASS"; }
   catch (e) { t.status = "FAIL"; t.detail = (e.message || String(e)).split("\n").slice(0, 3).join(" ⏎ ").slice(0, 400); try { if (page && page.screenshot) await page.screenshot({ path: `${SHOTS}/${t.id}.png` }); } catch (_) {} }
   t.ms = Date.now() - t0;
   try { for (const pg of browser.contexts().flatMap(c => c.pages())) await pg.close(); } catch (_) {}
   console.log(`${t.id}\t${t.status}\t${t.area}\t${t.name}${t.detail ? "\t→ " + t.detail : ""}`);
 }
-fs.writeFileSync(OUT + "/ui_results.json", JSON.stringify({ results: results.map(({ fn, ...r }) => r), live }, null, 1));
+fs.writeFileSync(OUT + (shard ? "/ui_results." + shard[0] + ".json" : "/ui_results.json"), JSON.stringify({ results: results.map(({ fn, ...r }) => r), live }, null, 1));
 await browser.close();
 const pass = results.filter(r => r.status === "PASS").length, fail = results.filter(r => r.status === "FAIL").length;
 console.log(`\nUI-UAT total=${results.length} pass=${pass} fail=${fail}`);

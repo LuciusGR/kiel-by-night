@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Kiel by Night: UAT (Rechte, Edge Function, Browser)",
   "scripts": {
+    "test": "node run_parallel.mjs",
+    "all": "node run_parallel.mjs",
     "rls": "node run_rls.mjs",
     "function": "node fn_uat.mjs",
     "ui": "node ui_uat.mjs"
