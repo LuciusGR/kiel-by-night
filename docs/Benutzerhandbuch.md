@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.26.0
+Stand: 06.12.2026 · gilt für Website-Version 1.27.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -52,7 +52,8 @@ Die Liste zeigt alle **freigegebenen** Bögen. Ein Klick öffnet den Bogen. Der 
 - Im letzten Schritt zeigt die Prüfung **Fehler** (müssen weg, sonst geht „Einreichen“ nicht) und **Hinweise** (z. B. nicht alle Punkte verteilt). Ein Klick auf einen Eintrag springt zum Schritt.
 - **Einreichen:** Der Charakter geht zum Storyteller und ist gesperrt. Mit „Zurückziehen und weiter bearbeiten“ holst du ihn zurück.
 - Der Storyteller schaltet ihn **frei** (dann steht er in der Liste) oder **schickt ihn mit einer Rückmeldung zurück**. Die Rückmeldung steht als Hinweis oben im Entwurf.
-- Clans aus Ergänzungsbänden, Loresheets und Besonderes trägst du als freien Text ein, der Storyteller prüft es.
+- **Regelbücher:** Der Assistent kennt das Grundregelwerk, den Players Guide und The Black Hand (Sabbat). Zur Wahl stehen 14 Clans (dazu Caitiff und Thin-Blood), die neue Disziplin Oblivion mit Amalgam-Kräften (im Menü steht, welche zweite Disziplin nötig ist), 24 Jäger-Typen (acht davon nur für die Sekte Sabbat), Vorteile aus der Master List, Caitiff-Vorteile (nur für Caitiff) und 58 Loresheets (höchstens eine). Im Clan-Schritt kannst du mit Zustimmung des Storytellers eine **Bane-Variante** wählen. Sabbat-Charaktere wählen im Schritt Überzeugungen einen **Path of Enlightenment**. Thin-Bloods wählen mit „Thin-blood Alchemist“ eine Formel und mit „Discipline Affinity“ eine Disziplin.
+- Blutlinien und alles, was nicht in der Liste steht, trägst du als eigenen Eintrag ein, der Storyteller prüft es.
 - Einen Entwurf löschst du im letzten Schritt mit „Entwurf verwerfen“.
 
 **Zwei Modi** (Schalter oben rechts):
@@ -262,6 +263,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **06.12.2026 (Version 1.27.0):** Charakter-Creator berücksichtigt alle V5-Regelbücher: neue Clans, Bane-Varianten, Oblivion, Jäger-Typen, Path of Enlightenment, Loresheets, Thin-Blood-Auswahl (Abschnitt 4).
 - **06.12.2026 (Version 1.26.0):** Beziehungskarte bearbeiten: Änderungen an NPCs und Beziehungen werden vorgemerkt (Puffertabelle), als Stapel kopiert und von Claude in Notion übernommen (Abschnitt 10).
 - **06.12.2026 (Version 1.24.2):** Das Karten-Bild (PNG) hat am unteren Rand immer die Legende (Abschnitt 7).
 - **06.12.2026 (Version 1.24.0):** Neu: Charakter-Creator für alle, Einreichen beim Storyteller, Freischalten, Ein- und Ausblenden in der Liste (Abschnitte 4, 10 und 11).
