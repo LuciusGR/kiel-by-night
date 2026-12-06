@@ -1633,8 +1633,11 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
     assert.ok(r.full && r.lock, role + ": Vollbild nicht aktiv"); assert.ok(r.ch > r.h * 0.75, role + ": Karte zu niedrig " + r.ch + " von " + r.h); assert.ok(r.cw > r.w * 0.5, role + ": Karte zu schmal");
     assert.ok(Math.abs(r.cyw - r.cw) < 3 && Math.abs(r.cyh - r.ch) < 3, role + ": Cytoscape nicht neu bemessen");
     assert.equal(await p.getByRole("button", { name: "Vollbild beenden" }).count(), 1);
+    assert.equal(await p.locator(".map-grid.map-full .shape-legend").count(), 1, role + ": Legende fehlt im Vollbild"); assert.ok(await p.locator(".map-grid.map-full .shape-legend").isVisible(), role + ": Legende nicht sichtbar");
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     const r2 = await p.evaluate(() => ({ full: document.querySelector(".map-grid").classList.contains("map-full"), lock: document.body.classList.contains("map-lock") })); assert.ok(!r2.full && !r2.lock, role + ": Esc beendet das Vollbild nicht");
+    assert.equal(await p.locator(".map-grid .shape-legend").count(), 0, role + ": Legende bleibt im Vollbildbereich"); assert.equal(await p.locator(".shape-legend + .map-grid").count(), 1, role + ": Legende kehrt nicht an ihren Platz über der Karte zurück");
+    assert.equal(await cyEval(p, cy => cy.nodes()[0].numericStyle("font-size")), 12.5, role + ": Namen nicht auf 12,5 px");
     await p.getByRole("button", { name: "Vollbild", exact: true }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Vollbild beenden" }).click(); await p.waitForTimeout(300);
     assert.equal(await p.locator(".map-grid.map-full").count(), 0, role + ": zweiter Klick beendet nicht");
   }

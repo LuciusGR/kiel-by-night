@@ -343,6 +343,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.24.3):** `map.js`: Knotennamen `font-size` 12,5 und `text-max-width` 162 (vorher 10 und 130); `setFull()` verschiebt die Legende (`legendEl`) im Vollbild vor die Karte und danach zurück vor `.map-grid`. `theme.css`: Abstand der Legende im Vollbild. Test U308 erweitert. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.2):** `map.js`: neue Funktion `mapPng()` (PNG mit Legendenstreifen), `LEGEND_TYPES` und `LEGEND_TYPE_NAME` gemeinsam mit `shapeLegend()`. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.1):** `map.js`: `wheelSensitivity: 2` (Mausrad-Zoom doppelt so schnell); Vollbild (`setFull()`, Klasse `map-full` am `.map-grid`, `body.map-lock`, zusätzlich `requestFullscreen()` auf `documentElement`, Esc und `fullscreenchange` beenden, Abschnitt 4.4), `theme.css` Abschnitt „Karte im Vollbild“, `.toast` mit `z-index:80`. Test U308. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.0, Nachtrag):** Karten: `presetLayouts` in `map.js` (`applyPreset`), neue Datei `views/stlayout.js`, Storytellerkarte mit Knopf „Cluster-Anordnung“ (Abschnitt 4.4). Test U307. Keine Migration, Rechte unverändert.

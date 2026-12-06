@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.24.3 – 06.12.2026
+- **Karten: Namen 25 % größer, Legende im Vollbild.** Die Namen der Knoten stehen auf beiden Karten jetzt in 12,5 statt 10 px (`font-size` und `text-max-width` 130 → 162 in `cyStyle()`), auch im PNG-Download. Im Vollbild liegt die Legende (Symbole und Farben) zwischen Suche/Filtern und der Karte und kehrt nach dem Beenden an ihren Platz über der Karte zurück. Keine Migration, Rechte unverändert. Test U308 erweitert.
+
 ## 1.24.2 – 06.12.2026
 - **Karten: Bild-Download mit Legende.** Das PNG aus „Herunterladen → Bild (.png)“ (1.23.0) hat jetzt immer einen Legendenstreifen am unteren Rand: „Symbol = Art“ (alle zehn Arten mit ihrem Symbol im aktuellen Symbolstil) und „Farbe = Sekte“ (alle Sekten plus „ohne Sekte“ im Umriss des Stils). Das Bild ist damit auch ohne die Seite verständlich. Hintergrund und Schrift folgen dem hellen oder dunklen Modus, lange Reihen brechen um. Die Legende gibt es bei beiden Karten (Spieler- und Storytellerkarte), weil beide eine Legende haben. Der Inhalt kommt aus denselben Listen wie die Legende auf der Seite (`LEGEND_TYPES`, `SEKTEN`), neue Funktion `mapPng()` in `map.js`. Keine Migration, Rechte unverändert.
 - **Tests:** keine Suiten; Einzelprüfung im Browser (ST und Spieler, hell und dunkel, Bild angesehen).

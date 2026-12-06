@@ -412,5 +412,6 @@ body.map-lock{overflow:hidden}
 .map-grid.map-full>:first-child{display:flex;flex-direction:column;min-height:0}
 .map-grid.map-full .map-canvas{flex:1;height:auto;min-height:0}
 .map-grid.map-full .node-list{display:none}
+.map-grid.map-full .shape-legend{margin:0 0 8px}
 .map-grid.map-full .map-panel{max-height:none;min-height:0}
 @media (max-width:900px){.map-grid.map-full .map-panel:not(.sheet-open){display:none}}
