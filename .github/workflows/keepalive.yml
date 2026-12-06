@@ -1,6 +1,8 @@
 # Kiel by Night · Schutz gegen die Supabase-Pause nach 7 Tagen Inaktivität
-# Läuft alle 6 Stunden (4 Anfragen pro Tag; Supabase nennt „einige Anfragen pro Tag“
-# als üblicherweise ausreichend, zweimal pro Woche reichte nicht). Braucht die Repo-Secrets
+# Läuft zweimal täglich und ruft rpc/ping_write auf (schreibt eine Zeile in public.keepalive).
+# Der frühere Lese-Ping rpc/ping hat die Pause am 06.12.2026 nicht verhindert.
+# Voraussetzung: Migration 20261206120000_keepalive_write_v1_20 ist eingespielt, vorher endet der Lauf mit 404 (harmlos).
+# Braucht die Repo-Secrets
 # SUPABASE_URL und SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions).
 # Hinweis GitHub: geplante Workflows in öffentlichen Repos werden nach 60 Tagen ohne
 # Repo-Aktivität automatisch deaktiviert. Dann unter Actions wieder aktivieren.
@@ -8,7 +10,7 @@ name: Supabase keepalive
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 5,17 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -18,14 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: ping()
+      - name: ping_write()
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           test -n "$SUPABASE_URL" || { echo "Secret SUPABASE_URL fehlt"; exit 1; }
           test -n "$SUPABASE_ANON_KEY" || { echo "Secret SUPABASE_ANON_KEY fehlt"; exit 1; }
-          curl -fsS --retry 3 --retry-delay 10 -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+          curl -fsS --retry 3 --retry-delay 10 -X POST "$SUPABASE_URL/rest/v1/rpc/ping_write" \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Content-Type: application/json" \
             -d '{}'
