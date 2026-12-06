@@ -122,12 +122,18 @@ export function MapView(root, src) {
   function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; flushPositions(); } paintMode(); drawPanel(); }
   paintMode();
   if (src.reload) actions.append(h("button", { class: "btn", type: "button", onclick: async () => { await src.reload(); await refresh(); } }, src.reloadLabel || "Neu laden"));
-  // Herunterladen als CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
+  // Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
   const exportMenu = h("details", { class: "export-menu" }, h("summary", { class: "btn", "aria-label": "Karte herunterladen" }, "Herunterladen"),
     h("div", { class: "row", style: "margin-top:6px" },
-      ...[["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]].map(([label, kind]) => h("button", { class: "btn small", type: "button", onclick: () => {
+      ...[["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]].map(([label, kind]) => h("button", { class: "btn small", type: "button", onclick: async () => {
         const { nodeRows, edgeRows } = mapTables(nodes, edges), base = (src.exportName || "karte") + "_" + stamp();
-        if (kind === "xlsx") download(base + ".xlsx", toXlsx([["Knoten", nodeRows], ["Verbindungen", edgeRows]]), MIME.xlsx);
+        if (kind === "png") {
+          // Ganze Karte (nicht nur der sichtbare Ausschnitt), doppelte Auflösung, Hintergrund passend zum Theme
+          if (!cy) { toast("Die Karte ist noch nicht geladen.", true); return; }
+          try { download(base + ".png", await cy.png({ output: "blob-promise", full: true, scale: 2, bg: tok("--surface") || "#ffffff" }), "image/png"); }
+          catch (e) { toast("Bild konnte nicht erzeugt werden: " + (e.message || e), true); }
+        }
+        else if (kind === "xlsx") download(base + ".xlsx", toXlsx([["Knoten", nodeRows], ["Verbindungen", edgeRows]]), MIME.xlsx);
         else download(base + (kind === "nodes" ? "_knoten" : "_verbindungen") + ".csv", toCsv(kind === "nodes" ? nodeRows : edgeRows), MIME.csv);
         exportMenu.open = false;
       } }, label))));
