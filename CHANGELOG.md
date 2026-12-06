@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.28.0 – 06.12.2026
+- **Charakter-Entwürfe löschen.** Eigene Entwürfe lassen sich jetzt direkt in der Liste („Meine Charaktere in Arbeit“) mit **„Entwurf löschen“** entfernen, ohne den Creator zu öffnen. Im Creator steht der Knopf in der Kopfzeile und damit in **jedem** Schritt (vorher nur im letzten, als „Entwurf löschen“ neben „Zur Prüfung einreichen“). Beide Wege fragen vorher nach und löschen endgültig. Eingereichte Charaktere haben keinen Löschknopf (sie zuerst zurückziehen). Gemeinsame Funktion `deleteDraft()` in `creator.js`; sie meldet auch, wenn die Datenbank nichts gelöscht hat.
+- **Keine Datenbankänderung.** Die Policy `characters_delete` (Besitzer nur im Status Entwurf) gab es seit 1.24.0.
+- **Tests:** Browser U320.
+
 ## 1.27.0 – 06.12.2026
 - **Charakter-Creator: alle V5-Regelbücher berücksichtigt.** Die erste Fassung (1.24.0) kannte nur das Grundregelwerk. Jetzt sind auch Players Guide, The Black Hand (Sabbat), Blood Sigils sowie die Loresheets aus Grundregelwerk, Anarch, Camarilla und Black Hand eingearbeitet. Camarilla, Anarch, Companion, Hecata, Forbidden Religions und Chicago by Night enthalten keine neuen Erschaffungsregeln (Companion: nur Sterbliche und Ghule). „Los Angeles by Night“ ist ein eingescanntes Bild-PDF aus dem klassischen Regelwerk (V20-Ära) und für V5 nicht verwendbar.
 - **Clans:** die sieben Clans des Players Guide sind wählbar (Banu Haqim, Hecata, Lasombra, Ministry, Ravnos, Salubri, Tzimisce) mit Disziplinen, Bane, Compulsion und Kurzbeschreibung. Dazu die **Bane-Varianten** aller 14 Clans (Players Guide S. 56 bis 59) als Haken im Clan-Schritt, mit Zustimmung des Storytellers. Der Nachteil **Twice-Cursed** trägt beide Banes.

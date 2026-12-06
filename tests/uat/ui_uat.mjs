@@ -1569,6 +1569,20 @@ T("U300", "Creator", "Nach Zurückgeben mit Rückmeldung zeigt der Creator die R
   assert.match(await p.locator('[data-feedback]').first().innerText(), /Bitte die Ambition konkreter fassen/); await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("#cr-ambition").inputValue(), "Hausvorstand werden");
   return p;
 });
+T("U320", "Charaktere", "Eigenen Entwurf löschen: Knopf in der Liste und in jedem Creator-Schritt, Rückfrage, Abbrechen behält ihn, Löschen entfernt ihn; eingereichte Charaktere haben keinen Löschknopf", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(500);
+  const id = (await hashOf(p)).split("/")[1]; assert.equal(await p.locator("[data-discard]").count(), 1, "Löschknopf schon im ersten Schritt");
+  await p.locator("[data-discard]").click(); await p.locator("dialog[data-ask] .btn:not(.danger)").click(); await p.waitForTimeout(300);
+  assert.equal((await db(p, "characters")).some(c => c.id === id), true, "Abbrechen behält den Entwurf"); assert.match(await hashOf(p), /^#create\//);
+  await p.locator("[data-save-close]").click(); await p.waitForTimeout(500); assert.equal(await hashOf(p), "#chars");
+  await p.evaluate(() => { window.__db.characters.push({ id: "sub-9", owner_id: window.__db.characters.find(c => c.status === "draft").owner_id, name: "Wartende Wanda", clan: "Brujah", sheet: {}, sort: 100, updated_at: new Date().toISOString(), status: "submitted", visible: true, st_feedback: "", creation: {} }); });
+  await nav(p, "Charaktere"); assert.equal(await p.locator(`[data-delete-draft="${id}"]`).count(), 1); assert.equal(await p.locator('[data-delete-draft="sub-9"]').count(), 0, "eingereicht: kein Löschknopf");
+  await p.locator(`[data-delete-draft="${id}"]`).click(); await p.locator("dialog[data-ask] .btn.danger").click(); await waitToast(p, /Entwurf gelöscht/);
+  assert.equal((await db(p, "characters")).some(c => c.id === id), false); assert.equal(await p.locator(`[data-pending="${id}"]`).count(), 0); assert.equal(await p.locator('[data-pending="sub-9"]').count(), 1);
+  await p.locator("[data-create]").click(); await p.waitForTimeout(500); const id2 = (await hashOf(p)).split("/")[1];
+  await p.locator("[data-discard]").click(); await p.locator("dialog[data-ask] .btn.danger").click(); await waitToast(p, /Entwurf gelöscht/); await p.waitForTimeout(300);
+  assert.equal(await hashOf(p), "#chars"); assert.equal((await db(p, "characters")).some(c => c.id === id2), false); return p;
+});
 T("U301", "Charaktere", "Storyteller sieht eingereichte Charaktere in eigener Gruppe, prüft mit Regelergebnis und gibt frei: dann steht er in der Liste", async () => {
   const p = await openApp("st", "chars");
   const sheet = await p.evaluate(() => { window.__db.characters.push({ id: "sub-1", owner_id: "22222222-2222-2222-2222-222222222222", name: "Eingereichte Eva", clan: "Brujah", sheet: {}, sort: 100, updated_at: new Date().toISOString(), status: "submitted", visible: true, st_feedback: "", submitted_at: new Date().toISOString(), creation: {} }); return 1; });

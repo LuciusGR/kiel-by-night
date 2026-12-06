@@ -20,6 +20,15 @@ export async function newDraft() {
   return data.id;
 }
 
+// Eigenen Entwurf endgültig löschen (nach Rückfrage). Liefert true, wenn er gelöscht wurde.
+export async function deleteDraft(c) {
+  if (!(await ask("Entwurf löschen?", "Der Entwurf „" + (c.name || "Unbenannt") + "“ wird endgültig gelöscht.", "Löschen"))) return false;
+  const { data, error } = await sb.from("characters").delete().eq("id", c.id).select("id");
+  if (error) { toast(errMsg(error), true); return false; }
+  if (!data || !data.length) { toast("Der Entwurf konnte nicht gelöscht werden.", true); return false; }
+  toast("Entwurf gelöscht."); await loadChars(); return true;
+}
+
 const GER_ATTR = { Strength: "Stärke", Dexterity: "Geschick", Stamina: "Widerstand", Charisma: "Charisma", Manipulation: "Manipulation", Composure: "Fassung", Intelligence: "Intelligenz", Wits: "Auffassung", Resolve: "Entschlossenheit" };
 const ATTR_GROUPS = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
 const SKILL_GROUPS = [["Körperlich", ["Athletics", "Brawl", "Craft", "Drive", "Firearms", "Larceny", "Melee", "Stealth", "Survival"]],
@@ -301,11 +310,7 @@ registerView("create", async m => {
         if (e) { toast(errMsg(e), true); return; }
         toast("Eingereicht. Der Storyteller prüft deinen Charakter."); await loadChars(); go("chars", { id }, { replace: true });
       } }, "Zur Prüfung einreichen");
-      out.push(h("div", { class: "row" }, submit, h("button", { class: "btn danger", type: "button", "data-discard": "1", onclick: async () => {
-        if (!(await ask("Entwurf löschen?", "Der Entwurf „" + b.name + "“ wird endgültig gelöscht.", "Löschen"))) return;
-        pending = false; const { error: e } = await sb.from("characters").delete().eq("id", id); if (e) { toast(errMsg(e), true); return; }
-        toast("Entwurf gelöscht."); await loadChars(); go("chars", null, { replace: true });
-      } }, "Entwurf löschen")));
+      out.push(h("div", { class: "row" }, submit));
       return out;
     },
   ];
@@ -335,6 +340,11 @@ registerView("create", async m => {
   function goStep(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); cr.step = step; pending = true; clearTimeout(timer); timer = setTimeout(flush, 700); draw(); window.scrollTo(0, 0); }
 
   m.append(h("div", { class: "head" }, h("div", {}, back, title, h("p", {}, "Charakter-Creator nach V5: Du wirst Schritt für Schritt durch die Erschaffung geführt. Nur du siehst diesen Entwurf, bis du ihn einreichst und der Storyteller ihn freigibt.")),
-    h("div", { class: "row" }, h("span", { class: "badge", "data-status": "draft" }, "Entwurf"), stateEl)), nav, body, foot);
+    h("div", { class: "row" }, h("span", { class: "badge", "data-status": "draft" }, "Entwurf"), stateEl,
+      h("button", { class: "btn danger", type: "button", "data-discard": "1", onclick: async () => {
+        const was = pending; pending = false; clearTimeout(timer);
+        if (await deleteDraft({ id, name: cr.name || row.name })) go("chars", null, { replace: true });
+        else if (was) { pending = true; timer = setTimeout(flush, 700); }
+      } }, "Entwurf löschen"))), nav, body, foot);
   draw();
 });

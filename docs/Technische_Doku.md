@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.27.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.28.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -359,6 +359,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **06.12.2026 (Version 1.28.0):** Entwürfe löschen: `deleteDraft()` in `creator.js` (Rückfrage, `delete().select("id")`, Meldung bei 0 Zeilen), Knopf `data-delete-draft` an der Karte in `characters.js` (nur eigene Entwürfe) und `data-discard` in der Kopfzeile des Creators. Keine Datenbankänderung, Policy `characters_delete` seit 1.24.0.
 - **06.12.2026 (Version 1.27.0):** Charakter-Creator berücksichtigt alle V5-Regelbücher (Abschnitt 4.14): neue Clans, Bane-Varianten, Oblivion und Amalgam-Kräfte, 14 neue Jäger-Typen (8 nur Sabbat), Path of Enlightenment, Master List, Caitiff-Vorteile, Loresheet-Katalog, Thin-Blood-Erweiterungen. Keine Datenbankänderung.
 - **06.12.2026 (Version 1.26.0):** ST-Karte über Puffer bearbeitbar: Tabelle `st_map_changes` (Migration `20261206150000`, Policy `st_map_changes_all`, Policies 69), `web/js/mapchanges_logic.js` (Formular ↔ Notion-Eigenschaften, `diffProps`, `relDiff`, `overlay`, `describe`, `buildBatch`), `views/mapchanges.js` (Datenbank, `changesPanel()`), `storyteller.js` (`notionSource()` mit `addNode`, `updateNode`, `deleteNode`, `addEdge`, `updateEdge`, `deleteEdge` auf den Puffer, `undoBtn()`), `map.js` (Haken `types`, `nodeFields`, `freeLayout`, Vormerk-Markierung). Stapelformat `docs/Notion_Batch_v1.md`. Tests R451 bis R465, `tests/mapchanges_test.mjs`, U310 bis U315.
 - **06.12.2026 (Version 1.25.0):** Zusammenführung: `ping()` entfernt (Migration `20261206140000`, vorher 1.20.1), Rechte-Tests R05, R137, R193 angepasst (Funktionsrechte jetzt 5), `tests/rls_test.sql` ruft `ping_write()`; Charakterbogen-Kacheln aus 1.21.0 übernommen.

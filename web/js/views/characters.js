@@ -3,7 +3,7 @@ import { h, toast, errMsg, head, guard, confirmBtn, fmtDate } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10 } from "../dice.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
-import { newDraft } from "./creator.js";
+import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
 export const SKILLS = [["Körperlich", ["Athletics", "Brawl", "Craft", "Drive", "Firearms", "Larceny", "Melee", "Stealth", "Survival"]],
@@ -59,11 +59,14 @@ function pendingCard(c) {
   const open = () => mine ? go("create", { id: c.id }) : go("chars", { id: c.id });
   const sub = st === "submitted" ? (mine ? "Wartet auf die Freischaltung durch den Storyteller." : "Wartet auf deine Prüfung.")
     : c.st_feedback ? "Der Storyteller hat dir eine Rückmeldung geschrieben." : "Noch in Arbeit, nur du siehst ihn.";
-  return h("button", { class: "pc", type: "button", "data-pending": c.id, "data-status": st, onclick: open },
+  const card = h("button", { class: "pc", type: "button", "data-pending": c.id, "data-status": st, onclick: open },
     h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · ")),
     h("div", { class: "pc-title" }, h("h3", {}, c.name || "Unbenannt")),
     h("div", { class: "row", style: "gap:8px;align-items:center" }, h("span", { class: st === "submitted" ? "badge st" : "badge" }, STATUS_LABEL[st]), h("span", { class: "muted", style: "font-size:.86rem" }, sub)),
     h("span", { class: "muted", style: "font-size:.86rem" }, mine ? (st === "draft" ? "Weiter bearbeiten →" : "Ansehen →") : "Prüfen →"));
+  // Eigene Entwürfe lassen sich direkt in der Liste löschen (nur Status Entwurf, so erlaubt es auch die Policy characters_delete)
+  if (!(mine && st === "draft")) return card;
+  return h("div", { class: "pc-wrap" }, card, h("button", { class: "btn small danger", type: "button", "data-delete-draft": c.id, onclick: async () => { if (await deleteDraft(c)) go("chars", null, { replace: true }); } }, "Entwurf löschen"));
 }
 // Storyteller: ein Charakter erscheint in der Liste oder bleibt dort ausgeblendet (Spalte visible)
 function visibilityToggle(c, wrap) {
