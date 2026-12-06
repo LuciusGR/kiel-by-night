@@ -9,6 +9,8 @@ import { savePositions, loadPositions } from "./playermap.js";
 import { sceneMentions } from "./scenes.js";
 import { docLinksBox } from "./doclinks.js";
 import { ST_CLUSTER_LAYOUT } from "./stlayout.js";
+import { splitPipes, brToNl, npcValues, npcBefore, diffProps, relValues, relDiff, overlay, WESEN, STATUS, KATEGORIE, CLANS } from "../mapchanges_logic.js";
+import { changesPanel, loadChanges, queueCreate, replaceCreate, queueUpdate, queueDelete, discard } from "./mapchanges.js";
 
 registerView("st", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
@@ -19,7 +21,12 @@ registerView("st", async m => {
   m.append(head("Storyteller", sub[tab] || sub.map, tg), body);
   if (tab === "private") return stPrivate(body);
   if (tab === "group") return stGroup(body);
-  MapView(body, notionSource(S.arg && S.arg.focus));
+  // Karte mit Puffer: Änderungen gehen in die Tabelle st_map_changes und von dort als Stapel nach Notion
+  let api = null, src = null;
+  const panel = changesPanel({ onChange: () => api && api.refresh(), onApplied: async () => { await src.reload(); await api.refresh(); } });
+  src = notionSource(S.arg && S.arg.focus, panel);
+  api = MapView(body, src);
+  body.append(panel.el);
 });
 
 // Private Notizen aller Spieler: lesen, ändern, löschen (Rechte seit Migration st_admin_v1_1)
@@ -120,8 +127,7 @@ async function backup() {
 
 // ---------- Notion → Graph ----------
 const DIR = { gerichtet: "directed", wechselseitig: "mutual", ungerichtet: "undirected" };
-const splitPipes = s => String(s || "").split(/\\?\|/).map(x => x.trim()).filter(Boolean); // maskierte Pipes "\|"
-const brToNl = s => String(s || "").replace(/<br\s*\/?>/gi, "\n");                            // Umlaute bewusst NICHT korrigieren
+// Umlaute in Notion-Texten bewusst NICHT korrigieren (splitPipes, brToNl stehen in mapchanges_logic.js)
 
 export function buildGraph(payload) {
   const nodes = new Map(), byLabel = new Map();
@@ -155,8 +161,23 @@ export function buildGraph(payload) {
   return { nodes, edges };
 }
 
-function notionSource(focus) {
-  let force = false, meta = null;
+// Wert aus dem Unterschied herausgreifen (nur die geänderten Schlüssel merken)
+const pick = (o, keys) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
+// Zusatzfelder des Formulars (Notion-Eigenschaften, die die Karte nicht selbst zeigt)
+const NODE_FIELDS = [
+  { key: "Status", label: "Status", options: STATUS, get: n => (n.raw || {}).status },
+  { key: "Kategorie", label: "Kategorie", options: KATEGORIE, get: n => (n.raw || {}).kategorie },
+  { key: "Clan", label: "Clan", options: CLANS, get: n => (n.raw || {}).clan },
+  { key: "Generation/Rang", label: "Generation / Rang", get: n => (n.raw || {}).rank },
+  { key: "Fraktion", label: "Fraktion", get: n => (n.raw || {}).fraktion },
+  { key: "Map-Label", label: "Map-Label (Kurzname auf der Karte)", get: n => (n.raw || {}).label },
+];
+
+function notionSource(focus, panel) {
+  let force = false, meta = null, payload = null, base = null, view = null, npcRaw = new Map(), relRaw = new Map();
+  // Schreibzugriffe auf den Puffer: Fehler als Hinweis zeigen, dann weiterreichen (die Karte bleibt im Formular)
+  const NOCHANGE = { msg: "Keine Änderung gegenüber Notion." };
+  const buffered = (fn, msg) => async (...a) => { try { const r = await fn(...a); toast(r && r.msg ? r.msg : msg); return r && r.msg ? undefined : r; } catch (e) { toast(errMsg(e), true); throw e; } };
   async function fetchNotion() {
     const { data, error } = await sb.functions.invoke("notion-proxy", { body: { refresh: force } });
     force = false;
@@ -170,16 +191,52 @@ function notionSource(focus) {
     return data;
   }
   return {
-    editable: false, legend: true, exportName: "storytellerkarte", focus: focus || null,
+    // Bearbeitbar über den Puffer (Tabelle st_map_changes): nichts geht direkt nach Notion
+    editable: true, freeLayout: true, sects: true, legend: true, exportName: "storytellerkarte", focus: focus || null,
+    types: WESEN, nodeFields: NODE_FIELDS, descLabel: "Notizen", deleteLabel: "Zum Löschen vormerken",
+    formNote: "Die Änderung wird nur vorgemerkt. Sie geht erst als Stapel nach Notion, wenn du ihn übergibst (Feld unter der Karte).",
+    canEditNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
+    canDeleteNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
+    noDeleteText: "Dieser Eintrag (Ort, Organisation) hat keine NPC-Seite in Notion und lässt sich hier nicht ändern.",
     presetLayouts: [{ label: "Cluster-Anordnung", title: "Stellt die gespeicherte Gruppen-Anordnung wieder her (Figuren nach Beziehungen gruppiert)", positions: ST_CLUSTER_LAYOUT }],
     reloadLabel: "Aus Notion neu laden",
     reload: async () => { force = true; },
     statusText: () => meta ? "Stand " + fmtDateTime(meta.fetched_at) + (meta.source === "cache" ? " (Cache)" : " (frisch)") : "",
     async load() {
-      const [payload, positions] = await Promise.all([fetchNotion(), loadPositions("st")]);
-      return { ...buildGraph(payload), positions };
+      if (force || !payload) payload = await fetchNotion();
+      let changes = [];
+      try { changes = await loadChanges(); } catch (e) { toast("Änderungspuffer nicht verfügbar: " + errMsg(e), true); }
+      const positions = await loadPositions("st");
+      base = buildGraph(payload);
+      npcRaw = new Map(payload.npcs.map(r => [r.id, r])); relRaw = new Map(payload.rels.map(r => [r.id, r]));
+      view = overlay(base, changes, { normType, normSect });
+      await panel.set(changes);
+      return { nodes: view.nodes, edges: view.edges, positions };
     },
     savePositions: list => savePositions("st", list),
+    addNode: buffered(async b => { const v = npcValues(b); return "new:" + (await queueCreate("npc_create", v["Name"], v)).id; }, "Vorgemerkt: neuer NPC."),
+    updateNode: buffered(async (id, b) => {
+      const v = npcValues(b);
+      if (id.startsWith("new:")) return replaceCreate(id.slice(4), v["Name"], v);
+      const r = npcRaw.get(id), before = npcBefore(r), diff = diffProps(before, v);
+      await queueUpdate("npc_update", id, r.name, diff, pick(before, Object.keys(diff)));
+      if (!Object.keys(diff).length) return NOCHANGE;
+    }, "Vorgemerkt."),
+    deleteNode: buffered(async id => {
+      if (id.startsWith("new:")) return discard({ id: id.slice(4), kind: "npc_create" });
+      await queueDelete("npc_delete", id, npcRaw.get(id).name);
+    }, "Zum Löschen vorgemerkt."),
+    addEdge: buffered(async b => { const v = relValues(view.nodes, b); await queueCreate("rel_create", v["Beziehung"], v); }, "Vorgemerkt: neue Beziehung."),
+    updateEdge: buffered(async (id, b) => {
+      if (id.startsWith("new:")) { const v = relValues(view.nodes, b); return replaceCreate(id.slice(4), v["Beziehung"], v); }
+      const r = relRaw.get(id), { diff, before } = relDiff(r, base.edges.get(id), view.nodes, b);
+      await queueUpdate("rel_update", id, r.title, diff, pick(before, Object.keys(diff)));
+      if (!Object.keys(diff).length) return NOCHANGE;
+    }, "Vorgemerkt."),
+    deleteEdge: buffered(async id => {
+      if (id.startsWith("new:")) return discard({ id: id.slice(4), kind: "rel_create" });
+      await queueDelete("rel_delete", id, relRaw.get(id).title);
+    }, "Zum Löschen vorgemerkt."),
     metaRows: n => {
       const r = n.raw; if (!r) return [];
       return [["Clan", r.clan], ["Sekte", r.sekte || r.clanSekte], ["Status", r.status], ["Kategorie", r.kategorie], ["Rang", r.rank], ["Fraktion", r.fraktion && r.fraktion !== "-" ? r.fraktion : ""], ["Map-Label", r.label]].filter(([, v]) => v);
@@ -188,13 +245,14 @@ function notionSource(focus) {
       n.raw && n.raw.id ? mentionsBox(n.raw.id) : null,
       n.raw && n.raw.id ? docLinksBox("st", n.raw.id, n.label, true) : null,
       n.raw && /^https:\/\//.test(n.raw.url || "") ? h("a", { class: "btn small", href: n.raw.url, target: "_blank", rel: "noopener" }, "In Notion öffnen") : null,
-      h("button", { class: "btn small", type: "button", onclick: async () => {
+      n.pending === "new" ? null : h("button", { class: "btn small", type: "button", onclick: async () => {
         try { await ensurePlayerNode(n); toast("„" + n.label + "“ steht auf der Spielerkarte."); } catch (e) { toast("Fehler: " + (e.message || e), true); }
       } }, "Auf Spielerkarte"),
       // Enthüllen in einem Schritt: wählen, welche Angaben die Spieler sehen sollen
-      n.raw ? h("button", { class: "btn small", type: "button", onclick: () => revealDialog(n) }, "Mit Angaben …") : null,
+      n.raw && n.raw.id ? h("button", { class: "btn small", type: "button", onclick: () => revealDialog(n) }, "Mit Angaben …") : null,
+      n.pending ? undoBtn(n, "npc_create") : null,
     ].filter(Boolean),
-    edgeExtras: (e, id, nodes) => [h("button", { class: "btn small", type: "button", onclick: async () => {
+    edgeExtras: (e, id, nodes) => [e.pending === "new" ? null : h("button", { class: "btn small", type: "button", onclick: async () => {
       try {
         const a = await ensurePlayerNode(nodes.get(e.from)), b = await ensurePlayerNode(nodes.get(e.to));
         const { data: ex, error } = await sb.from("player_map_edges").select("id").or(`and(from_node.eq.${a},to_node.eq.${b}),and(from_node.eq.${b},to_node.eq.${a})`);
@@ -205,8 +263,14 @@ function notionSource(focus) {
         if (e2) throw e2;
         toast("Verbindung auf die Spielerkarte geschoben.");
       } catch (err) { toast("Fehler: " + (err.message || err), true); }
-    } }, "Auf Spielerkarte")],
+    } }, "Auf Spielerkarte"), e.pending ? undoBtn(e, "rel_create") : null].filter(Boolean),
   };
+  // Vormerkung zu diesem Eintrag zurücknehmen (die Karte zeigt wieder den Notion-Stand)
+  function undoBtn(x, createKind) {
+    return h("button", { class: "btn small", type: "button", "data-undo": "1", onclick: async () => {
+      try { await discard({ id: x.changeId, kind: x.pending === "new" ? createKind : "x" }); toast("Vormerkung zurückgenommen."); await panel.changed(); } catch (err) { toast(errMsg(err), true); }
+    } }, "Vormerkung zurücknehmen");
+  }
 }
 
 // "Kommt vor in": Szenen, in denen dieser NPC verknüpft ist (mit Motivation der jeweiligen Szene)

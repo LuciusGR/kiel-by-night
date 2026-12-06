@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.25.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.26.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -93,9 +93,10 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 | `private.js` | Privat | Private Notizen (Spieler), Adresse `#private/<id>`, Entwürfe; der ST liest und ändert sie im Storyteller-Bereich |
 | `playermap.js` | Spielerkarte | gemeinsame Karte (Knoten, Kanten, Positionen), Realtime für Knoten und Kanten. Detailfeld zeigt verknüpfte Dokumente (`nodeExtras`), `S.arg.focus` wählt einen Knoten aus |
 | `doclinks.js` | Dokument-Verknüpfungen | `docLinksBox(scope, key, label, canEdit)`: Liste der verknüpften Dokumente im Detailfeld eines Knotens, Auswahl und „Verknüpfen“ nur bei `canEdit` (Spielerkarte: Modus Bearbeitung; Storytellerkarte: immer) |
+| `mapchanges.js` | Puffer der ST-Karte | Datenbankzugriff auf `st_map_changes` (`queueCreate`, `queueUpdate`, `queueDelete`, `discard`) und das Feld „Änderungen für Notion“ (`changesPanel()`); reine Logik (Notion-Eigenschaften, Unterschied, Überlagerung, Stapel) in `web/js/mapchanges_logic.js` |
 | `map.js` | Kartenansicht | von Spielerkarte und ST-Karte genutzt (Cytoscape). Auswahl „Symbolstil" (`select#map-symstyle`) |
 | `../glyphs.js` | Symbolstile der Karten | `STYLES` (holzschnitt, sigil, spritzer: Umriss, Zierlinien, Symbole je Art), `nodeFaceUri()`, `glyphIcon()`, `frameClip()`, `getStyleId()`/`setStyleId()` (`localStorage` `kbn_symstyle`, Standard `spritzer`) |
-| `storyteller.js` | Storyteller | Beziehungskarte aus Notion (nur lesend), private Spielernotizen (`stPrivate()`: lesen, ändern, löschen) und Gruppe (`stGroup()`: Anzeigenamen und Rollen ändern, Profil zu einer User-ID anlegen, Sicherung als JSON (`backup()`, Format `kbn-backup/1`, alle für den ST lesbaren Tabellen, ohne Dateien); `revealDialog()` überträgt einen NPC mit gewählten Angaben (Typ, Sekte, Beschreibung) auf die Spielerkarte; kein Löschen von Profilen, weil `session_notes`, `private_notes` und `documents` per `on delete cascade` mitgingen) |
+| `storyteller.js` | Storyteller | Beziehungskarte aus Notion (lesend; Änderungen gehen über den Puffer `st_map_changes`, `notionSource()`), private Spielernotizen (`stPrivate()`: lesen, ändern, löschen) und Gruppe (`stGroup()`: Anzeigenamen und Rollen ändern, Profil zu einer User-ID anlegen, Sicherung als JSON (`backup()`, Format `kbn-backup/1`, alle für den ST lesbaren Tabellen, ohne Dateien); `revealDialog()` überträgt einen NPC mit gewählten Angaben (Typ, Sekte, Beschreibung) auf die Spielerkarte; kein Löschen von Profilen, weil `session_notes`, `private_notes` und `documents` per `on delete cascade` mitgingen) |
 | `wiki.js` | Wiki | Kategorien, Tags, Verweise `[[Seitentitel]]`, Adresse `#wiki/<Seiten-ID>` (`openPage()`), Entwürfe, Verlauf aus `wiki_page_versions` (`historyBox()`, ansehen und wiederherstellen; fehlt die Tabelle, bleibt der Block weg) |
 | `docs.js` | Dokumente | Upload und Öffnen über signierte URLs, Titel und Beschreibung nachträglich ändern (`editForm()`), verknüpfte Karten-Elemente als Chips (`linkChips()`), `S.arg.focus` scrollt zu einem Dokument und hebt es hervor |
 | `manual.js` | Anleitung | Zeigt `docs/Benutzerhandbuch.md` live aus GitHub (Abschnitt 4.12). Für alle Rollen |
@@ -107,7 +108,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 - Zahlenfelder (Blood Potency, XP) zeichnen den Bogen nicht neu, nur „XP frei“ wird nachgeführt.
 
 ### 4.4 Karten (`map.js`)
-- `MapView(root, src)` bekommt eine Quelle `src` (Laden, Speichern der Positionen, optional Schreibfunktionen und Realtime). Die **Spielerkarte** ist bearbeitbar, die **ST-Karte** schreibgeschützt (Daten aus Notion).
+- `MapView(root, src)` bekommt eine Quelle `src` (Laden, Speichern der Positionen, optional Schreibfunktionen und Realtime). Die **Spielerkarte** ist bearbeitbar und schreibt direkt. Die **ST-Karte** liest aus Notion und ist über den **Puffer** bearbeitbar (4.15); `src.freeLayout` lässt Verschieben und „Neu anordnen“ auch in der Ansicht zu. Weitere optionale Haken der Quelle: `types`, `nodeFields`, `formNote`, `descLabel`, `canEditNode`, `canDeleteNode`, `noDeleteText`, `deleteLabel`; Knoten und Kanten mit `pending` (`new`, `edit`, `delete`) werden markiert (Präfix, `underlay`, gestrichelt).
 - **Modi Ansicht (Standard) und Bearbeitung** nur bei bearbeitbaren Karten. In der Ansicht sind Anlegen, Bearbeiten, Löschen, Verschieben (`autoungrabify`) und „Neu anordnen“ gesperrt. Suche, Filter und Auswählen bleiben. Die Suche zeigt alle Treffer als Liste aus `<details>`-Einträgen im Seitenfeld, zugeklappt bei mehr als einem Treffer, offen bei genau einem (`resultsView()`).
 - **Vollbild:** Knopf „Vollbild“ in `.map-tools` setzt `map-full` auf `.map-grid` (`position:fixed`, füllt das Fenster, Knotenliste ausgeblendet, am Handy erscheint das Detailfeld nur als Einblendung) und ruft, wo verfügbar, `requestFullscreen()` auf. Beenden über Knopf, Esc oder Verlassen des Browser-Vollbilds; `cy.resize()` und `cy.fit()` danach. `onCleanup` stellt `body.map-lock` und den Browser-Vollbildmodus zurück.
 - **Feste Anordnungen (`src.presetLayouts`):** Eine Quelle kann Anordnungen `{ label, title, positions }` mitgeben, `positions` = Anzeigename → `[x, y]`. `map.js` zeigt je Eintrag einen Knopf neben „Neu anordnen“ (gleiche Sichtbarkeit) und setzt mit `applyPreset()` alle Knoten, deren Anzeigename vorkommt, speichert sie über `queuePos` und setzt Knoten ohne Eintrag (neu oder umbenannt) in freie Nähe ihrer platzierten Nachbarn (Mindestabstand 190 × 110), ohne Nachbarn in eine Reihe unter die Karte. Die Storytellerkarte nutzt das für „Cluster-Anordnung“ (`views/stlayout.js`, `ST_CLUSTER_LAYOUT`, Stand 06.12.2026, 128 Knoten in 12 Gruppen). Schlüssel ist der Anzeigename, nicht die Notion-Id; wird ein NPC in Notion umbenannt, fällt er auf die Nachbar-Regel zurück, bis die Tabelle angepasst ist.
@@ -191,6 +192,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `scenes` | `session_number` (null = Vorrat), `chronicle_id` (Chronik, null = ohne, bei gelöschter Chronik bleibt die Szene), `position`, `title`, `place`, `mood`, `goal`, `antagonist`, `outcomes` und `threads` (jsonb-Listen), `body`, `details`, `status` (`open`, `played`, `skipped`, `postponed`). Nur ST |
 | `scene_npcs` | `scene_id` (Cascade), `notion_id` (Schlüssel zur ST-Karte), `name` (Rückfall), `motivation` (gilt nur für diese Szene). Nur ST |
 | `notion_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb) und `fetched_at` |
+| `st_map_changes` | Puffer für Änderungen an der ST-Karte (nur ST): `kind` (`npc_create`, `npc_update`, `npc_delete`, `rel_create`, `rel_update`, `rel_delete`), `target` (Notion-Seiten-ID, bei `*_create` leer, per Prüfung erzwungen), `target_label`, `payload` (Notion-Eigenschaften, nur der Unterschied), `before` (Stand davor), `status` (`pending`, `applied`), `note`, `created_by`, `applied_at`. Index `(status, created_at)` |
 
 **Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
 
@@ -214,6 +216,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
 | `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
+| `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
 | `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
 | `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
@@ -243,6 +246,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `session_info` | Mitglieder, soweit die Chronik sichtbar ist (ohne Chronik: alle) | ST |
 | `scenes`, `scene_npcs` | ST | ST |
 | `notion_cache` | ST | ST direkt, die Edge Function über `service_role` |
+| `st_map_changes` | ST | ST |
 | Storage `documents` | eigener Ordner, ST alles, Mitglieder: Dateien zu freigegebenen Dokumenten | hochladen: eigener Ordner (ST jeder Ordner); löschen: eigener Ordner und ST |
 
 Wichtig: Die Spalte `role` ist per Spalten-GRANT änderbar. Der Trigger `profiles_guard` lässt Änderungen nur dem ST zu (nicht an der eigenen Rolle). Ohne ihn könnte ein Spieler sich selbst zum ST machen. Der Trigger greift nicht im SQL-Editor und bei `service_role` (`auth.uid()` ist leer).
@@ -310,6 +314,16 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 - **Schriften:** `web/fonts/BodoniModa-var.woff2`, `BodoniModa-Italic-var.woff2`, `EBGaramond-var.woff2`, `EBGaramond-Italic-var.woff2`, `Montserrat-var.woff2` (variable Schriften, SIL OFL 1.1, auf Latein zugeschnitten, zusammen rund 420 KB). Sie liegen auf der eigenen Domain, es gibt keine Verbindung zu Google. Der Browser lädt eine Schrift erst, wenn Text sie benutzt, im Stil „Klassisch“ werden sie also nicht geholt. Lizenzhinweise in `web/fonts/LICENSE.md`.
 - **Pflege:** Neue Bausteine mit festen Farben oder Schriften brauchen im Rulebook-Stil nur dann eine Regel, wenn sie Variablen umgehen. Kontrast prüfen (Tests U250a und U250b).
 
+### 4.15 ST-Karte bearbeiten über den Puffer (`st_map_changes`)
+
+- **Warum:** Notion ist die Quelle der NPCs und Beziehungen, der Notion-Schlüssel der Edge Function hat nur Leserechte. Der Storyteller will auf der Karte ändern, ohne direkt in Notion zu schreiben. Änderungen gehen deshalb in eine Puffertabelle und später als Stapel nach Notion (durch Claude mit den Notion-Werkzeugen). Format und Ausführungsregeln: `docs/Notion_Batch_v1.md`.
+- **Ablauf in `notionSource()`:** `load()` liest Notion (nur beim ersten Mal und bei „Aus Notion neu laden“, sonst aus dem Speicher der Ansicht), die offenen Zeilen aus `st_map_changes` und die Positionen. `overlay()` legt die Vormerkungen über das Ergebnis von `buildGraph()` (neue Knoten und Kanten haben die ID `new:<Zeilen-ID>`, betroffene Einträge `pending` und `changeId`). Schreibt der Storyteller, ruft `map.js` `addNode`, `updateNode`, `deleteNode`, `addEdge`, `updateEdge`, `deleteEdge` der Quelle, die in den Puffer schreiben (`views/mapchanges.js`).
+- **Nur der Unterschied:** `npcValues()` übersetzt das Formular in Notion-Eigenschaften, `diffProps()` vergleicht mit `npcBefore()` (Notion-Zeile). Bei Beziehungen bildet `relDiff()` den Unterschied; Titel und Endpunkte kommen nur hinein, wenn Beschriftung oder Endpunkte geändert wurden. Bleibt kein Unterschied, entfällt die Vormerkung (Hinweis „Keine Änderung gegenüber Notion“). Pro Eintrag und Art gibt es höchstens eine offene Zeile; Löschen vormerken entfernt offene Änderungen am selben Eintrag.
+- **Neue Einträge:** `npc_create` und `rel_create` haben kein `target`. Beziehungen zu einem noch nicht angelegten NPC tragen `ref:<Zeilen-ID>` in `Von (NPC)` bzw. `Nach (NPC)`. Wird der NPC verworfen, entfallen seine neuen Beziehungen (`discardCreate()`). Orte und Organisationen (Knoten `lbl:…`, ohne NPC-Seite) sind nicht änderbar, nur als Endpunkt wählbar (Klartext, leere Relation).
+- **Auswahlwerte:** `WESEN`, `STATUS`, `KATEGORIE`, `CLANS` in `mapchanges_logic.js` spiegeln die Notion-Datenbank (Stand 06.12.2026). Ändert sich eine Auswahl in Notion, dort und hier nachziehen. Sekte wird mit Notion-Schreibweise (`Unabhaengig`) gespeichert.
+- **Stapel:** `buildBatch()` ordnet `npc_create`, `npc_update`, `rel_create`, `rel_update`, `rel_delete`, `npc_delete` und fügt `hinweise` bei. „Stapel kopieren“ schreibt Text mit JSON-Block in die Zwischenablage (Rückfall: Datei). „Als übernommen markieren“ setzt `status = 'applied'` und `applied_at`, danach lädt die Karte Notion frisch (`reload()`); „wieder öffnen“ stellt `pending` her.
+- **Ohne Migration:** `loadChanges()` scheitert, die Karte zeigt „Änderungspuffer nicht verfügbar“ und bleibt lesbar.
+
 ## 10. Tests
 
 | Test | Aufruf | Prüft |
@@ -318,7 +332,7 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 | Edge Function | `deno run --allow-net --allow-env --allow-read --allow-sys tests/notion_proxy_test.ts` | Ablauf mit gespieltem Notion und Supabase |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
 
-Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 347 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 224 Fälle, Würfelregeln: 7 Fälle, Creator-Logik: 20 Fälle in `tests/creator_test.mjs`; Stand 06.12.2026 vor Auslieferung 1.24.0, Gesamtlauf siehe CHANGELOG). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
+Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle). Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 347 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 224 Fälle, Würfelregeln: 7 Fälle, Creator-Logik: 20 Fälle in `tests/creator_test.mjs`; Stand 06.12.2026 vor Auslieferung 1.24.0, Gesamtlauf siehe CHANGELOG). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
 
 ## 11. Bekannte Einschränkungen
 
@@ -343,6 +357,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **06.12.2026 (Version 1.26.0):** ST-Karte über Puffer bearbeitbar: Tabelle `st_map_changes` (Migration `20261206150000`, Policy `st_map_changes_all`, Policies 69), `web/js/mapchanges_logic.js` (Formular ↔ Notion-Eigenschaften, `diffProps`, `relDiff`, `overlay`, `describe`, `buildBatch`), `views/mapchanges.js` (Datenbank, `changesPanel()`), `storyteller.js` (`notionSource()` mit `addNode`, `updateNode`, `deleteNode`, `addEdge`, `updateEdge`, `deleteEdge` auf den Puffer, `undoBtn()`), `map.js` (Haken `types`, `nodeFields`, `freeLayout`, Vormerk-Markierung). Stapelformat `docs/Notion_Batch_v1.md`. Tests R451 bis R465, `tests/mapchanges_test.mjs`, U310 bis U315.
 - **06.12.2026 (Version 1.25.0):** Zusammenführung: `ping()` entfernt (Migration `20261206140000`, vorher 1.20.1), Rechte-Tests R05, R137, R193 angepasst (Funktionsrechte jetzt 5), `tests/rls_test.sql` ruft `ping_write()`; Charakterbogen-Kacheln aus 1.21.0 übernommen.
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
 - **05.12.2026 (Version 1.19.3):** Keepalive läuft alle 6 Stunden statt montags und donnerstags, nachdem Supabase trotz Ping eine Pause-Warnung geschickt hat.

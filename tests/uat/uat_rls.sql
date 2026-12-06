@@ -380,7 +380,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=68');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=69');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -449,6 +449,21 @@ begin
   perform pg_temp.q('R445', 'anon liest keine Charaktere', null, 'anon', $x$select count(*) from public.characters$x$, 'err');
   perform pg_temp.q('R446', 'Konto ohne Profil sieht keine Charaktere und legt keinen Entwurf an', nop, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT ohne Profil', (select auth.uid()), 'draft')$x$, 'err');
   perform pg_temp.q('R447', 'Storyteller löscht einen freigegebenen Charakter', st, 'authenticated', $x$delete from public.characters where name = 'UAT ST direkt'$x$, 'rows=1');
+  perform pg_temp.q('R451', 'ST: Änderung für die ST-Karte vormerken', st, 'authenticated', $x$insert into public.st_map_changes(kind, target, target_label, payload) values ('npc_update', 'abc123', 'UAT NPC', '{"Status":"Tot"}')$x$, 'rows=1');
+  perform pg_temp.q('R452', 'ST: neue Beziehung vormerken (ohne Ziel)', st, 'authenticated', $x$insert into public.st_map_changes(kind, payload) values ('rel_create', '{"Von (NPC)":"abc123"}')$x$, 'rows=1');
+  perform pg_temp.q('R453', 'create mit Ziel wird abgelehnt', st, 'authenticated', $x$insert into public.st_map_changes(kind, target) values ('npc_create', 'abc123')$x$, 'err');
+  perform pg_temp.q('R454', 'update ohne Ziel wird abgelehnt', st, 'authenticated', $x$insert into public.st_map_changes(kind) values ('rel_update')$x$, 'err');
+  perform pg_temp.q('R455', 'unbekannte Art wird abgelehnt', st, 'authenticated', $x$insert into public.st_map_changes(kind, target) values ('npc_move', 'x')$x$, 'err');
+  perform pg_temp.q('R456', 'unbekannter Status wird abgelehnt', st, 'authenticated', $x$update public.st_map_changes set status = 'done'$x$, 'err');
+  perform pg_temp.q('R457', 'ST: liest die Änderungen', st, 'authenticated', $x$select count(*) from public.st_map_changes where status = 'pending'$x$, 'n=2');
+  perform pg_temp.q('R458', 'Spieler: sieht keine Änderungen', p1, 'authenticated', $x$select count(*) from public.st_map_changes$x$, 'n=0');
+  perform pg_temp.q('R459', 'Spieler: kann nichts vormerken', p1, 'authenticated', $x$insert into public.st_map_changes(kind, payload) values ('npc_create', '{"Name":"x"}')$x$, 'err');
+  perform pg_temp.q('R460', 'Spieler: ändert keine Änderung', p1, 'authenticated', $x$update public.st_map_changes set status = 'applied'$x$, 'rows=0');
+  perform pg_temp.q('R461', 'Spieler: löscht keine Änderung', p1, 'authenticated', $x$delete from public.st_map_changes$x$, 'rows=0');
+  perform pg_temp.q('R462', 'ohne Profil: keine Änderungen sichtbar', nop, 'authenticated', $x$select count(*) from public.st_map_changes$x$, 'n=0');
+  perform pg_temp.q('R463', 'anon: kein Zugriff auf die Änderungen', null, 'anon', $x$select count(*) from public.st_map_changes$x$, 'err');
+  perform pg_temp.q('R464', 'ST: markiert als übernommen', st, 'authenticated', $x$update public.st_map_changes set status = 'applied', applied_at = now() where kind = 'npc_update'$x$, 'rows=1');
+  perform pg_temp.q('R465', 'ST: verwirft eine Änderung durch Löschen', st, 'authenticated', $x$delete from public.st_map_changes where kind = 'rel_create'$x$, 'rows=1');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))

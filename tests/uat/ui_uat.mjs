@@ -716,7 +716,7 @@ T("U131", "ST-Karte", "Farbe je Sekte (Camarilla, Anarch, Second Inquisition, oh
 T("U132", "ST-Karte", "Spielercharakter, Tote und Platzhalter sind erkennbar", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const m = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), { pc: n.data("pc"), dead: n.data("dead"), type: n.data("type") }]))); assert.equal(m["Lukas"].pc, true); assert.equal(m["Mara"].dead, true); assert.equal(m["Hafenamt"].type, "Ohne NPC-Eintrag"); return p;
 });
-T("U133", "ST-Karte", "ST-Karte ist schreibgeschützt: keine Hinzufügen-/Löschen-Knöpfe", async () => {
+T("U133", "ST-Karte", "In der Ansicht keine Hinzufügen-/Bearbeiten-/Löschen-Knöpfe (Bearbeiten nur im Modus Bearbeitung, siehe U310 bis U316)", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); assert.equal(await p.getByRole("button", { name: "Person/Ort hinzufügen" }).count(), 0); await cyEval(p, cy => cy.nodes()[0].emit("tap")); assert.equal(await p.locator(".map-panel").getByRole("button", { name: "Löschen" }).count(), 0); return p;
 });
 T("U134", "ST-Karte", "'Aus Notion neu laden' ruft die Function mit refresh=true auf", async () => {
@@ -760,8 +760,8 @@ T("U141d", "ST-Karte", "ST-Karte: Suche zeigt mehrere Personen mit gemeinsamem B
   const p = await openApp("st", "st", { wait: 2500 }); await p.fill("#map-search", "a"); await p.waitForTimeout(500); const names = await p.locator(".map-panel summary").allInnerTexts();
   assert.ok(names.some(n => /Aniq/.test(n)) && names.some(n => /Mara/.test(n)), names.join(" | ")); return p;
 });
-T("U141b", "ST-Karte", "ST-Karte hat keinen Modus-Schalter (schreibgeschützt), Knoten bleiben verschiebbar", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); assert.equal(await p.locator(".toggle button", { hasText: /^(Ansicht|Bearbeitung)$/ }).count(), 0);
+T("U141b", "ST-Karte", "ST-Karte hat den Modus-Schalter (Änderungen gehen in den Puffer), Knoten bleiben in der Ansicht verschiebbar", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); assert.equal(await p.locator(".toggle button", { hasText: /^(Ansicht|Bearbeitung)$/ }).count(), 2);
   assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), true); assert.equal(await p.getByRole("button", { name: "Neu anordnen" }).isVisible(), true); return p;
 });
 T("U141", "ST-Karte", "Legende zeigt Symbole je Art und Farben je Sekte", async () => {
@@ -1653,6 +1653,83 @@ T("U309", "Layout", "Seitenbreite folgt dem Fenster: Kopfzeile, Inhalt und Fußz
     assert.ok(r.sw <= r.iw, w + ": horizontaler Überlauf"); if (h >= 1400) assert.ok(r.canvas > 820, "Karte bei " + h + " px Höhe nur " + r.canvas);
   }
   return last;
+});
+
+// =====================================================================
+// I2 · ST-Karte: Änderungen vormerken (Puffer st_map_changes) und als Stapel nach Notion geben
+// =====================================================================
+const stEdit = async p => { await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); };
+const stTap = (p, label) => cyEval(p, (cy, l) => { cy.nodes().filter(n => n.data("label").replace(/^[＋✎✕] /, "") === l)[0].emit("tap"); return 1; }, label); // nichts zurückgeben: Playwright würde sonst die Cytoscape-Sammlung übertragen (hängt)
+const mp = p => p.locator(".map-panel");
+T("U310", "ST-Karte", "Knoten ändern: Änderung wird vorgemerkt (nur geänderte Felder, mit Notion-Stand davor), Notion bleibt unberührt, Marker an der Karte, Feld unter der Karte", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p); await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click();
+  assert.equal(await p.locator("#nf-x-Status").inputValue(), "Aktiv"); assert.equal(await p.locator("#nf-x-Clan").inputValue(), "Ventrue");
+  assert.deepEqual(await p.locator("#nf-type option").allInnerTexts(), ["— ohne Typ —", "Kindred", "Sterblicher", "Ghoul", "Wight", "Geist", "Werwolf"], "Wesen: nur die Notion-Werte, kein neuer Typ");
+  await p.selectOption("#nf-x-Status", "Tot"); await p.fill("#nf-desc", "Alt\nsehr alt\nNeu: im Hafen gesehen"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Vorgemerkt/); await p.waitForTimeout(500);
+  const rows = await db(p, "st_map_changes"); assert.equal(rows.length, 1); const r = rows[0];
+  assert.equal(r.kind, "npc_update"); assert.equal(r.target, "a1"); assert.equal(r.status, "pending"); assert.deepEqual(Object.keys(r.payload).sort(), ["Notizen", "Status"]);
+  assert.equal(r.payload.Status, "Tot"); assert.equal(r.before.Status, "Aktiv"); assert.equal(r.before.Notizen, "Alt\nsehr alt");
+  assert.equal(await cyEval(p, cy => cy.getElementById("a1").data("label")), "✎ Aniq"); assert.equal(await cyEval(p, cy => cy.getElementById("a1").data("dead")), true, "Status Tot wirkt sofort auf der Karte");
+  const t = await p.locator("[data-changes]").innerText(); assert.match(t, /Änderungen für Notion \(1\)/); assert.match(t, /Status: Aktiv → Tot/);
+  assert.ok((await p.evaluate(() => window.__invokes)).every(i => i.o.body.refresh === false), "keine zusätzliche Notion-Anfrage durch das Vormerken");
+  await stTap(p, "Aniq"); assert.equal(await mp(p).locator('[data-pending="edit"]').count(), 1, "Hinweis im Detailfeld"); return p;
+});
+T("U311", "ST-Karte", "Neuer NPC und neue Beziehung zu ihm: Verweis ref:<id>, Sekte ohne Umlaut; Verwerfen des NPC entfernt auch die Beziehung", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p); await p.getByRole("button", { name: "Person/Ort hinzufügen" }).click();
+  await p.fill("#nf-label", "Neuer Spitzel"); await p.selectOption("#nf-type", "Sterblicher"); await p.selectOption("#nf-sect", "Unabhängig"); await p.selectOption("#nf-x-Kategorie", "Statist");
+  await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Vorgemerkt: neuer NPC/); await p.waitForTimeout(500);
+  let rows = await db(p, "st_map_changes"); assert.equal(rows.length, 1); const c = rows[0]; assert.equal(c.kind, "npc_create"); assert.equal(c.target, null);
+  assert.equal(c.payload.Name, "Neuer Spitzel"); assert.equal(c.payload.Wesen, "Sterblicher"); assert.equal(c.payload.Sekte, "Unabhaengig"); assert.equal(c.payload.Kategorie, "Statist");
+  assert.equal(await cyEval(p, cy => cy.nodes().length), 6); assert.equal(await cyEval(p, (cy, id) => cy.getElementById("new:" + id).data("label"), c.id), "＋ Neuer Spitzel");
+  await p.getByRole("button", { name: "Verbindung hinzufügen" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Aniq" }); await p.fill("#ef-label", "informiert");
+  await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /neue Beziehung/); await p.waitForTimeout(500);
+  rows = await db(p, "st_map_changes"); const rel = rows.find(x => x.kind === "rel_create"); assert.ok(rel);
+  assert.equal(rel.payload.Beziehung, "Neuer Spitzel → Aniq: informiert"); assert.deepEqual(rel.payload["Von (NPC)"], ["ref:" + c.id]); assert.deepEqual(rel.payload["Nach (NPC)"], ["a1"]); assert.equal(rel.payload.Richtung, "gerichtet");
+  assert.equal(await cyEval(p, cy => cy.edges().length), 4);
+  await p.locator('[data-change][data-kind="npc_create"]').getByRole("button", { name: "Verwerfen" }).click(); await p.getByRole("button", { name: "Ja, verwerfen" }).click(); await p.waitForTimeout(600);
+  assert.equal((await db(p, "st_map_changes")).length, 0, "NPC und seine neue Beziehung sind weg"); assert.equal(await cyEval(p, cy => cy.nodes().length), 5); assert.equal(await cyEval(p, cy => cy.edges().length), 3); return p;
+});
+T("U312", "ST-Karte", "Beziehung ändern (Titel neu, Endpunkte unberührt), NPC zum Löschen vormerken, Vormerkung zurücknehmen", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p);
+  await cyEval(p, cy => { cy.getElementById("r1").emit("tap"); return 1; }); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.fill("#ef-label", "Gebieterin von"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Vorgemerkt/); await p.waitForTimeout(500);
+  let rows = await db(p, "st_map_changes"); assert.equal(rows.length, 1); assert.equal(rows[0].kind, "rel_update"); assert.equal(rows[0].target, "r1"); assert.deepEqual(rows[0].payload, { Beziehung: "Aniq → Mara: Gebieterin von" }); assert.equal(rows[0].before.Beziehung, "Aniq → Mara: Herrin von");
+  assert.equal(await cyEval(p, cy => cy.getElementById("r1").data("label")), "✎ Gebieterin von");
+  await stTap(p, "Mara"); await mp(p).getByRole("button", { name: "Zum Löschen vormerken" }).click(); await p.getByRole("button", { name: /^Ja, zum löschen/ }).click(); await waitToast(p, /Zum Löschen vorgemerkt/); await p.waitForTimeout(500);
+  rows = await db(p, "st_map_changes"); assert.ok(rows.find(x => x.kind === "npc_delete" && x.target === "a2")); assert.equal(await cyEval(p, cy => cy.getElementById("a2").data("label")), "✕ Mara"); assert.equal(await cyEval(p, cy => cy.nodes().length), 5, "bleibt bis zur Übernahme sichtbar");
+  await stTap(p, "Mara"); assert.equal(await mp(p).locator('[data-pending="delete"]').count(), 1); await mp(p).getByRole("button", { name: "Vormerkung zurücknehmen" }).click(); await p.waitForTimeout(600);
+  assert.equal((await db(p, "st_map_changes")).filter(x => x.kind === "npc_delete").length, 0); assert.equal(await cyEval(p, cy => cy.getElementById("a2").data("label")), "Mara"); return p;
+});
+T("U313", "ST-Karte", "Ohne Änderung gegenüber Notion entsteht keine Vormerkung; Änderung zurücksetzen entfernt sie wieder; Orte ohne NPC-Seite sind nicht änderbar", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p); await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Keine Änderung/);
+  assert.equal((await db(p, "st_map_changes")).length, 0);
+  await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.selectOption("#nf-x-Status", "Gefangen"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(500); assert.equal((await db(p, "st_map_changes")).length, 1);
+  await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.selectOption("#nf-x-Status", "Aktiv"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(500); assert.equal((await db(p, "st_map_changes")).length, 0, "zurückgesetzt = Vormerkung entfällt");
+  await stTap(p, "Hafenamt"); assert.equal(await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).count(), 0); assert.equal(await mp(p).locator("[data-nodelete]").count(), 1); return p;
+});
+T("U314", "ST-Karte", "Stapel: Reihenfolge, Schritte mit Vorher-Stand, Hinweise; kopieren in die Zwischenablage; als übernommen markieren lädt aus Notion neu", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p);
+  await p.getByRole("button", { name: "Person/Ort hinzufügen" }).click(); await p.fill("#nf-label", "Neuer Spitzel"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /neuer NPC/); await p.waitForTimeout(400);
+  await p.getByRole("button", { name: "Verbindung hinzufügen" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Aniq" }); await mp(p).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /neue Beziehung/); await p.waitForTimeout(400);
+  await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.selectOption("#nf-x-Status", "Tot"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(500);
+  await cyEval(p, cy => { cy.getElementById("r3").emit("tap"); return 1; }); await mp(p).getByRole("button", { name: "Zum Löschen vormerken" }).click(); await p.getByRole("button", { name: /^Ja, zum löschen/ }).click(); await p.waitForTimeout(500);
+  await p.evaluate(() => { window.__clip = null; Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__clip = t; } }, configurable: true }); });
+  await p.locator('[data-act="copy"]').click(); await waitToast(p, /Stapel kopiert \(4 Schritte\)/);
+  const txt = await p.evaluate(() => window.__clip); const m = /```json\n([\s\S]*)\n```/.exec(txt); assert.ok(m, "JSON-Block im kopierten Text"); const b = JSON.parse(m[1]);
+  assert.equal(b.format, "kbn-notion-batch/1"); assert.ok(b.datenquellen.npcs.startsWith("collection://") && b.datenquellen.beziehungen.startsWith("collection://")); assert.ok(b.hinweise.length >= 5);
+  assert.deepEqual(b.schritte.map(s => s.aktion), ["npc_create", "npc_update", "rel_create", "rel_delete"], "Reihenfolge: anlegen, ändern, Beziehungen, löschen");
+  assert.deepEqual(b.schritte.map(s => s.nr), [1, 2, 3, 4]); const [c, u, r, d] = b.schritte;
+  assert.equal(c.setze.Name, "Neuer Spitzel"); assert.equal(c.seite, null); assert.equal(u.seite, "a1"); assert.equal(u.vorher.Status, "Aktiv"); assert.equal(u.setze.Status, "Tot");
+  assert.deepEqual(r.setze["Von (NPC)"], ["ref:" + c.id]); assert.equal(d.seite, "r3"); assert.equal(d.bezeichnung, "Feller → Aniq: Lehrer");
+  const before = (await p.evaluate(() => window.__invokes)).length;
+  await p.locator("[data-changes]").getByRole("button", { name: "Als übernommen markieren" }).click(); await p.getByRole("button", { name: /^Ja, als übernommen/ }).click(); await waitToast(p, /übernommen markiert/); await p.waitForTimeout(800);
+  const rows = await db(p, "st_map_changes"); assert.equal(rows.length, 4); assert.ok(rows.every(x => x.status === "applied" && x.applied_at), "alle als übernommen markiert");
+  const inv = await p.evaluate(() => window.__invokes); assert.ok(inv.length > before && inv.at(-1).o.body.refresh === true, "Notion wird danach frisch gelesen");
+  assert.equal(await p.locator("[data-changes-empty]").count(), 1); assert.equal(await p.locator("[data-changes-applied]").count(), 1, "Liste der zuletzt übernommenen");
+  assert.equal(await cyEval(p, cy => cy.nodes().length), 5, "übernommene Änderungen liegen nicht mehr über der Karte"); return p;
+});
+T("U315", "ST-Karte", "Puffer nicht erreichbar (Migration fehlt): Karte lädt weiter, Hinweis erscheint", async () => {
+  const p = await openApp("st", "st", { wait: 1200, init: "window.__FAIL = ['st_map_changes']" });
+  await p.waitForTimeout(1500); assert.equal(await cyEval(p, cy => cy.nodes().length), 5); await waitToast(p, /Änderungspuffer nicht verfügbar/); return p;
 });
 
 // =====================================================================

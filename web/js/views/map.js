@@ -111,6 +111,9 @@ async function mapPng(cy, withLegend) {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Bild leer")), "image/png"));
 }
 
+// Marker vor dem Namen für vorgemerkte Änderungen: neu, geändert, zum Löschen
+const PEND = { new: "＋ ", edit: "✎ ", delete: "✕ " };
+const PEND_TEXT = { new: "Neu, noch nicht in Notion (vorgemerkt).", edit: "Änderungen vorgemerkt, noch nicht in Notion.", delete: "Zum Löschen in Notion vorgemerkt (wird dort archiviert)." };
 const NODE_SIZE = 44; // A4: alle Knoten gleich groß
 
 function cyStyle() {
@@ -129,6 +132,11 @@ function cyStyle() {
     { selector: ".faded", style: { "opacity": .1 } },
     { selector: "edge.hl", style: { "label": "data(label)", "font-size": 9, "color": ink, "text-rotation": "autorotate", "text-background-color": paper, "text-background-opacity": .9, "text-background-padding": 2,
       "line-color": sea, "target-arrow-color": sea, "source-arrow-color": sea, "width": 2, "opacity": 1, "text-wrap": "ellipsis", "text-max-width": 160, "min-zoomed-font-size": 0 } },
+    // Vorgemerkte, noch nicht in Notion übernommene Änderungen (nur ST-Karte)
+    { selector: "node[?pend]", style: { "underlay-color": sea, "underlay-opacity": .3, "underlay-padding": 7 } },
+    { selector: "node[pend = 'delete']", style: { "opacity": .4 } },
+    { selector: "edge[?pend]", style: { "line-style": "dashed" } },
+    { selector: "edge[pend = 'delete']", style: { "line-style": "dotted", "opacity": .4 } },
     { selector: ".hide", style: { "display": "none" } },
   ];
 }
@@ -142,6 +150,10 @@ function cyStyle() {
    reloadLabel?: string                // z. B. "Aus Notion neu laden"
    reload?(): Promise                  // erzwungenes Neuladen der Quelle
    addNode, updateNode, deleteNode(id), addEdge, updateEdge, deleteEdge(id)   // nur wenn editable
+   freeLayout?: boolean                                                        // Knoten auch in der Ansicht verschiebbar
+   canEditNode?(node), canDeleteNode?(node), noDeleteText?, deleteLabel?       // Rechte je Knoten, Beschriftung des Löschknopfs
+   types?: string[], nodeFields?: [{key,label,options?,get(node)}], formNote?: string  // ST-Karte: feste Typen, Zusatzfelder, Hinweis im Formular
+   Knoten und Verbindungen mit pending ("new"|"edit"|"delete") werden als vorgemerkt markiert
    metaRows?(node), nodeExtras?(node,id,nodes), edgeExtras?(edge,id,nodes), statusText?()
  }
 */
@@ -205,8 +217,10 @@ export function MapView(root, src) {
     if (!src.editable) return;
     const e = mode === "edit";
     bView.setAttribute("aria-pressed", String(!e)); bEdit.setAttribute("aria-pressed", String(e));
-    for (const b of [addNodeBtn, addEdgeBtn, relayoutBtn, ...presetBtns]) b.style.display = e ? "" : "none";
-    if (cy) cy.autoungrabify(!e);
+    const free = e || !!src.freeLayout; // freeLayout: Verschieben und Neu anordnen auch in der Ansicht (ST-Karte, Positionen sind keine Inhalte)
+    for (const b of [addNodeBtn, addEdgeBtn]) b.style.display = e ? "" : "none";
+    for (const b of [relayoutBtn, ...presetBtns]) b.style.display = free ? "" : "none";
+    if (cy) cy.autoungrabify(!free);
   }
   function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; flushPositions(); } paintMode(); drawPanel(); }
   paintMode();
@@ -263,8 +277,8 @@ export function MapView(root, src) {
 
   function elementsFor() {
     const out = [];
-    for (const [id, n] of nodes) out.push({ group: "nodes", data: { id, label: n.label || "?", type: normType(n.type), sect: normSect(n.sect), pc: !!n.pc, dead: !!n.dead }, position: pos(id) });
-    for (const [id, e] of edges) if (nodes.has(e.from) && nodes.has(e.to)) out.push({ group: "edges", data: { id, source: e.from, target: e.to, label: e.label || "", dir: e.direction || "directed" } });
+    for (const [id, n] of nodes) out.push({ group: "nodes", data: { id, label: (PEND[n.pending] || "") + (n.label || "?"), type: normType(n.type), sect: normSect(n.sect), pc: !!n.pc, dead: !!n.dead, pend: n.pending || "" }, position: pos(id) });
+    for (const [id, e] of edges) if (nodes.has(e.from) && nodes.has(e.to)) out.push({ group: "edges", data: { id, source: e.from, target: e.to, label: (e.label ? (PEND[e.pending] || "") : "") + (e.label || ""), dir: e.direction || "directed", pend: e.pending || "" } });
     return out;
   }
   function pos(id) { const p = positions[id]; return p ? { x: p[0], y: p[1] } : undefined; }
@@ -400,6 +414,7 @@ export function MapView(root, src) {
   function nodeBody(id, n, withTitle) {
     const conn = [...edges.values()].filter(e => e.from === id || e.to === id);
     const out = [withTitle ? h("div", {}, h("span", { class: "eyebrow" }, normType(n.type) || "ohne Typ"), h("h3", {}, n.label)) : h("span", { class: "eyebrow" }, normType(n.type) || "ohne Typ")];
+    if (n.pending) out.push(h("div", { class: "notice", "data-pending": n.pending }, PEND_TEXT[n.pending]));
     const rows = src.metaRows ? src.metaRows(n) : []; if (n.tags && n.tags.length) rows.push(["Tags", n.tags.join(", ")]);
     if (rows.length) out.push(h("dl", { class: "kv" }, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     if (n.description) out.push(h("div", { class: "pre", style: "font-size:.94rem" }, n.description));
@@ -410,9 +425,9 @@ export function MapView(root, src) {
     }))));
     const btns = h("div", { class: "row" });
     if (src.editable && mode === "edit") btns.append(
-      h("button", { class: "btn small", type: "button", onclick: () => { editing = { kind: "node", data: { id, ...n } }; drawPanel(); } }, "Bearbeiten"),
-      !src.canDeleteNode || src.canDeleteNode(n) ? confirmBtn("Löschen", async () => { await src.deleteNode(id); sel = null; await afterWrite(); })
-        : h("span", { class: "muted", style: "font-size:.86rem", "data-nodelete": "1" }, "Spielercharaktere löscht nur der Storyteller."));
+      !src.canEditNode || src.canEditNode(n) ? h("button", { class: "btn small", type: "button", onclick: () => { editing = { kind: "node", data: { id, ...n } }; drawPanel(); } }, "Bearbeiten") : null,
+      !src.canDeleteNode || src.canDeleteNode(n) ? confirmBtn(src.deleteLabel || "Löschen", async () => { await src.deleteNode(id); sel = null; await afterWrite(); })
+        : h("span", { class: "muted", style: "font-size:.86rem", "data-nodelete": "1" }, src.noDeleteText || "Spielercharaktere löscht nur der Storyteller."));
     if (src.nodeExtras) btns.append(...src.nodeExtras(n, id, nodes, { edit: !!src.editable && mode === "edit" }));
     out.push(btns);
     return out;
@@ -454,12 +469,13 @@ export function MapView(root, src) {
       const e = edges.get(sel.id); if (!e) return;
       const id = sel.id;
       const p = h("div", { class: "panel stack" }, h("span", { class: "eyebrow" }, "Verbindung"), h("h3", {}, nodeLabel(e.from) + (e.direction === "undirected" ? " — " : e.direction === "mutual" ? " ↔ " : " → ") + nodeLabel(e.to)));
+      if (e.pending) p.append(h("div", { class: "notice", "data-pending": e.pending }, PEND_TEXT[e.pending]));
       if (e.label) p.append(h("p", {}, e.label));
       if (e.description) p.append(h("div", { class: "pre muted" }, e.description));
       const btns = h("div", { class: "row" });
       if (src.editable && mode === "edit") btns.append(
         h("button", { class: "btn small", type: "button", onclick: () => { editing = { kind: "edge", data: { id, ...e } }; drawPanel(); } }, "Bearbeiten"),
-        confirmBtn("Löschen", async () => { await src.deleteEdge(id); sel = null; await afterWrite(); }));
+        confirmBtn(src.deleteLabel || "Löschen", async () => { await src.deleteEdge(id); sel = null; await afterWrite(); }));
       if (src.edgeExtras) btns.append(...src.edgeExtras(e, id, nodes));
       p.append(btns); panel.append(p);
     }
@@ -467,29 +483,37 @@ export function MapView(root, src) {
   function nodeForm(d) {
     d = d || {};
     const cur = normType(d.type);
-    const types = ["Kindred", "Ghoul", "Sterblicher", "Ort", "Organisation", ...[...nodes.values()].map(n => normType(n.type)), cur].filter((v, i, a) => v && a.indexOf(v) === i);
+    const types = (src.types ? [...src.types, cur] : ["Kindred", "Ghoul", "Sterblicher", "Ort", "Organisation", ...[...nodes.values()].map(n => normType(n.type)), cur]).filter((v, i, a) => v && a.indexOf(v) === i);
     const label = h("input", { type: "text", id: "nf-label", value: d.label || ""});
     // Sekte (nur Karten mit src.sects): bestimmt die Form des Knotens, die Vorschau wechselt sofort
     const sect = src.sects ? h("select", { id: "nf-sect" }, h("option", { value: "" }, "— keine —"), ...SEKTEN.map(x => h("option", { value: x, selected: x === d.sect ? true : null }, x))) : null;
     // Vorschau: Farbe (Sekte) und Symbol (Typ) wechseln sofort, „Abbrechen“ stellt den gespeicherten Stand wieder her
     const nodeEl = () => { const el = cy && d.id && cy.getElementById(d.id); return el && !el.empty() ? el : null; };
     if (sect) sect.addEventListener("change", () => { const el = nodeEl(); if (el) el.data("sect", normSect(sect.value)); });
-    const type = h("select", { id: "nf-type" }, h("option", { value: "" }, "— ohne Typ —"), ...types.map(t => h("option", { value: t, selected: t === cur ? true : null }, t)), h("option", { value: "__new__" }, "＋ Neuer Typ …"));
+    const type = h("select", { id: "nf-type" }, h("option", { value: "" }, "— ohne Typ —"), ...types.map(t => h("option", { value: t, selected: t === cur ? true : null }, t)), src.types ? null : h("option", { value: "__new__" }, "＋ Neuer Typ …"));
     const newType = h("input", { type: "text", id: "nf-type-new", placeholder: "Neuen Typ eingeben", hidden: true, "aria-label": "Neuer Typ" });
     type.addEventListener("change", () => { const el = nodeEl(); if (el && type.value !== "__new__") el.data("type", normType(type.value)); newType.hidden = type.value !== "__new__"; if (!newType.hidden) newType.focus(); });
     const tags = h("input", { type: "text", id: "nf-tags", value: (d.tags || []).join(", "), placeholder: "durch Komma getrennt" }), desc = h("textarea", { id: "nf-desc" }, d.description || "");
-    return h("div", { class: "panel stack" }, h("h3", {}, d.id ? "Knoten bearbeiten" : "Neuer Knoten"),
+    // Zusatzfelder der Quelle (ST-Karte: Status, Kategorie, Clan, Rang, Fraktion, Map-Label)
+    const extras = (src.nodeFields || []).map(f => {
+      const val = f.get(d) || "", id = "nf-x-" + f.key.replace(/\W+/g, "_");
+      const el = f.options ? h("select", { id }, h("option", { value: "" }, "— keine —"), ...[...f.options, val].filter((v, i, a) => v && a.indexOf(v) === i).map(o => h("option", { value: o, selected: o === val ? true : null }, o))) : h("input", { type: "text", id, value: val });
+      return { f, id, el };
+    });
+    return h("div", { class: "panel stack" }, h("h3", {}, d.id ? "Knoten bearbeiten" : "Neuer Knoten"), src.formNote ? h("div", { class: "notice" }, src.formNote) : null,
       h("div", { class: "field" }, h("label", { for: "nf-label" }, "Name"), label),
       h("div", { class: "field" }, h("label", { for: "nf-type" }, "Typ"), type, newType),
       sect ? h("div", { class: "field" }, h("label", { for: "nf-sect" }, "Sekte"), sect) : null,
       h("div", { class: "field" }, h("label", { for: "nf-tags" }, "Tags"), tags),
-      h("div", { class: "field" }, h("label", { for: "nf-desc" }, "Was wir wissen"), desc),
+      ...extras.map(x => h("div", { class: "field" }, h("label", { for: x.id }, x.f.label), x.el)),
+      h("div", { class: "field" }, h("label", { for: "nf-desc" }, src.descLabel || "Was wir wissen"), desc),
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: async () => {
           if (!label.value.trim()) { toast("Bitte einen Namen eintragen.", true); return; }
           const typeVal = type.value === "__new__" ? newType.value.trim() : type.value;
           if (type.value === "__new__" && !typeVal) { toast("Bitte einen neuen Typ eintragen.", true); return; }
           const body = { label: label.value.trim(), type: normType(typeVal), tags: splitTags(tags.value), description: desc.value, sect: sect ? sect.value : undefined };
+          if (extras.length) body.extra = Object.fromEntries(extras.map(x => [x.f.key, x.el.value.trim()]));
           if (d.id) await src.updateNode(d.id, body); else { const id = await src.addNode(body); if (id) sel = { kind: "node", id }; }
           await afterWrite();
         } }, "Speichern"),
@@ -503,7 +527,7 @@ export function MapView(root, src) {
     const label = h("input", { type: "text", id: "ef-label", value: d.label || "", placeholder: "z. B. Erzeuger von, schuldet einen Boon" });
     const dir = h("select", { id: "ef-dir" }, ...[["directed", "gerichtet (→)"], ["mutual", "wechselseitig (↔)"], ["undirected", "ungerichtet (—)"]].map(([v, l]) => h("option", { value: v, selected: (d.direction || "directed") === v ? true : null }, l)));
     const desc = h("textarea", { id: "ef-desc", style: "min-height:70px" }, d.description || "");
-    return h("div", { class: "panel stack" }, h("h3", {}, d.id ? "Verbindung bearbeiten" : "Neue Verbindung"),
+    return h("div", { class: "panel stack" }, h("h3", {}, d.id ? "Verbindung bearbeiten" : "Neue Verbindung"), src.formNote ? h("div", { class: "notice" }, src.formNote) : null,
       h("div", { class: "field" }, h("label", { for: "ef-from" }, "Von"), from), h("div", { class: "field" }, h("label", { for: "ef-to" }, "Nach"), to),
       h("div", { class: "field" }, h("label", { for: "ef-label" }, "Beschriftung"), label), h("div", { class: "field" }, h("label", { for: "ef-dir" }, "Richtung"), dir),
       h("div", { class: "field" }, h("label", { for: "ef-desc" }, "Details"), desc),

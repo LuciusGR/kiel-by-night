@@ -27,7 +27,7 @@ const db = {
   chronicles: [{ id: chr1, title: "Kiel by Night", description: "Beispielchronik", status: "running", started_on: "2026-10-01", sort: 0, created_at: now() }],
   chapters: [{ id: chp1, chronicle_id: chr1, number: 1, title: "Auftakt", created_at: now() }],
   session_info: [{ session_number: 1, chronicle_id: chr1, chapter_id: chp1, ingame_date: "Nacht vom 11. März", summary: "Die Gruppe trifft den Prinzen." }],
-  scenes: [], scene_npcs: [], document_links: [],
+  scenes: [], scene_npcs: [], document_links: [], st_map_changes: [],
   notion_cache: [],
 };
 window.__db = db;
@@ -38,6 +38,8 @@ class Q {
   select() { if (this.op !== "select") this.ret = true; return this; }
   eq(k, v) { this.f.push(r => r[k] === v); return this; }
   or() { return this; }
+  in(k, arr) { this.f.push(r => arr.includes(r[k])); return this; }
+  is(k, v) { this.f.push(r => (r[k] ?? null) === v); return this; }
   order() { return this; }
   limit(n) { this.lim = n; return this; }
   insert(rows) { this.op = "insert"; this.rows = [].concat(rows); return this; }
@@ -47,11 +49,12 @@ class Q {
   single() { this.one = true; return this; }
   maybeSingle() { this.one = true; return this; }
   run() {
+    if ((window.__FAIL || []).includes(this.t)) return { data: null, error: { message: "relation \"" + this.t + "\" does not exist", code: "42P01" } };
     const T = db[this.t] || (db[this.t] = []);
     const match = r => this.f.every(fn => fn(r));
     let out = [];
     if (this.op === "select") out = T.filter(match);
-    if (this.op === "insert") for (const r of this.rows) { const x = { id: uuid(), created_at: now(), updated_at: now(), author_id: me, owner_id: me, uploader_id: me, tags: [], ...r }; T.push(x); out.push(x); }
+    if (this.op === "insert") for (const r of this.rows) { const x = { id: uuid(), created_at: now(), updated_at: now(), author_id: me, owner_id: me, uploader_id: me, tags: [], ...(this.t === "st_map_changes" ? { status: "pending", payload: {}, before: {}, note: "", target: null, applied_at: null } : {}), ...r }; T.push(x); out.push(x); }
     if (this.op === "upsert") for (const r of this.rows) { const k = KEYS[this.t] || ["id"]; const ex = T.find(x => k.every(kk => x[kk] === r[kk])); if (ex) Object.assign(ex, r); else T.push({ ...r }); out.push(r); }
     if (this.op === "update") { out = T.filter(match); out.forEach(r => Object.assign(r, this.patch, { updated_at: now() })); }
     if (this.op === "delete") { out = T.filter(match); db[this.t] = T.filter(r => !match(r)); }

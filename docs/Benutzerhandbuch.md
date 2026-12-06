@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.25.0
+Stand: 06.12.2026 · gilt für Website-Version 1.26.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -173,7 +173,9 @@ Du siehst und darfst **alles**: alle Bögen, Notizen (auch private und fremde Se
 In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: **Beziehungskarte, Szenen, Spielabend, Private Spielernotizen, Gruppe.**
 
 - **Spielabend:** Für den Abend am Tisch. Oben wählst du die Session. Links steht immer genau eine Szene groß und vollständig (Fäden, Ort, Stimmung, Ziel, Gegenspieler, NPCs mit Motivation, Ausgänge, Ablauf, Details), darüber die Szenen der Session zum Anspringen. „Gespielt, weiter →“, „Übersprungen“ und „Verschoben“ setzen den Status und blättern zur nächsten Szene. Rechts steht die **Coterie**: Hunger, Health, Willpower und Humanity aller Charaktere. Ein Klick auf ein Kästchen ändert den Bogen sofort, die Anzeige frischt sich alle 30 Sekunden auf. Darunter **Meine Notizen**: nur für dich, je Session eine Notiz, mit Entwurfssicherung.
-- **Beziehungskarte:** zeigt NPCs und Beziehungen aus Notion (nur Lesen). Oben steht „Stand … (Cache)“ oder „(frisch)“. **„Aus Notion neu laden“** holt den aktuellen Stand.
+- **Beziehungskarte:** zeigt NPCs und Beziehungen aus Notion. Oben steht „Stand … (Cache)“ oder „(frisch)“. **„Aus Notion neu laden“** holt den aktuellen Stand. Du kannst Knoten auch in der Ansicht verschieben.
+  - **Ändern über den Puffer:** Schalte auf **Bearbeitung**. Du kannst NPCs anlegen („Person/Ort hinzufügen“), ändern (Name, Wesen, Sekte, Tags, Notizen, Status, Kategorie, Clan, Generation/Rang, Fraktion, Map-Label), Beziehungen anlegen und ändern (Von, Nach, Beschriftung, Richtung, Details) und NPCs oder Beziehungen **zum Löschen vormerken**. **Nichts geht dabei direkt nach Notion.** Jede Änderung wird nur vorgemerkt und liegt als Überlagerung über der Karte: `＋` neu, `✎` geändert, `✕` zum Löschen (gestrichelte Linie bei Beziehungen). Ein Hinweis im Detailfeld sagt, dass die Änderung noch nicht in Notion steht; „Vormerkung zurücknehmen“ macht sie rückgängig. Orte und Organisationen ohne NPC-Seite lassen sich nicht ändern.
+  - **Feld „Änderungen für Notion“** unter der Karte: Liste aller Vormerkungen mit „Verwerfen“. **„Stapel kopieren“** kopiert alle Änderungen als Text; füge ihn im Chat mit Claude ein, dann übernimmt Claude sie in Notion (oder „Als Datei laden“ und die Datei geben). Danach auf **„Als übernommen markieren“** klicken: Die Vormerkungen verschwinden, die Karte liest Notion frisch. Unter „Zuletzt übernommen“ kannst du sie mit „wieder öffnen“ zurückholen, falls etwas in Notion nicht ankam.
   - **Symbole** zeigen die Art des Wesens (Kindred, Ghoul, Sterblicher …), **Farben** die Sekte (Camarilla, Anarch, Sabbat, Unabhängig, Second Inquisition, sonst grau). **Tote** sind abgedunkelt, gestrichelt umrandet und haben einen Riss im Symbol, Spielercharaktere haben einen Doppelrahmen. Grau „Ohne NPC-Eintrag“ sind Orte oder Gruppen, die nur in Beziehungen vorkommen.
   - **„Mit Angaben …“** (neben „Auf Spielerkarte“) öffnet eine Auswahl: Hake an, ob Typ, Sekte und deine Beschreibung mit auf die Spielerkarte sollen. Besteht der Knoten dort schon, werden nur die angehakten Angaben überschrieben. So enthüllst du einen NPC in einem Schritt.
   - **Knoten antippen:** Details aus Notion, „In Notion öffnen“ und **„Auf Spielerkarte“**. Das legt den Knoten auf der Spielerkarte an, **nur mit dem Namen, ohne Typ und ohne Beschreibung**. Den Typ (Kindred, Sterblicher, …) tragen die Spieler selbst ein, weil er nicht immer offensichtlich ist. Für Verbindungen gilt dasselbe ohne Beschriftung. Ein zweiter Klick legt nichts doppelt an.
@@ -218,7 +220,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Session-Notizen | alle lesen, eigene schreiben | alle ändern und löschen (Knopf „Bearbeiten“ an jedem Abschnitt) |
 | Private Notizen | nur eigene | alle lesen, ändern, löschen |
 | Spielerkarte | alle bearbeiten, Knoten von Spielercharakteren nicht löschen | alles |
-| Beziehungskarte (Notion) | kein Zugriff | sehen und anordnen |
+| Beziehungskarte (Notion) | kein Zugriff | sehen, anordnen, Änderungen vormerken und als Stapel übergeben |
 | Wiki | lesen, schreiben, eigene Seiten löschen | alles, Kategorien verwalten, ST-Notizen |
 | Dokumente | hochladen, eigene umbenennen und löschen, mit Elementen der Spielerkarte verknüpfen | alles, Entwürfe, freigeben, umbenennen, zusätzlich mit Elementen der Storytellerkarte verknüpfen |
 | Chroniken, Kapitel, Zusammenfassungen | lesen (Entwürfe nicht) | alles anlegen, ändern, löschen |
@@ -260,6 +262,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **06.12.2026 (Version 1.26.0):** Beziehungskarte bearbeiten: Änderungen an NPCs und Beziehungen werden vorgemerkt (Puffertabelle), als Stapel kopiert und von Claude in Notion übernommen (Abschnitt 10).
 - **06.12.2026 (Version 1.24.2):** Das Karten-Bild (PNG) hat am unteren Rand immer die Legende (Abschnitt 7).
 - **06.12.2026 (Version 1.24.0):** Neu: Charakter-Creator für alle, Einreichen beim Storyteller, Freischalten, Ein- und Ausblenden in der Liste (Abschnitte 4, 10 und 11).
 - **06.12.2026 (Version 1.23.0):** Spielerkarte und Storytellerkarte lassen sich zusätzlich als Bild (PNG) herunterladen (Abschnitt 7).
