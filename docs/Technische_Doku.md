@@ -327,7 +327,8 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
-- **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Datenformat, Schema und Rechte unverändert. U276 angepasst.
+
+- **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Einträge bekommen optional `note` (aufklappbares `details.merit-note`, Offen-Zustand im `meritOpen`-WeakSet, nicht gespeichert); Schema und Rechte unverändert. U276 angepasst und erweitert.
 
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
 - **05.12.2026 (Version 1.19.3):** Keepalive läuft alle 6 Stunden statt montags und donnerstags, nachdem Supabase trotz Ping eine Pause-Warnung geschickt hat.
