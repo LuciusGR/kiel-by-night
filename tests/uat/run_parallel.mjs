@@ -1,0 +1,57 @@
+// Kiel by Night · alle UAT-Suiten parallel (Rechte, Edge Function, Browser in N Shards)
+// Aufruf: node run_parallel.mjs [Shards]   (Standard: 8, oder Umgebungsvariable SHARDS)
+// Voraussetzung wie bei den Einzelläufen: CHROME gesetzt, npm install in tests/uat.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out";
+fs.mkdirSync(OUT, { recursive: true });
+const N = Math.max(1, Number(process.argv[2] || process.env.SHARDS || 8));
+const t0 = Date.now();
+
+function run(name, script, env = {}) {
+  return new Promise(resolve => {
+    let buf = "";
+    const p = spawn(process.execPath, [script], { cwd: HERE, env: { ...process.env, ...env } });
+    p.stdout.on("data", d => buf += d); p.stderr.on("data", d => buf += d);
+    p.on("close", code => { console.log(`[${name}] fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s (Exit ${code})`); resolve({ name, code, out: buf }); });
+  });
+}
+
+for (const f of fs.readdirSync(OUT)) if (/^ui_results\.\d+\.json$/.test(f)) fs.rmSync(OUT + "/" + f);
+
+const jobs = [
+  run("rls", "run_rls.mjs"),
+  run("function", "fn_uat.mjs"),
+  ...Array.from({ length: N }, (_, i) => run(`ui ${i + 1}/${N}`, "ui_uat.mjs", { SHARD: `${i}/${N}` })),
+];
+const all = await Promise.all(jobs);
+
+// Ausgaben der Einzelläufe sichern (Berichtsskript liest rls_out.txt, fn_out.txt, ui_results.json)
+const byName = n => all.find(r => r.name === n);
+fs.writeFileSync(OUT + "/rls_out.txt", byName("rls").out);
+fs.writeFileSync(OUT + "/fn_out.txt", byName("function").out);
+const ui = all.filter(r => r.name.startsWith("ui "));
+fs.writeFileSync(OUT + "/ui_run.txt", ui.map(r => r.out).join("\n"));
+
+// UI-Ergebnisse zusammenführen, Reihenfolge der Fälle wie im Skript
+const parts = Array.from({ length: N }, (_, i) => { try { return JSON.parse(fs.readFileSync(`${OUT}/ui_results.${i}.json`, "utf8")); } catch { return null; } });
+let uiTotal = 0, uiPass = 0, uiFail = 0, uiMissing = 0;
+if (parts.every(Boolean)) {
+  const merged = parts[0].results.map((r, idx) => parts.map(p => p.results[idx]).find(x => x.status !== "SKIP") || r);
+  const live = parts.flatMap(p => p.live);
+  fs.writeFileSync(OUT + "/ui_results.json", JSON.stringify({ results: merged, live }, null, 1));
+  uiTotal = merged.length; uiPass = merged.filter(r => r.status === "PASS").length; uiFail = merged.filter(r => r.status === "FAIL").length;
+  uiMissing = merged.filter(r => r.status !== "PASS" && r.status !== "FAIL").length;
+  for (const r of merged.filter(r => r.status === "FAIL")) console.log(`FAIL ${r.id} ${r.name} → ${r.detail}`);
+} else {
+  uiMissing = -1; console.log("Mindestens ein UI-Shard hat keine Ergebnisdatei geschrieben (Absturz?). Ausgabe siehe out/ui_run.txt");
+}
+
+const rls = (byName("rls").out.match(/UAT total=\d+ pass=\d+ fail=\d+/) || ["RLS: keine Zusammenfassung gefunden"])[0];
+const fn = (byName("function").out.match(/SUMMARY total=\d+ pass=\d+ fail=\d+/) || ["Function: keine Zusammenfassung gefunden"])[0];
+console.log(`\nRechte:   ${rls}\nFunction: ${fn}\nUI:       total=${uiTotal} pass=${uiPass} fail=${uiFail}${uiMissing ? " nicht ausgeführt=" + uiMissing : ""}`);
+console.log(`Gesamtdauer: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+process.exit(uiFail || uiMissing ? 1 : 0);
