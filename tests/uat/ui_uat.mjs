@@ -1645,16 +1645,19 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
 // Ausführen
 // =====================================================================
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
-for (const t of results) {
+// Aufteilung auf mehrere Prozesse: SHARD="i/n" (i ab 0) führt nur jeden n-ten Fall aus, Ergebnis in ui_results.<i>.json (zusammengeführt von run_parallel.mjs)
+const shard = process.env.SHARD ? process.env.SHARD.split("/").map(Number) : null;
+for (const [idx, t] of results.entries()) {
   if (only && !only.test(t.id)) { t.status = "SKIP"; continue; }
+  if (shard && idx % shard[1] !== shard[0]) { t.status = "SKIP"; continue; }
   let page = null; const t0 = Date.now();
-  try { page = await t.fn(); if (page && page.errors && page.errors.length && !["U02", "U16"].includes(t.id)) { /* nur melden, wenn Test nicht selbst Fehler erwartet */ if (page.errors.some(e => !/Invalid|Failed to fetch/.test(e))) throw new Error("JS-Fehler: " + page.errors[0]); } t.status = "PASS"; }
+  try { page = await Promise.race([t.fn(), new Promise((_, rej) => setTimeout(() => rej(new Error("Zeitlimit: Fall dauert länger als 120 s (hängt?)")), 120000).unref())]); if (page && page.errors && page.errors.length && !["U02", "U16"].includes(t.id)) { /* nur melden, wenn Test nicht selbst Fehler erwartet */ if (page.errors.some(e => !/Invalid|Failed to fetch/.test(e))) throw new Error("JS-Fehler: " + page.errors[0]); } t.status = "PASS"; }
   catch (e) { t.status = "FAIL"; t.detail = (e.message || String(e)).split("\n").slice(0, 3).join(" ⏎ ").slice(0, 400); try { if (page && page.screenshot) await page.screenshot({ path: `${SHOTS}/${t.id}.png` }); } catch (_) {} }
   t.ms = Date.now() - t0;
   try { for (const pg of browser.contexts().flatMap(c => c.pages())) await pg.close(); } catch (_) {}
   console.log(`${t.id}\t${t.status}\t${t.area}\t${t.name}${t.detail ? "\t→ " + t.detail : ""}`);
 }
-fs.writeFileSync(OUT + "/ui_results.json", JSON.stringify({ results: results.map(({ fn, ...r }) => r), live }, null, 1));
+fs.writeFileSync(OUT + (shard ? "/ui_results." + shard[0] + ".json" : "/ui_results.json"), JSON.stringify({ results: results.map(({ fn, ...r }) => r), live }, null, 1));
 await browser.close();
 const pass = results.filter(r => r.status === "PASS").length, fail = results.filter(r => r.status === "FAIL").length;
 console.log(`\nUI-UAT total=${results.length} pass=${pass} fail=${fail}`);
