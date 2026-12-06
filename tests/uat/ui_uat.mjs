@@ -72,7 +72,7 @@ const nav = async (page, label, wait = 500) => { await page.locator("#nav button
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
-const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; return (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); }, [fn.toString(), arg]);
+const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; const r = (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); return r && typeof r === "object" && typeof r.cy === "function" ? null : r; /* Cytoscape-Sammlungen (z. B. von emit) nicht zurückgeben: Playwright würde das ganze Diagramm serialisieren, das dauerte Sekunden bis endlos (U231) */ }, [fn.toString(), arg]);
 
 const AREAS = {};
 function T(id, area, name, fn, o = {}) { (AREAS[area] = AREAS[area] || []).push(1); results.push({ id, area, name, fn, o, status: "?", detail: "" }); }
