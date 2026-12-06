@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.24.2 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.25.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -192,7 +192,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `scene_npcs` | `scene_id` (Cascade), `notion_id` (Schlüssel zur ST-Karte), `name` (Rückfall), `motivation` (gilt nur für diese Szene). Nur ST |
 | `notion_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb) und `fetched_at` |
 
-**Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping()` (liefert `ok:<Anzahl Profile>`, nur lesend, seit 1.20.0 nicht mehr im Keepalive), `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
+**Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
 
 ### Migrationen (in dieser Reihenfolge anwenden, nie ändern, Änderungen kommen als neue Datei)
 
@@ -213,6 +213,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
+| `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
 | `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
 | `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
@@ -221,7 +222,7 @@ Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) o
 
 ## 6. Rechte
 
-Grundsatz: `anon` darf nichts außer `ping()` und `ping_write()`. `authenticated` bekommt Tabellenrechte, RLS schränkt je Zeile ein. **Mitglied** = hat ein Profil, **ST** = `role = 'st'`.
+Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tabellenrechte, RLS schränkt je Zeile ein. **Mitglied** = hat ein Profil, **ST** = `role = 'st'`.
 
 | Daten | Lesen | Schreiben |
 |---|---|---|
@@ -273,7 +274,7 @@ Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browse
 ## 9. Betrieb
 
 - **Deploy:** Jeder Push auf `main`, der `web/**` oder `pages.yml` ändert, startet `pages.yml` und veröffentlicht den Ordner `web/` (Dauer etwa eine Minute). Browser-Cache zwingt ggf. zu Strg+F5.
-- **Keepalive:** `keepalive.yml` ruft zweimal täglich (05:17 und 17:17 UTC) `POST /rest/v1/rpc/ping_write` auf, damit Supabase das Free-Projekt nicht nach 7 Tagen pausiert. Der reine Lese-Ping `ping()` hat am 06.12.2026 die Pause nicht verhindert (alle Läufe grün, Projekt trotzdem pausiert). `ping_write()` schreibt bei jedem Aufruf die Zeile `id = 1` in `public.keepalive` (Zähler `n`, `pinged_at`); `anon` darf nur die Funktion ausführen, die Tabelle hat RLS ohne Policy und keine Rechte. Ob Supabase das als Aktivität wertet, ist nicht offiziell belegt. **Reihenfolge:** `tools/db-migrate.mjs` spielt nur Migrationen von `main` ein, der Stand kommt also zuerst nach `main`. Läufe vor dem Einspielen enden mit 404 und sind harmlos. Ein pausiertes Projekt startet nur das Dashboard (*Restore project*), Pings entpausieren nicht. Manuell startbar (Actions → Run workflow). GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität, dann in *Actions* wieder einschalten.
+- **Keepalive:** `keepalive.yml` ruft zweimal täglich (05:17 und 17:17 UTC) `POST /rest/v1/rpc/ping_write` auf, damit Supabase das Free-Projekt nicht nach 7 Tagen pausiert. Der frühere reine Lese-Ping `ping()` hat am 06.12.2026 die Pause nicht verhindert (alle Läufe grün, Projekt trotzdem pausiert) und ist seit 1.20.1 entfernt. `ping_write()` schreibt bei jedem Aufruf die Zeile `id = 1` in `public.keepalive` (Zähler `n`, `pinged_at`); `anon` darf nur die Funktion ausführen, die Tabelle hat RLS ohne Policy und keine Rechte. Ob Supabase das als Aktivität wertet, ist nicht offiziell belegt. **Reihenfolge:** `tools/db-migrate.mjs` spielt nur Migrationen von `main` ein, der Stand kommt also zuerst nach `main`. Läufe vor dem Einspielen enden mit 404 und sind harmlos. Ein pausiertes Projekt startet nur das Dashboard (*Restore project*), Pings entpausieren nicht. Manuell startbar (Actions → Run workflow). GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität, dann in *Actions* wieder einschalten.
 - **Notion pflegen:** Änderungen in den Datenbanken NPCs und Beziehungen erscheinen nach „Aus Notion neu laden“ auf der ST-Karte. Neue Felder müssen in `index.ts` (Zuordnung) und `storyteller.js` (`buildGraph`) ergänzt werden.
 - **Datenänderungen per SQL** im SQL-Editor, immer mit Blick auf die Profile und Fremdschlüssel (Löschen eines Profils löscht dessen Notizen und Dokument-Einträge).
 - **Sicherung:** Im Free-Plan gibt es keine automatische Wiederherstellung (nicht geprüft). Der Storyteller lädt unter „Gruppe“ eine Sicherung als JSON herunter (alle Tabellen, ohne Dateien, Abschnitt 4.2). Das regelmäßig tun und die Datei sicher ablegen.
@@ -342,17 +343,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
-
-- **06.12.2026 (Version 1.24.3, Breite):** `theme.css`: `--page-w` (none) und `--pad-x` (`clamp(16px,1.6vw,48px)`) ersetzen die feste Breite 1280 px bei `.top-inner`, `main` und `.site-foot`; Karte: Höhe `clamp(420px,72vh,1600px)`, Detailfeld `clamp(340px,22vw,520px)`. Lesetexte (`ch`-Breiten bei Artikeln und Handbuch) bleiben begrenzt.
-- **06.12.2026 (Version 1.24.3, Theme):** `app.js`: `themePicker()` (Dropdown `#theme-select`) ersetzt `cycleTheme()` und `themeLabel()`; `theme.css` Abschnitt „Theme als Dropdown“. Tests U07, U248, U248b, U249 und Handy-Menü angepasst (Abschnitt 6).
-- **06.12.2026 (Version 1.24.3):** `map.js`: Knotennamen `font-size` 12,5 und `text-max-width` 162 (vorher 10 und 130); `setFull()` verschiebt die Legende (`legendEl`) im Vollbild vor die Karte und danach zurück vor `.map-grid`. `theme.css`: Abstand der Legende im Vollbild. Test U308 erweitert. Keine Migration, Rechte unverändert.
-- **06.12.2026 (Version 1.24.2):** `map.js`: neue Funktion `mapPng()` (PNG mit Legendenstreifen), `LEGEND_TYPES` und `LEGEND_TYPE_NAME` gemeinsam mit `shapeLegend()`. Keine Migration, Rechte unverändert.
-- **06.12.2026 (Version 1.24.1):** `map.js`: `wheelSensitivity: 2` (Mausrad-Zoom doppelt so schnell); Vollbild (`setFull()`, Klasse `map-full` am `.map-grid`, `body.map-lock`, zusätzlich `requestFullscreen()` auf `documentElement`, Esc und `fullscreenchange` beenden, Abschnitt 4.4), `theme.css` Abschnitt „Karte im Vollbild“, `.toast` mit `z-index:80`. Test U308. Keine Migration, Rechte unverändert.
-- **06.12.2026 (Version 1.24.0, Nachtrag):** Karten: `presetLayouts` in `map.js` (`applyPreset`), neue Datei `views/stlayout.js`, Storytellerkarte mit Knopf „Cluster-Anordnung“ (Abschnitt 4.4). Test U307. Keine Migration, Rechte unverändert.
-- **06.12.2026 (Version 1.24.0):** Charakter-Creator (Abschnitt 4.14): neue Dateien `rules_v5.js`, `creator_logic.js`, `views/creator.js`; `characters.js` (Liste mit Bereichen „Zur Prüfung“ und „Deine Entwürfe“, Schalter `visible`, `reviewBox`), `core.js` (`S.pending`, `statusOf`, `isHidden`), `overview.js` (Offene Punkte), `app.js`, `theme.css`. Migration `20261206130000` (Spalten, Policies, Trigger `characters_guard`, Funktion `return_character`). Tests: Rechte R401 bis R447 (347 Fälle, R193 auf 7 Funktionsrechte), `creator_test.mjs`, U294 bis U306.
-- **06.12.2026 (Version 1.23.0):** `map.js`: Menü „Herunterladen“ um „Bild (.png)“ erweitert (`cy.png` mit `full`, `scale: 2`, Hintergrund `--surface`). Keine Migration, Rechte unverändert.
-- **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Einträge bekommen optional `note` (`details.merit-note`, standardmäßig zu; Offen-Zustand im `meritOpen`-WeakSet, nicht gespeichert; Knopf `data-merit-toggle` für alle); Schema und Rechte unverändert. U276 angepasst und erweitert.
-
+- **06.12.2026 (Version 1.25.0):** Zusammenführung: `ping()` entfernt (Migration `20261206140000`, vorher 1.20.1), Rechte-Tests R05, R137, R193 angepasst (Funktionsrechte jetzt 5), `tests/rls_test.sql` ruft `ping_write()`; Charakterbogen-Kacheln aus 1.21.0 übernommen.
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
 - **05.12.2026 (Version 1.19.3):** Keepalive läuft alle 6 Stunden statt montags und donnerstags, nachdem Supabase trotz Ping eine Pause-Warnung geschickt hat.
 - **16.11.2026 (Version 1.19.2):** Knotenbild mit fester Größe und `contain`, damit es mittig sitzt (Abschnitt 4.4).

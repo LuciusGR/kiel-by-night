@@ -88,7 +88,7 @@ begin
   perform pg_temp.q('R02', 'anon liest profiles', null, 'anon', 'select count(*) from public.profiles', 'err');
   perform pg_temp.q('R03', 'anon liest notion_cache', null, 'anon', 'select count(*) from public.notion_cache', 'err');
   perform pg_temp.q('R04', 'anon legt Wiki-Kategorie an', null, 'anon', $x$insert into public.wiki_categories(name) values ('x')$x$, 'err');
-  perform pg_temp.q('R05', 'anon darf ping()', null, 'anon', 'select count(*) from (select public.ping() as v) s where v is not null', 'n=1');
+  perform pg_temp.q('R05', 'ping() gibt es nicht mehr (anon)', null, 'anon', 'select count(*) from (select public.ping() as v) s where v is not null', 'err');
   perform pg_temp.q('R06', 'anon darf is_st() nicht', null, 'anon', 'select count(*) from (select public.is_st() as v) s where v is not null', 'err');
   perform pg_temp.q('R07', 'anon liest storage.objects', null, 'anon', 'select count(*) from storage.objects', 'n=0|err');
   perform pg_temp.q('R08', 'anon liest documents', null, 'anon', 'select count(*) from public.documents', 'err');
@@ -199,7 +199,7 @@ begin
   perform pg_temp.q('R131', 'Spieler: notion_cache schreiben', p1, 'authenticated', $x$insert into public.notion_cache(id,payload) values (1,'{}')$x$, 'err');
   perform pg_temp.q('R135', 'Spieler: is_st() ist false', p1, 'authenticated', 'select count(*) from (select 1 where public.is_st()) s', 'n=0');
   perform pg_temp.q('R136', 'Spieler: is_member() ist true', p1, 'authenticated', 'select count(*) from (select 1 where public.is_member()) s', 'n=1');
-  perform pg_temp.q('R137', 'Spieler: ping() liefert Daten', p1, 'authenticated', 'select count(*) from (select public.ping() as v) s where v is not null', 'n=1');
+  perform pg_temp.q('R137', 'Spieler: ping() gibt es nicht mehr', p1, 'authenticated', 'select count(*) from (select public.ping() as v) s where v is not null', 'err');
   perform pg_temp.q('R126', 'Spieler: Rolle eines anderen auf st setzen', p1, 'authenticated', format($x$update public.profiles set role = 'st' where id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R127', 'Spieler: notion_cache ändern', p1, 'authenticated', $x$update public.notion_cache set payload = '{}'$x$, 'rows=0|err');
   perform pg_temp.q('R128', 'Spieler: notion_cache löschen', p1, 'authenticated', 'delete from public.notion_cache', 'rows=0|err');
@@ -378,7 +378,7 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping 2x, ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=7');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
   perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=68');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');

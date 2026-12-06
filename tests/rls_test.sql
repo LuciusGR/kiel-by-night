@@ -32,7 +32,7 @@ begin;
 set local role anon;
 select pg_temp.expect_denied('select * from public.profiles');
 select pg_temp.expect_denied('select * from public.characters');
-select public.ping();
+select public.ping_write();
 rollback;
 
 -- ================= Spieler P1 =================
