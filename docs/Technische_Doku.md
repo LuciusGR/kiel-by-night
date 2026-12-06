@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 05.12.2026 · gilt für Website-Version 1.19.3 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.20.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -16,7 +16,7 @@ flowchart LR
   F -->|"nur Lesen"| N["Notion<br/>NPCs, Beziehungen"]
   F -->|"Cache schreiben (service_role)"| S
   G["GitHub Actions"] -->|"Deploy web/"| P
-  G -->|"ping() Mo + Do"| S
+  G -->|"ping_write() 2x täglich"| S
 ```
 
 | Baustein | Wert |
@@ -188,7 +188,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `scene_npcs` | `scene_id` (Cascade), `notion_id` (Schlüssel zur ST-Karte), `name` (Rückfall), `motivation` (gilt nur für diese Szene). Nur ST |
 | `notion_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb) und `fetched_at` |
 
-**Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping()` (liefert `ok:<Anzahl Profile>`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
+**Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping()` (liefert `ok:<Anzahl Profile>`, nur lesend, seit 1.20.0 nicht mehr im Keepalive), `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
 
 ### Migrationen (in dieser Reihenfolge anwenden, nie ändern, Änderungen kommen als neue Datei)
 
@@ -209,13 +209,14 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
+| `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
 
 Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) oder `npx supabase db push`. Der SQL-Editor führt ein Skript als eine Transaktion aus. **Achtung bei neuen Tabellen:** Supabase vergibt auf neue Tabellen in `public` automatisch alle Rechte an `anon` und `authenticated` (Default Privileges). Jede Migration mit neuen Tabellen muss sie wieder entziehen und gezielt vergeben. `tests/mock_supabase.sql` bildet die Default Privileges nach, so fängt der Rechte-Test (R191, R192) einen vergessenen Entzug ab.
 
 ## 6. Rechte
 
-Grundsatz: `anon` darf nichts außer `ping()`. `authenticated` bekommt Tabellenrechte, RLS schränkt je Zeile ein. **Mitglied** = hat ein Profil, **ST** = `role = 'st'`.
+Grundsatz: `anon` darf nichts außer `ping()` und `ping_write()`. `authenticated` bekommt Tabellenrechte, RLS schränkt je Zeile ein. **Mitglied** = hat ein Profil, **ST** = `role = 'st'`.
 
 | Daten | Lesen | Schreiben |
 |---|---|---|
@@ -267,7 +268,7 @@ Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browse
 ## 9. Betrieb
 
 - **Deploy:** Jeder Push auf `main`, der `web/**` oder `pages.yml` ändert, startet `pages.yml` und veröffentlicht den Ordner `web/` (Dauer etwa eine Minute). Browser-Cache zwingt ggf. zu Strg+F5.
-- **Keepalive:** `keepalive.yml` ruft alle 6 Stunden (zur Minute 17 UTC) `POST /rest/v1/rpc/ping` auf, damit Supabase das Free-Projekt nicht nach 7 Tagen pausiert. Manuell startbar (Actions → Run workflow). GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität, dann in *Actions* wieder einschalten.
+- **Keepalive:** `keepalive.yml` ruft zweimal täglich (05:17 und 17:17 UTC) `POST /rest/v1/rpc/ping_write` auf, damit Supabase das Free-Projekt nicht nach 7 Tagen pausiert. Der reine Lese-Ping `ping()` hat am 06.12.2026 die Pause nicht verhindert (alle Läufe grün, Projekt trotzdem pausiert). `ping_write()` schreibt bei jedem Aufruf die Zeile `id = 1` in `public.keepalive` (Zähler `n`, `pinged_at`); `anon` darf nur die Funktion ausführen, die Tabelle hat RLS ohne Policy und keine Rechte. Ob Supabase das als Aktivität wertet, ist nicht offiziell belegt. **Reihenfolge:** `tools/db-migrate.mjs` spielt nur Migrationen von `main` ein, der Stand kommt also zuerst nach `main`. Läufe vor dem Einspielen enden mit 404 und sind harmlos. Ein pausiertes Projekt startet nur das Dashboard (*Restore project*), Pings entpausieren nicht. Manuell startbar (Actions → Run workflow). GitHub deaktiviert geplante Workflows nach 60 Tagen ohne Repo-Aktivität, dann in *Actions* wieder einschalten.
 - **Notion pflegen:** Änderungen in den Datenbanken NPCs und Beziehungen erscheinen nach „Aus Notion neu laden“ auf der ST-Karte. Neue Felder müssen in `index.ts` (Zuordnung) und `storyteller.js` (`buildGraph`) ergänzt werden.
 - **Datenänderungen per SQL** im SQL-Editor, immer mit Blick auf die Profile und Fremdschlüssel (Löschen eines Profils löscht dessen Notizen und Dokument-Einträge).
 - **Sicherung:** Im Free-Plan gibt es keine automatische Wiederherstellung (nicht geprüft). Der Storyteller lädt unter „Gruppe“ eine Sicherung als JSON herunter (alle Tabellen, ohne Dateien, Abschnitt 4.2). Das regelmäßig tun und die Datei sicher ablegen.
@@ -301,7 +302,7 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 | Edge Function | `deno run --allow-net --allow-env --allow-read --allow-sys tests/notion_proxy_test.ts` | Ablauf mit gespieltem Notion und Supabase |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
 
-Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 288 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 211 Fälle, Würfelregeln: 7 Fälle, Stand 12.11.2026: alle grün). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
+Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 296 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 211 Fälle, Würfelregeln: 7 Fälle, Stand 12.11.2026: alle grün). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
 
 ## 11. Bekannte Einschränkungen
 
@@ -326,6 +327,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
 - **05.12.2026 (Version 1.19.3):** Keepalive läuft alle 6 Stunden statt montags und donnerstags, nachdem Supabase trotz Ping eine Pause-Warnung geschickt hat.
 - **16.11.2026 (Version 1.19.2):** Knotenbild mit fester Größe und `contain`, damit es mittig sitzt (Abschnitt 4.4).
 

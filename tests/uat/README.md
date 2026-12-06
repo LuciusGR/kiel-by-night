@@ -4,7 +4,7 @@ Umfangreiche Abnahmetests für die Website. Sie laufen lokal und ändern nichts 
 
 | Test | Aufruf | Prüft | Soll-Stand 12.11.2026 |
 |---|---|---|---|
-| Rechte | `npm run rls` | alle Rollen (anonym, ohne Profil, Spieler, ST) lesen, anlegen, ändern, löschen, dazu Konfiguration der Datenbank. Läuft auf PGlite (PostgreSQL) mit allen Migrationen aus `supabase/migrations` | 288 von 288 |
+| Rechte | `npm run rls` | alle Rollen (anonym, ohne Profil, Spieler, ST) lesen, anlegen, ändern, löschen, dazu Konfiguration der Datenbank. Läuft auf PGlite (PostgreSQL) mit allen Migrationen aus `supabase/migrations` | 296 von 296 |
 | Edge Function | `npm run function` | `notion-proxy` mit gespieltem Notion und Supabase | 24 von 24 |
 | Browser | `npm run ui` | alle Bereiche, beide Rollen, Handy, Barrierefreiheit, Kontrast, Sicherheit, Modi (Chrome, Attrappe von Supabase ohne RLS aus `tests/browser/fake-supabase.js`) | 211 von 211 |
 

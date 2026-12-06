@@ -378,7 +378,7 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping 2x, is_st, is_member, wiki_category_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping 2x, ping_write, is_st, is_member, wiki_category_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=6');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
   perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=68');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
@@ -386,6 +386,15 @@ begin
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
   perform pg_temp.q('R199', 'Realtime für Spielerkarte, Sessions, Wiki und Bögen (7 Tabellen)', null, 'postgres', $x$select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$x$, 'n=7');
   perform pg_temp.q('R200', 'Selbstregistrierung: Profile entstehen nicht automatisch', null, 'postgres', $x$select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'auth' and c.relname = 'users' and not t.tgisinternal$x$, 'n=0');
+
+  perform pg_temp.q('R361', 'anon: ping_write() schreibt und liefert ok:1', null, 'anon', $x$select count(*) from (select public.ping_write() as v) s where v = 'ok:1'$x$, 'n=1');
+  perform pg_temp.q('R362', 'anon: zweiter ping_write() zählt hoch (ok:2)', null, 'anon', $x$select count(*) from (select public.ping_write() as v) s where v = 'ok:2'$x$, 'n=1');
+  perform pg_temp.q('R363', 'Zeile in keepalive liegt wirklich vor (n=2)', null, 'postgres', $x$select count(*) from public.keepalive where id = 1 and n = 2$x$, 'n=1');
+  perform pg_temp.q('R364', 'anon liest keepalive nicht', null, 'anon', $x$select count(*) from public.keepalive$x$, 'err');
+  perform pg_temp.q('R365', 'anon ändert keepalive nicht direkt', null, 'anon', $x$update public.keepalive set n = 0$x$, 'err');
+  perform pg_temp.q('R366', 'Spieler liest keepalive nicht', p1, 'authenticated', $x$select count(*) from public.keepalive$x$, 'err');
+  perform pg_temp.q('R367', 'Spieler darf ping_write() nicht aufrufen', p1, 'authenticated', $x$select public.ping_write()$x$, 'err');
+  perform pg_temp.q('R368', 'keepalive erlaubt nur die Zeile id=1', null, 'postgres', $x$insert into public.keepalive(id) values (2)$x$, 'err');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))

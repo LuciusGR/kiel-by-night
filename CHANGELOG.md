@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.20.0 – 06.12.2026
+- **Betrieb: Keepalive schreibt.** Supabase hat das Projekt am 06.12.2026 pausiert, obwohl alle Läufe des Lese-Pings `ping()` grün waren (auch die 6-Stunden-Läufe aus 1.19.3). Ein reiner Lesezugriff zählt offenbar nicht als Aktivität (nicht offiziell belegt). Neue Migration `20261206120000_keepalive_write_v1_20.sql`: Tabelle `public.keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon`/`authenticated`) und Funktion `ping_write()` (`security definer`, fester `search_path`, nur `anon` darf ausführen), die bei jedem Aufruf Zähler und Zeitstempel schreibt. `keepalive.yml` ruft sie zweimal täglich (05:17 und 17:17 UTC) auf. `ping()` bleibt bestehen.
+- **Inbetriebnahme:** Projekt im Dashboard entpausieren, Stand nach `main` bringen, dann Migration einspielen (`node tools/db-migrate.mjs apply 20261206120000_keepalive_write_v1_20 --dry-run`, dann ohne `--dry-run`, oder Datei im SQL-Editor). Keepalive-Läufe vor dem Einspielen enden mit 404 und sind harmlos. Policies unverändert (68).
+- **Tests:** Rechte 296 Fälle (neu R361 bis R368, R193 erwartet 6 Funktionsrechte).
+
 ## 1.19.3 – 05.12.2026
 - **Betrieb: Keepalive alle 6 Stunden.** Supabase hat am 05.12.2026 trotz Ping (montags und donnerstags, alle Läufe grün) eine Pause-Warnung geschickt. Zwei Anfragen pro Woche genügen offenbar nicht als „Aktivität“. `keepalive.yml` ruft jetzt täglich viermal `rpc/ping` auf. Keine Migration, Rechte unverändert, keine Testläufe.
 
