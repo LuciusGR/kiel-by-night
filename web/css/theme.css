@@ -383,3 +383,23 @@ details.entry[open]>summary::before{content:"▾"}
 details.entry[open] .entry-preview{display:none}
 .entry-body{padding-left:calc(1em + 8px)}
 @media (max-width:600px){.entry-body{padding-left:0}.entry-preview{padding-left:0}}
+
+/* Charakter-Creator und Freischaltung (1.24) */
+.pc-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc-wrap.is-hidden .pc{opacity:.6;border-style:dashed}
+.vis{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer}
+.vis input{width:auto;margin:0}
+.creator-nav .chip.step{gap:5px}
+.creator-nav .chip.cur{background:var(--sea);color:var(--paper);border-color:var(--sea)}
+.creator-nav .chip[data-state="err"]:not(.cur){border-color:var(--line2)}
+.creator-nav .chip[data-state="ok"]:not(.cur){border-color:var(--ok)}
+.counter{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.counter .chip{cursor:default}
+.counter .chip.done{border-color:var(--ok);color:var(--ok)}
+.counter .chip.over{border-color:var(--bad);color:var(--bad)}
+.check-list{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.check-list li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.creator-foot{margin-top:18px;justify-content:space-between}
+.dots-static{font-size:1.1rem;letter-spacing:.12em}
+.disc.merit .name{min-width:0;overflow-wrap:anywhere}
+.disc.merit textarea{grid-column:1 / -1}

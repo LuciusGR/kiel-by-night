@@ -34,7 +34,9 @@ function todoBox(sessions, info, notes, scenes) {
   const latest = sessions.reduce((m, s) => Math.max(m, s.number), 0);
   const openLatest = scenes.filter(s => s.session_number === latest && s.status === "open");
   const row = (n, text, onclick, label) => n ? h("div", { class: "todo", "data-todo": label }, h("span", { class: "mono" }, String(n)), h("button", { class: "linkbtn", type: "button", onclick }, text)) : null;
+  const submitted = S.pending.filter(c => c.status === "submitted" && c.owner_id !== S.user.id);
   const rows = [
+    row(submitted.length, (submitted.length === 1 ? "Charakter wartet" : "Charaktere warten") + " auf Prüfung und Freischaltung", () => go("chars"), "review"),
     row(noSummary.length, (noSummary.length === 1 ? "gespielte Session" : "gespielte Sessions") + " ohne Zusammenfassung (" + noSummary.slice(0, 4).map(s => s.number).join(", ") + (noSummary.length > 4 ? " …" : "") + ")", () => go("sessions", { session: noSummary[0].number }), "summary"),
     row(noTitle.length, (noTitle.length === 1 ? "Session" : "Sessions") + " ohne Titel oder Datum", () => go("sessions", { session: noTitle[0].number }), "title"),
     row(unassigned.length, (unassigned.length === 1 ? "Session ist" : "Sessions sind") + " keiner Chronik zugeordnet", () => go("chronicles"), "chronicle"),

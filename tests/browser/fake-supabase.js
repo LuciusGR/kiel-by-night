@@ -82,7 +82,15 @@ export function createClient() {
       signOut: async () => ({}), updateUser: async () => ({ error: null }),
     },
     from: t => new Q(t),
-    rpc: async () => ({ data: ROLE === "st", error: null }),
+    rpc: async (name, args) => {
+      if (name === "return_character") {
+        const r = db.characters.find(x => x.id === args.p_id && x.status === "submitted");
+        if (!r) return { data: null, error: { message: "Kein eingereichter Charakter mit dieser ID." } };
+        Object.assign(r, { status: "draft", st_feedback: String(args.p_feedback || "").trim(), updated_at: now() });
+        return { data: null, error: null };
+      }
+      return { data: ROLE === "st", error: null };
+    },
     functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: "cache" }, error: null }) },
     storage: { from: () => ({
       upload: async () => ({ error: null }), remove: async () => ({ error: null }),

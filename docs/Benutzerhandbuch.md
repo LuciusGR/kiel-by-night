@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.23.0
+Stand: 06.12.2026 · gilt für Website-Version 1.24.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -46,7 +46,14 @@ Der Bereich **Suche** durchsucht alles auf einmal: Charaktere, Sessions und Zusa
 
 ## 4. Charaktere
 
-Die Liste zeigt alle Bögen. **Alle sehen alle Bögen.** Ein Klick öffnet den Bogen.
+Die Liste zeigt alle **freigegebenen** Bögen. Ein Klick öffnet den Bogen. Der Storyteller kann einzelne Charaktere ausblenden, sie fehlen dann in der Liste der anderen.
+
+**Neuen Charakter erstellen (alle):** Oben steht **„Charakter erstellen“**. Ein Assistent führt dich in neun Schritten nach den V5-Regeln: Konzept, Clan und Alter, Attribute, Fertigkeiten, Disziplinen, Jagd, Überzeugungen, Vorteile und Nachteile, Prüfen. Pro Schritt steht, was zu verteilen ist, und ein Zähler zeigt den Stand. Alles wird **automatisch gespeichert**, du kannst jederzeit „Speichern und schließen“ wählen und später in der Liste unter „Deine Entwürfe“ weitermachen. **Einen Entwurf sieht nur du**, niemand sonst, auch der Storyteller nicht.
+- Im letzten Schritt zeigt die Prüfung **Fehler** (müssen weg, sonst geht „Einreichen“ nicht) und **Hinweise** (z. B. nicht alle Punkte verteilt). Ein Klick auf einen Eintrag springt zum Schritt.
+- **Einreichen:** Der Charakter geht zum Storyteller und ist gesperrt. Mit „Zurückziehen und weiter bearbeiten“ holst du ihn zurück.
+- Der Storyteller schaltet ihn **frei** (dann steht er in der Liste) oder **schickt ihn mit einer Rückmeldung zurück**. Die Rückmeldung steht als Hinweis oben im Entwurf.
+- Clans aus Ergänzungsbänden, Loresheets und Besonderes trägst du als freien Text ein, der Storyteller prüft es.
+- Einen Entwurf löschst du im letzten Schritt mit „Entwurf verwerfen“.
 
 **Zwei Modi** (Schalter oben rechts):
 - **Ansicht** (Standard): alles ist gesperrt, du kannst nichts versehentlich ändern.
@@ -152,7 +159,10 @@ Handouts, Karten, Bilder, Recherchen.
 Du siehst und darfst **alles**: alle Bögen, Notizen (auch private und fremde Session-Notizen), Entwürfe, ST-Notizen.
 
 - **Fremde Session-Notizen:** Jeder Abschnitt hat für dich den Knopf „Bearbeiten“ (ändern oder löschen). Ein Hinweis nennt, wessen Abschnitt du bearbeitest.
-- **Charaktere:** Im Bereich Charaktere legst du mit „Neuer Charakter“ einen Bogen an (Name, Clan, Spieler). Im Bogen steht unten „Verwaltung (nur Storyteller)“: Spieler zuordnen oder den Charakter löschen (mit Rückfrage).
+- **Charaktere prüfen und freischalten:** Eingereichte Charaktere stehen in der Liste oben unter „Zur Prüfung“ (die Übersicht weist unter „Offene Punkte“ darauf hin). Im Bogen zeigt ein Kasten die Regelprüfung des Creators. **Freischalten** nimmt den Charakter in die Liste auf, **Zurück an den Spieler** verlangt eine Rückmeldung. Fremde Entwürfe siehst du nicht, erst nach dem Einreichen.
+- **Ein- und Ausblenden:** Bei jedem freigegebenen Charakter in der Liste steht „In der Liste sichtbar“. Ausgeblendet sieht ihn nur sein Besitzer und du, mit der Markierung „ausgeblendet“.
+- **Leeren Charakter anlegen:** der frühere „Neuer Charakter“ (Name, Clan, Spieler), erscheint sofort freigegeben, zum Beispiel für Nichtspielercharaktere.
+- **Charaktere:** Im Bereich Charaktere legst du mit „Leeren Charakter anlegen“ einen Bogen an (Name, Clan, Spieler). Im Bogen steht unten „Verwaltung (nur Storyteller)“: Spieler zuordnen oder den Charakter löschen (mit Rückfrage).
 - **XP vergeben:** Im Bereich Charaktere „XP vergeben“: Betrag und Grund eintragen, Charaktere anhaken, „Vergeben“. Der Betrag kommt zu „XP gesamt“, der Grund steht im XP-Verlauf des Bogens.
 - **Zusammenfassung fehlt:** In der Liste der Sessions trägt eine gespielte Session ohne Zusammenfassung dieses Schild (nur du siehst es).
 - **Gruppe, private Notizen:** siehe Storyteller-Bereich.
@@ -165,7 +175,7 @@ In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: 
   - **Symbole** zeigen die Art des Wesens (Kindred, Ghoul, Sterblicher …), **Farben** die Sekte (Camarilla, Anarch, Sabbat, Unabhängig, Second Inquisition, sonst grau). **Tote** sind abgedunkelt, gestrichelt umrandet und haben einen Riss im Symbol, Spielercharaktere haben einen Doppelrahmen. Grau „Ohne NPC-Eintrag“ sind Orte oder Gruppen, die nur in Beziehungen vorkommen.
   - **„Mit Angaben …“** (neben „Auf Spielerkarte“) öffnet eine Auswahl: Hake an, ob Typ, Sekte und deine Beschreibung mit auf die Spielerkarte sollen. Besteht der Knoten dort schon, werden nur die angehakten Angaben überschrieben. So enthüllst du einen NPC in einem Schritt.
   - **Knoten antippen:** Details aus Notion, „In Notion öffnen“ und **„Auf Spielerkarte“**. Das legt den Knoten auf der Spielerkarte an, **nur mit dem Namen, ohne Typ und ohne Beschreibung**. Den Typ (Kindred, Sterblicher, …) tragen die Spieler selbst ein, weil er nicht immer offensichtlich ist. Für Verbindungen gilt dasselbe ohne Beschriftung. Ein zweiter Klick legt nichts doppelt an.
-  - Die Anordnung kannst du ziehen („Neu anordnen“ ordnet alles neu). Sie bleibt gespeichert.
+  - Die Anordnung kannst du ziehen („Neu anordnen“ ordnet alles neu). Sie bleibt gespeichert. **„Cluster-Anordnung“** (neben „Neu anordnen“) stellt die gespeicherte Gruppen-Anordnung wieder her: Figuren nach ihren Beziehungen in zwölf Gruppen, jede Gruppe eng beisammen, dazwischen Abstand, Figuren ohne Verbindung in einem Streifen unten. Wer in Notion neu dazukommt, wird neben seine Nachbarn gesetzt. Die Anordnung wird dabei dauerhaft gespeichert und ersetzt die bisherige.
 - **Private Spielernotizen:** zeigt die privaten Notizen jedes Spielers. Aufklappen, „Bearbeiten“, dann ändern oder löschen. Die Person sieht die Änderung.
 - **Gruppe, Sicherung:** „Sicherung herunterladen“ lädt alle Inhalte als eine JSON-Datei (ohne die hochgeladenen Dateien). Sie enthält auch private Notizen, also sicher aufbewahren.
 - **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
@@ -202,7 +212,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 
 | Bereich | Spieler | Storyteller |
 |---|---|---|
-| Charakterbögen | alle sehen, eigenen ändern | alle sehen und ändern, anlegen, löschen |
+| Charakterbögen | freigegebene sehen (außer ausgeblendeten), eigenen ändern; eigene Charaktere erstellen, einreichen, Entwurf löschen | alle freigegebenen und eingereichten sehen und ändern, anlegen, löschen, freischalten, zurückgeben, ein- und ausblenden. Fremde Entwürfe sieht auch der Storyteller nicht |
 | Session-Notizen | alle lesen, eigene schreiben | alle ändern und löschen (Knopf „Bearbeiten“ an jedem Abschnitt) |
 | Private Notizen | nur eigene | alle lesen, ändern, löschen |
 | Spielerkarte | alle bearbeiten, Knoten von Spielercharakteren nicht löschen | alles |
@@ -248,6 +258,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **06.12.2026 (Version 1.24.0):** Neu: Charakter-Creator für alle, Einreichen beim Storyteller, Freischalten, Ein- und Ausblenden in der Liste (Abschnitte 4, 10 und 11).
 - **06.12.2026 (Version 1.23.0):** Spielerkarte und Storytellerkarte lassen sich zusätzlich als Bild (PNG) herunterladen (Abschnitt 7).
 - **06.12.2026 (Version 1.21.0):** Charakterbogen: Vorteile, Hintergründe und Nachteile stehen in drei eigenen Kacheln, jeder Eintrag hat einen aufklappbaren Freitext für Beschreibung und Regelbezug (Abschnitt 4).
 

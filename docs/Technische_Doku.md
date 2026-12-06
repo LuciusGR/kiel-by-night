@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.23.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.24.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -40,6 +40,8 @@ web/                         Frontend ohne Build-Schritt
   js/app.js                  Start, Anmeldung, Navigation, Theme, Passwort-Dialog
   js/core.js                 Supabase-Client, Zustand S, Router (go/render), Profile/Charaktere laden
   js/lib.js                  DOM-Helfer h(), Toast, Fehlermeldungen, guard(), Datumsformate
+  js/rules_v5.js             Regeldaten des Creators (Clans, Disziplinen, Jagdtypen, Vorteile)
+  js/creator_logic.js        Regelprüfung und Bogenableitung des Creators (rein, ohne DOM)
   js/views/*.js              ein Modul pro Bereich (siehe Abschnitt 4)
 supabase/migrations/         Schema, Rechte, Storage, Startdaten und spätere Änderungen
 supabase/functions/notion-proxy/index.ts   Edge Function
@@ -107,6 +109,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 ### 4.4 Karten (`map.js`)
 - `MapView(root, src)` bekommt eine Quelle `src` (Laden, Speichern der Positionen, optional Schreibfunktionen und Realtime). Die **Spielerkarte** ist bearbeitbar, die **ST-Karte** schreibgeschützt (Daten aus Notion).
 - **Modi Ansicht (Standard) und Bearbeitung** nur bei bearbeitbaren Karten. In der Ansicht sind Anlegen, Bearbeiten, Löschen, Verschieben (`autoungrabify`) und „Neu anordnen“ gesperrt. Suche, Filter und Auswählen bleiben. Die Suche zeigt alle Treffer als Liste aus `<details>`-Einträgen im Seitenfeld, zugeklappt bei mehr als einem Treffer, offen bei genau einem (`resultsView()`).
+- **Feste Anordnungen (`src.presetLayouts`):** Eine Quelle kann Anordnungen `{ label, title, positions }` mitgeben, `positions` = Anzeigename → `[x, y]`. `map.js` zeigt je Eintrag einen Knopf neben „Neu anordnen“ (gleiche Sichtbarkeit) und setzt mit `applyPreset()` alle Knoten, deren Anzeigename vorkommt, speichert sie über `queuePos` und setzt Knoten ohne Eintrag (neu oder umbenannt) in freie Nähe ihrer platzierten Nachbarn (Mindestabstand 190 × 110), ohne Nachbarn in eine Reihe unter die Karte. Die Storytellerkarte nutzt das für „Cluster-Anordnung“ (`views/stlayout.js`, `ST_CLUSTER_LAYOUT`, Stand 06.12.2026, 128 Knoten in 12 Gruppen). Schlüssel ist der Anzeigename, nicht die Notion-Id; wird ein NPC in Notion umbenannt, fällt er auf die Nachbar-Regel zurück, bis die Tabelle angepasst ist.
 - Cytoscape wird mit `layout: preset` gestartet. Sonst legt die Bibliothek ein Raster über die gespeicherten Positionen. Fehlende Positionen werden zufällig im sichtbaren Bereich gesetzt, die Erstanordnung (Cose-Layout) wird gespeichert.
 - Positionen: Tabelle `map_positions` (scope `player` oder `st`, Schlüssel = Knoten-ID bzw. Notion-ID ohne Bindestriche oder `lbl:<Text>`). Schreiben gebündelt 700 ms nach dem Ziehen, Rest beim Verlassen der Ansicht. Andere sehen Positionsänderungen erst nach Neuladen.
 - Beide Karten (seit 1.17.0): **Symbol je Wesen, Farbe je Sekte**. Knoten sind seit 1.18.0 keine Kreise mehr, seit 1.19.0 gibt es drei umschaltbare Stile in `glyphs.js` (`STYLES`: Holzschnitt, Sigil, Spritzer, je eigener Umriss und eigener Symbolsatz, `NODE_SIZE` 44). Der ganze Knoten ist ein SVG-Bild, das `nodeFaceUri()` zusammensetzt (Umriss mit Rand aus `darken()`, Symbol aus `STYLES[…].g` im 24×24-Raster, Farbe schwarz oder weiß je Helligkeit der Fläche über `inkOn()`, Bruchlinie bei Toten, Doppelrahmen bei Spielercharakteren, Zusatzrahmen bei Auswahl) und als `background-image` setzt (`background-fit: contain`; das SVG trägt `width`/`height`, sonst gibt Chrome ihm 300×150 und Cytoscape setzt es verschoben und angeschnitten ein), Zwischenspeicher je Zustand. Grund: Cytoscape 3.33 wirft bei `shape: polygon` mit `border-width` einen Fehler (`hasMiterBounds`). Der Knoten ist deshalb ein Polygon ohne Füllung und ohne `border-width` (`shape-polygon-points` aus `framePolygon()`, gleicher Umriss wie das Bild, damit die Pfeile der Kanten am sichtbaren Rand enden), `background-color` trägt weiter die Sektenfarbe aus `sectColor()` und `SECT_TOK`. Legende und Typ-Filter nutzen dieselben Pfade als CSS-Maske (`glyphIcon()` aus `glyphs.js`, Klasse `.glyph`), also ohne `innerHTML`. Neue Typen bekommen die Raute (`sonst`), neue Symbole gehören in `GLYPH`. Knotendaten tragen `sect` (normalisiert über `normSect()`). Tote abgedunkelt, Spielercharakter mit Doppelring. „Auf Spielerkarte“ legt nur den Namen an (`ensurePlayerNode()` in `storyteller.js`: `type` bleibt leer, die Spieler tragen ihn selbst ein; keine Beschreibung, keine Tags), bei Verbindungen ohne Beschriftung.
@@ -169,7 +172,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | Tabelle | Inhalt |
 |---|---|
 | `profiles` | `id` (= Auth-Konto), `display_name`, `role` (`st` oder `player`) |
-| `characters` | `owner_id`, `name`, `clan`, `sheet` (jsonb), `sort` |
+| `characters` | `owner_id`, `name`, `clan`, `sheet` (jsonb), `sort`, seit 1.24.0 `status` (`draft`, `submitted`, `approved`, Standard `approved`), `visible` (Standard `true`), `st_feedback`, `submitted_at`, `creation` (jsonb, Rohdaten des Creators) |
 | `sessions` | `number` (Schlüssel), `title`, `play_date` |
 | `session_notes` | `session_number`, `author_id`, `body` |
 | `private_notes` | `owner_id`, `title`, `body` |
@@ -210,6 +213,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
 | `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
+| `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
 
 Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) oder `npx supabase db push`. Der SQL-Editor führt ein Skript als eine Transaktion aus. **Achtung bei neuen Tabellen:** Supabase vergibt auf neue Tabellen in `public` automatisch alle Rechte an `anon` und `authenticated` (Default Privileges). Jede Migration mit neuen Tabellen muss sie wieder entziehen und gezielt vergeben. `tests/mock_supabase.sql` bildet die Default Privileges nach, so fängt der Rechte-Test (R191, R192) einen vergessenen Entzug ab.
@@ -221,7 +225,7 @@ Grundsatz: `anon` darf nichts außer `ping()` und `ping_write()`. `authenticated
 | Daten | Lesen | Schreiben |
 |---|---|---|
 | `profiles` | Mitglieder | Anzeigename: jede Person selbst. ST: Anzeigename und Rolle aller (nicht die eigene Rolle), Profile anlegen und löschen (nicht das eigene) |
-| `characters` | Mitglieder | Besitzer und ST ändern; ST legt an und löscht |
+| `characters` | Besitzer: eigene Zeilen in jedem Status. ST: eingereichte und freigegebene. Übrige Mitglieder: nur `approved` und `visible`. Entwürfe sieht nur der Besitzer (auch der ST nicht) | Besitzer und ST ändern (Trigger `characters_guard`, siehe 4.14); Mitglieder legen nur eigene Entwürfe an und löschen nur eigene Entwürfe; ST legt an und löscht |
 | `sessions` | Mitglieder | Mitglieder; Löschen ST |
 | `session_notes` | Mitglieder | eigene; ST alle (auch im Namen anderer anlegen) |
 | `private_notes` | Besitzer und ST | Besitzer; ST alle |
@@ -274,6 +278,16 @@ Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browse
 - **Sicherung:** Im Free-Plan gibt es keine automatische Wiederherstellung (nicht geprüft). Der Storyteller lädt unter „Gruppe“ eine Sicherung als JSON herunter (alle Tabellen, ohne Dateien, Abschnitt 4.2). Das regelmäßig tun und die Datei sicher ablegen.
 - **Version 1.15.0 in Betrieb nehmen (einmalig):** (1) Stand nach `main` bringen, Pages veröffentlicht die Seite. (2) Migration einspielen: `node tools/db-migrate.mjs apply 20261112120000_guards_history_v1_15 --dry-run`, dann ohne `--dry-run` (Abschnitt 4.11), oder die Datei im SQL-Editor ausführen. Danach im Dashboard prüfen: 68 Policies, `wiki_page_versions` ohne Rechte für `anon`. Die Reihenfolge ist unkritisch: Die Seite läuft auch ohne Migration, es fehlen dann nur Wiki-Verlauf, Live-Aktualisierung und der Datenbank-Schutz der Spielercharakter-Knoten.
 
+### 4.14 Charakter-Creator und Freischaltung (seit 1.24.0)
+
+- **Dateien:** `web/js/rules_v5.js` (Regeldaten: Clans, Disziplinen mit Kräften der Stufen 1 bis 3, Jagdtypen, Vorteile und Nachteile, Verteilungen), `web/js/creator_logic.js` (reine Funktionen ohne DOM: `defaultCreation`, `normCreation`, `buildSheet(raw)` leitet den Bogen ab, `validate(raw)` liefert Probleme je Schritt mit Stufe `err` oder `warn`), `web/js/views/creator.js` (Ansicht `create`, Route `#create/<id>`, 9 Schritte, Autospeichern 700 ms, `newDraft()`). Tests der Logik: `node tests/creator_test.mjs`.
+- **Datenhaltung:** `characters.creation` hält die Rohdaten der Schritte, `characters.sheet` wird bei jeder Änderung daraus neu abgeleitet (der Bogen bleibt so im üblichen Format, die Ansicht `characters.js` ändert nichts). Die Regelprüfung läuft im Browser, die Datenbank prüft nur den Ablauf der Status.
+- **Ablauf:** `draft` (nur Besitzer) → `submitted` (ST sieht, Besitzer kann zurückziehen, Bogen gesperrt) → `approved` (Liste). Der ST schaltet frei (`status`, `visible = true`, `st_feedback` leer) oder gibt über `rpc("return_character", { p_id, p_feedback })` an den Spieler zurück (Rückmeldung Pflicht).
+- **Warum eine Funktion beim Zurückgeben:** Ein UPDATE mit WHERE prüft die Leserichtlinie auch an der neuen Zeile. Ein zurückgegebener Entwurf ist für den ST unsichtbar, ein normales UPDATE scheitert daher mit 42501. `return_character` läuft als `security definer`, prüft `is_st()` selbst und nur Status `submitted`.
+- **Trigger `characters_guard`:** gilt für Mitglieder ohne ST (und `auth.uid() is null` wie Skripte darf alles). Verboten: Besitzer, `visible`, `st_feedback`, `submitted_at` ändern; Statuswechsel außer `draft` → `submitted` (setzt `submitted_at`) und `submitted` → `draft` (zurückziehen); Änderung von Name, Clan, Bogen oder `creation` bei `submitted`. Beim Einfügen werden `visible`, `st_feedback` und `submitted_at` auf Standard gesetzt.
+- **Liste (`core.js`, `characters.js`):** `loadChars()` trennt Zeilen in `S.chars` (freigegeben) und `S.pending` (eingereicht, eigene Entwürfe), mit zusätzlichem Filter im Browser. Fehlt `status`, gilt die Zeile als freigegeben, fehlt `visible`, als sichtbar (Seite läuft auch ohne Migration). `statusOf(c)`, `isHidden(c)`. Der ST-Schalter `input[data-vis]` schreibt `visible`. Die Karte „Prüfen“ (`reviewBox`) zeigt Regelprüfung, Rückmeldungsfeld, `data-approve`, `data-return`.
+- **Bekannte Grenzen:** Ergänzungsclans und Loresheets sind freie Eingaben. XP-Bonus für Neonat (15) und Ancilla (35) steht in `xpTotal` und wird später im normalen Bogen ausgegeben. Vorteile und Nachteile aus dem Jagdtyp zählen nicht gegen das Budget 7 und 2.
+
 ### 4.12 Anleitung
 
 Der Tab „Anleitung“ (`#manual`, für Spieler und ST) enthält keinen eigenen Text. `manual.js` holt bei jedem Aufruf `docs/Benutzerhandbuch.md` vom Branch `main` über `https://raw.githubusercontent.com/LuciusGR/kiel-by-night/main/docs/Benutzerhandbuch.md` (`fetch` mit `cache: "no-cache"`, 12 s Zeitlimit; die Konstanten stehen am Anfang der Datei). Wer das Handbuch auf `main` ändert, ändert damit die Anleitung, ohne dass die Seite neu ausgeliefert werden muss. GitHubs Raw-Server halten eine Datei bis zu etwa 5 Minuten im Cache, „Neu laden“ in der Ansicht holt sie erneut.
@@ -302,7 +316,7 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 | Edge Function | `deno run --allow-net --allow-env --allow-read --allow-sys tests/notion_proxy_test.ts` | Ablauf mit gespieltem Notion und Supabase |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
 
-Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 296 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 211 Fälle, Würfelregeln: 7 Fälle, Stand 12.11.2026: alle grün). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
+Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 347 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 224 Fälle, Würfelregeln: 7 Fälle, Creator-Logik: 20 Fälle in `tests/creator_test.mjs`; Stand 06.12.2026 vor Auslieferung 1.24.0, Gesamtlauf siehe CHANGELOG). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
 
 ## 11. Bekannte Einschränkungen
 
@@ -328,6 +342,8 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.24.0, Nachtrag):** Karten: `presetLayouts` in `map.js` (`applyPreset`), neue Datei `views/stlayout.js`, Storytellerkarte mit Knopf „Cluster-Anordnung“ (Abschnitt 4.4). Test U307. Keine Migration, Rechte unverändert.
+- **06.12.2026 (Version 1.24.0):** Charakter-Creator (Abschnitt 4.14): neue Dateien `rules_v5.js`, `creator_logic.js`, `views/creator.js`; `characters.js` (Liste mit Bereichen „Zur Prüfung“ und „Deine Entwürfe“, Schalter `visible`, `reviewBox`), `core.js` (`S.pending`, `statusOf`, `isHidden`), `overview.js` (Offene Punkte), `app.js`, `theme.css`. Migration `20261206130000` (Spalten, Policies, Trigger `characters_guard`, Funktion `return_character`). Tests: Rechte R401 bis R447 (347 Fälle, R193 auf 7 Funktionsrechte), `creator_test.mjs`, U294 bis U306.
 - **06.12.2026 (Version 1.23.0):** `map.js`: Menü „Herunterladen“ um „Bild (.png)“ erweitert (`cy.png` mit `full`, `scale: 2`, Hintergrund `--surface`). Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Einträge bekommen optional `note` (`details.merit-note`, standardmäßig zu; Offen-Zustand im `meritOpen`-WeakSet, nicht gespeichert; Knopf `data-merit-toggle` für alle); Schema und Rechte unverändert. U276 angepasst und erweitert.
 

@@ -102,7 +102,9 @@ export function MapView(root, src) {
   const addEdgeBtn = h("button", { class: "btn", type: "button", onclick: () => { editing = { kind: "edge" }; drawPanel(); } }, "Verbindung hinzufügen");
   const relayoutBtn = h("button", { class: "btn", type: "button", onclick: () => relayout(true, true) }, "Neu anordnen");
   if (src.editable) actions.append(h("div", { class: "toggle", role: "group", "aria-label": "Modus" }, bView, bEdit), addNodeBtn, addEdgeBtn);
-  actions.append(relayoutBtn);
+  // Feste Anordnungen (src.presetLayouts), z. B. die Cluster-Anordnung der Storytellerkarte: ein Knopf je Anordnung
+  const presetBtns = (src.presetLayouts || []).map(p => h("button", { class: "btn", type: "button", title: p.title || "", onclick: () => applyPreset(p) }, p.label));
+  actions.append(relayoutBtn, ...presetBtns);
   // Symbolstil (Holzschnitt, Sigil, Spritzer): gilt für beide Karten, bleibt im Browser gespeichert
   const styleSel = h("select", { id: "map-symstyle", "aria-label": "Symbolstil" }, ...STYLE_IDS.map(id => h("option", { value: id, selected: id === getStyleId() ? true : null }, STYLES[id].name)));
   styleSel.addEventListener("change", () => {
@@ -116,7 +118,7 @@ export function MapView(root, src) {
     if (!src.editable) return;
     const e = mode === "edit";
     bView.setAttribute("aria-pressed", String(!e)); bEdit.setAttribute("aria-pressed", String(e));
-    for (const b of [addNodeBtn, addEdgeBtn, relayoutBtn]) b.style.display = e ? "" : "none";
+    for (const b of [addNodeBtn, addEdgeBtn, relayoutBtn, ...presetBtns]) b.style.display = e ? "" : "none";
     if (cy) cy.autoungrabify(!e);
   }
   function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; flushPositions(); } paintMode(); drawPanel(); }
@@ -232,6 +234,33 @@ export function MapView(root, src) {
     const l = cy.layout({ name: "cose", animate: !!animate && !matchMedia("(prefers-reduced-motion: reduce)").matches, randomize: true, nodeRepulsion: () => 9000, idealEdgeLength: () => 95, gravity: .6, numIter: 1200, fit: true, padding: 30 });
     l.one("layoutstop", () => { capZoom(); if (persist) queuePos(allPositions()); });
     l.run();
+  }
+  // Feste Anordnung anwenden: p.positions = { Anzeigename: [x, y] }. Knoten ohne Eintrag (neu oder umbenannt) kommen in freie Nähe
+  // ihrer platzierten Nachbarn, ohne Nachbarn in eine Reihe unter die Karte. Alles wird dauerhaft gespeichert.
+  function applyPreset(p) {
+    if (!cy) return;
+    const idByLabel = new Map(); for (const [id, d] of nodes) if (!idByLabel.has(d.label)) idByLabel.set(d.label, id);
+    const placed = new Set(), out = [];
+    for (const [label, [x, y]] of Object.entries(p.positions)) {
+      const id = idByLabel.get(label), n = id && cy.getElementById(id);
+      if (!n || n.empty()) continue;
+      n.position({ x, y }); placed.add(id); out.push([id, x, y]);
+    }
+    const free = (x, y) => cy.nodes().every(o => !placed.has(o.id()) || Math.abs(o.position("x") - x) >= 190 || Math.abs(o.position("y") - y) >= 110);
+    const rest = cy.nodes().filter(n => !placed.has(n.id()));
+    let row = 0; const bb = placed.size ? cy.nodes().filter(n => placed.has(n.id())).boundingBox({ includeLabels: false }) : { x1: 0, y2: 0 };
+    rest.forEach(n => {
+      const nb = n.neighborhood("node").filter(o => placed.has(o.id()));
+      let spot = null;
+      if (nb.length) {
+        const cx = nb.reduce((s, o) => s + o.position("x"), 0) / nb.length, cyy = nb.reduce((s, o) => s + o.position("y"), 0) / nb.length;
+        for (let r = 0; r < 12 && !spot; r++) for (let k = 0; k < 12 && !spot; k++) { const a = k * Math.PI / 6, x = cx + Math.cos(a) * (200 + r * 80), y = cyy + Math.sin(a) * (200 + r * 80); if (free(x, y)) spot = { x, y }; }
+      }
+      if (!spot) spot = { x: bb.x1 + (row++) * 230, y: bb.y2 + 360 };
+      n.position(spot); placed.add(n.id()); out.push([n.id(), spot.x, spot.y]);
+    });
+    cy.fit(undefined, 30); capZoom(); queuePos(out);
+    toast("„" + p.label + "“ angewendet" + (rest.length ? " (" + rest.length + " Knoten ohne Eintrag neben ihre Nachbarn gesetzt)." : "."));
   }
   // Bei wenigen Knoten nicht maximal hineinzoomen
   function capZoom() { if (cy && cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(); } }

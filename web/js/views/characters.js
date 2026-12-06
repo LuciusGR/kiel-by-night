@@ -1,7 +1,9 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10 } from "../dice.js";
-import { sb, S, go, registerView, onCleanup, personName, loadChars } from "../core.js";
+import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
+import { validate, normCreation } from "../creator_logic.js";
+import { newDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
 export const SKILLS = [["Körperlich", ["Athletics", "Brawl", "Craft", "Drive", "Firearms", "Larceny", "Melee", "Stealth", "Survival"]],
@@ -43,23 +45,61 @@ export function pcCard(c) {
   const sh = normSheet(c.sheet);
   const hmax = (sh.attr.Stamina || 1) + 3;
   return h("button", { class: "pc", type: "button", onclick: () => go("chars", { id: c.id }) },
-    h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · ")),
+    h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · "), isHidden(c) ? " " : null, isHidden(c) ? h("span", { class: "badge st", "data-hidden-badge": "1" }, S.isST ? "ausgeblendet" : "für andere ausgeblendet") : null),
     h("div", { class: "pc-title" }, portraitImg(sh.portrait, "avatar"), h("h3", {}, c.name || "Unbenannt")),
     h("div", { class: "row", style: "gap:16px" },
       h("div", {}, h("div", { class: "eyebrow" }, "Hunger"), staticBoxes(5, i => i < sh.hunger ? "hunger" : "")),
       h("div", {}, h("div", { class: "eyebrow" }, "Health"), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; }))));
 }
 
+const STATUS_LABEL = { draft: "Entwurf", submitted: "Zur Prüfung eingereicht", approved: "Freigegeben" };
+// Karte für einen Charakter, der noch nicht freigegeben ist (Entwurf oder eingereicht)
+function pendingCard(c) {
+  const mine = c.owner_id === S.user.id, st = statusOf(c);
+  const open = () => mine ? go("create", { id: c.id }) : go("chars", { id: c.id });
+  const sub = st === "submitted" ? (mine ? "Wartet auf die Freischaltung durch den Storyteller." : "Wartet auf deine Prüfung.")
+    : c.st_feedback ? "Der Storyteller hat dir eine Rückmeldung geschrieben." : "Noch in Arbeit, nur du siehst ihn.";
+  return h("button", { class: "pc", type: "button", "data-pending": c.id, "data-status": st, onclick: open },
+    h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · ")),
+    h("div", { class: "pc-title" }, h("h3", {}, c.name || "Unbenannt")),
+    h("div", { class: "row", style: "gap:8px;align-items:center" }, h("span", { class: st === "submitted" ? "badge st" : "badge" }, STATUS_LABEL[st]), h("span", { class: "muted", style: "font-size:.86rem" }, sub)),
+    h("span", { class: "muted", style: "font-size:.86rem" }, mine ? (st === "draft" ? "Weiter bearbeiten →" : "Ansehen →") : "Prüfen →"));
+}
+// Storyteller: ein Charakter erscheint in der Liste oder bleibt dort ausgeblendet (Spalte visible)
+function visibilityToggle(c, wrap) {
+  const box = h("input", { type: "checkbox", id: "vis-" + c.id, "data-vis": c.id, checked: isHidden(c) ? null : true, style: "width:auto" });
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    try {
+      await guard(sb.from("characters").update({ visible: box.checked }).eq("id", c.id), box.checked ? "„" + c.name + "“ ist in der Liste sichtbar." : "„" + c.name + "“ ist für die Spieler ausgeblendet.");
+      c.visible = box.checked; wrap.classList.toggle("is-hidden", !box.checked);
+      const badge = wrap.querySelector("[data-hidden-badge]"); if (badge && box.checked) badge.remove();
+      if (!box.checked && !badge) wrap.querySelector(".eyebrow").append(" ", h("span", { class: "badge st", "data-hidden-badge": "1" }, "ausgeblendet"));
+    } catch (_) { box.checked = !box.checked; }
+    box.disabled = false;
+  });
+  return h("label", { class: "vis", for: "vis-" + c.id }, box, h("span", {}, "In der Liste sichtbar"));
+}
+
 registerView("chars", async m => {
   if (S.arg && S.arg.id) return viewSheet(m, S.arg.id);
   await loadChars();
   const newBox = h("div", { style: "margin-bottom:16px" });
-  m.append(head("Charaktere", "Alle Bögen sind für die ganze Gruppe sichtbar. Bearbeiten können die jeweilige Person und der Storyteller.",
+  m.append(head("Charaktere", S.isST ? "Freigegebene Bögen sind für die Gruppe sichtbar, ausgeblendete nur für dich und die jeweilige Person. Eingereichte Charaktere prüfst und gibst du hier frei." : "Freigegebene Bögen sind für die Gruppe sichtbar. Bearbeiten können die jeweilige Person und der Storyteller. Mit dem Creator erstellst du einen neuen Charakter, den nur du siehst, bis der Storyteller ihn freigibt.",
     S.isST ? h("button", { class: "btn", type: "button", onclick: () => newBox.replaceChildren(xpForm(() => newBox.replaceChildren())) }, "XP vergeben") : null,
-    S.isST ? h("button", { class: "btn primary", type: "button", onclick: () => newBox.replaceChildren(newCharForm(() => newBox.replaceChildren())) }, "Neuer Charakter") : null), newBox);
+    S.isST ? h("button", { class: "btn", type: "button", onclick: () => newBox.replaceChildren(newCharForm(() => newBox.replaceChildren())) }, "Leeren Charakter anlegen") : null,
+    h("button", { class: "btn primary", type: "button", "data-create": "1", onclick: async ev => { ev.currentTarget.disabled = true; try { const id = await newDraft(); go("create", { id }); } catch (_) { ev.target.disabled = false; } } }, "Charakter erstellen")), newBox);
+  const mine = S.pending.filter(c => c.owner_id === S.user.id);
+  const review = S.isST ? S.pending.filter(c => c.status === "submitted" && c.owner_id !== S.user.id) : [];
+  if (review.length) m.append(h("section", { class: "stack", "data-section": "review", style: "margin-bottom:22px" }, h("h3", {}, "Zur Prüfung eingereicht ", h("span", { class: "badge st" }, String(review.length))), h("div", { class: "cards" }, ...review.map(pendingCard))));
+  if (mine.length) m.append(h("section", { class: "stack", "data-section": "mine", style: "margin-bottom:22px" }, h("h3", {}, "Meine Charaktere in Arbeit"), h("div", { class: "cards" }, ...mine.map(pendingCard))));
   const cards = h("div", { class: "cards" });
-  for (const c of S.chars) cards.append(pcCard(c));
-  if (!S.chars.length) cards.append(h("div", { class: "empty" }, "Noch keine Charaktere."));
+  for (const c of S.chars) {
+    if (!S.isST) { cards.append(pcCard(c)); continue; }
+    const wrap = h("div", { class: "pc-wrap" + (isHidden(c) ? " is-hidden" : "") }, pcCard(c)); wrap.append(visibilityToggle(c, wrap)); cards.append(wrap);
+  }
+  if (!S.chars.length) cards.append(h("div", { class: "empty" }, "Noch keine freigegebenen Charaktere."));
+  if (mine.length || review.length) m.append(h("h3", {}, "Freigegebene Charaktere"));
   m.append(cards);
 });
 
@@ -116,11 +156,45 @@ function charAdmin(c) {
       h("div", {}, confirmBtn("Charakter löschen", async () => { await guard(sb.from("characters").delete().eq("id", c.id), "Charakter gelöscht."); await loadChars(); go("chars", null, { replace: true }); }))));
 }
 
+// Eingereichter Charakter: Der Storyteller prüft, gibt frei oder schickt mit Rückmeldung zurück. Der Besitzer kann zurückziehen.
+function reviewBox(c) {
+  const mine = c.owner_id === S.user.id;
+  const cr = c.creation && c.creation.v ? normCreation(c.creation) : null, v = cr ? validate(cr) : null;
+  const wrapBox = h("div", { class: "panel stack", "data-review": c.id, style: "margin-bottom:16px" });
+  const done = async (msg) => { toast(msg); await loadChars(); go("chars", null, { replace: true }); };
+  if (S.isST) {
+    const fb = h("textarea", { id: "review-feedback", placeholder: "Rückmeldung an die Person: was soll geändert werden?", style: "min-height:90px" });
+    const errs = v ? v.problems.filter(p => p.level === "err") : [], warns = v ? v.problems.filter(p => p.level === "warn") : [];
+    wrapBox.append(h("span", { class: "badge st", style: "align-self:flex-start" }, "Zur Prüfung eingereicht"),
+      h("h3", {}, "Freischaltung von „" + (c.name || "Unbenannt") + "“"),
+      h("p", { class: "muted" }, personName(c.owner_id) + (c.submitted_at ? " hat den Charakter am " + fmtDate(c.submitted_at) + " eingereicht." : " hat den Charakter eingereicht.") + " Erst nach der Freischaltung erscheint er in der Liste."),
+      v ? h("div", { class: "notice " + (errs.length ? "bad" : ""), "data-check": errs.length ? "err" : "ok" },
+        errs.length ? "Die Regelprüfung des Creators meldet " + errs.length + " Fehler" + (warns.length ? " und " + warns.length + " Hinweise" : "") + "."
+          : warns.length ? "Die Regelprüfung des Creators ist bestanden, mit " + warns.length + (warns.length === 1 ? " Hinweis." : " Hinweisen.") : "Die Regelprüfung des Creators ist ohne Beanstandung bestanden.")
+        : h("p", { class: "muted" }, "Dieser Charakter stammt nicht aus dem Creator, es gibt keine Regelprüfung."),
+      ...(v && (errs.length || warns.length) ? [h("ul", { class: "check-list" }, ...[...errs, ...warns].map(p => h("li", { class: p.level }, h("span", { class: "badge" + (p.level === "err" ? " st" : "") }, p.level === "err" ? "Fehler" : "Hinweis"), " ", p.text)))] : []),
+      h("div", { class: "field" }, h("label", { for: "review-feedback" }, "Rückmeldung (optional bei Freischaltung, sinnvoll beim Zurückgeben)"), fb),
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", type: "button", "data-approve": "1", onclick: async () => { await guard(sb.from("characters").update({ status: "approved", visible: true, st_feedback: "" }).eq("id", c.id)); await done("„" + c.name + "“ ist freigegeben und steht in der Liste."); } }, "Freischalten"),
+        h("button", { class: "btn", type: "button", "data-return": "1", onclick: async () => { if (!fb.value.trim()) { toast("Bitte eine Rückmeldung schreiben, damit die Person weiß, was zu ändern ist.", true); return; }
+          await guard(sb.rpc("return_character", { p_id: c.id, p_feedback: fb.value.trim() })); await done("Zurück an " + personName(c.owner_id) + " geschickt."); } }, "Zurück an den Spieler")));
+  } else if (mine) {
+    wrapBox.append(h("span", { class: "badge st", style: "align-self:flex-start" }, "Zur Prüfung eingereicht"), h("h3", {}, "Wartet auf die Freischaltung"),
+      h("p", { class: "muted" }, "Der Storyteller prüft deinen Charakter. Bis dahin siehst nur du ihn, er ist gesperrt. Willst du noch etwas ändern, ziehe ihn zurück."),
+      h("div", {}, h("button", { class: "btn", type: "button", "data-withdraw": "1", onclick: async () => { await guard(sb.from("characters").update({ status: "draft" }).eq("id", c.id)); toast("Zurückgezogen, du kannst weiter bearbeiten."); await loadChars(); go("create", { id: c.id }, { replace: true }); } }, "Zurückziehen und weiter bearbeiten")));
+  }
+  return wrapBox;
+}
+
 async function viewSheet(m, id) {
   const { data: c, error } = await sb.from("characters").select("*").eq("id", id).maybeSingle();
   if (error) { m.append(h("div", { class: "notice bad" }, errMsg(error))); return; }
   if (!c) { m.append(h("p", {}, h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere")), h("div", { class: "empty", style: "margin-top:12px" }, "Dieser Bogen existiert nicht.")); return; }
-  const editable = canEdit(c);
+  const cst = statusOf(c);
+  // Entwürfe bearbeitet der Besitzer nur im Creator
+  if (cst === "draft") { if (c.owner_id === S.user.id) { go("create", { id: c.id }, { replace: true }); return; } m.append(h("div", { class: "empty" }, "Dieser Charakter ist noch ein Entwurf.")); return; }
+  // Eingereichte Bögen sind für den Besitzer gesperrt (Datenbank und Oberfläche), der Storyteller darf weiter ändern
+  const editable = canEdit(c) && !(cst === "submitted" && !S.isST);
   const data = { name: c.name, clan: c.clan };
   const sheet = normSheet(c.sheet);
   let timer = null, pending = false, stamp = c.updated_at, conflict = false;
@@ -131,7 +205,7 @@ async function viewSheet(m, id) {
   // Zwei Modi: Ansicht (Standard, alles gesperrt) und Bearbeitung. Wer den Bogen nicht ändern darf, sieht nur die Ansicht.
   let mode = "view";
   const isEdit = () => editable && mode === "edit";
-  const hint = () => !editable ? "Nur Lesen. Bearbeiten können die Person selbst und der Storyteller."
+  const hint = () => !editable ? (cst === "submitted" ? "Eingereicht und gesperrt, bis der Storyteller entschieden hat." : "Nur Lesen. Bearbeiten können die Person selbst und der Storyteller.")
     : mode === "edit" ? "Bearbeitung: Änderungen werden automatisch gespeichert." : "Ansicht: Bearbeiten ist gesperrt. Zum Ändern oben auf „Bearbeitung“ umschalten.";
   const hintEl = h("p", {}, hint());
   const bView = h("button", { type: "button", onclick: () => setMode("view") }, "Ansicht"), bEdit = h("button", { type: "button", onclick: () => setMode("edit") }, "Bearbeitung");
@@ -141,7 +215,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), sectionNav(m), conflictBox, wrap, diceWrap);
+    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, wrap, diceWrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".
@@ -191,7 +265,7 @@ async function viewSheet(m, id) {
   if (S.isST) m.append(charAdmin(c));
 }
 
-function dotsUI(val, max, editable, set, label) {
+export function dotsUI(val, max, editable, set, label) {
   const d = h("span", { class: "dots", "aria-disabled": editable ? null : "true" });
   for (let i = 0; i < max; i++) d.append(h("button", { type: "button", class: i < val ? "on" : "", "aria-label": (label ? label + ": " : "") + (i + 1) + " Punkte", disabled: editable ? null : true, onclick: () => set(val === i + 1 ? i : i + 1) }));
   return d;

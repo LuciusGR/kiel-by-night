@@ -11,7 +11,8 @@ export const S = {
   user: null,          // auth user
   isST: false,
   profiles: new Map(), // id -> {id, display_name, role}
-  chars: [],           // characters, sortiert
+  chars: [],           // freigegebene Charaktere (status approved), sortiert; ausgeblendete nur für Besitzer und ST (RLS)
+  pending: [],         // Entwürfe und eingereichte Charaktere, die der Fall betrifft (eigene; beim ST die eingereichten aller)
   view: "start", arg: null, route: "",
   cleanups: [],
 };
@@ -27,8 +28,15 @@ export async function loadProfiles() {
 export async function loadChars() {
   const { data, error } = await sb.from("characters").select("*").order("sort").order("name");
   if (error) throw error;
-  S.chars = data;
+  // Zeilen ohne status (Datenbank ohne Migration 1.24) gelten als freigegeben
+  // Die Datenbank (RLS) liefert fremde Entwürfe und ausgeblendete Charaktere gar nicht erst. Der Filter hier ist ein zweiter Riegel.
+  const seen = c => S.isST ? statusOf(c) !== "draft" || c.owner_id === S.user.id : c.owner_id === S.user.id || (statusOf(c) === "approved" && !isHidden(c));
+  const rows = data.filter(seen);
+  S.chars = rows.filter(c => statusOf(c) === "approved");
+  S.pending = rows.filter(c => statusOf(c) !== "approved");
 }
+export const statusOf = c => c.status || "approved";
+export const isHidden = c => c.visible === false;
 
 export function personName(uid) {
   const p = S.profiles.get(uid);
@@ -56,7 +64,7 @@ export function setNavRenderer(fn) { navRenderer = fn; }
 
 // Adressen: "#bereich" oder "#bereich/schlüssel" (Bogen, Wiki-Seite, Session, Chronik …). So funktionieren die
 // Zurück-Taste, Neuladen (F5) und Links auf einzelne Einträge. Der Schlüssel ist je Bereich genau ein Feld von S.arg.
-const ROUTE_KEY = { chars: "id", chronicles: "id", wiki: "page", sessions: "session", st: "tab", scenes: "mode", search: "q", private: "id", play: "session" };
+const ROUTE_KEY = { chars: "id", chronicles: "id", create: "id", wiki: "page", sessions: "session", st: "tab", scenes: "mode", search: "q", private: "id", play: "session" };
 export function toHash(view, arg) {
   const k = ROUTE_KEY[view], v = k && arg ? arg[k] : null;
   return "#" + view + (v != null && v !== "" ? "/" + encodeURIComponent(v) : "");

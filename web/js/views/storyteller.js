@@ -8,6 +8,7 @@ import { MapView, normType, normSect, SEKTEN } from "./map.js";
 import { savePositions, loadPositions } from "./playermap.js";
 import { sceneMentions } from "./scenes.js";
 import { docLinksBox } from "./doclinks.js";
+import { ST_CLUSTER_LAYOUT } from "./stlayout.js";
 
 registerView("st", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
@@ -170,6 +171,7 @@ function notionSource(focus) {
   }
   return {
     editable: false, legend: true, exportName: "storytellerkarte", focus: focus || null,
+    presetLayouts: [{ label: "Cluster-Anordnung", title: "Stellt die gespeicherte Gruppen-Anordnung wieder her (Figuren nach Beziehungen gruppiert)", positions: ST_CLUSTER_LAYOUT }],
     reloadLabel: "Aus Notion neu laden",
     reload: async () => { force = true; },
     statusText: () => meta ? "Stand " + fmtDateTime(meta.fetched_at) + (meta.source === "cache" ? " (Cache)" : " (frisch)") : "",

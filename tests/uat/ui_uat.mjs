@@ -1476,6 +1476,154 @@ T("U293", "ST-Karte", "Symbolstil umschaltbar (Holzschnitt, Sigil, Spritzer): Kn
 });
 
 // =====================================================================
+// Y · Version 1.24: Charakter-Creator, Einreichen, Freischalten, Ein- und Ausblenden
+// =====================================================================
+const dotBtn = (p, label, n) => p.locator(`button[aria-label="${label}: ${n} Punkte"]`).click();
+const next = p => p.locator("[data-next]").click();
+const stepNo = p => p.locator("[data-step]").getAttribute("data-step");
+// Füllt den Creator mit einem regelkonformen Neonaten (Tremere, Alleycat). Beginnt bei Schritt 1.
+async function fillCreator(p, o = {}) {
+  await p.fill("#cr-name", o.name || "Test Tremere"); await p.fill("#cr-concept", "Gerichtsmedizinerin"); await next(p);
+  await p.locator('.clans [data-v="Tremere"]').click(); await p.fill("#cr-sire", "Prinz Aniq"); await p.selectOption("#cr-sect", "Camarilla"); await next(p);
+  const att = { Strength: 4, Dexterity: 3, Stamina: 3, Charisma: 3, Manipulation: 2, Composure: 2, Intelligence: 2, Wits: 2, Resolve: 1 };
+  for (const [a, v] of Object.entries(att)) await dotBtn(p, a, v);
+  await next(p);
+  const sk = { Medicine: 3, Science: 3, Occult: 3, Academics: 2, Insight: 2, Investigation: 2, Awareness: 2, Stealth: 2, Persuasion: 1, Streetwise: 1, Brawl: 1, Finance: 1, Larceny: 1, Politics: 1, Technology: 1 };
+  for (const [k, v] of Object.entries(sk)) await dotBtn(p, k, v);
+  await p.fill("#cr-spec-Science", "Forensics"); await p.fill("#cr-spec-Academics", "History"); await p.fill("#cr-spec-Medicine", "Pathology"); await next(p);
+  await p.selectOption("#cr-disc0", "Blood Sorcery"); await p.selectOption("#cr-disc1", "Auspex");
+  await p.selectOption("#cr-pw-BloodSorcery1", "Corrosive Vitae"); await p.selectOption("#cr-pw-BloodSorcery2", "Extinguish Vitae"); await p.selectOption("#cr-pw-Auspex1", "Heightened Senses"); await p.fill("#cr-ritual", "Blood Walk"); await next(p);
+  await p.locator('[data-v="alleycat"]').click(); await p.locator('#lbl-cr-pspec + div [data-v="1"]').click(); await p.locator('#lbl-cr-pdisc + div [data-v="Celerity"]').click(); await p.selectOption("#cr-pw-Celerity1", "Cat's Grace"); await next(p);
+  await p.fill("#cr-cv0", "Töte nie Unschuldige"); await p.fill("#cr-ts0", "Schwester Marie"); await p.fill("#cr-ambition", "Hausvorstand werden"); await p.fill("#cr-desire", "Das Archiv öffnen"); await next(p);
+  for (const [k, n, d] of [["Hintergrund", "Resources", 3], ["Hintergrund", "Haven", 2], ["Vorteil", "Linguistics", 2], ["Nachteil", "Enemy", 2]]) {
+    await p.selectOption("#cr-advkind", k); await p.selectOption("#cr-advname", n); await p.selectOption("#cr-advdots", String(d)); await p.locator("[data-add-adv]").click();
+  }
+  await next(p);
+}
+T("U294", "Creator", "Spieler legt einen Entwurf an, geht durch alle neun Schritte, die Prüfung wird grün, Einreichen setzt den Status; die Liste der anderen zeigt ihn nicht", async () => {
+  const p = await openApp("player", "chars");
+  assert.equal(await p.locator("[data-create]").innerText(), "Charakter erstellen"); await p.locator("[data-create]").click(); await p.waitForTimeout(500);
+  assert.match(await hashOf(p), /^#create\//); const rows = await db(p, "characters"), d = rows[rows.length - 1];
+  assert.equal(d.status, "draft"); assert.equal(d.owner_id, "22222222-2222-2222-2222-222222222222"); assert.equal(d.name, "Neuer Charakter");
+  assert.deepEqual(await p.locator(".creator-nav .chip").allInnerTexts().then(a => a.map(x => x.replace(/^\S+\s/, ""))), ["Konzept", "Clan & Alter", "Attribute", "Fertigkeiten", "Disziplinen", "Jagd", "Überzeugungen", "Vorteile", "Prüfen"]);
+  assert.match(await p.locator("[data-step-problems]").innerText(), /fehlt ein Name/, "offene Punkte im Schritt sichtbar");
+  await fillCreator(p);
+  assert.equal(await stepNo(p), "8"); assert.equal(await p.locator('[data-check="ok"]').count(), 1, await p.locator("main").innerText());
+  await p.waitForTimeout(900); const saved = (await db(p, "characters")).find(c => c.id === d.id);
+  assert.equal(saved.name, "Test Tremere"); assert.equal(saved.clan, "Tremere"); assert.equal(saved.sheet.attr.Strength, 4); assert.equal(saved.sheet.humanity, 6, "Alleycat −1"); assert.equal(saved.sheet.generation, "12. Generation");
+  assert.equal(saved.sheet.skills.Brawl.spec, "Grappling"); assert.ok(saved.sheet.merits.some(m => m.name === "Contacts (Kriminelle)" && m.dots === 3));
+  await p.locator("[data-submit]").click(); await p.locator("dialog[data-ask] .btn.danger").click(); await p.waitForTimeout(600);
+  const after = (await db(p, "characters")).find(c => c.id === d.id); assert.equal(after.status, "submitted");
+  assert.match(await hashOf(p), new RegExp("^#chars/" + d.id)); assert.match(await p.locator("[data-review]").innerText(), /Wartet auf die Freischaltung/); assert.equal(await p.locator("[data-withdraw]").count(), 1);
+  assert.equal(await p.locator("#f-name").isDisabled(), true, "eingereichter Bogen ist gesperrt"); return p;
+});
+T("U295", "Creator", "Unvollständiger Entwurf: Fehler je Schritt, Einreichen gesperrt, Schrittleiste springt, Zurück/Weiter, Speichern und schließen", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400);
+  await p.locator('[data-step-btn="8"]').click(); assert.equal(await p.locator("[data-submit]").isDisabled(), true); assert.equal(await p.locator('[data-check="err"]').count(), 1);
+  const errTexts = await p.locator(".check-list li").allInnerTexts(); assert.ok(errTexts.some(t => /Attribute: 1 × 4/.test(t)), errTexts.join("|")); assert.ok(errTexts.some(t => /Clan/.test(t)));
+  await p.locator(".check-list li .linkbtn", { hasText: "Schritt 3" }).first().click(); assert.equal(await stepNo(p), "2");
+  assert.equal(await p.locator("[data-prev]").isEnabled(), true); await p.locator("[data-prev]").click(); assert.equal(await stepNo(p), "1");
+  await p.locator('[data-step-btn="0"]').click(); assert.equal(await p.locator("[data-prev]").isDisabled(), true);
+  await p.fill("#cr-name", "Entwurf Eins"); await p.locator("[data-save-close]").click(); await p.waitForTimeout(500);
+  assert.equal(await hashOf(p), "#chars"); assert.match(await p.locator('[data-section="mine"]').innerText(), /Entwurf Eins[\s\S]*Entwurf[\s\S]*Weiter bearbeiten/i);
+  assert.equal((await db(p, "characters")).find(c => c.name === "Entwurf Eins").status, "draft"); return p;
+});
+T("U296", "Creator", "Attribute und Fertigkeiten: Zähler zeigen Soll und Ist, Fertigkeiten ohne Punkt haben kein Spezialisierungsfeld, Verteilung wechselt", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="2"]').click();
+  assert.match(await p.locator("[data-counter]").innerText(), /•••• × 1 : 0[\s\S]*••• × 3 : 0[\s\S]*•• × 4 : 0[\s\S]*• × 1 : 9/, "alle Attribute starten bei 1");
+  await dotBtn(p, "Strength", 4); assert.equal(await p.locator('[data-counter] [data-pts="4"]').getAttribute("class"), "chip done");
+  await dotBtn(p, "Dexterity", 4); assert.match(await p.locator('[data-counter] [data-pts="4"]').getAttribute("class"), /over/);
+  await p.locator('[data-step-btn="3"]').click(); assert.equal(await p.locator("#cr-spec-Science").isDisabled(), true); await dotBtn(p, "Science", 2); assert.equal(await p.locator("#cr-spec-Science").isDisabled(), false);
+  await p.locator('[data-v="specialist"]').click(); assert.match(await p.locator("[data-counter]").innerText(), /•••• × 1[\s\S]*••• × 3[\s\S]*•• × 3[\s\S]*• × 3/); return p;
+});
+T("U297", "Creator", "Clan-Auswahl zeigt Disziplinen, Bane und Compulsion; Thin-Blood setzt Generation 14 und streicht Disziplinen und Jäger-Typ", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click();
+  await p.locator('.clans [data-v="Ventrue"]').click(); const t = await p.locator(".notice").first().innerText(); assert.match(t, /Dominate, Fortitude, Presence/); assert.match(t, /Bane: Rarefied Tastes/); assert.match(t, /Compulsion: Arrogance/);
+  await p.locator('.clans [data-v="Thin-Blood"]').click(); assert.equal(await p.locator("#cr-gen").inputValue(), "14"); assert.deepEqual(await p.locator("#cr-gen option").evaluateAll(o => o.map(x => x.value)), ["14", "15", "16"]);
+  await p.locator('[data-step-btn="4"]').click(); assert.match(await p.locator("main").innerText(), /Thin-Bloods haben keine eigenen Disziplinen/);
+  await p.locator('[data-step-btn="5"]').click(); assert.match(await p.locator("main").innerText(), /wählen keinen Jäger-Typ/);
+  await p.locator('[data-step-btn="7"]').click(); await p.locator('[data-tb="Lifelike"]').click(); await p.locator('[data-tb="Baby Teeth"]').click();
+  assert.equal(await p.locator('[data-tb="Lifelike"]').getAttribute("aria-pressed"), "true"); assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Thin-Blood-Nachteil/); return p;
+});
+T("U298", "Creator", "Jäger-Typ: Ventrue kann Bagger nicht wählen, Disziplin wählt der Spieler, Osiris verteilt Punkte, Wirkung steht im Hinweis", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Ventrue"]').click();
+  await p.locator('[data-step-btn="5"]').click(); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="bagger"]').isDisabled(), true); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="farmer"]').isDisabled(), true);
+  await p.locator('[data-v="osiris"]').click(); assert.equal(await p.locator('#lbl-cr-pdisc + div [data-v="Blood Sorcery"]').isDisabled(), true, "Blood Sorcery nur für Tremere");
+  await p.selectOption("#cr-psplit0", "2"); assert.match(await p.locator("[data-pred-effects]").innerText(), /Fame ••.*Herd •.*Enemy •/);
+  await p.locator('[data-v="alleycat"]').click(); assert.match(await p.locator("[data-pred-effects]").innerText(), /-1 Humanity.*Contacts \(Kriminelle\) •••/); return p;
+});
+T("U299", "Creator", "Vorteile: Budget 7 und 2 wird gezählt, Überschreiten ist ein Fehler, eigene Einträge sind möglich, der Jäger-Typ zählt nicht mit", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="7"]').click();
+  assert.match(await p.locator("[data-budget]").innerText(), /0 \/ 7[\s\S]*0 \/ 2/);
+  await p.selectOption("#cr-advname", "Resources"); await p.selectOption("#cr-advdots", "5"); await p.locator("[data-add-adv]").click(); await p.selectOption("#cr-advname", "Contacts"); await p.selectOption("#cr-advdots", "3"); await p.locator("[data-add-adv]").click();
+  assert.match(await p.locator("[data-budget]").innerText(), /8 \/ 7/); assert.match(await p.locator("[data-step-problems]").innerText(), /8 Punkte ausgegeben, erlaubt sind 7/);
+  await p.locator('[data-adv="1"] [aria-label="Contacts entfernen"]').click(); assert.match(await p.locator("[data-budget]").innerText(), /5 \/ 7/);
+  await p.locator("details.panel summary").click(); await p.fill("#cr-cadvname", "Loresheet: Die Schule"); await p.selectOption("#cr-cadvkind", "Vorteil"); await p.selectOption("#cr-cadvdots", "2"); await p.locator("[data-add-custom]").click();
+  assert.match(await p.locator("[data-budget]").innerText(), /7 \/ 7/); assert.equal(await p.locator("[data-adv]").count(), 2); return p;
+});
+T("U300", "Creator", "Nach Zurückgeben mit Rückmeldung zeigt der Creator die Rückmeldung; die Eingaben bleiben, erneutes Einreichen klappt", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await fillCreator(p); await p.waitForTimeout(800);
+  await p.locator("[data-submit]").click(); await p.locator("dialog[data-ask] .btn.danger").click(); await p.waitForTimeout(500); await p.locator("[data-withdraw]").click(); await p.waitForTimeout(500);
+  assert.match(await hashOf(p), /^#create\//); const id = (await hashOf(p)).split("/")[1];
+  await p.evaluate(i => { const c = window.__db.characters.find(x => x.id === i); c.st_feedback = "Bitte die Ambition konkreter fassen."; }, id); await nav(p, "Charaktere"); await p.locator(`[data-pending="${id}"]`).click(); await p.waitForTimeout(600);
+  assert.match(await p.locator('[data-feedback]').first().innerText(), /Bitte die Ambition konkreter fassen/); await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("#cr-ambition").inputValue(), "Hausvorstand werden");
+  return p;
+});
+T("U301", "Charaktere", "Storyteller sieht eingereichte Charaktere in eigener Gruppe, prüft mit Regelergebnis und gibt frei: dann steht er in der Liste", async () => {
+  const p = await openApp("st", "chars");
+  const sheet = await p.evaluate(() => { window.__db.characters.push({ id: "sub-1", owner_id: "22222222-2222-2222-2222-222222222222", name: "Eingereichte Eva", clan: "Brujah", sheet: {}, sort: 100, updated_at: new Date().toISOString(), status: "submitted", visible: true, st_feedback: "", submitted_at: new Date().toISOString(), creation: {} }); return 1; });
+  await nav(p, "Charaktere"); assert.match(await p.locator('[data-section="review"]').innerText(), /Zur Prüfung eingereicht\s*1[\s\S]*Eingereichte Eva[\s\S]*Prüfen/);
+  assert.equal(await p.locator('[data-section="review"]').count(), 1); assert.doesNotMatch(await p.locator(".cards").last().innerText(), /Eingereichte Eva/, "noch nicht in der Liste");
+  await p.locator('[data-pending="sub-1"]').click(); await p.waitForTimeout(500); const box = p.locator("[data-review]"); assert.match(await box.innerText(), /Freischaltung von „Eingereichte Eva“[\s\S]*Anna/); assert.match(await box.innerText(), /nicht aus dem Creator/);
+  await p.locator("[data-return]").click(); await waitToast(p, /Rückmeldung schreiben/); assert.equal((await db(p, "characters")).find(c => c.id === "sub-1").status, "submitted");
+  await p.locator("[data-approve]").click(); await p.waitForTimeout(600); const c = (await db(p, "characters")).find(x => x.id === "sub-1"); assert.equal(c.status, "approved"); assert.equal(c.visible, true);
+  assert.equal(await hashOf(p), "#chars"); assert.match(await p.locator(".cards").last().innerText(), /Eingereichte Eva/); assert.equal(await p.locator('[data-section="review"]').count(), 0); return p;
+});
+T("U302", "Charaktere", "Storyteller gibt zurück: Status wird Entwurf, Rückmeldung steht im Datensatz; Entwürfe anderer erscheinen dem Storyteller nicht", async () => {
+  const p = await openApp("st", "chars");
+  await p.evaluate(() => { const base = { owner_id: "22222222-2222-2222-2222-222222222222", clan: "Brujah", sheet: {}, sort: 100, updated_at: new Date().toISOString(), visible: true, st_feedback: "", creation: {} };
+    window.__db.characters.push({ ...base, id: "sub-2", name: "Zweite Zora", status: "submitted" }, { ...base, id: "dr-1", name: "Heimlicher Hans", status: "draft" }); });
+  await nav(p, "Charaktere"); assert.equal(await p.locator('[data-pending="dr-1"]').count(), 0, "fremder Entwurf unsichtbar"); assert.equal(await p.locator('[data-pending="sub-2"]').count(), 1);
+  await p.locator('[data-pending="sub-2"]').click(); await p.waitForTimeout(400); await p.fill("#review-feedback", "Bitte Touchstone ergänzen."); await p.locator("[data-return]").click(); await p.waitForTimeout(600);
+  const c = (await db(p, "characters")).find(x => x.id === "sub-2"); assert.equal(c.status, "draft"); assert.equal(c.st_feedback, "Bitte Touchstone ergänzen."); return p;
+});
+T("U303", "Charaktere", "Storyteller blendet jeden Charakter per Schalter aus und ein; ausgeblendete stehen mit Marke da, Spieler sehen sie nicht, der Besitzer schon", async () => {
+  const p = await openApp("st", "chars"); const boxes = p.locator("[data-vis]"); assert.equal(await boxes.count(), 3, "ein Schalter je freigegebenem Charakter"); assert.equal(await boxes.first().isChecked(), true);
+  const first = await boxes.first().getAttribute("data-vis"); await boxes.first().uncheck(); await waitToast(p, /ausgeblendet/);
+  assert.equal((await db(p, "characters")).find(c => c.id === first).visible, false); assert.equal(await p.locator("[data-hidden-badge]").count(), 1); assert.equal(await p.locator(".pc-wrap.is-hidden").count(), 1);
+  await boxes.first().check(); await waitToast(p, /sichtbar/); assert.equal((await db(p, "characters")).find(c => c.id === first).visible, true); assert.equal(await p.locator("[data-hidden-badge]").count(), 0);
+  const q = await openApp("player", "start"); await q.evaluate(() => { window.__db.characters[1].visible = false; }); await nav(q, "Charaktere"); await q.waitForTimeout(300);
+  const names = await q.locator(".cards").last().locator(".pc h3").allInnerTexts(); assert.ok(!names.some(n => /Talschmidt/.test(n)), "Spieler sieht den ausgeblendeten Charakter nicht: " + names.join("|")); assert.ok(names.some(n => /Feller/.test(n)));
+  assert.equal(await q.locator("[data-vis]").count(), 0, "Spieler hat keine Schalter"); return q;
+});
+T("U304", "Charaktere", "Besitzer sieht seinen ausgeblendeten Charakter mit Marke 'für andere ausgeblendet', fremde ausgeblendete bleiben weg, Entwürfe stehen nicht auf der Übersicht", async () => {
+  const p = await openApp("player", "start", { wait: 900 }); const ids = await p.evaluate(() => { const c = window.__db.characters; c[0].visible = false; c[1].visible = false; c.push({ id: "dr-9", owner_id: "22222222-2222-2222-2222-222222222222", name: "Mein Entwurf", clan: "", sheet: {}, sort: 100, status: "draft", visible: true, updated_at: new Date().toISOString(), creation: {} }); return c.map(x => x.id); });
+  await nav(p, "Charaktere"); await p.waitForTimeout(400); const txt = await p.locator(".cards").last().innerText(); assert.match(txt, /für andere ausgeblendet[\s\S]*Feller/i, "eigener ausgeblendeter Charakter: " + txt); assert.doesNotMatch(txt, /Talschmidt/, "fremder ausgeblendeter bleibt weg");
+  assert.match(await p.locator('[data-section="mine"]').innerText(), /Mein Entwurf/); await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.doesNotMatch(await p.locator(".cards").first().innerText(), /Mein Entwurf/); return p;
+});
+T("U305", "Handy 390 px", "Creator am Handy: Schrittleiste scrollt seitlich, Attribute, Fertigkeiten und Vorteile laufen nicht über den Rand", async () => {
+  const p = await openApp("player", "chars", { viewport: PHONE }); await p.locator("[data-create]").click(); await p.waitForTimeout(400);
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8]) { await p.locator(`[data-step-btn="${i}"]`).click(); await p.waitForTimeout(150); const w = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth })); assert.ok(w.sw <= w.iw, "Schritt " + (i + 1) + " läuft über: " + w.sw + " > " + w.iw); }
+  return p;
+});
+T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id zeigen eine Meldung statt eines Absturzes; freigegebener Charakter springt zum Bogen", async () => {
+  const p = await openApp("player", "create/gibtsnicht"); assert.match(await p.locator("main").innerText(), /gibt es nicht oder er gehört dir nicht/);
+  const c1 = await p.evaluate(() => window.__db.characters[0].id); await p.evaluate(h => { location.hash = h; }, "#create/" + c1); await p.waitForTimeout(600); assert.match(await hashOf(p), new RegExp("^#chars/" + c1)); assert.equal(await p.locator("#f-name").count(), 1); return p;
+});
+
+T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await p.evaluate(async () => ({ ST_CLUSTER_LAYOUT: (await import("./js/views/stlayout.js")).ST_CLUSTER_LAYOUT }));
+  await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
+  await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
+  const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
+  for (const l of ["Lukas", "Aniq", "Mara"]) assert.deepEqual(pos[l], L[l], l + " nicht an der festen Position");
+  for (const l of ["Jäger", "Hafenamt"]) assert.ok(!(pos[l][0] === 5 && pos[l][1] === 5), l + " (ohne Eintrag) bleibt unplatziert");
+  const all = Object.values(pos); for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) assert.ok(Math.abs(all[i][0] - all[j][0]) >= 190 || Math.abs(all[i][1] - all[j][1]) >= 110, "Knoten überlappen");
+  const rows = await db(p, "map_positions"); for (const l of Object.keys(pos)) { const id = await cyEval(p, (cy, a) => cy.nodes().filter(n => n.data("label") === a)[0].id(), l); const r = rows.find(z => z.scope === "st" && z.node_key === id); assert.ok(r, l + " nicht gespeichert"); assert.deepEqual([r.x, r.y], pos[l]); }
+  return p;
+});
+
+// =====================================================================
 // Ausführen
 // =====================================================================
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;

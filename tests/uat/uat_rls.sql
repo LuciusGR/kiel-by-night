@@ -378,7 +378,7 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping 2x, ping_write, is_st, is_member, wiki_category_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=6');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping 2x, ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=7');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
   perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=68');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
@@ -395,6 +395,60 @@ begin
   perform pg_temp.q('R366', 'Spieler liest keepalive nicht', p1, 'authenticated', $x$select count(*) from public.keepalive$x$, 'err');
   perform pg_temp.q('R367', 'Spieler darf ping_write() nicht aufrufen', p1, 'authenticated', $x$select public.ping_write()$x$, 'err');
   perform pg_temp.q('R368', 'keepalive erlaubt nur die Zeile id=1', null, 'postgres', $x$insert into public.keepalive(id) values (2)$x$, 'err');
+
+  -- ---------- Charakter-Creator (v1.24): Entwurf, Einreichen, Freischalten, Ausblenden ----------
+  perform pg_temp.q('R401', 'Spieler legt einen eigenen Entwurf an', p1, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT Entwurf P1', (select auth.uid()), 'draft')$x$, 'rows=1');
+  perform pg_temp.q('R402', 'Spieler legt keinen Entwurf für eine andere Person an', p1, 'authenticated', format($x$insert into public.characters(name, owner_id, status) values ('UAT fremd', %L, 'draft')$x$, p2), 'err');
+  perform pg_temp.q('R403', 'Spieler legt keinen freigegebenen Charakter an', p1, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT direkt', (select auth.uid()), 'approved')$x$, 'err');
+  perform pg_temp.q('R404', 'Spieler legt keinen bereits eingereichten Charakter an', p1, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT direkt2', (select auth.uid()), 'submitted')$x$, 'err');
+  perform pg_temp.q('R405', 'Spieler legt ohne Status nichts an (Standard approved ist dem ST vorbehalten)', p1, 'authenticated', $x$insert into public.characters(name, owner_id) values ('UAT ohne Status', (select auth.uid()))$x$, 'err');
+  perform pg_temp.q('R406', 'Anderer Spieler sieht den Entwurf nicht', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=0');
+  perform pg_temp.q('R407', 'Auch der Storyteller sieht fremde Entwürfe nicht', st, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=0');
+  perform pg_temp.q('R408', 'Besitzer sieht seinen Entwurf', p1, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=1');
+  perform pg_temp.q('R409', 'Besitzer bearbeitet den Entwurf (Name, Sheet, Creation)', p1, 'authenticated', $x$update public.characters set name = 'UAT Entwurf P1', sheet = '{"a":1}', creation = '{"v":1}' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R410', 'Entwurf wird zum Storyteller gar nicht erst freigegeben: approved nur durch ST', p1, 'authenticated', $x$update public.characters set status = 'approved' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R411', 'Besitzer reicht den Entwurf ein', p1, 'authenticated', $x$update public.characters set status = 'submitted' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R412', 'Einreichdatum wurde gesetzt', null, 'postgres', $x$select count(*) from public.characters where name = 'UAT Entwurf P1' and submitted_at is not null$x$, 'n=1');
+  perform pg_temp.q('R413', 'Storyteller sieht den eingereichten Charakter', st, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1' and status = 'submitted'$x$, 'n=1');
+  perform pg_temp.q('R414', 'Anderer Spieler sieht den eingereichten Charakter nicht', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=0');
+  perform pg_temp.q('R415', 'Eingereichter Bogen ist für den Besitzer gesperrt (Sheet)', p1, 'authenticated', $x$update public.characters set sheet = '{"a":2}' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R416', 'Eingereichter Bogen ist für den Besitzer gesperrt (Name)', p1, 'authenticated', $x$update public.characters set name = 'UAT geaendert' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R417', 'Besitzer setzt eingereicht nicht selbst auf approved', p1, 'authenticated', $x$update public.characters set status = 'approved' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R418', 'Besitzer löscht keinen eingereichten Charakter', p1, 'authenticated', $x$delete from public.characters where name = 'UAT Entwurf P1'$x$, 'rows=0');
+  perform pg_temp.q('R419', 'Besitzer zieht den eingereichten Charakter zurück', p1, 'authenticated', $x$update public.characters set status = 'draft' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R420', 'Besitzer reicht erneut ein', p1, 'authenticated', $x$update public.characters set status = 'submitted' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R421', 'Besitzer schreibt keine Rückmeldung des Storytellers', p1, 'authenticated', $x$update public.characters set st_feedback = 'ok' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R422', 'Storyteller gibt frei', st, 'authenticated', $x$update public.characters set status = 'approved', visible = true, st_feedback = '' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R423', 'Freigegebener Charakter ist für andere Spieler sichtbar', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=1');
+  perform pg_temp.q('R424', 'Besitzer bearbeitet den freigegebenen Bogen weiter wie bisher', p1, 'authenticated', $x$update public.characters set sheet = '{"a":3}' where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R425', 'Besitzer zieht einen freigegebenen Charakter nicht zurück', p1, 'authenticated', $x$update public.characters set status = 'draft' where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R426', 'Besitzer blendet seinen Charakter nicht selbst aus', p1, 'authenticated', $x$update public.characters set visible = false where name = 'UAT Entwurf P1'$x$, 'err');
+  perform pg_temp.q('R427', 'Besitzer wechselt den Besitzer nicht', p1, 'authenticated', format($x$update public.characters set owner_id = %L where name = 'UAT Entwurf P1'$x$, p2), 'err');
+  perform pg_temp.q('R428', 'Storyteller blendet einen freigegebenen Charakter aus', st, 'authenticated', $x$update public.characters set visible = false where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R429', 'Ausgeblendet: andere Spieler sehen ihn nicht mehr', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=0');
+  perform pg_temp.q('R430', 'Ausgeblendet: Besitzer sieht ihn weiter', p1, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=1');
+  perform pg_temp.q('R431', 'Ausgeblendet: Storyteller sieht ihn weiter', st, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=1');
+  perform pg_temp.q('R432', 'Storyteller blendet wieder ein', st, 'authenticated', $x$update public.characters set visible = true where name = 'UAT Entwurf P1'$x$, 'rows=1');
+  perform pg_temp.q('R433', 'Wieder eingeblendet: andere Spieler sehen ihn', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P1'$x$, 'n=1');
+  -- Zurückgeben mit Rückmeldung
+  perform pg_temp.q('R434', 'Zweite Person legt einen Entwurf an', p2, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT Entwurf P2', (select auth.uid()), 'draft')$x$, 'rows=1');
+  perform pg_temp.q('R435', 'Zweite Person reicht ein', p2, 'authenticated', $x$update public.characters set status = 'submitted' where name = 'UAT Entwurf P2'$x$, 'rows=1');
+  perform pg_temp.q('R436', 'Storyteller gibt mit Rückmeldung zurück (Funktion)', st, 'authenticated', $x$select count(*) from (select public.return_character((select id from public.characters where name = 'UAT Entwurf P2' and status = 'submitted' limit 1), 'Bitte ändern')) x$x$, 'n=1');
+  perform pg_temp.q('R436a', 'Ein Spieler ruft return_character nicht auf', p1, 'authenticated', $x$select count(*) from (select public.return_character(gen_random_uuid(), 'x')) x$x$, 'err');
+  perform pg_temp.q('R436b', 'anon ruft return_character nicht auf', null, 'anon', $x$select count(*) from (select public.return_character(gen_random_uuid(), 'x')) x$x$, 'err');
+  perform pg_temp.q('R436c', 'Zurückgeben ohne Rückmeldung scheitert', st, 'authenticated', $x$select count(*) from (select public.return_character(gen_random_uuid(), '  ')) x$x$, 'err');
+  perform pg_temp.q('R436d', 'Zurückgeben eines nicht eingereichten Charakters scheitert', st, 'authenticated', $x$select count(*) from (select public.return_character((select id from public.characters where name = 'UAT Entwurf P1' limit 1), 'x')) x$x$, 'err');
+  perform pg_temp.q('R437', 'Besitzerin sieht die Rückmeldung am Entwurf', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P2' and st_feedback = 'Bitte ändern' and status = 'draft'$x$, 'n=1');
+  perform pg_temp.q('R438', 'Zurückgegebener Entwurf ist für den Storyteller wieder unsichtbar', st, 'authenticated', $x$select count(*) from public.characters where name = 'UAT Entwurf P2'$x$, 'n=0');
+  perform pg_temp.q('R439', 'Besitzerin löscht ihren eigenen Entwurf', p2, 'authenticated', $x$delete from public.characters where name = 'UAT Entwurf P2'$x$, 'rows=1');
+  perform pg_temp.q('R440', 'Spieler löscht keinen freigegebenen Charakter', p1, 'authenticated', $x$delete from public.characters where name = 'UAT Entwurf P1'$x$, 'rows=0');
+  perform pg_temp.q('R441', 'Storyteller legt weiter freigegebene Charaktere direkt an (Standard approved, sichtbar)', st, 'authenticated', $x$insert into public.characters(name, clan) values ('UAT ST direkt', 'Toreador')$x$, 'rows=1');
+  perform pg_temp.q('R442', 'ST-Charakter ist freigegeben und sichtbar', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT ST direkt' and status = 'approved' and visible$x$, 'n=1');
+  perform pg_temp.q('R443', 'Bestehende Charaktere bleiben freigegeben und sichtbar', null, 'postgres', $x$select count(*) from public.characters where clan in ('Tremere', 'Ventrue', 'Malkavian') and status = 'approved' and visible$x$, 'n=3');
+  perform pg_temp.q('R444', 'Ungültiger Status wird abgelehnt', st, 'authenticated', $x$update public.characters set status = 'geheim' where name = 'UAT ST direkt'$x$, 'err');
+  perform pg_temp.q('R445', 'anon liest keine Charaktere', null, 'anon', $x$select count(*) from public.characters$x$, 'err');
+  perform pg_temp.q('R446', 'Konto ohne Profil sieht keine Charaktere und legt keinen Entwurf an', nop, 'authenticated', $x$insert into public.characters(name, owner_id, status) values ('UAT ohne Profil', (select auth.uid()), 'draft')$x$, 'err');
+  perform pg_temp.q('R447', 'Storyteller löscht einen freigegebenen Charakter', st, 'authenticated', $x$delete from public.characters where name = 'UAT ST direkt'$x$, 'rows=1');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
