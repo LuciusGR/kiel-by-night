@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.26.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.27.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -40,7 +40,7 @@ web/                         Frontend ohne Build-Schritt
   js/app.js                  Start, Anmeldung, Navigation, Theme, Passwort-Dialog
   js/core.js                 Supabase-Client, Zustand S, Router (go/render), Profile/Charaktere laden
   js/lib.js                  DOM-Helfer h(), Toast, Fehlermeldungen, guard(), Datumsformate
-  js/rules_v5.js             Regeldaten des Creators (Clans, Disziplinen, Jagdtypen, Vorteile)
+  js/rules_v5.js             Regeldaten des Creators (14 Clans, Disziplinen mit Amalgam-Kräften, Jagdtypen, Vorteile, Loresheets, Pfade)
   js/creator_logic.js        Regelprüfung und Bogenableitung des Creators (rein, ohne DOM)
   js/views/*.js              ein Modul pro Bereich (siehe Abschnitt 4)
 supabase/migrations/         Schema, Rechte, Storage, Startdaten und spätere Änderungen
@@ -292,7 +292,9 @@ Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browse
 - **Warum eine Funktion beim Zurückgeben:** Ein UPDATE mit WHERE prüft die Leserichtlinie auch an der neuen Zeile. Ein zurückgegebener Entwurf ist für den ST unsichtbar, ein normales UPDATE scheitert daher mit 42501. `return_character` läuft als `security definer`, prüft `is_st()` selbst und nur Status `submitted`.
 - **Trigger `characters_guard`:** gilt für Mitglieder ohne ST (und `auth.uid() is null` wie Skripte darf alles). Verboten: Besitzer, `visible`, `st_feedback`, `submitted_at` ändern; Statuswechsel außer `draft` → `submitted` (setzt `submitted_at`) und `submitted` → `draft` (zurückziehen); Änderung von Name, Clan, Bogen oder `creation` bei `submitted`. Beim Einfügen werden `visible`, `st_feedback` und `submitted_at` auf Standard gesetzt.
 - **Liste (`core.js`, `characters.js`):** `loadChars()` trennt Zeilen in `S.chars` (freigegeben) und `S.pending` (eingereicht, eigene Entwürfe), mit zusätzlichem Filter im Browser. Fehlt `status`, gilt die Zeile als freigegeben, fehlt `visible`, als sichtbar (Seite läuft auch ohne Migration). `statusOf(c)`, `isHidden(c)`. Der ST-Schalter `input[data-vis]` schreibt `visible`. Die Karte „Prüfen“ (`reviewBox`) zeigt Regelprüfung, Rückmeldungsfeld, `data-approve`, `data-return`.
-- **Bekannte Grenzen:** Ergänzungsclans und Loresheets sind freie Eingaben. XP-Bonus für Neonat (15) und Ancilla (35) steht in `xpTotal` und wird später im normalen Bogen ausgegeben. Vorteile und Nachteile aus dem Jagdtyp zählen nicht gegen das Budget 7 und 2.
+- **Regelquellen (seit 1.27.0):** Grundregelwerk, Players Guide (Clans, Bane-Varianten, Oblivion, Amalgam-Kräfte, Jäger-Typen, Advantages Master List, Caitiff, Thin-Bloods), The Black Hand (Sabbat-Jäger-Typen, Paths of Enlightenment, Ritae), Blood Sigils (Rituale und Formeln der Stufe 1) und Loresheet-Titel aus Grundregelwerk, Anarch, Camarilla und Black Hand. Die Daten stehen als reine Daten in `rules_v5.js`: `CLANS` (mit `src`), `CLAN_VARIANTS`, `DISCIPLINES` (Kräfte je Stufe 1 bis 3, einschließlich Oblivion), `AMALGAM` (Schlüssel `Disziplin|Kraft` mit `amalgam: [Disziplin, Stufe]`, `pre` und `preAny`), `CEREMONIES_L1`, `FORMULAE_L1`, `RITUALS_L1`, `PREDATORS` (24 Typen; `fixed` fester Disziplin-Punkt, `only` Clanliste, `alts` und `alts2` Wahlgruppen, `sabbat`), `ADVANTAGES` (mit `only` für Caitiff, `sabbat`, `group: "Loresheet"`), `LORESHEETS`, `PATHS`, `THIN_MERITS`, `THIN_FLAWS`.
+- **Neue Felder in `creation`:** `baneVariant`, `path`, `ceremony`, `formula`, `thinDisc`, `predator.alt2`, `convictions[].path`. `normCreation` füllt sie bei älteren Ständen auf. `finalDisciplines()` berücksichtigt bis zu zwei Jäger-Punkte (`predatorDiscs`) sowie bei Thin-Bloods Discipline Affinity und Thin-Blood Alchemy. `advBlock(c, eintrag)` liefert den Sperrgrund eines Katalogeintrags (Caitiff, Sabbat) und steuert Angebot und Prüfung.
+- **Bekannte Grenzen:** Blutlinien, weitere Loresheets und Clan-Coterie-Merits sind freie Eingaben. XP-Bonus für Neonat (15) und Ancilla (35) steht in `xpTotal` und wird später im normalen Bogen ausgegeben. Vorteile und Nachteile aus dem Jagdtyp zählen nicht gegen das Budget 7 und 2.
 
 ### 4.12 Anleitung
 
@@ -357,6 +359,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **06.12.2026 (Version 1.27.0):** Charakter-Creator berücksichtigt alle V5-Regelbücher (Abschnitt 4.14): neue Clans, Bane-Varianten, Oblivion und Amalgam-Kräfte, 14 neue Jäger-Typen (8 nur Sabbat), Path of Enlightenment, Master List, Caitiff-Vorteile, Loresheet-Katalog, Thin-Blood-Erweiterungen. Keine Datenbankänderung.
 - **06.12.2026 (Version 1.26.0):** ST-Karte über Puffer bearbeitbar: Tabelle `st_map_changes` (Migration `20261206150000`, Policy `st_map_changes_all`, Policies 69), `web/js/mapchanges_logic.js` (Formular ↔ Notion-Eigenschaften, `diffProps`, `relDiff`, `overlay`, `describe`, `buildBatch`), `views/mapchanges.js` (Datenbank, `changesPanel()`), `storyteller.js` (`notionSource()` mit `addNode`, `updateNode`, `deleteNode`, `addEdge`, `updateEdge`, `deleteEdge` auf den Puffer, `undoBtn()`), `map.js` (Haken `types`, `nodeFields`, `freeLayout`, Vormerk-Markierung). Stapelformat `docs/Notion_Batch_v1.md`. Tests R451 bis R465, `tests/mapchanges_test.mjs`, U310 bis U315.
 - **06.12.2026 (Version 1.25.0):** Zusammenführung: `ping()` entfernt (Migration `20261206140000`, vorher 1.20.1), Rechte-Tests R05, R137, R193 angepasst (Funktionsrechte jetzt 5), `tests/rls_test.sql` ruft `ping_write()`; Charakterbogen-Kacheln aus 1.21.0 übernommen.
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
