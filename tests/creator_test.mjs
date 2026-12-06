@@ -1,7 +1,7 @@
 // Charakter-Creator: Regelprüfung und Bogenableitung nach V5 (web/js/creator_logic.js). Aufruf: node tests/creator_test.mjs
 import assert from "node:assert/strict";
 import { defaultCreation, buildSheet, validate, normCreation, finalDisciplines, gensFor, predatorMerits, ATTRS, SKILL_LIST } from "../web/js/creator_logic.js";
-import { CLANS, PREDATORS, ADVANTAGES, DISCIPLINES } from "../web/js/rules_v5.js";
+import { CLANS, CLAN_VARIANTS, PREDATORS, ADVANTAGES, LORESHEETS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, RITUALS_L1, PATHS, THIN_MERITS, THIN_FLAWS } from "../web/js/rules_v5.js";
 
 const THIN = () => "Thin-Blood";
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
@@ -141,4 +141,122 @@ T("Regeldaten: jeder Clan hat drei Disziplinen mit Kräften, jeder Jäger-Typ g�
   for (const d of Object.values(DISCIPLINES)) assert.equal(d.length, 3);
   for (const a of ADVANTAGES) assert.ok(a.dots[0] >= 1 && a.dots[1] <= 5 && a.dots[0] <= a.dots[1], a.name);
 });
+// ---------- Ergänzungsbände (Players Guide, The Black Hand, Blood Sigils) ----------
+// Trägt für jede Disziplin die erste Kraft ohne Amalgam-Bedingung ein
+function fillPowers(c) {
+  c.powers = {};
+  for (const d of finalDisciplines(c)) { if (d.alch) continue; c.powers[d.name] = []; for (let i = 1; i <= d.lvl; i++) c.powers[d.name].push(DISCIPLINES[d.name][i - 1].find(p => !AMALGAM[d.name + "|" + p] || !(AMALGAM[d.name + "|" + p].pre || AMALGAM[d.name + "|" + p].preAny) && !AMALGAM[d.name + "|" + p].amalgam)); }
+  c.ritual = finalDisciplines(c).some(d => d.name === "Blood Sorcery") ? "Blood Walk" : "";
+}
+const clanChar = (clan, d1, d2, pred = { id: "alleycat", spec: 1, disc: "Celerity", alt: 0, split: [] }) => { const c = good(); c.clan = clan; c.discNames = [d1, d2]; c.predator = pred; fillPowers(c); return c; };
+
+T("Neue Clans (Players Guide): alle sieben sind vollständig wählbar, mit Clan-Disziplinen und Kräften", () => {
+  const neu = ["Banu Haqim", "Hecata", "Lasombra", "Ministry", "Ravnos", "Salubri", "Tzimisce"];
+  for (const k of neu) {
+    assert.ok(CLANS[k], k); assert.equal(CLANS[k].src, "Players Guide"); assert.ok(CLANS[k].bane && CLANS[k].compulsion && CLANS[k].blurb, k);
+    const [a, b] = CLANS[k].discs; const c = clanChar(k, a, b);
+    assert.deepEqual(errs(c, 4), [], k + " Disziplinen"); assert.deepEqual(errs(c, 5), [], k + " Jäger"); assert.deepEqual(errs(c, 1), [], k + " Clan");
+    assert.equal(buildSheet(c).clan, k);
+    const fremd = Object.keys(DISCIPLINES).find(x => !CLANS[k].discs.includes(x) && x !== "Celerity"); const bad = clanChar(k, a, fremd); assert.match(errs(bad, 4).join("|"), new RegExp(fremd + " gehört nicht"));
+  }
+  assert.deepEqual(CLANS["Hecata"].discs, ["Auspex", "Fortitude", "Oblivion"]); assert.deepEqual(CLANS["Lasombra"].discs, ["Dominate", "Oblivion", "Potence"]);
+});
+T("Bane-Varianten gibt es für alle 14 Clans, die gewählte steht in den Notizen", () => {
+  for (const k of Object.keys(CLANS)) assert.ok(CLAN_VARIANTS[k], k); assert.equal(Object.keys(CLAN_VARIANTS).length, 14);
+  const c = good(); c.baneVariant = true; assert.match(buildSheet(c).sheet.notes, /Bane-Variante.*Stolen Blood/);
+  const d = good(); assert.doesNotMatch(buildSheet(d).sheet.notes, /Bane-Variante/);
+});
+T("Oblivion: Kräfte, Zeremonie der Stufe 1 braucht die passende Kraft", () => {
+  const c = clanChar("Hecata", "Oblivion", "Auspex"); c.powers.Oblivion = ["Ashes to Ashes", "Shadow Cast"]; c.ceremony = "The Gift of False Life";
+  assert.deepEqual(errs(c, 4), []); assert.match(buildSheet(c).sheet.disc.find(d => d.name === "Oblivion").powers, /Ceremony: The Gift of False Life/);
+  c.ceremony = "Summon Spirit"; assert.match(errs(c, 4).join("|"), /Summon Spirit setzt.*The Binding Fetter/);
+  c.ceremony = "Erfunden"; assert.match(errs(c, 4).join("|"), /keine Zeremonie/);
+  c.ceremony = ""; c.powers.Oblivion = ["The Binding Fetter", "Shadow Cast"]; assert.ok(validate(c).problems.some(p => p.level === "warn" && /Zeremonie/.test(p.text)));
+});
+T("Amalgam-Kräfte brauchen die zweite Disziplin und ihre Voraussetzungen", () => {
+  // Tzimisce: Vicissitude (Protean 2) braucht Dominate 2
+  const ok = clanChar("Tzimisce", "Dominate", "Protean", { id: "trapdoor", spec: 0, disc: "Protean", alt: 0, alt2: 0, split: [] }); ok.powers.Protean = ["Eyes of the Beast", "Vicissitude"]; ok.powers.Obfuscate = undefined;
+  assert.deepEqual(errs(ok, 4).concat(errs(ok, 5)), [], "Dominate 2 und Protean 2");
+  const bad = clanChar("Tzimisce", "Protean", "Dominate", { id: "trapdoor", spec: 0, disc: "Protean", alt: 0, alt2: 0, split: [] }); bad.powers.Protean = ["Eyes of the Beast", "Vicissitude", "Shapechange"];
+  assert.match(errs(bad, 4).concat(errs(bad, 5)).join("|"), /Vicissitude ist eine Amalgam-Kraft und braucht Dominate 2/);
+  // Fleshcrafting braucht Vicissitude
+  const fl = clanChar("Tzimisce", "Protean", "Dominate", { id: "trapdoor", spec: 0, disc: "Protean", alt: 0, alt2: 0, split: [] }); fl.powers.Protean = ["Eyes of the Beast", "Feral Weapons", "Fleshcrafting"];
+  assert.match(errs(fl, 4).concat(errs(fl, 5)).join("|"), /Fleshcrafting.*Dominate 2|Vicissitude/);
+  // Lasombra: Arms of Ahriman (Oblivion 2) braucht Potence 2
+  const la = clanChar("Lasombra", "Oblivion", "Potence"); la.powers.Oblivion = ["Ashes to Ashes", "Arms of Ahriman"];
+  assert.match(errs(la, 4).concat(errs(la, 5)).join("|"), /Arms of Ahriman ist eine Amalgam-Kraft und braucht Potence 2/);
+  la.predator = { id: "alleycat", spec: 1, disc: "Potence", alt: 0, split: [] }; la.powers.Potence = ["Lethal Body", "Prowess"];
+  assert.deepEqual(errs(la, 4).concat(errs(la, 5)), [], "Potence 2 durch Jäger-Punkt");
+  // Messenger's Command: Animal Messenger plus Compel oder Mesmerize
+  const an = clanChar("Gangrel", "Animalism", "Fortitude", { id: "farmer", spec: 0, disc: "Animalism", alt: 0, split: [] }); an.powers.Animalism = ["Bond Famulus", "Animal Messenger", "Messenger's Command"];
+  assert.match(errs(an, 4).concat(errs(an, 5)).join("|"), /Animal Messenger ist eine Amalgam-Kraft und braucht Auspex 1|Messenger's Command ist eine Amalgam/);
+});
+T("Sabbat-Jäger-Typen: nur Sabbat, fester Disziplin-Punkt, Humanity, Blood Potency und Nachteile", () => {
+  const c = good(); c.predator = { id: "reclaimer", spec: 0, disc: "Potence", alt: 0, alt2: 0, split: [] }; fillPowers(c);
+  assert.match(errs(c, 5).join("|"), /nur für Sabbat/); c.sect = "Sabbat";
+  assert.deepEqual(errs(c, 5).concat(errs(c, 4)), []);
+  assert.deepEqual(finalDisciplines(c).map(d => d.name + d.lvl), ["Blood Sorcery3", "Auspex1", "Potence1"], "Reclaimer: fest Blood Sorcery, dazu Potence");
+  const s = buildSheet(c).sheet; assert.equal(s.humanity, 5); assert.equal(s.bp, 2);
+  const m = predatorMerits(c).map(x => x.name + x.dots); assert.ok(m.includes("Feeding Flaw: Methuselah's Thirst1")); assert.ok(m.some(x => /^Sweet Tooth.*2$/.test(x)));
+  c.predator.alt = 1; assert.ok(predatorMerits(c).some(x => /Stigmata/.test(x.name)));
+  const sab = PREDATORS.filter(p => p.sabbat); assert.equal(sab.length, 8);
+  for (const p of sab) { assert.ok(p.fixed && DISCIPLINES[p.fixed], p.name); assert.equal(p.discs.length, 2, p.name); assert.ok(p.discs.every(d => d !== p.fixed), p.name); }
+});
+T("Predator-Typen des Players Guide: Trapdoor hat zwei Wahlgruppen, Grim Reaper Allies oder Influence", () => {
+  assert.equal(PREDATORS.length, 24);
+  const c = clanChar("Nosferatu", "Obfuscate", "Potence", { id: "trapdoor", spec: 0, disc: "Protean", alt: 1, alt2: 1, split: [] });
+  assert.deepEqual(predatorMerits(c).map(x => x.name + x.dots), ["Haven1", "Herd1", "Haven Flaw: Haunted1"]);
+  const g = clanChar("Hecata", "Oblivion", "Auspex", { id: "grimreaper", spec: 0, disc: "Oblivion", alt: 1, split: [] }); assert.equal(buildSheet(g).sheet.humanity, 8);
+  assert.ok(predatorMerits(g).some(x => x.name === "Influence (Medizin)")); g.predator.alt = 0; assert.ok(predatorMerits(g).some(x => x.name === "Allies (Medizin)"));
+  const e = clanChar("Brujah", "Potence", "Presence", { id: "extortionist", spec: 0, disc: "Potence", alt: 0, split: [2, 1] }); e.predator.split = [2]; assert.deepEqual(predatorMerits(e).map(x => x.name + x.dots).slice(1, 3), ["Contacts2", "Resources1"]);
+  const m = clanChar("Ventrue", "Dominate", "Presence", { id: "montero", spec: 0, disc: "Dominate", alt: 0, split: [] }); assert.equal(buildSheet(m).sheet.humanity, 6);
+  const bq = good(); bq.clan = "Banu Haqim"; bq.discNames = ["Celerity", "Obfuscate"]; bq.predator = { id: "bagger", spec: 0, disc: "Blood Sorcery", alt: 0, split: [] }; fillPowers(bq); assert.deepEqual(errs(bq, 5), [], "Banu Haqim darf mit Bagger Blood Sorcery wählen");
+});
+T("Paths of Enlightenment (Sabbat): Pfad braucht eine Pfad-Conviction und die Sabbat", () => {
+  const c = good(); c.path = "Path of Caine"; assert.match(errs(c, 6).join("|"), /nur in der Sabbat/);
+  c.sect = "Sabbat"; assert.match(errs(c, 6).join("|"), /mindestens eine Conviction zum Pfad/);
+  c.convictions[0].path = true; assert.deepEqual(errs(c, 6), []); assert.match(buildSheet(c).sheet.touchstones, /Path Conviction/); assert.match(buildSheet(c).sheet.notes, /Path of Caine/);
+  c.path = ""; assert.match(errs(c, 6).join("|"), /braucht einen gewählten Path/); assert.equal(PATHS.length, 5);
+});
+T("Vorteile aus Players Guide: Caitiff-Vorteile nur für Caitiff, Ritae nur Sabbat, Ravnos ohne No Haven", () => {
+  const c = good(); c.adv = [{ kind: "Vorteil", name: "Favored Blood", dots: 4 }]; assert.match(errs(c, 7).join("|"), /Favored Blood: nur Caitiff/);
+  const k = good(); k.clan = "Caitiff"; k.discNames = ["Potence", "Obfuscate"]; k.adv = [{ kind: "Vorteil", name: "Mark of Caine", dots: 2 }, { kind: "Nachteil", name: "Debt Peon", dots: 2 }, { kind: "Hintergrund", name: "Resources", dots: 5 }]; assert.deepEqual(errs(k, 7), []);
+  const r = good(); r.adv = [{ kind: "Hintergrund", name: "Ritae", dots: 1 }]; assert.match(errs(r, 7).join("|"), /Ritae: nur Sabbat/); r.sect = "Sabbat"; assert.deepEqual(errs(r, 7), []);
+  const v = clanChar("Ravnos", "Animalism", "Presence"); v.adv = [{ kind: "Nachteil", name: "No Haven", dots: 1 }]; assert.match(errs(v, 7).join("|"), /Ravnos können No Haven/);
+  const t = good(); t.adv = [{ kind: "Vorteil", name: "Tempered Will", dots: 3 }]; t.discNames = ["Blood Sorcery", "Dominate"]; assert.match(errs(t, 7).join("|"), /Tempered Will: keine Punkte in Dominate/);
+  const z = good(); z.adv = [{ kind: "Vorteil", name: "Zeroed", dots: 1 }]; assert.match(errs(z, 7).join("|"), /Zeroed setzt Mask 2/); z.adv.push({ kind: "Hintergrund", name: "Mask", dots: 2 }); assert.deepEqual(errs(z, 7).filter(x => /Zeroed/.test(x)), []);
+  const m = good(); m.adv = [{ kind: "Hintergrund", name: "Mask", dots: 3 }]; assert.match(errs(m, 7).join("|"), /Mask: 1 bis 2 Punkte/);
+  const n = good(); n.era = "ancilla"; n.gen = "10"; n.adv = [{ kind: "Vorteil", name: "Nuit Mode", dots: 2 }]; assert.match(errs(n, 7).join("|"), /Nuit Mode gibt es nur bis Blood Potency 1/);
+  const tc = good(); tc.adv = [{ kind: "Nachteil", name: "Twice-Cursed", dots: 2 }]; assert.deepEqual(errs(tc, 7), []); tc.clan = "Caitiff"; tc.discNames = ["Potence", "Obfuscate"]; assert.match(errs(tc, 7).join("|"), /Twice-Cursed braucht/);
+});
+T("Loresheets: Auswahl aus dem Katalog, höchstens eine pro Charakter", () => {
+  assert.equal(new Set(LORESHEETS.map(x => x[0])).size, LORESHEETS.length, "Namen eindeutig");
+  const ls = ADVANTAGES.filter(a => a.group === "Loresheet"); assert.equal(ls.length, LORESHEETS.length);
+  const c = good(); c.adv = [{ kind: "Vorteil", name: "Loresheet: The Bahari", dots: 2 }]; assert.deepEqual(errs(c, 7), []);
+  c.adv.push({ kind: "Vorteil", name: "Loresheet: Golconda", dots: 1 }); assert.match(errs(c, 7).join("|"), /nur eine Loresheet/);
+});
+T("Thin-Blood: Alchemist braucht eine Formel, Discipline Affinity eine Disziplin und Kraft; neue Vorteile und Nachteile", () => {
+  const t = defaultCreation(); Object.assign(t, { name: "Dünn", concept: "x", clan: THIN(), era: "childe", gen: "14" });
+  t.adv = [{ kind: "Vorteil", name: "Thin-blood Alchemist", dots: 0, tb: true }, { kind: "Nachteil", name: "Sun-Faded", dots: 0, tb: true }];
+  assert.match(errs(t, 7).join("|"), /Formel der Stufe 1/); t.formula = "Haze"; assert.deepEqual(errs(t, 7), []);
+  assert.deepEqual(finalDisciplines(t).map(d => d.name + d.lvl), ["Thin-Blood Alchemy1"]); assert.match(buildSheet(t).sheet.disc[0].powers, /Formula: Haze/);
+  t.adv = [{ kind: "Vorteil", name: "Discipline Affinity", dots: 0, tb: true }, { kind: "Nachteil", name: "Mortal Frailty", dots: 0, tb: true }];
+  assert.match(errs(t, 7).join("|"), /Discipline Affinity bringt einen Punkt/); t.thinDisc = "Celerity"; assert.match(errs(t, 7).join("|"), /Celerity: Kraft für Stufe 1 fehlt/);
+  t.powers = { Celerity: ["Rapid Reflexes"] }; assert.deepEqual(errs(t, 7), []); assert.equal(buildSheet(t).sheet.disc[0].name, "Celerity");
+  for (const n of ["Abhorrent Blood", "Faith-Proof", "Low Appetite", "Lucid Dreamer", "Mortality's Mien", "Swift Feeder"]) assert.ok(THIN_MERITS.includes(n), n);
+  for (const n of ["Heliophobia", "Night Terrors", "Plague Bearer", "Sloppy Drinker", "Sun-Faded", "Supernatural Tell", "Twilight Presence", "Unending Hunger"]) assert.ok(THIN_FLAWS.includes(n), n);
+});
+T("Regeldaten (Ergänzungsbände): Amalgam-, Zeremonie- und Formel-Verweise sind gültig", () => {
+  for (const [k, a] of Object.entries(AMALGAM)) {
+    const [d, p] = k.split("|"); const lvl = DISCIPLINES[d].findIndex(l => l.includes(p)) + 1; assert.ok(lvl >= 1, k);
+    if (a.amalgam) { assert.ok(DISCIPLINES[a.amalgam[0]] && a.amalgam[0] !== d, k); assert.ok(a.amalgam[1] >= 1 && a.amalgam[1] <= 3, k); }
+    for (const pre of a.pre || []) assert.ok(DISCIPLINES[d].flat().includes(pre), k + " pre " + pre);
+    if (a.preAny) for (const q of a.preAny[1]) assert.ok(DISCIPLINES[a.preAny[0]].flat().includes(q), k + " preAny " + q);
+  }
+  for (const x of CEREMONIES_L1) assert.ok(DISCIPLINES.Oblivion[0].includes(x.pre), x.name);
+  assert.equal(FORMULAE_L1.length, 10); assert.equal(RITUALS_L1.length, 8); assert.deepEqual(DISCIPLINES.Oblivion.map(l => l.length), [4, 5, 5]);
+  for (const p of PREDATORS) { for (const d of p.discs) assert.ok(DISCIPLINES[d], p.name); for (const [sk] of p.specs) assert.ok(SKILL_LIST.includes(sk), p.name + " " + sk); if (p.only) for (const v of Object.values(p.only)) assert.ok(Array.isArray(v), p.name); }
+  for (const a of ADVANTAGES) assert.ok(a.dots[0] >= 1 && a.dots[1] <= 5 && a.dots[0] <= a.dots[1], a.name);
+});
+
 console.log("\n" + n + " Fälle bestanden");
