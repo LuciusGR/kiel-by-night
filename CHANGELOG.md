@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.24.2 – 06.12.2026
+- **Karten: Bild-Download mit Legende.** Das PNG aus „Herunterladen → Bild (.png)“ (1.23.0) hat jetzt immer einen Legendenstreifen am unteren Rand: „Symbol = Art“ (alle zehn Arten mit ihrem Symbol im aktuellen Symbolstil) und „Farbe = Sekte“ (alle Sekten plus „ohne Sekte“ im Umriss des Stils). Das Bild ist damit auch ohne die Seite verständlich. Hintergrund und Schrift folgen dem hellen oder dunklen Modus, lange Reihen brechen um. Die Legende gibt es bei beiden Karten (Spieler- und Storytellerkarte), weil beide eine Legende haben. Der Inhalt kommt aus denselben Listen wie die Legende auf der Seite (`LEGEND_TYPES`, `SEKTEN`), neue Funktion `mapPng()` in `map.js`. Keine Migration, Rechte unverändert.
+- **Tests:** keine Suiten; Einzelprüfung im Browser (ST und Spieler, hell und dunkel, Bild angesehen).
+
 ## 1.24.1 – 06.12.2026
 - **Karten: Vollbild.** Auf Spielerkarte und Storytellerkarte gibt es oben rechts in der Filterzeile den Knopf **„Vollbild“**. Der Kartenbereich (Suche, Filter, Karte, Detailfeld) füllt dann das ganze Fenster, wo der Browser es erlaubt, zusätzlich im Vollbildmodus des Browsers (am iPhone nur als Überlagerung). Beenden mit **„Vollbild beenden“** oder Esc. Die Karte wird beim Wechsel neu eingepasst, am Handy erscheint das Detailfeld weiter als Einblendung unten. Nur `map.js` und `theme.css`, keine Migration, Rechte unverändert. Test U308.
 - **Karten: doppelte Zoom-Empfindlichkeit.** Das Mausrad zoomt auf Spielerkarte und Storytellerkarte doppelt so schnell (`wheelSensitivity: 2` in `map.js`, vorher Cytoscape-Standard 1). Keine Migration, Rechte unverändert, keine Testläufe.

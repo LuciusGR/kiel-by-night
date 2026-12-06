@@ -35,15 +35,80 @@ const nodeFace = (e, theme) => {
   return nodeFaceUri({ type: glyphKey(e.data("type")), fill, ink: inkOn(fill), edge: darken(fill), pc: !!e.data("pc"), dead: !!e.data("dead"), sel: e.selected(), inkTheme: theme.ink, sea: theme.sea });
 };
 
+// Inhalt der Legende: gemeinsam für die Anzeige (shapeLegend) und das Bild (mapPng)
+const LEGEND_TYPES = ["Kindred", "Ghoul", "Sterblicher", "Ort", "Organisation", "Wight", "Geist", "Werwolf", "Gegenstand", "unbekannt"];
+const LEGEND_TYPE_NAME = { unbekannt: "ohne Typ" };
+
 export function shapeLegend() {
   const el = h("div", { class: "shape-legend", "aria-label": "Symbole und Farben" });
   const row = (label, items) => h("div", { class: "lg-row" }, h("strong", {}, label), ...items);
-  const types = ["Kindred", "Ghoul", "Sterblicher", "Ort", "Organisation", "Wight", "Geist", "Werwolf", "Gegenstand", "unbekannt"];
-  const typeName = { unbekannt: "ohne Typ" };
   el.append(
-    row("Symbol = Art:", types.map(k => h("span", {}, glyphIcon(k), typeName[k] || k))),
+    row("Symbol = Art:", LEGEND_TYPES.map(k => h("span", {}, glyphIcon(k), LEGEND_TYPE_NAME[k] || k))),
     row("Farbe = Sekte:", [...SEKTEN, ""].map(s => h("span", {}, h("span", { class: "dot", style: "background:" + sectColor(s) + ";clip-path:" + frameClip() }), s || "ohne Sekte"))));
   return el;
+}
+
+// Download als Bild: ganze Karte (nicht nur der Ausschnitt) in doppelter Auflösung, Hintergrund passend zum Theme.
+// Mit `withLegend` hängt unten ein Streifen mit der Legende (Symbol = Art, Farbe = Sekte) an, damit das Bild allein verständlich ist.
+async function mapPng(cy, withLegend) {
+  const S = 2, bg = tok("--surface") || "#ffffff";
+  const map = await cy.png({ output: "blob-promise", full: true, scale: S, bg });
+  if (!withLegend) return map;
+  const bmp = await createImageBitmap(map);
+  const ink = tok("--ink"), line = tok("--line2"), sea = tok("--sea"), grey = tok("--grey") || "#8a949a";
+  const FONT = '"Alegreya Sans", system-ui, sans-serif', fs = 12 * S, icon = 20 * S, pad = 12 * S, lineH = 26 * S, gap = 16 * S, ig = 6 * S;
+  // Symbole als Bild laden (gleiche Flächen wie auf der Karte, in Grau, weil die Art zählt und nicht die Sekte)
+  const typeImgs = await Promise.all(LEGEND_TYPES.map(async k => {
+    const img = new Image(); img.src = nodeFaceUri({ type: k, fill: grey, ink: inkOn(grey), edge: darken(grey), pc: false, dead: false, sel: false, inkTheme: ink, sea });
+    await img.decode(); return img;
+  }));
+  const rows = [
+    { title: "Symbol = Art:", items: LEGEND_TYPES.map((k, i) => ({ label: LEGEND_TYPE_NAME[k] || k, img: typeImgs[i] })) },
+    { title: "Farbe = Sekte:", items: [...SEKTEN, ""].map(s => ({ label: s || "ohne Sekte", color: sectColor(s) })) },
+  ];
+  const W = Math.max(bmp.width, 480 * S), maxX = W - pad;
+  const mc = document.createElement("canvas").getContext("2d");
+  const measure = (txt, bold) => { mc.font = (bold ? "bold " : "") + fs + "px " + FONT; return mc.measureText(txt).width; };
+  // Zeilenumbruch je Reihe: Titel nur in der ersten Zeile, Folgezeilen rücken darunter ein
+  let lines = 0;
+  for (const r of rows) {
+    r.titleW = measure(r.title, true) + gap / 2; r.lines = [[]];
+    let x = pad + r.titleW;
+    for (const it of r.items) {
+      it.w = icon + ig + measure(it.label, false);
+      if (x + it.w > maxX && r.lines[r.lines.length - 1].length) { r.lines.push([]); x = pad + r.titleW; }
+      r.lines[r.lines.length - 1].push(it); x += it.w + gap;
+    }
+    lines += r.lines.length;
+  }
+  const legendH = pad * 2 + lines * lineH;
+  const c = document.createElement("canvas"); c.width = W; c.height = bmp.height + legendH;
+  const g = c.getContext("2d");
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, Math.round((W - bmp.width) / 2), 0);
+  g.strokeStyle = line; g.lineWidth = S; g.beginPath(); g.moveTo(pad, bmp.height + S / 2); g.lineTo(W - pad, bmp.height + S / 2); g.stroke();
+  g.textBaseline = "middle";
+  const pts = framePolygon().split(" ").map(Number);
+  let y = bmp.height + pad;
+  for (const r of rows) {
+    r.lines.forEach((ln, li) => {
+      const cy0 = y + lineH / 2;
+      if (li === 0) { g.font = "bold " + fs + "px " + FONT; g.fillStyle = ink; g.fillText(r.title, pad, cy0); }
+      let x = pad + r.titleW;
+      for (const it of ln) {
+        if (it.img) g.drawImage(it.img, x, cy0 - icon / 2, icon, icon);
+        else { // Sektenfarbe im Umriss des aktuellen Symbolstils
+          const fillC = it.color, k = icon / 2 * .92;
+          g.beginPath(); for (let i = 0; i < pts.length; i += 2) { const px = x + icon / 2 + pts[i] * k, py = cy0 + pts[i + 1] * k; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+          g.closePath(); g.fillStyle = fillC; g.fill(); g.strokeStyle = darken(fillC); g.lineWidth = S; g.stroke();
+        }
+        g.font = fs + "px " + FONT; g.fillStyle = ink; g.fillText(it.label, x + icon + ig, cy0);
+        x += it.w + gap;
+      }
+      y += lineH;
+    });
+  }
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Bild leer")), "image/png"));
 }
 
 const NODE_SIZE = 44; // A4: alle Knoten gleich groß
@@ -150,9 +215,9 @@ export function MapView(root, src) {
       ...[["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]].map(([label, kind]) => h("button", { class: "btn small", type: "button", onclick: async () => {
         const { nodeRows, edgeRows } = mapTables(nodes, edges), base = (src.exportName || "karte") + "_" + stamp();
         if (kind === "png") {
-          // Ganze Karte (nicht nur der sichtbare Ausschnitt), doppelte Auflösung, Hintergrund passend zum Theme
+          // Ganze Karte mit Legende am unteren Rand (wo die Karte eine Legende hat, also Spieler- und Storytellerkarte)
           if (!cy) { toast("Die Karte ist noch nicht geladen.", true); return; }
-          try { download(base + ".png", await cy.png({ output: "blob-promise", full: true, scale: 2, bg: tok("--surface") || "#ffffff" }), "image/png"); }
+          try { download(base + ".png", await mapPng(cy, !!src.legend), "image/png"); }
           catch (e) { toast("Bild konnte nicht erzeugt werden: " + (e.message || e), true); }
         }
         else if (kind === "xlsx") download(base + ".xlsx", toXlsx([["Knoten", nodeRows], ["Verbindungen", edgeRows]]), MIME.xlsx);

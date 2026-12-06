@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.24.0
+Stand: 06.12.2026 · gilt für Website-Version 1.24.2
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -128,7 +128,7 @@ Bedienung:
 - **Knoten anlegen:** Name (Pflicht), Typ, Sekte, Tags (durch Komma getrennt), Beschreibung. Der Typ ist eine Auswahl (Kindred, Ghoul, Sterblicher, Ort, Organisation und alle schon vorhandenen Typen). „— ohne Typ —“ lässt ihn leer, „＋ Neuer Typ …“ öffnet ein Feld für einen eigenen Typ. **Verbindung:** zwei verschiedene Knoten, Beschriftung, Richtung (gerichtet, wechselseitig, ungerichtet).
 - **Verschieben:** Knoten ziehen. Die Position wird für alle gespeichert und bleibt erhalten. Andere sehen sie nach einem Neuladen.
 - **Dokumente am Knoten:** Im Detailfeld steht „Dokumente (n)“ mit den verknüpften Dokumenten. Ein Klick auf den Titel springt zum Dokument. Im Modus **Bearbeitung** wählst du ein Dokument aus der Liste und klickst „Verknüpfen“. Mit „×“ löst du die Verknüpfung (das Dokument bleibt erhalten).
-- **Herunterladen:** Über der Karte steht „Herunterladen“ mit **Bild (.png)** (die ganze Karte als Bild, doppelte Auflösung, Hintergrund passend zum hellen oder dunklen Modus, zum Beispiel zum Teilen oder Ausdrucken), **Excel (.xlsx)** (zwei Blätter: Knoten und Verbindungen), **Knoten (.csv)** und **Verbindungen (.csv)**. Die Verbindungen enthalten die Namen von und nach. So lässt sich die Karte auswerten, zum Beispiel indem du die Datei Claude gibst. Die CSV-Dateien öffnen sich im deutschen Excel direkt richtig (UTF-8, Semikolon). Auf der Storytellerkarte gibt es dasselbe (nur für dich).
+- **Herunterladen:** Über der Karte steht „Herunterladen“ mit **Bild (.png)** (die ganze Karte als Bild, doppelte Auflösung, Hintergrund passend zum hellen oder dunklen Modus, zum Beispiel zum Teilen oder Ausdrucken; am unteren Rand steht immer die Legende mit Symbolen und Sektenfarben), **Excel (.xlsx)** (zwei Blätter: Knoten und Verbindungen), **Knoten (.csv)** und **Verbindungen (.csv)**. Die Verbindungen enthalten die Namen von und nach. So lässt sich die Karte auswerten, zum Beispiel indem du die Datei Claude gibst. Die CSV-Dateien öffnen sich im deutschen Excel direkt richtig (UTF-8, Semikolon). Auf der Storytellerkarte gibt es dasselbe (nur für dich).
 - **Löschen** fragt nach. Beim Löschen eines Knotens verschwinden auch seine Verbindungen. Knoten von **Spielercharakteren** löscht nur der Storyteller.
 
 ## 8. Wiki
@@ -260,6 +260,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **06.12.2026 (Version 1.24.2):** Das Karten-Bild (PNG) hat am unteren Rand immer die Legende (Abschnitt 7).
 - **06.12.2026 (Version 1.24.0):** Neu: Charakter-Creator für alle, Einreichen beim Storyteller, Freischalten, Ein- und Ausblenden in der Liste (Abschnitte 4, 10 und 11).
 - **06.12.2026 (Version 1.23.0):** Spielerkarte und Storytellerkarte lassen sich zusätzlich als Bild (PNG) herunterladen (Abschnitt 7).
 - **06.12.2026 (Version 1.21.0):** Charakterbogen: Vorteile, Hintergründe und Nachteile stehen in drei eigenen Kacheln, jeder Eintrag hat einen aufklappbaren Freitext für Beschreibung und Regelbezug (Abschnitt 4).

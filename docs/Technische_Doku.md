@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.24.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.24.2 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -156,7 +156,7 @@ Edge Function `supabase/functions/db-migrate/index.ts`, Aufrufskript `tools/db-m
 
 ### 4.10 Karten-Export (CSV, Excel)
 
-`MapView` zeigt „Herunterladen“ (`details.export-menu`): Bild (.png) über `cy.png({ output: "blob-promise", full: true, scale: 2, bg: --surface })` (ganze Karte, nicht nur der Ausschnitt, ohne Bibliothek), Excel mit den Blättern Knoten und Verbindungen oder je eine CSV. Die Tabellen baut `mapTables()` in `web/js/export.js` aus den geladenen Knoten und Kanten (Verbindungen mit Namen, Knoten mit Anzahl der Verbindungen, ID als letzte Spalte; bei der ST-Karte zusätzlich Kategorie und Verstorben). `toCsv()` schreibt UTF-8 mit BOM und Semikolon (deutsches Excel) und entschärft Zellen, die mit `= + - @` beginnen, mit einem vorangestellten `'`. `toXlsx()` schreibt eine schlichte .xlsx von Hand (ZIP ohne Kompression, Textzellen, fette Kopfzeile, fixierte erste Zeile), ohne Bibliothek und ohne CDN. Der Export liest nur, was die Person ohnehin sieht, es gibt kein neues Recht. Quelle gibt den Dateinamen über `src.exportName` vor. Test: `node tests/export_test.mjs`.
+`MapView` zeigt „Herunterladen“ (`details.export-menu`): Bild (.png) über `mapPng(cy, !!src.legend)` in `map.js` (`cy.png({ output: "blob-promise", full: true, scale: 2, bg: --surface })` für die ganze Karte, dann auf einem Canvas ein Legendenstreifen darunter: Symbole je Art über `nodeFaceUri()` in Grau, Sektenfarben im Umriss aus `framePolygon()`, Listen `LEGEND_TYPES` und `SEKTEN` wie die Legende auf der Seite; ohne Bibliothek), Excel mit den Blättern Knoten und Verbindungen oder je eine CSV. Die Tabellen baut `mapTables()` in `web/js/export.js` aus den geladenen Knoten und Kanten (Verbindungen mit Namen, Knoten mit Anzahl der Verbindungen, ID als letzte Spalte; bei der ST-Karte zusätzlich Kategorie und Verstorben). `toCsv()` schreibt UTF-8 mit BOM und Semikolon (deutsches Excel) und entschärft Zellen, die mit `= + - @` beginnen, mit einem vorangestellten `'`. `toXlsx()` schreibt eine schlichte .xlsx von Hand (ZIP ohne Kompression, Textzellen, fette Kopfzeile, fixierte erste Zeile), ohne Bibliothek und ohne CDN. Der Export liest nur, was die Person ohnehin sieht, es gibt kein neues Recht. Quelle gibt den Dateinamen über `src.exportName` vor. Test: `node tests/export_test.mjs`.
 
 ### 4.9 Szenen-Import ohne Hochladen (`scene-import`)
 
@@ -343,6 +343,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.24.2):** `map.js`: neue Funktion `mapPng()` (PNG mit Legendenstreifen), `LEGEND_TYPES` und `LEGEND_TYPE_NAME` gemeinsam mit `shapeLegend()`. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.1):** `map.js`: `wheelSensitivity: 2` (Mausrad-Zoom doppelt so schnell); Vollbild (`setFull()`, Klasse `map-full` am `.map-grid`, `body.map-lock`, zusätzlich `requestFullscreen()` auf `documentElement`, Esc und `fullscreenchange` beenden, Abschnitt 4.4), `theme.css` Abschnitt „Karte im Vollbild“, `.toast` mit `z-index:80`. Test U308. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.0, Nachtrag):** Karten: `presetLayouts` in `map.js` (`applyPreset`), neue Datei `views/stlayout.js`, Storytellerkarte mit Knopf „Cluster-Anordnung“ (Abschnitt 4.4). Test U307. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.0):** Charakter-Creator (Abschnitt 4.14): neue Dateien `rules_v5.js`, `creator_logic.js`, `views/creator.js`; `characters.js` (Liste mit Bereichen „Zur Prüfung“ und „Deine Entwürfe“, Schalter `visible`, `reviewBox`), `core.js` (`S.pending`, `statusOf`, `isHidden`), `overview.js` (Offene Punkte), `app.js`, `theme.css`. Migration `20261206130000` (Spalten, Policies, Trigger `characters_guard`, Funktion `return_character`). Tests: Rechte R401 bis R447 (347 Fälle, R193 auf 7 Funktionsrechte), `creator_test.mjs`, U294 bis U306.
