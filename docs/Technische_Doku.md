@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.20.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.21.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -326,6 +326,8 @@ Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 296 Fälle auf PGl
 Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration oder Betrieb diese Doku **und** das Benutzerhandbuch anpassen, die Änderung unten eintragen und im `CHANGELOG.md` erwähnen. Schema-Änderungen kommen immer als neue Migration, Setup-Anleitung und Review sind versionierte Schnappschüsse (`_vX_Y`). Das Benutzerhandbuch erscheint zusätzlich live im Tab „Anleitung“ (Abschnitt 4.12): Es ist für alle Mitglieder lesbar, deshalb keine Zugangsdaten, Schlüssel oder Betriebsinterna hineinschreiben, und Überschriften der Ebene 2 knapp halten (sie bilden die Gliederung).
 
 ## 13. Änderungen an dieser Doku
+
+- **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Datenformat, Schema und Rechte unverändert. U276 angepasst.
 
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
 - **05.12.2026 (Version 1.19.3):** Keepalive läuft alle 6 Stunden statt montags und donnerstags, nachdem Supabase trotz Ping eine Pause-Warnung geschickt hat.

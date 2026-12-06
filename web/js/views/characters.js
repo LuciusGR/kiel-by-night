@@ -250,18 +250,19 @@ function sheetUI(data, s, ed, save, redraw) {
       h("textarea", { id: "discp-" + i, placeholder: "Kräfte, z. B. Awe, Lingering Kiss", disabled: ed ? null : true, oninput: e => { d.powers = e.target.value; save(); } }, d.powers || "")));
   });
   out.append(h("div", { class: "panel", "data-sec": "Disziplinen" }, h("h4", {}, "Disziplinen"), discs, ed ? h("button", { class: "btn small", type: "button", onclick: () => set(() => s.disc.push({ name: "", lvl: 1, powers: "" })) }, "Disziplin hinzufügen") : null));
-  // Vorteile, Hintergründe und Nachteile als Einträge mit Punkten (das Freitextfeld darunter bleibt für Altes und Ergänzungen)
-  const KINDS = ["Vorteil", "Hintergrund", "Nachteil"];
-  const merits = h("div", {});
-  s.merits.forEach((mt, i) => merits.append(h("div", { class: "disc merit" },
-    h("input", { type: "text", id: "merit-" + i, value: mt.name || "", placeholder: "Name, z. B. Ressourcen", disabled: ed ? null : true, "aria-label": "Vorteil oder Nachteil", oninput: e => { mt.name = e.target.value; save(); } }),
-    h("select", { "aria-label": "Art", disabled: ed ? null : true, onchange: e => { mt.kind = e.target.value; save(); } }, ...KINDS.map(k => h("option", { value: k, selected: (mt.kind || "Vorteil") === k ? true : null }, k))),
-    dotsUI(mt.dots || 0, 5, ed, v => set(() => mt.dots = v), mt.name || "Vorteil"),
-    ed ? h("button", { class: "btn small", type: "button", "aria-label": "Eintrag entfernen", onclick: () => set(() => s.merits.splice(i, 1)) }, "✕") : h("span"))));
-  const sum = k => s.merits.filter(x => (x.kind || "Vorteil") === k).reduce((a, x) => a + (x.dots || 0), 0);
-  out.append(h("div", { class: "panel stack", "data-sec": "Vorteile" }, h("h4", {}, "Vorteile, Hintergründe, Nachteile"),
-    s.merits.length ? h("div", { class: "muted mono", style: "font-size:.86rem" }, KINDS.map(k => k + ": " + sum(k)).join(" · ")) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
-    merits, ed ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => set(() => s.merits.push({ name: "", kind: "Vorteil", dots: 1 })) }, "Eintrag hinzufügen")) : null));
+  // Vorteile, Hintergründe und Nachteile: je eine eigene Kachel mit Einträgen und Punkten (Daten weiter in s.merits, Feld "kind"; das Freitextfeld darunter bleibt für Altes und Ergänzungen)
+  const KINDS = [["Vorteil", "Vorteile", "z. B. Ressourcen"], ["Hintergrund", "Hintergründe", "z. B. Kontakte"], ["Nachteil", "Nachteile", "z. B. Verfolgt"]];
+  const kindOf = mt => KINDS.some(k => k[0] === mt.kind) ? mt.kind : "Vorteil";
+  out.append(h("div", { class: "grid3", "data-sec": "Vorteile" }, ...KINDS.map(([kind, title, ph]) => {
+    const rows = s.merits.map((mt, i) => ({ mt, i })).filter(x => kindOf(x.mt) === kind);
+    const total = rows.reduce((acc, x) => acc + (x.mt.dots || 0), 0);
+    return h("div", { class: "panel stack", "data-kind": kind }, h("h4", {}, title + (rows.length ? " · " + total : "")),
+      rows.length ? h("div", {}, ...rows.map(({ mt, i }) => h("div", { class: "disc merit" },
+        h("input", { type: "text", id: "merit-" + i, value: mt.name || "", placeholder: "Name, " + ph, disabled: ed ? null : true, "aria-label": kind, oninput: e => { mt.name = e.target.value; save(); } }),
+        dotsUI(mt.dots || 0, 5, ed, v => set(() => mt.dots = v), mt.name || kind),
+        ed ? h("button", { class: "btn small", type: "button", "aria-label": kind + " entfernen", onclick: () => set(() => s.merits.splice(i, 1)) }, "✕") : h("span")))) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
+      ed ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => set(() => s.merits.push({ name: "", kind, dots: 1 })) }, kind + " hinzufügen")) : null);
+  })));
   // XP-Verlauf: jeder Eintrag verändert "XP gesamt" (erhalten) oder "XP ausgegeben"
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));

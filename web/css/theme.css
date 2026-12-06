@@ -326,7 +326,7 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .sheet-nav::-webkit-scrollbar{display:none}
 .sheet-nav .chip{flex:0 0 auto}
 .sheet [data-sec]{scroll-margin-top:calc(var(--top-h,110px) + 64px)}
-.disc.merit{grid-template-columns:minmax(0,1fr) auto auto auto}
+.disc.merit{grid-template-columns:minmax(0,1fr) auto auto}
 .xplog{display:flex;flex-direction:column}
 .xprow{display:grid;grid-template-columns:6.5em 3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
 .xprow:last-child{border-bottom:0}
@@ -338,7 +338,7 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .die.hunger.ten{background:var(--blood);color:var(--paper)}
 .die.hunger.one{background:var(--blood-soft);opacity:1;border-style:dashed}
 .die.re{outline:2px dotted var(--brass);outline-offset:2px}
-@media (max-width:600px){.disc.merit{grid-template-columns:minmax(0,1fr) auto}.disc.merit .dots{grid-column:1}}
+@media (max-width:1100px){.disc.merit{grid-template-columns:minmax(0,1fr) auto}.disc.merit .dots{grid-column:1}}
 
 /* ---------- v1.15: Formatierung in Texten, Meldung mit Knopf ---------- */
 .fmt-h{display:block;font-family:var(--f-display);line-height:1.2;margin:.5em 0 .15em}
