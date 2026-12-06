@@ -1644,6 +1644,17 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
   return last;
 });
 
+T("U309", "Layout", "Seitenbreite folgt dem Fenster: Kopfzeile, Inhalt und Fußzeile füllen 1280, 1920 und 2560 px bis auf den Seitenrand, die Karte wächst mit der Fensterhöhe", async () => {
+  let last;
+  for (const [w, h] of [[1280, 900], [1920, 1080], [2560, 1400]]) {
+    const p = await openApp("st", "map", { viewport: { width: w, height: h }, wait: 1500 }); last = p;
+    const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return { main: b("main").width, top: b(".top-inner").width, foot: b(".site-foot").width, canvas: b(".map-canvas").height, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+    const edge = Math.max(16, w * 0.016) * 2 + 2; assert.ok(r.main >= w - edge - 20, w + ": Inhalt nur " + r.main + " px breit"); assert.ok(r.top >= w - edge - 20, w + ": Kopfzeile nur " + r.top); assert.ok(r.foot >= w - edge - 20, w + ": Fußzeile nur " + r.foot);
+    assert.ok(r.sw <= r.iw, w + ": horizontaler Überlauf"); if (h >= 1400) assert.ok(r.canvas > 820, "Karte bei " + h + " px Höhe nur " + r.canvas);
+  }
+  return last;
+});
+
 // =====================================================================
 // Ausführen
 // =====================================================================

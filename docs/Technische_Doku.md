@@ -343,6 +343,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.24.3, Breite):** `theme.css`: `--page-w` (none) und `--pad-x` (`clamp(16px,1.6vw,48px)`) ersetzen die feste Breite 1280 px bei `.top-inner`, `main` und `.site-foot`; Karte: Höhe `clamp(420px,72vh,1600px)`, Detailfeld `clamp(340px,22vw,520px)`. Lesetexte (`ch`-Breiten bei Artikeln und Handbuch) bleiben begrenzt.
 - **06.12.2026 (Version 1.24.3, Theme):** `app.js`: `themePicker()` (Dropdown `#theme-select`) ersetzt `cycleTheme()` und `themeLabel()`; `theme.css` Abschnitt „Theme als Dropdown“. Tests U07, U248, U248b, U249 und Handy-Menü angepasst (Abschnitt 6).
 - **06.12.2026 (Version 1.24.3):** `map.js`: Knotennamen `font-size` 12,5 und `text-max-width` 162 (vorher 10 und 130); `setFull()` verschiebt die Legende (`legendEl`) im Vollbild vor die Karte und danach zurück vor `.map-grid`. `theme.css`: Abstand der Legende im Vollbild. Test U308 erweitert. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.2):** `map.js`: neue Funktion `mapPng()` (PNG mit Legendenstreifen), `LEGEND_TYPES` und `LEGEND_TYPE_NAME` gemeinsam mit `shapeLegend()`. Keine Migration, Rechte unverändert.
