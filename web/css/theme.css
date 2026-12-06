@@ -54,7 +54,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* Kopfband */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--band);color:var(--band-ink)}
-.top-inner{max-width:1280px;margin:0 auto;padding-block:12px 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-inner{max-width:var(--page-w);margin:0 auto;padding-block:12px 0;padding-left:max(var(--pad-x),env(safe-area-inset-left,0px));padding-right:max(var(--pad-x),env(safe-area-inset-right,0px))}
 .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .brand h1{font-size:1.65rem;letter-spacing:.01em}
 .brand .coords{font-family:var(--f-mono);font-size:.72rem;color:var(--band-muted);letter-spacing:.04em}
@@ -67,7 +67,7 @@ nav.tabs button[aria-current="page"]{color:var(--band-ink);border-bottom-color:v
 nav.tabs .st{color:#d98a96}
 nav.tabs .st[aria-current="page"]{border-bottom-color:#d98a96}
 
-main{max-width:1280px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:var(--page-w);margin:0 auto;padding-block:28px 64px;padding-left:max(var(--pad-x),env(safe-area-inset-left,0px));padding-right:max(var(--pad-x),env(safe-area-inset-right,0px))}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .head p{max-width:62ch;color:var(--muted);margin-top:4px}
 
@@ -143,14 +143,14 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .disc textarea{grid-column:1/-1;min-height:48px;font-size:.88rem}
 
 /* Karten */
-.map-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.map-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,22vw,520px);gap:16px;align-items:start}
 @media (max-width:900px){.map-grid{grid-template-columns:minmax(0,1fr)}}
 .map-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .map-tools input[type=search]{max-width:240px}
-.map-canvas{height:clamp(420px,68vh,820px);border:1px solid var(--line);border-radius:var(--r);background:
+.map-canvas{height:clamp(420px,72vh,1600px);border:1px solid var(--line);border-radius:var(--r);background:
   radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.4px) 0 0/22px 22px,var(--surface);position:relative;overflow:hidden}
 .map-canvas .state{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);padding:20px;text-align:center}
-.map-panel{display:flex;flex-direction:column;gap:12px;max-height:clamp(420px,78vh,900px);overflow:auto}
+.map-panel{display:flex;flex-direction:column;gap:12px;max-height:clamp(420px,82vh,1700px);overflow:auto}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:.9rem}
 .kv dt{color:var(--muted)} .kv dd{margin:0}
 .conn{display:flex;flex-direction:column;gap:6px;font-size:.92rem}
@@ -252,7 +252,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .export-menu>summary::-webkit-details-marker{display:none}
 
 /* Fußzeile */
-.site-foot{max-width:1280px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) 36px max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.site-foot{max-width:var(--page-w);margin:0 auto;padding:18px max(var(--pad-x),env(safe-area-inset-right,0px)) 36px max(var(--pad-x),env(safe-area-inset-left,0px));border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 .site-foot button{background:none;border:0;padding:0;color:var(--sea);text-decoration:underline;cursor:pointer;font-size:inherit}
 
 /* ---------- v1.14: Handy-Kopfzeile, Tippflächen, Wischen, Suche, Entwürfe ---------- */
@@ -412,5 +412,16 @@ body.map-lock{overflow:hidden}
 .map-grid.map-full>:first-child{display:flex;flex-direction:column;min-height:0}
 .map-grid.map-full .map-canvas{flex:1;height:auto;min-height:0}
 .map-grid.map-full .node-list{display:none}
+.map-grid.map-full .shape-legend{margin:0 0 8px}
 .map-grid.map-full .map-panel{max-height:none;min-height:0}
 @media (max-width:900px){.map-grid.map-full .map-panel:not(.sheet-open){display:none}}
+
+/* ---------- v1.24.3: Theme als Dropdown ---------- */
+.theme-pick{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.theme-pick select{background:transparent;color:inherit;border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:0 2px;margin:0;cursor:pointer;min-height:0}
+.theme-pick select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.theme-pick select option{background:var(--surface,#fff);color:var(--ink,#111);text-transform:none;letter-spacing:normal}
+
+/* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
+/* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */
+:root{--page-w:none;--pad-x:clamp(16px,1.6vw,48px)}

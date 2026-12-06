@@ -146,15 +146,15 @@ T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
   const b = await openApp("player"); assert.match(await b.locator("#who").innerText(), /Spieler · Anna/); return b;
 });
-T("U07", "Navigation", "Theme-Knopf schaltet alle Darstellungsmodi durch (Stil × Auto/Hell/Dunkel), zeigt sie an und merkt sich die Wahl", async () => {
-  const p = await openApp("st", "start", { defaultStyle: true }); const b = p.locator("#who .hbtn", { hasText: /^Theme:/ });
+T("U07", "Navigation", "Theme-Dropdown bietet alle sechs Darstellungsmodi (Stil × Auto/Hell/Dunkel), setzt jeden direkt, zeigt ihn an und merkt sich die Wahl", async () => {
+  const p = await openApp("st", "start", { defaultStyle: true }); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
   const st = () => p.evaluate(() => [document.documentElement.dataset.style || "classic", document.documentElement.dataset.theme || "auto", localStorage.getItem("kbn-style"), localStorage.getItem("kbn-theme")]);
-  assert.equal(await b.textContent(), "Theme: Rulebook · Auto"); assert.deepEqual(await st(), ["rulebook", "auto", null, null]);
-  const steps = [["Rulebook · Hell", ["rulebook", "light", null, "light"]], ["Rulebook · Dunkel", ["rulebook", "dark", null, "dark"]],
-    ["Klassisch · Auto", ["classic", "auto", "classic", null]], ["Klassisch · Hell", ["classic", "light", "classic", "light"]], ["Klassisch · Dunkel", ["classic", "dark", "classic", "dark"]], ["Rulebook · Auto", ["rulebook", "auto", null, null]]];
-  for (const [label, state] of steps) { await b.click(); assert.equal(await b.textContent(), "Theme: " + label); assert.deepEqual(await st(), state, label); }
-  await b.click(); await b.click(); await b.click(); await p.reload(); await p.waitForTimeout(600); assert.deepEqual(await st(), ["classic", "auto", "classic", null], "Wahl (Klassisch · Auto) überlebt Neuladen"); assert.equal(await p.locator("#who .hbtn", { hasText: /^Theme:/ }).textContent(), "Theme: Klassisch · Auto");
-  assert.equal(await p.locator("#who .hbtn", { hasText: /^Stil:/ }).count(), 0, "kein eigener Stil-Knopf mehr"); return p;
+  assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Rulebook · Auto", "Rulebook · Hell", "Rulebook · Dunkel", "Klassisch · Auto", "Klassisch · Hell", "Klassisch · Dunkel"]);
+  assert.equal(await cur(), "Rulebook · Auto"); assert.deepEqual(await st(), ["rulebook", "auto", null, null]);
+  const steps = [["Klassisch · Dunkel", ["classic", "dark", "classic", "dark"]], ["Rulebook · Hell", ["rulebook", "light", null, "light"]], ["Klassisch · Auto", ["classic", "auto", "classic", null]], ["Rulebook · Dunkel", ["rulebook", "dark", null, "dark"]], ["Klassisch · Hell", ["classic", "light", "classic", "light"]], ["Rulebook · Auto", ["rulebook", "auto", null, null]]];
+  for (const [label, state] of steps) { await sel.selectOption({ label }); assert.equal(await cur(), label); assert.deepEqual(await st(), state, label); }
+  await sel.selectOption({ label: "Klassisch · Auto" }); await p.reload(); await p.waitForTimeout(600); assert.deepEqual(await st(), ["classic", "auto", "classic", null], "Wahl (Klassisch · Auto) überlebt Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Klassisch · Auto");
+  assert.equal(await p.locator("#who button", { hasText: /^Theme:/ }).count(), 0, "kein Durchschalt-Knopf mehr"); return p;
 });
 T("U08", "Navigation", "Spieler ruft #st auf: Hinweis 'nur für den Storyteller', keine Notion-Anfrage", async () => {
   const p = await openApp("player", "st"); assert.match(await p.locator("main .notice.bad").innerText(), /nur für den Storyteller/);
@@ -1076,21 +1076,21 @@ T("U247", "Anleitung", "Das echte Handbuch bleibt ohne Rohzeichen (**, ](, |---)
 const RB_INIT = "localStorage.setItem('kbn-style','rulebook')";
 const fontOf = (p, sel) => p.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontFamily, sel);
 T("U248", "Stil Rulebook", "Voreinstellung ist Rulebook (ohne Wahl) mit Bodoni/Garamond; Klassisch wechselt Schrift und Farben und bleibt nach dem Neuladen", async () => {
-  const p = await openApp("player", "start", { defaultStyle: true }); const btn = () => p.locator("#who button", { hasText: /^Theme:/ });
-  assert.equal(await btn().textContent(), "Theme: Rulebook · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null, "nichts gespeichert, solange man nicht wählt");
+  const p = await openApp("player", "start", { defaultStyle: true }); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
+  assert.equal(await cur(), "Rulebook · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null, "nichts gespeichert, solange man nicht wählt");
   assert.match(await fontOf(p, "main h2"), /Bodoni Moda/); assert.match(await fontOf(p, "body"), /EB Garamond/);
   const sea0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim());
-  for (let i = 0; i < 3; i++) await btn().click(); assert.equal(await btn().textContent(), "Theme: Klassisch · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined);
+  await sel.selectOption({ label: "Klassisch · Auto" }); assert.equal(await cur(), "Klassisch · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined);
   assert.match(await fontOf(p, "main h2"), /Libre Caslon/); assert.notEqual(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim()), sea0); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), "classic");
-  await p.reload(); await p.waitForTimeout(800); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined, "Klassisch bleibt nach dem Neuladen"); assert.equal(await btn().textContent(), "Theme: Klassisch · Auto");
-  for (let i = 0; i < 3; i++) await btn().click(); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null); return p;
+  await p.reload(); await p.waitForTimeout(800); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined, "Klassisch bleibt nach dem Neuladen"); assert.equal(await cur(), "Klassisch · Auto");
+  await sel.selectOption({ label: "Rulebook · Auto" }); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null); return p;
 });
 T("U248b", "Stil Rulebook", "Voreinstellung gilt auch bei gesperrtem Browser-Speicher und auf der Anmeldeseite", async () => {
   const p = await openApp("st", "", { loggedOut: true, defaultStyle: true, init: "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })" });
-  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.locator("#who button", { hasText: /^Theme: Rulebook · Auto$/ }).count(), 1); return p;
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.locator("#theme-select option:checked", { hasText: /^Rulebook · Auto$/ }).count(), 1); return p;
 });
 T("U249", "Stil Rulebook", "Stil und Hell/Dunkel sind unabhängig: Rulebook gibt es hell und dunkel (Papier hell, nahezu schwarz im Dunkelmodus), vor der Anmeldung ist der Theme-Knopf schon da", async () => {
-  const lo = await openApp("st", "", { loggedOut: true, init: RB_INIT }); assert.equal(await lo.locator("#who button", { hasText: /^Theme: Rulebook/ }).count(), 1, "Theme-Knopf auch auf der Anmeldeseite"); await lo.close();
+  const lo = await openApp("st", "", { loggedOut: true, init: RB_INIT }); assert.equal(await lo.locator("#theme-select").count(), 1, "Theme-Auswahl auch auf der Anmeldeseite"); await lo.close();
   const bgOf = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const l = await openApp("player", "start", { init: RB_INIT, scheme: "light" }); const lbg = await bgOf(l);
   const d = await openApp("player", "start", { init: RB_INIT, scheme: "dark" }); const dbg = await bgOf(d);
@@ -1147,7 +1147,7 @@ T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Kn
   const p = await openApp("player", "start", { viewport: PHONE, defaultStyle: true });
   const hgt = await p.evaluate(() => document.querySelector("header.top").getBoundingClientRect().height); assert.ok(hgt <= 110, "Höhe der Kopfzeile " + hgt);
   assert.equal(await p.locator("#who-items").isVisible(), false); await p.locator(".who-toggle").click(); assert.equal(await p.locator(".who-toggle").getAttribute("aria-expanded"), "true");
-  for (const n of ["Passwort", "Abmelden", "Theme"]) assert.ok(await p.locator("#who-items button", { hasText: new RegExp(n, "i") }).isVisible(), n + " im Menü");
+  assert.ok(await p.locator("#who-items #theme-select").isVisible(), "Theme-Auswahl im Menü"); for (const n of ["Passwort", "Abmelden"]) assert.ok(await p.locator("#who-items button", { hasText: new RegExp(n, "i") }).isVisible(), n + " im Menü");
   assert.match(await p.locator("#who-items").innerText(), /Spieler · Anna/i);
   await p.mouse.click(60, 600); assert.equal(await p.locator("#who-items").isVisible(), false, "Klick außerhalb schließt");
   await p.locator(".who-toggle").click(); await p.keyboard.press("Escape"); assert.equal(await p.locator("#who-items").isVisible(), false, "Escape schließt");
@@ -1633,10 +1633,24 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
     assert.ok(r.full && r.lock, role + ": Vollbild nicht aktiv"); assert.ok(r.ch > r.h * 0.75, role + ": Karte zu niedrig " + r.ch + " von " + r.h); assert.ok(r.cw > r.w * 0.5, role + ": Karte zu schmal");
     assert.ok(Math.abs(r.cyw - r.cw) < 3 && Math.abs(r.cyh - r.ch) < 3, role + ": Cytoscape nicht neu bemessen");
     assert.equal(await p.getByRole("button", { name: "Vollbild beenden" }).count(), 1);
+    assert.equal(await p.locator(".map-grid.map-full .shape-legend").count(), 1, role + ": Legende fehlt im Vollbild"); assert.ok(await p.locator(".map-grid.map-full .shape-legend").isVisible(), role + ": Legende nicht sichtbar");
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     const r2 = await p.evaluate(() => ({ full: document.querySelector(".map-grid").classList.contains("map-full"), lock: document.body.classList.contains("map-lock") })); assert.ok(!r2.full && !r2.lock, role + ": Esc beendet das Vollbild nicht");
+    assert.equal(await p.locator(".map-grid .shape-legend").count(), 0, role + ": Legende bleibt im Vollbildbereich"); assert.equal(await p.locator(".shape-legend + .map-grid").count(), 1, role + ": Legende kehrt nicht an ihren Platz über der Karte zurück");
+    assert.equal(await cyEval(p, cy => cy.nodes()[0].numericStyle("font-size")), 12.5, role + ": Namen nicht auf 12,5 px");
     await p.getByRole("button", { name: "Vollbild", exact: true }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Vollbild beenden" }).click(); await p.waitForTimeout(300);
     assert.equal(await p.locator(".map-grid.map-full").count(), 0, role + ": zweiter Klick beendet nicht");
+  }
+  return last;
+});
+
+T("U309", "Layout", "Seitenbreite folgt dem Fenster: Kopfzeile, Inhalt und Fußzeile füllen 1280, 1920 und 2560 px bis auf den Seitenrand, die Karte wächst mit der Fensterhöhe", async () => {
+  let last;
+  for (const [w, h] of [[1280, 900], [1920, 1080], [2560, 1400]]) {
+    const p = await openApp("st", "map", { viewport: { width: w, height: h }, wait: 1500 }); last = p;
+    const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return { main: b("main").width, top: b(".top-inner").width, foot: b(".site-foot").width, canvas: b(".map-canvas").height, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+    const edge = Math.max(16, w * 0.016) * 2 + 2; assert.ok(r.main >= w - edge - 20, w + ": Inhalt nur " + r.main + " px breit"); assert.ok(r.top >= w - edge - 20, w + ": Kopfzeile nur " + r.top); assert.ok(r.foot >= w - edge - 20, w + ": Fußzeile nur " + r.foot);
+    assert.ok(r.sw <= r.iw, w + ": horizontaler Überlauf"); if (h >= 1400) assert.ok(r.canvas > 820, "Karte bei " + h + " px Höhe nur " + r.canvas);
   }
   return last;
 });

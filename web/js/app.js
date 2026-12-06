@@ -56,23 +56,24 @@ function navFade() {
 setNavRenderer(renderNav);
 
 // ---------- Theme ----------
-// Ein Knopf schaltet alle Darstellungsmodi durch: Stil (Rulebook = Look der V5-Regelbücher, voreingestellt, oder Klassisch) mal Farbmodus (Auto, Hell, Dunkel).
-// Reihenfolge: Rulebook Auto → Hell → Dunkel → Klassisch Auto → Hell → Dunkel → Rulebook Auto. Gespeichert wird getrennt:
+// Ein Dropdown wählt direkt einen der Darstellungsmodi: Stil (Rulebook = Look der V5-Regelbücher, voreingestellt, oder Klassisch) mal Farbmodus (Auto, Hell, Dunkel).
+// Sechs Einträge (Rulebook/Klassisch × Auto/Hell/Dunkel). Gespeichert wird getrennt:
 // kbn-theme ("light"/"dark", sonst Auto) und kbn-style ("classic", sonst Rulebook). Das <head>-Skript in index.html setzt beides vor dem ersten Rendern.
 const MODES = [["rulebook", "auto"], ["rulebook", "light"], ["rulebook", "dark"], ["classic", "auto"], ["classic", "light"], ["classic", "dark"]];
 const COLOR = { auto: "Auto", light: "Hell", dark: "Dunkel" };
 function currentMode() { const d = document.documentElement.dataset; return [d.style === "rulebook" ? "rulebook" : "classic", d.theme === "light" || d.theme === "dark" ? d.theme : "auto"]; }
-function themeLabel() { const [st, co] = currentMode(); return (st === "rulebook" ? "Rulebook" : "Klassisch") + " · " + COLOR[co]; }
+const modeLabel = ([st, co]) => (st === "rulebook" ? "Rulebook" : "Klassisch") + " · " + COLOR[co];
 function applyMode([st, co]) {
   const d = document.documentElement.dataset;
   if (st === "rulebook") { d.style = "rulebook"; store("kbn-style", null); } else { delete d.style; store("kbn-style", "classic"); }
   if (co === "auto") { delete d.theme; store("kbn-theme", null); } else { d.theme = co; store("kbn-theme", co); }
 }
-function cycleTheme(btn) {
-  const [st, co] = currentMode();
-  const i = MODES.findIndex(m => m[0] === st && m[1] === co);
-  applyMode(MODES[(i + 1) % MODES.length]);
-  btn.textContent = "Theme: " + themeLabel();
+function themePicker() {
+  const sel = h("select", { id: "theme-select", "aria-label": "Darstellung: Stil und Farbmodus", title: "Darstellung wählen: Rulebook oder Klassisch, jeweils Auto, Hell oder Dunkel" },
+    ...MODES.map(m => h("option", { value: m.join(":") }, modeLabel(m))));
+  sel.value = currentMode().join(":");
+  sel.addEventListener("change", () => applyMode(sel.value.split(":")));
+  return h("label", { class: "hbtn theme-pick" }, "Theme ", sel);
 }
 
 // Konto-Knöpfe: am Desktop stehen sie nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
@@ -83,8 +84,7 @@ function closeWhoMenu() {
 }
 function renderWho() {
   const who = document.getElementById("who");
-  const themeBtn = h("button", { class: "hbtn", type: "button", title: "Darstellung durchschalten: Rulebook oder Klassisch, jeweils Auto, Hell, Dunkel" }, "Theme: " + themeLabel());
-  themeBtn.addEventListener("click", () => cycleTheme(themeBtn));
+  const themeBtn = themePicker();
   who.classList.remove("open");
   if (!S.user) { who.classList.remove("has-menu"); who.replaceChildren(themeBtn); return; }
   who.classList.add("has-menu");

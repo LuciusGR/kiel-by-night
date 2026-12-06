@@ -116,9 +116,9 @@ const NODE_SIZE = 44; // A4: alle Knoten gleich groß
 function cyStyle() {
   const ink = tok("--ink"), paper = tok("--surface"), line = tok("--line2"), sea = tok("--sea"), muted = tok("--muted");
   return [
-    { selector: "node", style: { "background-color": e => sectColor(e.data("sect")), "background-opacity": 0, "shape": "polygon", "shape-polygon-points": framePolygon(), "label": "data(label)", "font-size": 10, "color": ink, "text-valign": "bottom", "text-margin-y": 3,
+    { selector: "node", style: { "background-color": e => sectColor(e.data("sect")), "background-opacity": 0, "shape": "polygon", "shape-polygon-points": framePolygon(), "label": "data(label)", "font-size": 12.5, "color": ink, "text-valign": "bottom", "text-margin-y": 3,
       "background-image": e => nodeFace(e, { ink, sea }), "background-fit": "contain", "background-clip": "none", "bounds-expansion": 0,
-      "width": NODE_SIZE, "height": NODE_SIZE, "text-wrap": "ellipsis", "text-max-width": 130, "font-family": "Alegreya Sans, system-ui, sans-serif",
+      "width": NODE_SIZE, "height": NODE_SIZE, "text-wrap": "ellipsis", "text-max-width": 162, "font-family": "Alegreya Sans, system-ui, sans-serif",
       "text-background-color": paper, "text-background-opacity": .75, "text-background-padding": 1, "border-width": 0 } },
     { selector: "node[?dead]", style: { "opacity": .62 } },
     { selector: "edge", style: { "width": 1.1, "line-color": line, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": line, "arrow-scale": .7, "opacity": .8,
@@ -170,6 +170,8 @@ export function MapView(root, src) {
   function setFull(on) {
     if (on === full) return; full = on;
     grid.classList.toggle("map-full", on); document.body.classList.toggle("map-lock", on);
+    // die Legende zieht mit ins Vollbild (zwischen Suche/Filter und Karte) und kehrt danach an ihren Platz zurück
+    if (legendEl) { if (on) canvas.before(legendEl); else grid.before(legendEl); }
     fullBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; fullBtn.setAttribute("aria-pressed", String(on));
     const de = document.documentElement;
     try { if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}

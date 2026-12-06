@@ -14,7 +14,7 @@ Adresse: https://luciusgr.github.io/kiel-by-night/
 4. „Für dieses Konto gibt es kein Profil“: Der ST muss das Profil noch anlegen.
 
 In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe:
-- **Theme:** schaltet bei jedem Klick auf die nächste Darstellung. Es gibt sechs: **Rulebook** (voreingestellt) und **Klassisch**, jeweils mit **Auto**, **Hell** oder **Dunkel**. Die Reihenfolge ist Rulebook Auto → Hell → Dunkel → Klassisch Auto → Hell → Dunkel → wieder Rulebook Auto. Auf dem Knopf steht die aktuelle Darstellung, zum Beispiel „Theme: Rulebook · Dunkel“. Rulebook ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
+- **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown), in dem du die Darstellung direkt wählst, ohne durchzuklicken. Es gibt sechs: **Rulebook** (voreingestellt) und **Klassisch**, jeweils mit **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Darstellung, zum Beispiel „Rulebook · Dunkel“. Rulebook ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
 
