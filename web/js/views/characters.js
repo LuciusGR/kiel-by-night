@@ -254,7 +254,17 @@ function sheetUI(data, s, ed, save, redraw) {
   // Vorteile, Hintergründe und Nachteile: je eine eigene Kachel mit Einträgen und Punkten (Daten weiter in s.merits, Feld "kind"; das Freitextfeld darunter bleibt für Altes und Ergänzungen)
   const KINDS = [["Vorteil", "Vorteile", "z. B. Ressourcen"], ["Hintergrund", "Hintergründe", "z. B. Kontakte"], ["Nachteil", "Nachteile", "z. B. Verfolgt"]];
   const kindOf = mt => KINDS.some(k => k[0] === mt.kind) ? mt.kind : "Vorteil";
-  out.append(h("div", { class: "grid3", "data-sec": "Vorteile" }, ...KINDS.map(([kind, title, ph]) => {
+  const noteEls = [];   // alle Freitextblöcke, für den Knopf "Alle auf-/zuklappen"
+  const syncToggle = () => { toggleAll.textContent = noteEls.every(x => x.el.open) ? "Alle zuklappen" : "Alle aufklappen"; };
+  const toggleAll = h("button", { class: "btn small", type: "button", "data-merit-toggle": "1", onclick: () => { const open = !noteEls.every(x => x.el.open); noteEls.forEach(x => { x.el.open = open; if (open) meritOpen.add(x.mt); else meritOpen.delete(x.mt); }); syncToggle(); } });
+  // aufklappbarer Freitext je Eintrag (Beschreibung, Regelbezug): standardmäßig zu, jeder Block klappt einzeln auf
+  const noteBlock = (mt, i, kind) => {
+    const el = h("details", { class: "merit-note", open: meritOpen.has(mt) ? true : null, ontoggle: e => { if (e.target.open) meritOpen.add(mt); else meritOpen.delete(mt); syncToggle(); } },
+      h("summary", {}, "Beschreibung / Regelbezug"),
+      h("textarea", { id: "meritn-" + i, placeholder: "Genauere Beschreibung, Regelbezug (z. B. Buchseite)", "aria-label": "Beschreibung zu " + (mt.name || kind), disabled: ed ? null : true, oninput: e => { mt.note = e.target.value; save(); } }, mt.note || ""));
+    noteEls.push({ el, mt }); return el;
+  };
+  const meritGrid = h("div", { class: "grid3" }, ...KINDS.map(([kind, title, ph]) => {
     const rows = s.merits.map((mt, i) => ({ mt, i })).filter(x => kindOf(x.mt) === kind);
     const total = rows.reduce((acc, x) => acc + (x.mt.dots || 0), 0);
     return h("div", { class: "panel stack", "data-kind": kind }, h("h4", {}, title + (rows.length ? " · " + total : "")),
@@ -262,12 +272,11 @@ function sheetUI(data, s, ed, save, redraw) {
         h("input", { type: "text", id: "merit-" + i, value: mt.name || "", placeholder: "Name, " + ph, disabled: ed ? null : true, "aria-label": kind, oninput: e => { mt.name = e.target.value; save(); } }),
         dotsUI(mt.dots || 0, 5, ed, v => set(() => mt.dots = v), mt.name || kind),
         ed ? h("button", { class: "btn small", type: "button", "aria-label": kind + " entfernen", onclick: () => set(() => s.merits.splice(i, 1)) }, "✕") : h("span"),
-        // aufklappbarer Freitext: genauere Beschreibung, Regelbezug (bleibt offen, solange etwas drinsteht oder er aufgeklappt wurde)
-        (ed || mt.note) ? h("details", { class: "merit-note", open: (mt.note || meritOpen.has(mt)) ? true : null, ontoggle: e => { if (e.target.open) meritOpen.add(mt); else meritOpen.delete(mt); } },
-          h("summary", {}, mt.note ? "Beschreibung / Regelbezug" : "Beschreibung / Regelbezug hinzufügen"),
-          h("textarea", { id: "meritn-" + i, placeholder: "Genauere Beschreibung, Regelbezug (z. B. Buchseite)", "aria-label": "Beschreibung zu " + (mt.name || kind), disabled: ed ? null : true, oninput: e => { mt.note = e.target.value; save(); } }, mt.note || "")) : null))) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
+        (ed || mt.note) ? noteBlock(mt, i, kind) : null))) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
       ed ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => set(() => s.merits.push({ name: "", kind, dots: 1 })) }, kind + " hinzufügen")) : null);
-  })));
+  }));
+  syncToggle();
+  out.append(h("div", { class: "stack", "data-sec": "Vorteile" }, noteEls.length ? h("div", {}, toggleAll) : null, meritGrid));
   // XP-Verlauf: jeder Eintrag verändert "XP gesamt" (erhalten) oder "XP ausgegeben"
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));
