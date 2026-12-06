@@ -342,6 +342,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.24.1):** `map.js`: `wheelSensitivity: 2` (Mausrad-Zoom doppelt so schnell). Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.0, Nachtrag):** Karten: `presetLayouts` in `map.js` (`applyPreset`), neue Datei `views/stlayout.js`, Storytellerkarte mit Knopf „Cluster-Anordnung“ (Abschnitt 4.4). Test U307. Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.24.0):** Charakter-Creator (Abschnitt 4.14): neue Dateien `rules_v5.js`, `creator_logic.js`, `views/creator.js`; `characters.js` (Liste mit Bereichen „Zur Prüfung“ und „Deine Entwürfe“, Schalter `visible`, `reviewBox`), `core.js` (`S.pending`, `statusOf`, `isHidden`), `overview.js` (Offene Punkte), `app.js`, `theme.css`. Migration `20261206130000` (Spalten, Policies, Trigger `characters_guard`, Funktion `return_character`). Tests: Rechte R401 bis R447 (347 Fälle, R193 auf 7 Funktionsrechte), `creator_test.mjs`, U294 bis U306.
 - **06.12.2026 (Version 1.23.0):** `map.js`: Menü „Herunterladen“ um „Bild (.png)“ erweitert (`cy.png` mit `full`, `scale: 2`, Hintergrund `--surface`). Keine Migration, Rechte unverändert.

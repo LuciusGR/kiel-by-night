@@ -191,9 +191,9 @@ export function MapView(root, src) {
     }
     if (!cy) {
       canvas.replaceChildren();
-      // A1: Standard-Zoomgeschwindigkeit (v1 hatte 0.25 = viermal langsamer)
+      // A1: Zoomgeschwindigkeit (v1 hatte 0.25 = viermal langsamer; seit 1.24.1 doppelt so schnell wie der Cytoscape-Standard)
       // layout "preset": sonst legt Cytoscape nach dem Start ein Raster über die gespeicherten Positionen
-      cy = cytoscape({ container: canvas, elements: elementsFor(), style: cyStyle(), layout: { name: "preset" }, minZoom: .1, maxZoom: 3 });
+      cy = cytoscape({ container: canvas, elements: elementsFor(), style: cyStyle(), layout: { name: "preset" }, minZoom: .1, maxZoom: 3, wheelSensitivity: 2 });
       paintMode();
       const placed = cy.nodes().filter(n => !!positions[n.id()]).length;
       if (placed < cy.nodes().length * 0.6) relayout(false, true);      // Erstanordnung wird gespeichert
