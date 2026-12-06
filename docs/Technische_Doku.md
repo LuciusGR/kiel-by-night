@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.21.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.23.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -152,7 +152,7 @@ Edge Function `supabase/functions/db-migrate/index.ts`, Aufrufskript `tools/db-m
 
 ### 4.10 Karten-Export (CSV, Excel)
 
-`MapView` zeigt „Herunterladen“ (`details.export-menu`): Excel mit den Blättern Knoten und Verbindungen oder je eine CSV. Die Tabellen baut `mapTables()` in `web/js/export.js` aus den geladenen Knoten und Kanten (Verbindungen mit Namen, Knoten mit Anzahl der Verbindungen, ID als letzte Spalte; bei der ST-Karte zusätzlich Kategorie und Verstorben). `toCsv()` schreibt UTF-8 mit BOM und Semikolon (deutsches Excel) und entschärft Zellen, die mit `= + - @` beginnen, mit einem vorangestellten `'`. `toXlsx()` schreibt eine schlichte .xlsx von Hand (ZIP ohne Kompression, Textzellen, fette Kopfzeile, fixierte erste Zeile), ohne Bibliothek und ohne CDN. Der Export liest nur, was die Person ohnehin sieht, es gibt kein neues Recht. Quelle gibt den Dateinamen über `src.exportName` vor. Test: `node tests/export_test.mjs`.
+`MapView` zeigt „Herunterladen“ (`details.export-menu`): Bild (.png) über `cy.png({ output: "blob-promise", full: true, scale: 2, bg: --surface })` (ganze Karte, nicht nur der Ausschnitt, ohne Bibliothek), Excel mit den Blättern Knoten und Verbindungen oder je eine CSV. Die Tabellen baut `mapTables()` in `web/js/export.js` aus den geladenen Knoten und Kanten (Verbindungen mit Namen, Knoten mit Anzahl der Verbindungen, ID als letzte Spalte; bei der ST-Karte zusätzlich Kategorie und Verstorben). `toCsv()` schreibt UTF-8 mit BOM und Semikolon (deutsches Excel) und entschärft Zellen, die mit `= + - @` beginnen, mit einem vorangestellten `'`. `toXlsx()` schreibt eine schlichte .xlsx von Hand (ZIP ohne Kompression, Textzellen, fette Kopfzeile, fixierte erste Zeile), ohne Bibliothek und ohne CDN. Der Export liest nur, was die Person ohnehin sieht, es gibt kein neues Recht. Quelle gibt den Dateinamen über `src.exportName` vor. Test: `node tests/export_test.mjs`.
 
 ### 4.9 Szenen-Import ohne Hochladen (`scene-import`)
 
@@ -328,6 +328,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 
+- **06.12.2026 (Version 1.23.0):** `map.js`: Menü „Herunterladen“ um „Bild (.png)“ erweitert (`cy.png` mit `full`, `scale: 2`, Hintergrund `--surface`). Keine Migration, Rechte unverändert.
 - **06.12.2026 (Version 1.21.0):** `characters.js`: `sheet.merits` wird in drei Kacheln (Vorteil, Hintergrund, Nachteil, Filter über `kind`, `data-kind`) statt in einer gezeigt; Einträge bekommen optional `note` (`details.merit-note`, standardmäßig zu; Offen-Zustand im `meritOpen`-WeakSet, nicht gespeichert; Knopf `data-merit-toggle` für alle); Schema und Rechte unverändert. U276 angepasst und erweitert.
 
 - **06.12.2026 (Version 1.20.0):** Keepalive schreibt: Migration `20261206120000` (Tabelle `keepalive`, Funktion `ping_write()`), `keepalive.yml` zweimal täglich auf `rpc/ping_write`. Tests R361 bis R368, R193 auf 6 Funktionsrechte.
