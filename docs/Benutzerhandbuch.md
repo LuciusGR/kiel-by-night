@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.20.0
+Stand: 06.12.2026 · gilt für Website-Version 1.21.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -66,7 +66,7 @@ Weitere Teile des Bogens:
 - **Sprungmarken:** Unter dem Namen steht eine Leiste mit den Abschnitten (Kopf, Attribute, Fertigkeiten, Zustand, Disziplinen, Vorteile, XP, Würfeln, Notizen). Ein Tipp springt dorthin, die Leiste bleibt beim Scrollen stehen.
 - **Clan:** Beim Tippen schlägt das Feld die Clans vor, freie Eingabe bleibt möglich.
 - **Porträt:** Im Modus Bearbeitung „Porträt wählen“. Zur Auswahl stehen die Bilder aus dem Bereich Dokumente, ein neues Bild lädst du dort hoch. Das Porträt erscheint auch auf der Charakterkarte.
-- **Vorteile, Hintergründe, Nachteile:** „Eintrag hinzufügen“, dann Name, Art und Punkte. Die Summen je Art stehen darüber. Das Freitextfeld „Weitere Vorteile & Nachteile“ bleibt für Altes und Ergänzungen.
+- **Vorteile, Hintergründe, Nachteile:** Drei eigene Kacheln nebeneinander (am Handy untereinander). In jeder: „Vorteil / Hintergrund / Nachteil hinzufügen“, dann Name und Punkte. Unter jedem Eintrag steht eingeklappt „Beschreibung / Regelbezug“ (genauere Beschreibung, Buchseite). Ein Klick klappt das Textfeld auf, mehrere können gleichzeitig offen sein. Der Knopf „Alle aufklappen / Alle zuklappen“ über den Kacheln steuert alle auf einmal. Die Summe steht in der Überschrift der Kachel. Das Freitextfeld „Weitere Vorteile & Nachteile“ bleibt für Altes und Ergänzungen.
 - **XP-Verlauf:** Betrag, Art (ausgegeben oder erhalten) und wofür eintragen, „Eintragen“. Der Eintrag rechnet „XP gesamt“ oder „XP ausgegeben“ mit. ✕ entfernt ihn und rechnet zurück. Vergibt der ST XP, steht das hier ebenfalls.
 - **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht, ändert den Bogen nie und ist nur für dich sichtbar: Hunger und Willpower trägst du selbst ein.
 
@@ -246,6 +246,9 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - Der Zugang ist nur für die Chronik-Gruppe vorgesehen. Die Seite ist nicht für Suchmaschinen gedacht (noindex).
 
 ## 14. Änderungen an diesem Handbuch
+
+
+- **06.12.2026 (Version 1.21.0):** Charakterbogen: Vorteile, Hintergründe und Nachteile stehen in drei eigenen Kacheln, jeder Eintrag hat einen aufklappbaren Freitext für Beschreibung und Regelbezug (Abschnitt 4).
 
 - **16.11.2026 (Version 1.19.2):** Karten: Symbole sitzen mittig im Knoten, die Verbindungen zeigen auf die Mitte (Abschnitt 7).
 

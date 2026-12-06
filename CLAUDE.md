@@ -21,3 +21,7 @@ Aufrufe (aus `tests/uat`, Abhängigkeiten einmalig mit `npm install`):
 | Smoke | `node smoke.mjs` in `tests/browser` | rund 2 Minuten |
 
 In der Claude-Cloud-Umgebung ist Chromium vorinstalliert: `CHROME=/opt/pw-browsers/chromium` setzen und Playwright nicht neu installieren.
+
+## Versionsnummer
+
+Regel des Betreibers (06.12.2026): Die Versionsnummer wird nur beim Merge erhöht. Ein Branch trägt höchstens eine Erhöhung gegenüber `main`, weitere Änderungen im Branch kommen unter denselben Eintrag in `CHANGELOG.md`.

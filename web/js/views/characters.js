@@ -13,7 +13,7 @@ export function normSheet(s) {
   s.attr = s.attr || {}; for (const [, l] of ATTR) for (const a of l) if (s.attr[a] == null) s.attr[a] = 1;
   s.skills = s.skills || {}; for (const [, l] of SKILLS) for (const k of l) if (!s.skills[k]) s.skills[k] = { v: 0, spec: "" };
   s.disc = Array.isArray(s.disc) ? s.disc : [];
-  s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots }
+  s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots, note? }
   s.xplog = Array.isArray(s.xplog) ? s.xplog : [];      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
   s.portrait = s.portrait && s.portrait.path ? s.portrait : null; // { id, path }: ein Bild aus dem Bereich Dokumente
   s.health = Array.isArray(s.health) ? s.health : []; s.wp = Array.isArray(s.wp) ? s.wp : [];
@@ -207,6 +207,7 @@ function trackUI(arr, len, editable, set, label) {
   return b;
 }
 
+const meritOpen = new WeakSet();   // aufgeklappte Beschreibungen der Vorteile (nur Anzeige, nicht im Bogen gespeichert)
 function sheetUI(data, s, ed, save, redraw) {
   const txt = (label, key, obj = s, ph = "") => { const id = "f-" + key; return h("div", { class: "field" }, h("label", { for: id }, label), h("input", { type: "text", id, value: obj[key] || "", placeholder: ph, disabled: ed ? null : true, oninput: e => { obj[key] = e.target.value; save(); } })); };
   const area = (label, key, ph) => { const id = "f-" + key; return h("div", { class: "field" }, h("label", { for: id }, label), h("textarea", { id, placeholder: ph || "", disabled: ed ? null : true, oninput: e => { s[key] = e.target.value; save(); } }, s[key])); };
@@ -250,18 +251,32 @@ function sheetUI(data, s, ed, save, redraw) {
       h("textarea", { id: "discp-" + i, placeholder: "Kräfte, z. B. Awe, Lingering Kiss", disabled: ed ? null : true, oninput: e => { d.powers = e.target.value; save(); } }, d.powers || "")));
   });
   out.append(h("div", { class: "panel", "data-sec": "Disziplinen" }, h("h4", {}, "Disziplinen"), discs, ed ? h("button", { class: "btn small", type: "button", onclick: () => set(() => s.disc.push({ name: "", lvl: 1, powers: "" })) }, "Disziplin hinzufügen") : null));
-  // Vorteile, Hintergründe und Nachteile als Einträge mit Punkten (das Freitextfeld darunter bleibt für Altes und Ergänzungen)
-  const KINDS = ["Vorteil", "Hintergrund", "Nachteil"];
-  const merits = h("div", {});
-  s.merits.forEach((mt, i) => merits.append(h("div", { class: "disc merit" },
-    h("input", { type: "text", id: "merit-" + i, value: mt.name || "", placeholder: "Name, z. B. Ressourcen", disabled: ed ? null : true, "aria-label": "Vorteil oder Nachteil", oninput: e => { mt.name = e.target.value; save(); } }),
-    h("select", { "aria-label": "Art", disabled: ed ? null : true, onchange: e => { mt.kind = e.target.value; save(); } }, ...KINDS.map(k => h("option", { value: k, selected: (mt.kind || "Vorteil") === k ? true : null }, k))),
-    dotsUI(mt.dots || 0, 5, ed, v => set(() => mt.dots = v), mt.name || "Vorteil"),
-    ed ? h("button", { class: "btn small", type: "button", "aria-label": "Eintrag entfernen", onclick: () => set(() => s.merits.splice(i, 1)) }, "✕") : h("span"))));
-  const sum = k => s.merits.filter(x => (x.kind || "Vorteil") === k).reduce((a, x) => a + (x.dots || 0), 0);
-  out.append(h("div", { class: "panel stack", "data-sec": "Vorteile" }, h("h4", {}, "Vorteile, Hintergründe, Nachteile"),
-    s.merits.length ? h("div", { class: "muted mono", style: "font-size:.86rem" }, KINDS.map(k => k + ": " + sum(k)).join(" · ")) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
-    merits, ed ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => set(() => s.merits.push({ name: "", kind: "Vorteil", dots: 1 })) }, "Eintrag hinzufügen")) : null));
+  // Vorteile, Hintergründe und Nachteile: je eine eigene Kachel mit Einträgen und Punkten (Daten weiter in s.merits, Feld "kind"; das Freitextfeld darunter bleibt für Altes und Ergänzungen)
+  const KINDS = [["Vorteil", "Vorteile", "z. B. Ressourcen"], ["Hintergrund", "Hintergründe", "z. B. Kontakte"], ["Nachteil", "Nachteile", "z. B. Verfolgt"]];
+  const kindOf = mt => KINDS.some(k => k[0] === mt.kind) ? mt.kind : "Vorteil";
+  const noteEls = [];   // alle Freitextblöcke, für den Knopf "Alle auf-/zuklappen"
+  const syncToggle = () => { toggleAll.textContent = noteEls.every(x => x.el.open) ? "Alle zuklappen" : "Alle aufklappen"; };
+  const toggleAll = h("button", { class: "btn small", type: "button", "data-merit-toggle": "1", onclick: () => { const open = !noteEls.every(x => x.el.open); noteEls.forEach(x => { x.el.open = open; if (open) meritOpen.add(x.mt); else meritOpen.delete(x.mt); }); syncToggle(); } });
+  // aufklappbarer Freitext je Eintrag (Beschreibung, Regelbezug): standardmäßig zu, jeder Block klappt einzeln auf
+  const noteBlock = (mt, i, kind) => {
+    const el = h("details", { class: "merit-note", open: meritOpen.has(mt) ? true : null, ontoggle: e => { if (e.target.open) meritOpen.add(mt); else meritOpen.delete(mt); syncToggle(); } },
+      h("summary", {}, "Beschreibung / Regelbezug"),
+      h("textarea", { id: "meritn-" + i, placeholder: "Genauere Beschreibung, Regelbezug (z. B. Buchseite)", "aria-label": "Beschreibung zu " + (mt.name || kind), disabled: ed ? null : true, oninput: e => { mt.note = e.target.value; save(); } }, mt.note || ""));
+    noteEls.push({ el, mt }); return el;
+  };
+  const meritGrid = h("div", { class: "grid3" }, ...KINDS.map(([kind, title, ph]) => {
+    const rows = s.merits.map((mt, i) => ({ mt, i })).filter(x => kindOf(x.mt) === kind);
+    const total = rows.reduce((acc, x) => acc + (x.mt.dots || 0), 0);
+    return h("div", { class: "panel stack", "data-kind": kind }, h("h4", {}, title + (rows.length ? " · " + total : "")),
+      rows.length ? h("div", {}, ...rows.map(({ mt, i }) => h("div", { class: "disc merit" },
+        h("input", { type: "text", id: "merit-" + i, value: mt.name || "", placeholder: "Name, " + ph, disabled: ed ? null : true, "aria-label": kind, oninput: e => { mt.name = e.target.value; save(); } }),
+        dotsUI(mt.dots || 0, 5, ed, v => set(() => mt.dots = v), mt.name || kind),
+        ed ? h("button", { class: "btn small", type: "button", "aria-label": kind + " entfernen", onclick: () => set(() => s.merits.splice(i, 1)) }, "✕") : h("span"),
+        (ed || mt.note) ? noteBlock(mt, i, kind) : null))) : (ed ? null : h("p", { class: "muted" }, "Noch keine Einträge.")),
+      ed ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => set(() => s.merits.push({ name: "", kind, dots: 1 })) }, kind + " hinzufügen")) : null);
+  }));
+  syncToggle();
+  out.append(h("div", { class: "stack", "data-sec": "Vorteile" }, noteEls.length ? h("div", {}, toggleAll) : null, meritGrid));
   // XP-Verlauf: jeder Eintrag verändert "XP gesamt" (erhalten) oder "XP ausgegeben"
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));
