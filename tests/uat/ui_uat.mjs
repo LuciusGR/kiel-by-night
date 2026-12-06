@@ -1732,6 +1732,52 @@ T("U315", "ST-Karte", "Puffer nicht erreichbar (Migration fehlt): Karte lädt we
   await p.waitForTimeout(1500); assert.equal(await cyEval(p, cy => cy.nodes().length), 5); await waitToast(p, /Änderungspuffer nicht verfügbar/); return p;
 });
 
+T("U316", "Creator", "Regelbücher: 17 Clans, Hecata zeigt Oblivion, Bane und Variante; Oblivion-Kräfte mit Amalgam-Hinweis, Zeremonie-Auswahl, Amalgam-Fehler", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click();
+  assert.equal(await p.locator(".clans [data-v]").count(), 17, "14 Clans, Caitiff, Thin-Blood, Anderer Clan");
+  await p.locator('.clans [data-v="Hecata"]').click(); const t = await p.locator(".notice").first().innerText(); assert.match(t, /Auspex, Fortitude, Oblivion/); assert.match(t, /Bane: Painful Kiss/); assert.match(t, /Compulsion: Morbidity/);
+  assert.match(await p.locator("[data-bane-variant]").innerText(), /Decay/); await p.locator("#cr-baneVariant").check(); assert.equal(await p.locator("#cr-baneVariant").isChecked(), true);
+  await p.locator('.clans [data-v="Lasombra"]').click(); assert.equal(await p.locator("#cr-baneVariant").isChecked(), false, "Variante wird beim Clanwechsel zurückgesetzt"); assert.match(await p.locator("[data-bane-variant]").innerText(), /Callousness/);
+  await p.locator('[data-step-btn="4"]').click(); await p.selectOption("#cr-disc0", "Oblivion"); await p.selectOption("#cr-disc1", "Potence");
+  assert.equal(await p.locator("#cr-ceremony").count(), 1, "Zeremonie-Feld bei Oblivion");
+  const opts = await p.locator("#cr-pw-Oblivion2 option").allInnerTexts(); assert.ok(opts.some(o => /Arms of Ahriman \(Amalgam: Potence 2\)/.test(o)), opts.join("|"));
+  await p.selectOption("#cr-pw-Oblivion1", "Ashes to Ashes"); await p.selectOption("#cr-pw-Oblivion2", "Arms of Ahriman"); await p.selectOption("#cr-ceremony", "The Gift of False Life");
+  assert.match(await p.locator("[data-step-problems]").innerText(), /Arms of Ahriman ist eine Amalgam-Kraft und braucht Potence 2/);
+  await p.selectOption("#cr-pw-Oblivion2", "Shadow Cast"); assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Amalgam/); return p;
+});
+T("U317", "Creator", "Regelbücher: Sabbat-Jäger-Typen nur mit Sekte Sabbat, Reclaimer mit festem Punkt und Folgen, Path of Enlightenment mit Pfad-Conviction", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Tremere"]').click();
+  await p.locator('[data-step-btn="5"]').click(); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="reclaimer"]').isDisabled(), true, "ohne Sabbat gesperrt"); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="trapdoor"]').isDisabled(), false);
+  await p.locator('[data-step-btn="1"]').click(); await p.selectOption("#cr-sect", "Sabbat"); await p.locator('[data-step-btn="5"]').click();
+  assert.equal(await p.locator('#lbl-cr-pred + div [data-v="reclaimer"]').isDisabled(), false); await p.locator('[data-v="reclaimer"]').click();
+  const eff = await p.locator("[data-pred-effects]").innerText(); assert.match(eff, /-2 Humanity/); assert.match(eff, /\+1 Blood Potency/); assert.match(eff, /\+1 Blood Sorcery/); assert.match(eff, /Sweet Tooth/);
+  await p.locator('[data-v="trapdoor"]').click(); assert.equal(await p.locator("#lbl-cr-palt2").count(), 1, "zweite Wahlgruppe bei Trapdoor"); assert.equal(await p.locator("#lbl-cr-palt").count(), 1);
+  await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 1); await p.selectOption("#cr-path", "Path of Caine"); await p.locator("#cr-cv0").fill("Der Pfad ist alles"); await p.locator("#cr-ts0").fill("Ritual der Asche");
+  assert.match(await p.locator("[data-step-problems]").innerText(), /mindestens eine Conviction zum Pfad/); await p.locator("#cr-cvpath0").check();
+  assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Pfad/);
+  await p.locator('[data-step-btn="1"]').click(); await p.selectOption("#cr-sect", "Camarilla"); await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 0, "Pfad nur bei Sabbat"); return p;
+});
+T("U318", "Creator", "Regelbücher: Loresheets als eigene Art, nur eine pro Charakter; Caitiff-Vorteile nur für Caitiff; Ritae nur Sabbat", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Tremere"]').click(); await p.locator('[data-step-btn="7"]').click();
+  await p.selectOption("#cr-advkind", "Loresheet"); const ls = await p.locator("#cr-advname option").allInnerTexts(); assert.ok(ls.length >= 55 && ls.includes("The Bahari") && ls.includes("Sascha Vykos"), ls.length + "");
+  await p.selectOption("#cr-advname", "Loresheet: The Bahari"); await p.selectOption("#cr-advdots", "2"); await p.locator("[data-add-adv]").click();
+  await p.selectOption("#cr-advkind", "Loresheet"); await p.selectOption("#cr-advname", "Loresheet: Golconda"); await p.selectOption("#cr-advdots", "1"); await p.locator("[data-add-adv]").click(); assert.match(await p.locator("[data-step-problems]").innerText(), /nur eine Loresheet/);
+  await p.selectOption("#cr-advkind", "Vorteil"); assert.ok(!(await p.locator("#cr-advname option").allInnerTexts()).includes("Mockingbird"), "Caitiff-Vorteil bei Tremere nicht angeboten");
+  assert.ok((await p.locator("#cr-advname option").allInnerTexts()).includes("Luck of the Devil"));
+  await p.selectOption("#cr-advkind", "Hintergrund"); assert.ok(!(await p.locator("#cr-advname option").allInnerTexts()).includes("Ritae"), "Ritae nur Sabbat");
+  await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Caitiff"]').click(); await p.locator('[data-step-btn="7"]').click(); await p.selectOption("#cr-advkind", "Vorteil");
+  assert.ok((await p.locator("#cr-advname option").allInnerTexts()).includes("Mockingbird"), "Caitiff sieht Caitiff-Vorteile"); return p;
+});
+T("U319", "Creator", "Regelbücher: Thin-Blood mit Alchemist wählt eine Formel, mit Discipline Affinity Disziplin und Kraft; neue Thin-Blood-Einträge", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Thin-Blood"]').click(); await p.locator('[data-step-btn="7"]').click();
+  for (const n of ["Abhorrent Blood", "Faith-Proof", "Swift Feeder", "Heliophobia", "Sun-Faded", "Unending Hunger"]) assert.equal(await p.locator(`[data-tb="${n}"]`).count(), 1, n);
+  await p.locator('[data-tb="Thin-blood Alchemist"]').click(); await p.locator('[data-tb="Sun-Faded"]').click(); assert.equal(await p.locator("#cr-formula").count(), 1);
+  assert.match(await p.locator("[data-step-problems]").innerText(), /Formel der Stufe 1/); await p.selectOption("#cr-formula", "Haze"); assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Formel/);
+  await p.locator('[data-tb="Discipline Affinity"]').click(); await p.locator('[data-tb="Heliophobia"]').click(); assert.equal(await p.locator("#cr-thindisc").count(), 1);
+  await p.selectOption("#cr-thindisc", "Celerity"); assert.equal(await p.locator("#cr-pw-Celerity1").count(), 1); await p.selectOption("#cr-pw-Celerity1", "Rapid Reflexes");
+  assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Discipline Affinity|Celerity/); return p;
+});
+
 // =====================================================================
 // Ausführen
 // =====================================================================
