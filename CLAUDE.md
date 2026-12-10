@@ -2,6 +2,15 @@
 
 Projektwissen steht in `docs/Technische_Doku.md` und `docs/Benutzerhandbuch.md`. Diese Datei hält nur Arbeitsregeln fest.
 
+## VTM-Brain (Nachschlagewerk zu V5 und zur Chronik)
+
+Regelwissen zu Vampire: The Masquerade V5 und Chronik-Wissen stehen im privaten Repo `LuciusGR/vtm-brain` (LLM-Wiki, Muster nach Karpathy). Es ist bewusst nicht in diesem öffentlichen Repo, weil es Regelbuch-Auszüge und Geheimnisse des Storytellers enthalten kann.
+
+- Bei Regelfragen, NPC- oder Orts-Fragen zur Chronik und vor Änderungen an Würfel- oder Charakterregeln zuerst das Brain anhängen (`add_repo` mit `LuciusGR/vtm-brain`, danach klonen) und dort `index.md` lesen.
+- Das Schema und die Arbeitsabläufe (Ingest, Query, Lint, Zitierpflicht mit Buch und Seite) stehen in der `CLAUDE.md` des Brain-Repos und gelten dort. Nichts daraus hier duplizieren.
+- Neues Wissen aus Sessions oder Regelentscheidungen wird im Brain abgelegt, nicht in diesem Repo.
+- Inhalte mit `sichtbarkeit: st-only` aus dem Brain nie in dieses Repo, in Tests, Beispieldaten oder Commit-Texte übernehmen.
+
 ## Testsuiten laufen über einen günstigen Unteragenten
 
 Regel des Betreibers (12.11.2026): Die Testsuiten startet nicht die Hauptsitzung, sondern ein günstiger Unteragent (Agent-Werkzeug mit `model: "haiku"`). Grund: Die Läufe dauern lange und erzeugen viel Ausgabe, die im teuren Hauptmodell nichts verloren hat.
