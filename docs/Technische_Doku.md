@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.28.0 (siehe `CHANGELOG.md`)
+Stand: 06.12.2026 · gilt für Website-Version 1.29.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -217,6 +217,8 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
 | `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
 | `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
+| `20261213120000_wiki_disziplinen_v1_29.sql` | Kategorie „Disziplinen“ mit 23 Wiki-Seiten (nur Daten, kein Schema; idempotent, legt nur Fehlendes an) |
+| `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten: XP, Haven, Backgrounds, Merits und Flaws (nur Daten, idempotent) |
 | `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
 | `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
@@ -359,6 +361,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **13.12.2026 (Version 1.29.0):** Wiki mit V5-Regelseiten befüllt: zwei Datenmigrationen (`20261213120000_wiki_disziplinen_v1_29`, `20261213120100_wiki_regeln_xp_haven_v1_29`), Kategorien „Disziplinen“ und „Regeln“, 29 Seiten aus dem Brain (nur offizielle V5-Bücher, Status Entwurf). Seiten ohne Ersteller (`created_by` leer), löschen darf nur der ST. Tabellen der Quelle sind in Aufzählungen umgesetzt, weil `formatInto()` keine Tabellen kennt. Keine Code- und Rechteänderung.
 - **06.12.2026 (Version 1.28.0):** Entwürfe löschen: `deleteDraft()` in `creator.js` (Rückfrage, `delete().select("id")`, Meldung bei 0 Zeilen), Knopf `data-delete-draft` an der Karte in `characters.js` (nur eigene Entwürfe) und `data-discard` in der Kopfzeile des Creators. Keine Datenbankänderung, Policy `characters_delete` seit 1.24.0.
 - **06.12.2026 (Version 1.27.0):** Charakter-Creator berücksichtigt alle V5-Regelbücher (Abschnitt 4.14): neue Clans, Bane-Varianten, Oblivion und Amalgam-Kräfte, 14 neue Jäger-Typen (8 nur Sabbat), Path of Enlightenment, Master List, Caitiff-Vorteile, Loresheet-Katalog, Thin-Blood-Erweiterungen. Keine Datenbankänderung.
 - **06.12.2026 (Version 1.26.0):** ST-Karte über Puffer bearbeitbar: Tabelle `st_map_changes` (Migration `20261206150000`, Policy `st_map_changes_all`, Policies 69), `web/js/mapchanges_logic.js` (Formular ↔ Notion-Eigenschaften, `diffProps`, `relDiff`, `overlay`, `describe`, `buildBatch`), `views/mapchanges.js` (Datenbank, `changesPanel()`), `storyteller.js` (`notionSource()` mit `addNode`, `updateNode`, `deleteNode`, `addEdge`, `updateEdge`, `deleteEdge` auf den Puffer, `undoBtn()`), `map.js` (Haken `types`, `nodeFields`, `freeLayout`, Vormerk-Markierung). Stapelformat `docs/Notion_Batch_v1.md`. Tests R451 bis R465, `tests/mapchanges_test.mjs`, U310 bis U315.
