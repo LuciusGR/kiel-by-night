@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.29.0 – 13.12.2026
+- **Wiki mit V5-Regeln befüllt.** Neue Kategorie **Disziplinen** (23 Seiten): Disziplinen aller 14 Clans plus Caitiff und Thin-Bloods mit Zuordnung Clan zu Disziplin und zurück, Lernen und Steigern, die elf Disziplinen einzeln (Animalism bis Protean, Oblivion, Blood Sorcery), Rituale, Oblivion-Zeremonien, Thin-Blood-Alchemie und die zusätzlichen Kräfte aus Players Guide, Companion, Gehenna War, The Black Hand, Blood-Stained Love und Cults of the Blood Gods.
+- Neue Kategorie **Regeln** (6 Seiten): XP-Vergabe, Kostentabelle und Erwerb neuer Vorteile (Merits, Backgrounds, Contacts, Loresheets, Disziplinen, Blood Potency), alle Haven-Regeln (Basis-Haven, Haven-Merits und -Flaws, geteilte Havens, Sonne und Schlaf, Verlust), Backgrounds, Merits und Flaws, Erfahrung und Verbesserung.
+- Jede Seite nennt am Ende Buch und Seitenzahl; Status Entwurf. Nur offizielle V5-Bücher, kein Fan-Material.
+- **Datenbank:** zwei reine Datenmigrationen (`20261213120000_wiki_disziplinen_v1_29`, `20261213120100_wiki_regeln_xp_haven_v1_29`), idempotent, kein Schema, keine Rechte. Tabellen der Quelle sind als Aufzählung umgesetzt (die Wiki-Formatierung kennt keine Tabellen).
+- **Inbetriebnahme:** Stand nach `main`, dann `node tools/db-migrate.mjs apply 20261213120000_wiki_disziplinen_v1_29 --dry-run`, danach ohne `--dry-run`, ebenso die zweite Datei (oder beide Dateien im SQL-Editor ausführen). Die Seiten haben keinen Ersteller, löschen darf nur der ST.
+
 ## 1.28.0 – 06.12.2026
 - **Charakter-Entwürfe löschen.** Eigene Entwürfe lassen sich jetzt direkt in der Liste („Meine Charaktere in Arbeit“) mit **„Entwurf löschen“** entfernen, ohne den Creator zu öffnen. Im Creator steht der Knopf in der Kopfzeile und damit in **jedem** Schritt (vorher nur im letzten, als „Entwurf löschen“ neben „Zur Prüfung einreichen“). Beide Wege fragen vorher nach und löschen endgültig. Eingereichte Charaktere haben keinen Löschknopf (sie zuerst zurückziehen). Gemeinsame Funktion `deleteDraft()` in `creator.js`; sie meldet auch, wenn die Datenbank nichts gelöscht hat.
 - **Keine Datenbankänderung.** Die Policy `characters_delete` (Besitzer nur im Status Entwurf) gab es seit 1.24.0.

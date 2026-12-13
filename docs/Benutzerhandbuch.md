@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.28.0
+Stand: 06.12.2026 · gilt für Website-Version 1.29.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -143,6 +143,7 @@ Gemeinsames Wissen der Gruppe in **Kategorien** mit **Seiten**.
 - **Kategorie hinzufügen:** alle dürfen neue Kategorien anlegen. Umbenennen und Löschen darf nur der ST (leere Kategorien).
 - Seiten bearbeiten darf jeder, **löschen** nur der Ersteller und der ST.
 - **Verlauf:** Unter dem Artikel steht „Verlauf (n)“ mit den früheren Ständen der Seite (Datum und wer ihn geschrieben hatte). „Ansehen“ zeigt den alten Text, „Wiederherstellen“ macht ihn wieder zum aktuellen. Dabei geht nichts verloren, der bisherige Stand wandert selbst in den Verlauf. Je Seite bleiben die letzten 30 Stände.
+- **Regelseiten (seit 1.29.0):** Die Kategorien **Disziplinen** (Disziplinen aller Clans, Kräfte, Rituale, Alchemie) und **Regeln** (XP-Vergabe und neue Vorteile, Haven, Backgrounds, Merits und Flaws) enthalten V5-Regeln aus den offiziellen Büchern, jeweils mit Quelle und Seitenzahl am Ende der Seite. Status: Entwurf, noch nicht am Buch gegengeprüft.
 - Die Kategorie **ST-Notizen** (mit Hinweis „versteckt“) sehen nur der ST.
 - **Einzelne Seite verstecken:** Der ST setzt bei einer Seite das Häkchen „Nur für den ST sichtbar“ (beim Bearbeiten) oder klickt oben rechts auf „Nur für ST sichtbar“. Die Seite erscheint dann in der Liste mit „versteckt“ nur bei dir. „Für alle sichtbar machen“ hebt das wieder auf. Spieler sehen die Seite nicht, auch nicht über einen `[[Verweis]]`.
 
@@ -263,6 +264,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **13.12.2026 (Version 1.29.0):** Wiki: neue Kategorien Disziplinen und Regeln mit V5-Regelseiten (Abschnitt 8).
 - **06.12.2026 (Version 1.28.0):** Entwürfe von Charakteren lassen sich in der Liste und in jedem Creator-Schritt löschen (Abschnitt 4).
 - **06.12.2026 (Version 1.27.0):** Charakter-Creator berücksichtigt alle V5-Regelbücher: neue Clans, Bane-Varianten, Oblivion, Jäger-Typen, Path of Enlightenment, Loresheets, Thin-Blood-Auswahl (Abschnitt 4).
 - **06.12.2026 (Version 1.26.0):** Beziehungskarte bearbeiten: Änderungen an NPCs und Beziehungen werden vorgemerkt (Puffertabelle), als Stapel kopiert und von Claude in Notion übernommen (Abschnitt 10).
