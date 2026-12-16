@@ -13,6 +13,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+// DATA_SOURCE=brain: kein Notion-Zugriff mehr, die Function liefert nur den Cache (befüllt aus dem Brain, siehe tools/brain-to-cache.mjs).
+const DATA_SOURCE = (Deno.env.get("DATA_SOURCE") ?? "notion").toLowerCase();
 const NOTION_API = Deno.env.get("NOTION_API_BASE") ?? "https://api.notion.com/v1"; // nur für Tests überschreiben
 
 // Aus der Übergabe, Abschnitt 5. Per Secret überschreibbar.
@@ -163,6 +165,12 @@ Deno.serve(async (req) => {
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const { data: cached } = await admin.from("notion_cache").select("payload, fetched_at").eq("id", 1).maybeSingle();
+
+  if (DATA_SOURCE === "brain") {
+    return cached
+      ? json(200, { ...cached.payload, fetched_at: cached.fetched_at, source: "brain" })
+      : json(500, { error: "cache_empty", message: "Cache leer: Brain-Daten mit tools/brain-to-cache.mjs einspielen" });
+  }
 
   if (!refresh && cached) return json(200, { ...cached.payload, fetched_at: cached.fetched_at, source: "cache" });
 

@@ -8,3 +8,4 @@ tests/.pgdata/
 tests/browser/node_modules/
 tests/browser/shots/
 dist/
+.brain-out/
