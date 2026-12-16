@@ -19,10 +19,18 @@ import crypto from "node:crypto";
 export function parseFrontmatter(src) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(src);
   if (!m) return { fm: {}, body: src };
-  const fm = {};
-  for (const line of m[1].split(/\r?\n/)) {
+  const fm = {}, lines = m[1].split(/\r?\n/);
+  const unq = (x) => { x = x.trim(); return /^".*"$/.test(x) ? x.slice(1, -1).replace(/\\"/g, '"') : /^'.*'$/.test(x) ? x.slice(1, -1) : x; };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const k = /^([A-Za-z_][\w]*):\s*(.*)$/.exec(line);
     if (!k) continue;
+    if (k[2].trim() === "" && /^\s+-\s/.test(lines[i + 1] || "")) { // YAML-Liste (z. B. map_tags)
+      const items = [];
+      while (/^\s+-\s/.test(lines[i + 1] || "")) items.push(unq(lines[++i].replace(/^\s+-\s+/, "")));
+      fm[k[1]] = items;
+      continue;
+    }
     let v = k[2].trim();
     if (/^".*"$/.test(v)) v = v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
     else if (/^'.*'$/.test(v)) v = v.slice(1, -1);
@@ -98,7 +106,7 @@ export function build(brainDir, oldCache) {
     const { fm, body } = parseFrontmatter(fs.readFileSync(path.join(wiki, "figuren", f), "utf8"));
     const name = fm.titel || pretty(slug), label = fm.map_label || name;
     const id = old.get(norm(label)) || old.get(norm(name)) || "brain-" + slug;
-    const n = { slug, id, url: "", name, label, tags: "", notes: notesFrom(body, nameOf), fraktion: fm.fraktion || "", rank: fm.generation_rang || "",
+    const n = { slug, id, url: "", name, label, tags: Array.isArray(fm.map_tags) ? fm.map_tags.join("|") : "", notes: notesFrom(body, nameOf), fraktion: fm.fraktion || "", rank: fm.generation_rang || "",
       clan: deriveClan(fm.clan, fm.clan_sekte), clanSekte: fm.clan_sekte || "", sekte: deriveSekte(fm.clan_sekte), status: fm.status || "", kategorie: ["Kernfigur", "Nebenfigur", "Statist"].includes(fm.kategorie_chronik) ? fm.kategorie_chronik : "", wesen: fm.wesen || "" };
     npcs.push(n); bySlug.set(slug, n);
   }
@@ -129,7 +137,7 @@ export const toSql = (payload, at = new Date().toISOString()) =>
 // über Name/Map-Label gegen notion_cache zugeordnet, damit nichts von Hand kopiert werden muss.
 export function toCompactSql(payload, at = new Date().toISOString()) {
   const slugOf = new Map(payload.npcs.map((n) => [n.id, n.slug]));
-  const npcs = payload.npcs.map((n) => [n.slug, n.name, n.label, n.notes, n.fraktion, n.rank, n.clan, n.clanSekte, n.sekte, n.status, n.kategorie, n.wesen]);
+  const npcs = payload.npcs.map((n) => [n.slug, n.name, n.label, n.notes, n.fraktion, n.rank, n.clan, n.clanSekte, n.sekte, n.status, n.kategorie, n.wesen, n.tags]);
   const ref = (text, ids) => (ids[0] ? "n:" + slugOf.get(ids[0]) : "t:" + text);
   const rels = payload.rels.map((r) => [r.id.replace("brain-e-", ""), ref(r.von, r.vonIds), ref(r.nach, r.nachIds), r.beschreibung, r.richtung]);
   const nz = `regexp_replace(lower(%s), '[^a-z0-9äöüß]+', ' ', 'g')`;
@@ -138,7 +146,7 @@ export function toCompactSql(payload, at = new Date().toISOString()) {
 with src as (select (select v from public.brain_stage where k = 'n') n, (select v from public.brain_stage where k = 'r') r),
 old as (select o->>'id' id, ${nz.replace("%s", "trim(o->>'name')")} k1, ${nz.replace("%s", "trim(o->>'label')")} k2 from public.notion_cache c, jsonb_array_elements(c.payload->'npcs') o),
 np as (select e->>0 slug, e->>1 name, e->>2 label, e, coalesce((select id from old where k1 in (${nz.replace("%s", "e->>2")}, ${nz.replace("%s", "e->>1")}) or (k2 <> '' and k2 in (${nz.replace("%s", "e->>2")}, ${nz.replace("%s", "e->>1")})) limit 1), 'brain-' || (e->>0)) id from src, jsonb_array_elements(src.n) e),
-nj as (select jsonb_agg(jsonb_build_object('id', id, 'url', '', 'name', name, 'label', label, 'tags', '', 'notes', e->>3, 'fraktion', e->>4, 'rank', e->>5, 'clan', e->>6, 'clanSekte', e->>7, 'sekte', e->>8, 'status', e->>9, 'kategorie', e->>10, 'wesen', e->>11)) a from np),
+nj as (select jsonb_agg(jsonb_build_object('id', id, 'url', '', 'name', name, 'label', label, 'tags', coalesce(e->>12, ''), 'notes', e->>3, 'fraktion', e->>4, 'rank', e->>5, 'clan', e->>6, 'clanSekte', e->>7, 'sekte', e->>8, 'status', e->>9, 'kategorie', e->>10, 'wesen', e->>11)) a from np),
 rr as (select r.e->>0 rid, r.e->>3 beschr, r.e->>4 richt, r.e->>1 a, r.e->>2 b from src, jsonb_array_elements(src.r) r(e)),
 rs as (select rid, beschr, richt,
   coalesce(x.label, substr(a, 3)) von, coalesce(y.label, substr(b, 3)) nach, x.id vid, y.id nid

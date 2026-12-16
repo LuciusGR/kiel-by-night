@@ -8,7 +8,7 @@ import { build, parseEdges, deriveSekte, deriveClan, toSql } from "../tools/brai
 let n = 0; const t = (name, fn) => { try { fn(); n++; console.log("ok  " + name); } catch (e) { console.log("FAIL " + name + ": " + e.message); process.exitCode = 1; } };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brain-"));
 const w = (rel, s) => { fs.mkdirSync(path.dirname(path.join(dir, "wiki", rel)), { recursive: true }); fs.writeFileSync(path.join(dir, "wiki", rel), s); };
-w("figuren/aniq.md", `---\ntitel: "Aniq"\nwesen: Kindred\nstatus: Aktiv\nmap_label: "Aniq"\nkategorie_chronik: Kernfigur\nclan_sekte: "Ventrue / Camarilla"\nclan: Ventrue\n---\n\n# Aniq\n\n## Kurzprofil\nPrinz, Freund von [[mara]] und [[hafenamt|dem Amt]].\n\n## Aussehen\nGroß.\n`);
+w("figuren/aniq.md", `---\ntitel: "Aniq"\nwesen: Kindred\nstatus: Aktiv\nmap_label: "Aniq"\nkategorie_chronik: Kernfigur\nclan_sekte: "Ventrue / Camarilla"\nclan: Ventrue\nmap_tags:\n  - Cam\n  - "Taste: Moon"\nfraktion: Hof\n---\n\n# Aniq\n\n## Kurzprofil\nPrinz, Freund von [[mara]] und [[hafenamt|dem Amt]].\n\n## Aussehen\nGroß.\n`);
 w("figuren/mara.md", `---\ntitel: "Mara"\nwesen: Ghoul\nstatus: Aktiv\nmap_label: "Mara (Ghul)"\nkategorie_chronik: Nebenfigur\nclan_sekte: "Ghoul, Sekte Sabbat"\n---\n\n# Mara\nText ohne Kurzprofil.\n`);
 w("orte/hafenamt.md", `---\ntitel: "Hafenamt Kiel"\n---\n# Hafenamt\n`);
 w("beziehungen/x.md", `Text\n\n| Von | Typ | Nach | Notiz |\n|---|---|---|---|\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n| [[mara]] | ↔ wechselseitig | [[aniq]] |  |\n| [[aniq]] | — ungerichtet | [[hafenamt]] | |\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n| Koterie | → gerichtet | Garou (kein Knoten mit Seite) | Krieg |\n\n| Name | Clan |\n|---|---|\n| [[aniq]] | Ventrue |\n`);
@@ -17,7 +17,7 @@ t("Hilfen: Sekte, Clan", () => { assert.equal(deriveSekte("Ghoul, Sekte Sabbat")
 t("parseEdges: nur Kanten-Tabellen, Richtung aus Typ", () => { const e = parseEdges(fs.readFileSync(path.join(dir, "wiki/beziehungen/x.md"), "utf8")); assert.equal(e.length, 5); assert.deepEqual(e.map((x) => x.richtung), ["gerichtet", "wechselseitig", "ungerichtet", "gerichtet", "gerichtet"]); assert.equal(e[4].nach.alias, "Garou"); });
 t("build: Form wie Notion, Kurzprofil als Notizen, Links aufgelöst", () => {
   const { payload } = build(dir, null), a = payload.npcs.find((x) => x.name === "Aniq");
-  assert.equal(payload.npcs.length, 2); assert.equal(a.id, "brain-aniq"); assert.equal(a.sekte, "Camarilla"); assert.equal(a.kategorie, "Kernfigur");
+  assert.equal(payload.npcs.length, 2); assert.equal(a.id, "brain-aniq"); assert.equal(a.sekte, "Camarilla"); assert.equal(a.kategorie, "Kernfigur"); assert.equal(a.tags, "Cam|Taste: Moon"); assert.equal(a.fraktion, "Hof"); assert.equal(payload.npcs[1].tags, "");
   assert.equal(a.notes, "Prinz, Freund von Mara und hafenamt.".replace("hafenamt", "dem Amt")); assert.match(payload.npcs[1].notes, /Text ohne Kurzprofil/);
 });
 t("build: Kanten, Orte ohne ID, Dublette übersprungen", () => {
