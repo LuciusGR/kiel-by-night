@@ -56,6 +56,14 @@ export function notesFrom(body, nameOf = (x) => x) {
   return t.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, (_, x) => nameOf(x)).replace(/\r?\n/g, "<br>").slice(0, 2000);
 }
 
+// Kantenende: Wikilink oder reiner Text (Knoten ohne Seite, z. B. "Garou (kein Knoten mit Seite)", "Koterie").
+function endpoint(cell) {
+  const l = wikiLink(cell);
+  if (l) return l;
+  const text = String(cell || "").replace(/\s*\(kein Knoten mit Seite\)\s*$/i, "").trim();
+  return text && !/^-+$/.test(text) ? { slug: "~" + text, alias: text } : null;
+}
+
 export function parseEdges(md) {
   const out = [];
   let cols = null;
@@ -64,7 +72,7 @@ export function parseEdges(md) {
     const cells = line.replace(/^\||\|\s*$/g, "").split("|").map((c) => c.trim());
     if (cells[0] === "Von" && cells[2] === "Nach") { cols = cells; continue; }
     if (!cols || /^-+$/.test(cells[0].replace(/[:\s]/g, ""))) continue;
-    const von = wikiLink(cells[0]), nach = wikiLink(cells[2]);
+    const von = endpoint(cells[0]), nach = endpoint(cells[2]);
     if (!von || !nach) continue;
     const t = cells[1];
     out.push({ von, nach, richtung: /wechselseitig/i.test(t) ? "wechselseitig" : /ungerichtet/i.test(t) ? "ungerichtet" : "gerichtet", beschreibung: cells[3] || "" });

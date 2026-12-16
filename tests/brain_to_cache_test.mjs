@@ -11,10 +11,10 @@ const w = (rel, s) => { fs.mkdirSync(path.dirname(path.join(dir, "wiki", rel)), 
 w("figuren/aniq.md", `---\ntitel: "Aniq"\nwesen: Kindred\nstatus: Aktiv\nmap_label: "Aniq"\nkategorie_chronik: Kernfigur\nclan_sekte: "Ventrue / Camarilla"\nclan: Ventrue\n---\n\n# Aniq\n\n## Kurzprofil\nPrinz, Freund von [[mara]] und [[hafenamt|dem Amt]].\n\n## Aussehen\nGroß.\n`);
 w("figuren/mara.md", `---\ntitel: "Mara"\nwesen: Ghoul\nstatus: Aktiv\nmap_label: "Mara (Ghul)"\nkategorie_chronik: Nebenfigur\nclan_sekte: "Ghoul, Sekte Sabbat"\n---\n\n# Mara\nText ohne Kurzprofil.\n`);
 w("orte/hafenamt.md", `---\ntitel: "Hafenamt Kiel"\n---\n# Hafenamt\n`);
-w("beziehungen/x.md", `Text\n\n| Von | Typ | Nach | Notiz |\n|---|---|---|---|\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n| [[mara]] | ↔ wechselseitig | [[aniq]] |  |\n| [[aniq]] | — ungerichtet | [[hafenamt]] | |\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n\n| Name | Clan |\n|---|---|\n| [[aniq]] | Ventrue |\n`);
+w("beziehungen/x.md", `Text\n\n| Von | Typ | Nach | Notiz |\n|---|---|---|---|\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n| [[mara]] | ↔ wechselseitig | [[aniq]] |  |\n| [[aniq]] | — ungerichtet | [[hafenamt]] | |\n| [[aniq]] | → gerichtet | [[mara]] | Herr |\n| Koterie | → gerichtet | Garou (kein Knoten mit Seite) | Krieg |\n\n| Name | Clan |\n|---|---|\n| [[aniq]] | Ventrue |\n`);
 
 t("Hilfen: Sekte, Clan", () => { assert.equal(deriveSekte("Ghoul, Sekte Sabbat"), "Sabbat"); assert.equal(deriveSekte("Sterblich"), ""); assert.equal(deriveClan("", "Lasombra (Domitor)"), "Lasombra"); });
-t("parseEdges: nur Kanten-Tabellen, Richtung aus Typ", () => { const e = parseEdges(fs.readFileSync(path.join(dir, "wiki/beziehungen/x.md"), "utf8")); assert.equal(e.length, 4); assert.deepEqual(e.map((x) => x.richtung), ["gerichtet", "wechselseitig", "ungerichtet", "gerichtet"]); });
+t("parseEdges: nur Kanten-Tabellen, Richtung aus Typ", () => { const e = parseEdges(fs.readFileSync(path.join(dir, "wiki/beziehungen/x.md"), "utf8")); assert.equal(e.length, 5); assert.deepEqual(e.map((x) => x.richtung), ["gerichtet", "wechselseitig", "ungerichtet", "gerichtet", "gerichtet"]); assert.equal(e[4].nach.alias, "Garou"); });
 t("build: Form wie Notion, Kurzprofil als Notizen, Links aufgelöst", () => {
   const { payload } = build(dir, null), a = payload.npcs.find((x) => x.name === "Aniq");
   assert.equal(payload.npcs.length, 2); assert.equal(a.id, "brain-aniq"); assert.equal(a.sekte, "Camarilla"); assert.equal(a.kategorie, "Kernfigur");
@@ -22,7 +22,7 @@ t("build: Form wie Notion, Kurzprofil als Notizen, Links aufgelöst", () => {
 });
 t("build: Kanten, Orte ohne ID, Dublette übersprungen", () => {
   const { payload, warnings } = build(dir, null);
-  assert.equal(payload.rels.length, 3); assert.equal(warnings.length, 1);
+  assert.equal(payload.rels.length, 4); assert.equal(warnings.length, 1);
   const r = payload.rels[0]; assert.deepEqual([r.von, r.nach, r.vonIds, r.nachIds, r.beschreibung, r.title], ["Aniq", "Mara (Ghul)", ["brain-aniq"], ["brain-mara"], "Herr", "Aniq → Mara (Ghul): Herr"]);
   const o = payload.rels[2]; assert.deepEqual([o.nach, o.nachIds], ["Hafenamt Kiel", []]);
 });
