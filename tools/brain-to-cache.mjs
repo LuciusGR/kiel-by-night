@@ -24,7 +24,8 @@ export function parseFrontmatter(src) {
     const k = /^([A-Za-z_][\w]*):\s*(.*)$/.exec(line);
     if (!k) continue;
     let v = k[2].trim();
-    if (/^".*"$/.test(v) || /^'.*'$/.test(v)) v = v.slice(1, -1);
+    if (/^".*"$/.test(v)) v = v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+    else if (/^'.*'$/.test(v)) v = v.slice(1, -1);
     fm[k[1]] = v;
   }
   return { fm, body: m[2] };
@@ -89,8 +90,8 @@ export function build(brainDir, oldCache) {
     const { fm, body } = parseFrontmatter(fs.readFileSync(path.join(wiki, "figuren", f), "utf8"));
     const name = fm.titel || pretty(slug), label = fm.map_label || name;
     const id = old.get(norm(label)) || old.get(norm(name)) || "brain-" + slug;
-    const n = { id, url: "", name, label, tags: "", notes: notesFrom(body, nameOf), fraktion: fm.fraktion || "", rank: fm.generation_rang || "",
-      clan: deriveClan(fm.clan, fm.clan_sekte), clanSekte: fm.clan_sekte || "", sekte: deriveSekte(fm.clan_sekte), status: fm.status || "", kategorie: fm.kategorie_chronik || "", wesen: fm.wesen || "" };
+    const n = { slug, id, url: "", name, label, tags: "", notes: notesFrom(body, nameOf), fraktion: fm.fraktion || "", rank: fm.generation_rang || "",
+      clan: deriveClan(fm.clan, fm.clan_sekte), clanSekte: fm.clan_sekte || "", sekte: deriveSekte(fm.clan_sekte), status: fm.status || "", kategorie: ["Kernfigur", "Nebenfigur", "Statist"].includes(fm.kategorie_chronik) ? fm.kategorie_chronik : "", wesen: fm.wesen || "" };
     npcs.push(n); bySlug.set(slug, n);
   }
   for (const d of ["orte", "organisationen"]) for (const f of ls(d)) {
@@ -115,6 +116,33 @@ export const toSql = (payload, at = new Date().toISOString()) =>
   `insert into public.notion_cache (id, payload, fetched_at) values (1, $kbn$${JSON.stringify(payload)}$kbn$::jsonb, '${at}')\n` +
   `on conflict (id) do update set payload = excluded.payload, fetched_at = excluded.fetched_at;\n`;
 
+
+// Kompakter Import in public.brain_cache (nicht in notion_cache). Die alten Notion-IDs werden in der Datenbank
+// über Name/Map-Label gegen notion_cache zugeordnet, damit nichts von Hand kopiert werden muss.
+export function toCompactSql(payload, at = new Date().toISOString()) {
+  const slugOf = new Map(payload.npcs.map((n) => [n.id, n.slug]));
+  const npcs = payload.npcs.map((n) => [n.slug, n.name, n.label, n.notes, n.fraktion, n.rank, n.clan, n.clanSekte, n.sekte, n.status, n.kategorie, n.wesen]);
+  const ref = (text, ids) => (ids[0] ? "n:" + slugOf.get(ids[0]) : "t:" + text);
+  const rels = payload.rels.map((r) => [r.id.replace("brain-e-", ""), ref(r.von, r.vonIds), ref(r.nach, r.nachIds), r.beschreibung, r.richtung]);
+  const nz = `regexp_replace(lower(%s), '[^a-z0-9äöüß]+', ' ', 'g')`;
+  const stage = (k, v) => `create table if not exists public.brain_stage (k text primary key, v jsonb not null);\nalter table public.brain_stage enable row level security;\ninsert into public.brain_stage values ('${k}', $kbn$${JSON.stringify(v)}$kbn$::jsonb) on conflict (k) do update set v = excluded.v;\n`;
+  const final = `-- Kiel by Night: brain_cache aus brain_stage befüllen (brain_stage bleibt als Zwischenablage, nur service_role).
+with src as (select (select v from public.brain_stage where k = 'n') n, (select v from public.brain_stage where k = 'r') r),
+old as (select o->>'id' id, ${nz.replace("%s", "trim(o->>'name')")} k1, ${nz.replace("%s", "trim(o->>'label')")} k2 from public.notion_cache c, jsonb_array_elements(c.payload->'npcs') o),
+np as (select e->>0 slug, e->>1 name, e->>2 label, e, coalesce((select id from old where k1 in (${nz.replace("%s", "e->>2")}, ${nz.replace("%s", "e->>1")}) or (k2 <> '' and k2 in (${nz.replace("%s", "e->>2")}, ${nz.replace("%s", "e->>1")})) limit 1), 'brain-' || (e->>0)) id from src, jsonb_array_elements(src.n) e),
+nj as (select jsonb_agg(jsonb_build_object('id', id, 'url', '', 'name', name, 'label', label, 'tags', '', 'notes', e->>3, 'fraktion', e->>4, 'rank', e->>5, 'clan', e->>6, 'clanSekte', e->>7, 'sekte', e->>8, 'status', e->>9, 'kategorie', e->>10, 'wesen', e->>11)) a from np),
+rr as (select r.e->>0 rid, r.e->>3 beschr, r.e->>4 richt, r.e->>1 a, r.e->>2 b from src, jsonb_array_elements(src.r) r(e)),
+rs as (select rid, beschr, richt,
+  coalesce(x.label, substr(a, 3)) von, coalesce(y.label, substr(b, 3)) nach, x.id vid, y.id nid
+  from rr left join np x on a = 'n:' || x.slug left join np y on b = 'n:' || y.slug),
+rj as (select jsonb_agg(jsonb_build_object('id', 'brain-e-' || rid, 'title', von || ' → ' || nach || case when beschr <> '' then ': ' || beschr else '' end, 'von', von, 'nach', nach,
+  'vonIds', case when vid is null then '[]'::jsonb else jsonb_build_array(vid) end, 'nachIds', case when nid is null then '[]'::jsonb else jsonb_build_array(nid) end, 'beschreibung', beschr, 'richtung', richt)) a from rs)
+insert into public.brain_cache (id, payload, fetched_at) select 1, jsonb_build_object('npcs', nj.a, 'rels', rj.a), '${at}' from nj, rj
+on conflict (id) do update set payload = excluded.payload, fetched_at = excluded.fetched_at;
+`;
+  return { npcs: stage('n', npcs), rels: stage('r', rels), final };
+}
+
 // ---------- Aufruf ----------
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
@@ -125,6 +153,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, "brain-cache.json"), JSON.stringify(payload, null, 1));
   fs.writeFileSync(path.join(out, "brain-cache.sql"), toSql(payload));
+  { const c = toCompactSql(payload); for (const k of ["npcs", "rels", "final"]) fs.writeFileSync(path.join(out, `brain-stage-${k}.sql`), c[k]); }
   const kept = payload.npcs.filter((n) => !n.id.startsWith("brain-")).length;
   console.log(`NPCs: ${payload.npcs.length} (alte Notion-ID behalten: ${kept}), Kanten: ${payload.rels.length}, Kanten ohne NPC-Ende: ${payload.rels.filter((r) => !r.vonIds.length || !r.nachIds.length).length}`);
   warnings.forEach((w) => console.log("Hinweis: " + w));

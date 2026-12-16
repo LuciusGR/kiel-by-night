@@ -167,9 +167,10 @@ Deno.serve(async (req) => {
   const { data: cached } = await admin.from("notion_cache").select("payload, fetched_at").eq("id", 1).maybeSingle();
 
   if (DATA_SOURCE === "brain") {
-    return cached
-      ? json(200, { ...cached.payload, fetched_at: cached.fetched_at, source: "brain" })
-      : json(500, { error: "cache_empty", message: "Cache leer: Brain-Daten mit tools/brain-to-cache.mjs einspielen" });
+    const { data: bc } = await admin.from("brain_cache").select("payload, fetched_at").eq("id", 1).maybeSingle();
+    return bc
+      ? json(200, { ...bc.payload, fetched_at: bc.fetched_at, source: "brain" })
+      : json(500, { error: "cache_empty", message: "brain_cache leer: Brain-Daten mit tools/brain-to-cache.mjs einspielen" });
   }
 
   if (!refresh && cached) return json(200, { ...cached.payload, fetched_at: cached.fetched_at, source: "cache" });
