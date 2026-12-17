@@ -38,3 +38,8 @@ export function rerollWillpower(roll, rand) {
   for (const i of idx) normal[i] = d10(rand);
   return { roll: { normal, hunger: roll.hunger.slice() }, rerolled: idx };
 }
+
+// Urteil als Text, für Würfelbogen und gemeinsames Protokoll. r: Ergebnis von evaluate() oder eine Zeile aus dice_rolls.
+export function verdictText(r) {
+  return r.bestial ? "Bestialischer Fehlschlag" : r.messy ? "Messy Critical" : r.critical ? "Kritischer Erfolg" : r.win ? "Erfolg" : (r.totalFailure || r.successes === 0) ? "Totaler Fehlschlag" : "Fehlschlag";
+}

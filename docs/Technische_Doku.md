@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 06.12.2026 · gilt für Website-Version 1.29.1 (siehe `CHANGELOG.md`)
+Stand: 17.12.2026 · gilt für Website-Version 1.30.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -83,6 +83,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 |---|---|---|
 | `overview.js` | Übersicht | `nextBox()` (früheste Session mit `play_date` ab heute), Charakterkarten, „Letzte Änderungen“ aus Wiki, Dokumenten, Session-Notizen (RLS blendet Verstecktes aus) mit Schild „Neu“ für Einträge anderer seit `S.lastVisit`, für den ST `todoBox()` (Lücken und offene Szenen). Ausschnitte ohne Wiki-Klammern (`plainLinks()`) |
 | `play.js` | Spielabend (nur ST) | `#play/<Session>`: eine Szene groß mit Status-Knöpfen und Weiterblättern, Coterie mit Hunger, Health und Willpower zum Anklicken (`patchSheet()` lädt den Bogen frisch, ändert ein Feld, speichert; Auffrischen alle 30 Sekunden), ST-Notiz je Session als eigene `private_notes`-Zeile mit Titel „Spielabend · Session N“ |
+| `dicelog.js` | Würfelprotokoll (`#dice`, alle) | `postRoll()` schreibt einen Wurf nach `dice_rolls` (genutzt von `dicePanel()` in `characters.js` und vom NPC-Wurf), `openRequests(characterId)` liefert offene Anforderungen, `rollCard()` zeichnet einen Wurf. Live über `watchTables("kbn-dice", …)`. ST-Werkzeuge (`stTools()`): anfordern, NPC-Wurf, Protokoll leeren. Urteilstext aus `verdictText()` in `dice.js` |
 | `sttabs.js` | Reiter des ST-Bereichs | `stTabs(active)`: Beziehungskarte, Szenen, Spielabend, Private Spielernotizen, Gruppe |
 | `characters.js` | Charaktere | V5-Bogen als ein JSON-Dokument (`characters.sheet`). **Modi Ansicht (Standard) und Bearbeitung**. Autospeichern 800 ms nach der letzten Eingabe, beim Zurückschalten oder Verlassen sofort. Nur ST: `newCharForm()` (anlegen), `charAdmin()` (Spieler zuordnen, löschen) und `xpForm()` (XP vergeben). Seit 1.15.0 im Bogen-JSON: `merits` (Liste `{ name, kind, dots }`), `xplog` (Liste `{ d, t, n }`), `portrait` (`{ id, path }` eines Bild-Dokuments, Anzeige über signierte Adresse, `portraitImg()`). `sectionNav()` (Sprungmarken), `dicePanel()` (Würfeln, Regeln in `web/js/dice.js`), Vorschlagsliste `CLANS`. Speichern prüft `updated_at` (Abschnitt 4.6) |
 | `search.js` | Suche | Lädt alle lesbaren Tabellen einmal und sucht im Browser (alle Wörter müssen vorkommen, ab zwei Zeichen). Treffer je Bereich mit Ausschnitt (`snippet()`), Sprung per `go()`. RLS entscheidet, was gefunden wird; `scenes` und `scene_npcs` lädt nur der ST |
@@ -191,6 +192,8 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `session_info` | `session_number` (Schlüssel), `chronicle_id`, `chapter_id` (beide `on delete set null`), `ingame_date`, `summary`. Nur der ST schreibt |
 | `scenes` | `session_number` (null = Vorrat), `chronicle_id` (Chronik, null = ohne, bei gelöschter Chronik bleibt die Szene), `position`, `title`, `place`, `mood`, `goal`, `antagonist`, `outcomes` und `threads` (jsonb-Listen), `body`, `details`, `status` (`open`, `played`, `skipped`, `postponed`). Nur ST |
 | `scene_npcs` | `scene_id` (Cascade), `notion_id` (Schlüssel zur ST-Karte), `name` (Rückfall), `motivation` (gilt nur für diese Szene). Nur ST |
+| `dice_rolls` | Würfelprotokoll (seit 1.30.0): `user_id`, `character_id` (set null), `who`, `kind` (`pool`, `reroll`, `rouse`), `label`, `pool`, `hunger`, `normal_dice`, `hunger_dice` (int[]), `difficulty`, `successes`, `win`, `critical`, `messy`, `bestial`, `request_id` (set null). Trigger `dice_rolls_check` prüft Werte (1 bis 10, Zahl passt zu Pool und Hunger) und berechnet die Ergebnisfelder neu |
+| `dice_requests` | vom ST angeforderte Würfe: `created_by`, `character_id` (null = alle, Cascade), `label`, `difficulty`. „Offen“ ist eine Anforderung, solange kein `dice_rolls` mit ihrer `request_id` vorliegt (bei „alle“: je Person); keine Statusspalte |
 | `notion_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb) und `fetched_at` |
 | `st_map_changes` | Puffer für Änderungen an der ST-Karte (nur ST): `kind` (`npc_create`, `npc_update`, `npc_delete`, `rel_create`, `rel_update`, `rel_delete`), `target` (Notion-Seiten-ID, bei `*_create` leer, per Prüfung erzwungen), `target_label`, `payload` (Notion-Eigenschaften, nur der Unterschied), `before` (Stand davor), `status` (`pending`, `applied`), `note`, `created_by`, `applied_at`. Index `(status, created_at)` |
 
@@ -218,6 +221,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
 | `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
 | `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten (nur Daten; durch `20261213130000` ersetzt) |
+| `20261217120000_dice_log_v1_30.sql` | Tabellen `dice_rolls` und `dice_requests` mit Rechten, 6 Policies, Trigger `dice_rolls_check`, Realtime (nur Schema, keine Daten) |
 | `20261213130000_wiki_themen_v1_29_1.sql` | Wiki-Seiten thematisch neu geordnet: Kategorie „Disziplinen“ (15 Seiten) und „Regeln“ (5 Seiten), ersetzt die Seiten der v1.29-Migration (nur Daten, kein Schema) |
 | `20261206120000_keepalive_write_v1_20.sql` | Tabelle `keepalive` (eine Zeile, RLS ohne Policy, keine Rechte für `anon` und `authenticated`) und Funktion `ping_write()` (nur `anon` darf ausführen). Policies bleiben bei 68 |
 | `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
@@ -240,6 +244,8 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `wiki_pages` | je Kategorie sichtbar; mit `st_only` nur ST | in sichtbaren Kategorien anlegen und ändern; `st_only` setzen und ändern nur ST (Trigger `wiki_pages_guard_visibility`); löschen Ersteller und ST |
 | `documents` | Mitglieder (Entwürfe nur ST) | anlegen Mitglieder (Entwurf nur ST); Titel und Beschreibung ändern Uploader (nur eigene, veröffentlichte) und ST; Entwurf/Freigabe ST; löschen Uploader und ST. Das Spalten-GRANT erlaubt UPDATE nur auf `title`, `description`, `draft` |
 | `document_links` | `player`: Mitglieder, `st`: ST (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
+| `dice_rolls` | alle Mitglieder | anlegen: nur eigene (`user_id` = Konto), `character_id` nur eigener Charakter oder ST; Trigger rechnet das Ergebnis nach; ändern: niemand; löschen: ST |
+| `dice_requests` | alle Mitglieder | anlegen und löschen: ST |
 | `player_map_*` | Mitglieder | Mitglieder; Knoten mit `is_pc` löscht nur der ST, `is_pc` ändert nur der ST (seit Migration `20261112120000`) |
 | `wiki_page_versions` | wer die Seite sieht | niemand direkt (nur der Trigger) |
 | `map_positions` | `player`: Mitglieder, `st`: ST | wie Lesen |
@@ -361,6 +367,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll: Migration `20261217120000_dice_log_v1_30`, Ansicht `dicelog.js`, Tabellen `dice_rolls` und `dice_requests` (Policies 69 → 75, Realtime 7 → 9 Tabellen), Trigger rechnet Ergebnis nach. Rechte-Tests R470 bis R498, Browser-Tests U321 bis U323. Die Würfel selbst würfelt weiter der Browser; die Datenbank verhindert nur falsche Ergebnisse und unmögliche Werte, nicht manipulierte Würfel.
 - **13.12.2026 (Version 1.29.1):** Wiki-Seiten zu V5 thematisch statt nach Buch geordnet: Kräfte, Rituale, Zeremonien und Formeln aller Bücher stehen bei ihrer Disziplin (Buch und Seite im Eintrag), Dubletten zusammengelegt. Migration `20261213130000_wiki_themen_v1_29_1`; die nie eingespielte Datei `20261213120000_wiki_disziplinen_v1_29` entfällt.
 - **13.12.2026 (Version 1.29.0):** Wiki mit V5-Regelseiten befüllt: zwei Datenmigrationen (`20261213120000_wiki_disziplinen_v1_29`, `20261213120100_wiki_regeln_xp_haven_v1_29`), Kategorien „Disziplinen“ und „Regeln“, 29 Seiten aus dem Brain (nur offizielle V5-Bücher, Status Entwurf). Seiten ohne Ersteller (`created_by` leer), löschen darf nur der ST. Tabellen der Quelle sind in Aufzählungen umgesetzt, weil `formatInto()` keine Tabellen kennt. Keine Code- und Rechteänderung.
 - **06.12.2026 (Version 1.28.0):** Entwürfe löschen: `deleteDraft()` in `creator.js` (Rückfrage, `delete().select("id")`, Meldung bei 0 Zeilen), Knopf `data-delete-draft` an der Karte in `characters.js` (nur eigene Entwürfe) und `data-discard` in der Kopfzeile des Creators. Keine Datenbankänderung, Policy `characters_delete` seit 1.24.0.

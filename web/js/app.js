@@ -18,10 +18,11 @@ import "./views/search.js";
 import "./views/manual.js";
 import "./views/storyteller.js";
 import "./views/play.js";
+import "./views/dicelog.js";
 import { ST_VIEWS } from "./views/sttabs.js";
 
-const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["chronicles", "Chroniken"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["search", "Suche"], ["manual", "Anleitung"]];
-const VALID = new Set(["start", "chars", "chronicles", "sessions", "scenes", "map", "wiki", "docs", "search", "manual", "private", "st", "play", "create"]);
+const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["chronicles", "Chroniken"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"], ["search", "Suche"], ["manual", "Anleitung"]];
+const VALID = new Set(["start", "chars", "chronicles", "sessions", "scenes", "map", "wiki", "docs", "dice", "search", "manual", "private", "st", "play", "create"]);
 
 // Supabase Auth braucht eine E-Mail als Kennung. Die Gruppe meldet sich mit einem Benutzernamen an, intern wird
 // daraus name@kbn.invalid (".invalid" kann nie eine echte Adresse sein, es werden keine Mails verschickt).

@@ -1,6 +1,7 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate } from "../lib.js";
-import { rollPool, evaluate, rerollWillpower, d10 } from "../dice.js";
+import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
+import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
@@ -251,7 +252,7 @@ async function viewSheet(m, id) {
   onCleanup(() => window.removeEventListener("beforeunload", flushOnUnload));
   function flushOnUnload(e) { if (pending) { flush(); e.preventDefault(); } }
 
-  const draw = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); diceWrap.replaceChildren(dicePanel(sheet)); };
+  const draw = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); diceWrap.replaceChildren(dicePanel(sheet, c)); };
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
     const { data: docs } = await sb.from("documents").select("id, title, storage_path, content_type, draft");
@@ -378,7 +379,7 @@ function sectionNav(root) {
 }
 
 // Würfeln: Pool aus Attribut + Fertigkeit oder Disziplin + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
-function dicePanel(s) {
+function dicePanel(s, c) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const a = h("select", { id: "dice-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n + " (" + (s.attr[n] || 0) + ")")));
   const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit oder Disziplin" }, h("option", { value: "" }, "— ohne —"),
@@ -386,6 +387,11 @@ function dicePanel(s) {
     s.disc.length ? h("optgroup", { label: "Disziplinen" }, ...s.disc.filter(d => d.name).map(d => h("option", { value: "d:" + d.name }, d.name + " (" + (d.lvl || 0) + ")"))) : null,
     h("optgroup", { label: "Zweites Attribut" }, ...attrs.map(n => h("option", { value: "a:" + n }, n + " (" + (s.attr[n] || 0) + ")"))));
   const mod = h("input", { type: "number", id: "dice-mod", value: 0, min: -10, max: 10, style: "max-width:90px" }), diff = h("input", { type: "number", id: "dice-diff", value: "", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const reqSel = h("select", { id: "dice-req", "aria-label": "Anforderung des Storytellers" }, h("option", { value: "" }, "— frei würfeln —")), reqs = new Map();
+  openRequests(c.id).then(list => { for (const r of list) { reqs.set(r.id, r); reqSel.append(h("option", { value: r.id }, r.label + (r.difficulty ? " (Schwierigkeit " + r.difficulty + ")" : ""))); } if (list.length) reqWrap.hidden = false; }).catch(() => {});
+  const reqWrap = h("div", { class: "field", hidden: true, "data-dice-reqwrap": "1" }, h("label", { for: "dice-req" }, "Angefordert vom Storyteller"), reqSel);
+  reqSel.addEventListener("change", () => { const r = reqs.get(reqSel.value); if (r && r.difficulty) diff.value = r.difficulty; });
+  const meta = () => { const r = reqs.get(reqSel.value); return { who: c.name || "", characterId: c.id, requestId: r ? r.id : null, label: r ? r.label : "", difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }; };
   const poolEl = h("span", { class: "mono", "data-dice-pool": "1" }), out = h("div", { class: "stack", "aria-live": "polite", "data-dice-out": "1" });
   const second = () => { const v = b.value; if (!v) return 0; const n = v.slice(2); return v[0] === "s" ? (s.skills[n].v || 0) : v[0] === "a" ? (s.attr[n] || 0) : ((s.disc.find(d => d.name === n) || {}).lvl || 0); };
   const pool = () => Math.max(1, (s.attr[a.value] || 0) + second() + (Math.floor(Number(mod.value)) || 0));
@@ -395,19 +401,19 @@ function dicePanel(s) {
   const dice = (vals, cls, marked) => vals.map((v, i) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + (marked && marked.includes(i) ? " re" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v)));
   function show(roll, marked) {
     const d = Math.max(0, Math.floor(Number(diff.value)) || 0), r = evaluate(roll, d);
-    const verdict = r.bestial ? "Bestialischer Fehlschlag" : r.messy ? "Messy Critical" : r.critical ? "Kritischer Erfolg" : r.win ? "Erfolg" : r.totalFailure ? "Totaler Fehlschlag" : "Fehlschlag";
+    const verdict = verdictText(r);
     out.replaceChildren(
       h("div", { class: "dice-row" }, ...dice(roll.normal, "normal", marked), ...dice(roll.hunger, "hunger")),
       h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,
-      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, "kostet 1 Willpower (oberflächlich), im Bogen selbst eintragen")) : null);
+      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, "kostet 1 Willpower (oberflächlich), im Bogen selbst eintragen")) : null);
   }
   paintPool();
   return h("div", { class: "panel stack no-print", "data-sec": "Würfeln" }, h("h4", { class: "eyebrow", style: "margin:0" }, "Würfeln"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit oder Disziplin"), b),
-      h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)),
-    h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); } }, "Würfeln"),
-      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), v >= 6 ? " · Hunger bleibt" : " · Hunger steigt um 1 (im Bogen eintragen)")); } }, "Rouse Check"), poolEl),
-    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Gewürfelt wird nur für dich, die anderen sehen das Ergebnis nicht. Der Bogen wird dabei nicht verändert."));
+      h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
+    h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
+      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), v >= 6 ? " · Hunger bleibt" : " · Hunger steigt um 1 (im Bogen eintragen)")); } }, "Rouse Check"), poolEl),
+    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar. Der Bogen wird dabei nicht verändert."));
 }

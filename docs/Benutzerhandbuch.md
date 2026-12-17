@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 06.12.2026 · gilt für Website-Version 1.29.1
+Stand: 17.12.2026 · gilt für Website-Version 1.30.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -24,7 +24,7 @@ Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wir
 
 ## 2. Aufbau der Seite
 
-Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Suche, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
+Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel, Suche, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
 
 **Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
 
@@ -76,9 +76,18 @@ Weitere Teile des Bogens:
 - **Porträt:** Im Modus Bearbeitung „Porträt wählen“. Zur Auswahl stehen die Bilder aus dem Bereich Dokumente, ein neues Bild lädst du dort hoch. Das Porträt erscheint auch auf der Charakterkarte.
 - **Vorteile, Hintergründe, Nachteile:** Drei eigene Kacheln nebeneinander (am Handy untereinander). In jeder: „Vorteil / Hintergrund / Nachteil hinzufügen“, dann Name und Punkte. Unter jedem Eintrag steht eingeklappt „Beschreibung / Regelbezug“ (genauere Beschreibung, Buchseite). Ein Klick klappt das Textfeld auf, mehrere können gleichzeitig offen sein. Der Knopf „Alle aufklappen / Alle zuklappen“ über den Kacheln steuert alle auf einmal. Die Summe steht in der Überschrift der Kachel. Das Freitextfeld „Weitere Vorteile & Nachteile“ bleibt für Altes und Ergänzungen.
 - **XP-Verlauf:** Betrag, Art (ausgegeben oder erhalten) und wofür eintragen, „Eintragen“. Der Eintrag rechnet „XP gesamt“ oder „XP ausgegeben“ mit. ✕ entfernt ihn und rechnet zurück. Vergibt der ST XP, steht das hier ebenfalls.
-- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht, ändert den Bogen nie und ist nur für dich sichtbar: Hunger und Willpower trägst du selbst ein.
+- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht, ändert den Bogen nie und ist nur für dich sichtbar: Hunger und Willpower trägst du selbst ein. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
 
 **Gleichzeitiges Bearbeiten:** Hat jemand anderes den Bogen geändert, während du ihn offen hattest (zum Beispiel der ST am Spielabend), speichert die Seite deine Änderung nicht einfach darüber. Es erscheint ein Hinweis mit „Neu laden (meine Änderung verwerfen)“ und „Mit meinem Stand überschreiben“.
+
+## 4a. Würfelprotokoll (seit 1.30.0)
+
+Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und aktualisiert sich von selbst. Jede Karte nennt: Name (Charakter oder NPC), Beschriftung, Pool und Hunger, alle Würfel (Hunger-Würfel rot, Erfolge hervorgehoben, Zehnen gefüllt), das Urteil (Erfolg, Kritischer Erfolg, **Messy Critical**, Fehlschlag, Totaler Fehlschlag, **Bestialischer Fehlschlag**), die Zahl der Erfolge, gegebenenfalls die Schwierigkeit und die Uhrzeit. Ein Willenskraft-Neuwurf und ein Rouse Check erscheinen als eigener Eintrag.
+
+- **Würfeln** geht weiter im Charakterbogen, Abschnitt Würfeln. Dort führt der Link „Würfelprotokoll“ zum Bereich.
+- **Angeforderter Wurf:** Der Storyteller kann einen Wurf anfordern (für alle oder einen Charakter). Du siehst die Anforderung im Bereich Würfel („Zum Charakterbogen“) und am Bogen in der Auswahl „Angefordert vom Storyteller“. Die Auswahl setzt die Schwierigkeit; nach deinem Wurf ist die Anforderung für dich erledigt.
+- **Nur Storyteller:** Wurf anfordern (Für wen, Worauf, Schwierigkeit), „Zurücknehmen“, NPC-Wurf (Wer, Pool, Hunger, Schwierigkeit) und „Protokoll leeren“ (mit Rückfrage, löscht für alle endgültig).
+- Das Ergebnis berechnet die Datenbank selbst aus den Würfeln, es lässt sich nicht nachträglich ändern. Nur der Storyteller kann Würfe löschen.
 
 ## 5. Sessions
 
@@ -228,6 +237,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Chroniken, Kapitel, Zusammenfassungen | lesen (Entwürfe nicht) | alles anlegen, ändern, löschen |
 | Szenenkarten | kein Zugriff | alles |
 | Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen und Rollen ändern, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
+| Würfelprotokoll | alle Würfe lesen, eigene Würfe eintragen (über den Bogen), angeforderte Würfe sehen | zusätzlich für NPCs und fremde Charaktere würfeln, Würfe anfordern und zurücknehmen, Protokoll leeren |
 | Suche | alles, was man sehen darf | zusätzlich Szenenkarten und private Notizen der Spieler |
 
 ## 12. Hilfe bei Problemen
@@ -264,6 +274,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 ## 14. Änderungen an diesem Handbuch
 
 
+- **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).
 - **13.12.2026 (Version 1.29.0):** Wiki: neue Kategorien Disziplinen und Regeln mit V5-Regelseiten (Abschnitt 8).
 - **06.12.2026 (Version 1.28.0):** Entwürfe von Charakteren lassen sich in der Liste und in jedem Creator-Schritt löschen (Abschnitt 4).
