@@ -14,3 +14,7 @@ verify_jwt = false
 [functions.db-migrate]
 # false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Migrations-Schlüssel (Secret MIGRATE_TOKEN).
 verify_jwt = false
+
+[functions.spielerkarte-export]
+# false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Lesetoken (Secret EXPORT_TOKEN).
+verify_jwt = false

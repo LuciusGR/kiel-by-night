@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 17.12.2026 · gilt für Website-Version 1.30.0 (siehe `CHANGELOG.md`)
+Stand: 17.12.2026 · gilt für Website-Version 1.31.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -324,6 +324,10 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 - **Schriften:** `web/fonts/BodoniModa-var.woff2`, `BodoniModa-Italic-var.woff2`, `EBGaramond-var.woff2`, `EBGaramond-Italic-var.woff2`, `Montserrat-var.woff2` (variable Schriften, SIL OFL 1.1, auf Latein zugeschnitten, zusammen rund 420 KB). Sie liegen auf der eigenen Domain, es gibt keine Verbindung zu Google. Der Browser lädt eine Schrift erst, wenn Text sie benutzt, im Stil „Klassisch“ werden sie also nicht geholt. Lizenzhinweise in `web/fonts/LICENSE.md`.
 - **Pflege:** Neue Bausteine mit festen Farben oder Schriften brauchen im Rulebook-Stil nur dann eine Regel, wenn sie Variablen umgehen. Kontrast prüfen (Tests U250a und U250b).
 
+### 4.16 Spielerkarte-Export fürs Brain (`spielerkarte-export`, seit 1.31.0)
+
+Edge Function `supabase/functions/spielerkarte-export/index.ts`. `GET` mit Header `x-export-token` (Secret `EXPORT_TOKEN`, Vergleich in konstanter Zeit, mindestens 32 Zeichen, JWT-Prüfung aus) liefert `{ format: "kbn-spielerkarte/1", nodes, edges }` aus `player_map_nodes` und `player_map_edges`. Rechte: Migration `20261217200000_spielerkarte_export_grants_v1_31` (SELECT für `service_role`, sonst nichts). Abnehmer ist `tools/spielerkarte-sync.mjs` samt Workflow im Repo `vtm-brain` (alle 6 Stunden, GitHub-Secrets `SUPABASE_URL` und `SPIELERKARTE_EXPORT_TOKEN`). Einrichten: Secret `EXPORT_TOKEN` in Supabase setzen, denselben Wert als GitHub-Secret hinterlegen.
+
 ### 4.15 ST-Karte bearbeiten über den Puffer (`st_map_changes`)
 
 - **Warum:** Notion ist die Quelle der NPCs und Beziehungen, der Notion-Schlüssel der Edge Function hat nur Leserechte. Der Storyteller will auf der Karte ändern, ohne direkt in Notion zu schreiben. Änderungen gehen deshalb in eine Puffertabelle und später als Stapel nach Notion (durch Claude mit den Notion-Werkzeugen). Format und Ausführungsregeln: `docs/Notion_Batch_v1.md`.
@@ -412,3 +416,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **22.10.2026 (Version 1.5):** Chroniken, Kapitel, `session_info` und Szenenkarten (Migrationen 20261022120000 und 20261022120100, Ansichten `chronicles.js` und `scenes.js`, Szenen-Import mit NPC-Verknüpfung, „Kommt vor in“ auf der ST-Karte). Rechte-Test bildet Default Privileges nach.
 - **21.10.2026 (Version 1.4):** „Auf Spielerkarte“ überträgt keinen Typ mehr (`ensurePlayerNode()`). Kartensuche in `map.js`: `searchIds()` liefert alle Treffer (Label, Alias), `applySearch()` markiert sie, `resultsView()` zeigt je Treffer ein `<details>`, offen nur bei genau einem Treffer. Zustand `resultsOn`, endet beim Antippen eines Knotens. UAT-Skripte liegen jetzt in `tests/uat`.
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung, Kartenfix, ST als Administrator.
+- **17.12.2026 (Version 1.31.0):** Edge Function `spielerkarte-export` und Migration `20261217200000_spielerkarte_export_grants_v1_31` für den regelmäßigen Abzug der Spielerkarte ins Brain (Abschnitt 4.16).
