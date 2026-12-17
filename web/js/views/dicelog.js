@@ -1,0 +1,95 @@
+// Kiel by Night · Gemeinsames Würfelprotokoll: Alle Mitglieder sehen jeden Wurf live (wer, Pool, Hunger, Würfel, Ergebnis,
+// Messy/Bestial). Der ST kann Würfe anfordern und selbst für NPCs würfeln. Das Ergebnis berechnet die Datenbank (Trigger) nach.
+import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
+import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
+import { rollPool, evaluate, verdictText } from "../dice.js";
+
+const LIMIT = 100;
+
+// Ein Wurf in das Protokoll schreiben. Fehler melden, den Wurf selbst nie verhindern (er steht ja schon am Bildschirm).
+export async function postRoll({ roll, kind = "pool", label = "", who = "", characterId = null, difficulty = 0, requestId = null }) {
+  const pool = roll.normal.length + roll.hunger.length;
+  const { error } = await sb.from("dice_rolls").insert({ character_id: characterId, who, kind, label, pool, hunger: roll.hunger.length,
+    normal_dice: roll.normal, hunger_dice: roll.hunger, difficulty, request_id: requestId });
+  if (error) { toast("Der Wurf steht nicht im Protokoll: " + errMsg(error), true); return false; }
+  return true;
+}
+
+// Offene Anforderungen: für diesen Charakter (oder für alle) und noch ohne eigenen Wurf
+export async function openRequests(characterId) {
+  const [rq, rl] = await Promise.all([sb.from("dice_requests").select("*").order("created_at", { ascending: false }), sb.from("dice_rolls").select("id, user_id, request_id").not("request_id", "is", null)]);
+  if (rq.error || rl.error) return [];
+  const mine = new Set((rl.data || []).filter(r => r.user_id === S.user.id).map(r => r.request_id)), any = new Set((rl.data || []).map(r => r.request_id));
+  return (rq.data || []).filter(r => (r.character_id == null || r.character_id === characterId) && !(r.character_id == null ? mine.has(r.id) : any.has(r.id)));
+}
+
+const KIND = { pool: "", reroll: " (Willenskraft-Neuwurf)", rouse: " (Rouse Check)" };
+const die = (v, cls) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v));
+
+export function rollCard(r) {
+  const flag = r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail";
+  const head1 = h("div", { class: "row", style: "align-items:baseline;justify-content:space-between;gap:6px 14px" },
+    h("strong", { "data-roll-who": "1" }, r.who || personName(r.user_id)),
+    h("span", { class: "muted mono", style: "font-size:.82rem" }, fmtDateTime(r.created_at)));
+  return h("article", { class: "panel stack roll roll-" + flag, "data-roll": r.id, "data-roll-flag": flag, style: "gap:8px" },
+    head1,
+    h("div", { class: "muted", style: "font-size:.9rem" }, (r.label ? r.label + " · " : "") + (r.kind === "rouse" ? "Rouse Check" : "Pool " + r.pool + " · Hunger " + r.hunger) + (KIND[r.kind] && r.kind !== "rouse" ? KIND[r.kind] : "") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : "")),
+    h("div", { class: "dice-row" }, ...r.normal_dice.map(v => die(v, "normal")), ...r.hunger_dice.map(v => die(v, "hunger"))),
+    h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Rouse Check bestanden" : "Rouse Check misslungen") : verdictText(r)),
+      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")));
+}
+
+registerView("dice", async m => {
+  m.append(head("Würfelprotokoll", "Alle Würfe der Gruppe, live. Gewürfelt wird im Charakterbogen (Abschnitt Würfeln)" + (S.isST ? " oder unten für NPCs." : ".")));
+  await loadChars().catch(() => {});
+  const reqBox = h("div", { class: "stack", "data-dice-requests": "1" }), logBox = h("div", { class: "stack", "data-dice-log": "1", "aria-live": "polite" });
+  const stBox = S.isST ? stTools(() => draw()) : null;
+  m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
+
+  async function draw() {
+    const [rl, rq] = await Promise.all([sb.from("dice_rolls").select("*").order("created_at", { ascending: false }).limit(LIMIT), sb.from("dice_requests").select("*").order("created_at", { ascending: false })]);
+    if (rl.error) { logBox.replaceChildren(h("div", { class: "notice bad" }, "Das Würfelprotokoll konnte nicht geladen werden: " + errMsg(rl.error))); return; }
+    const rolls = rl.data || [], reqs = rq.data || [];
+    const charName = id => (S.chars.concat(S.pending).find(c => c.id === id) || {}).name || "Charakter";
+    const done = r => r.character_id == null ? rolls.some(x => x.request_id === r.id && x.user_id === S.user.id) : rolls.some(x => x.request_id === r.id);
+    const open = reqs.filter(r => !done(r));
+    // Spieler sehen nur Anforderungen für sich: für alle oder für den eigenen Charakter
+    const mineChar = new Set(S.chars.concat(S.pending).filter(c => c.owner_id === S.user.id).map(c => c.id));
+    const shown = S.isST ? open : open.filter(r => r.character_id == null || mineChar.has(r.character_id));
+    reqBox.replaceChildren(...(shown.length ? [h("h3", {}, "Angeforderte Würfe")] : []), ...shown.map(r => h("div", { class: "panel row", "data-dice-request": r.id, style: "align-items:center;justify-content:space-between" },
+      h("div", {}, h("strong", {}, r.label), h("span", { class: "muted" }, " · " + (r.character_id ? charName(r.character_id) : "alle") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : ""))),
+      h("div", { class: "row" },
+        !S.isST ? h("button", { class: "btn primary small", type: "button", onclick: () => go("chars", { id: r.character_id || [...mineChar][0] }) }, "Zum Charakterbogen") : null,
+        S.isST ? h("button", { class: "btn small", type: "button", onclick: async () => { await guard(sb.from("dice_requests").delete().eq("id", r.id), "Anforderung zurückgenommen."); await draw(); } }, "Zurücknehmen") : null))));
+    logBox.replaceChildren(...(rolls.length ? rolls.map(rollCard) : [h("div", { class: "empty" }, "Noch kein Wurf. Sobald jemand würfelt, steht er hier für alle.")]),
+      S.isST && rolls.length ? h("div", {}, h("button", { class: "btn small danger", type: "button", onclick: async () => {
+        if (!(await ask("Würfelprotokoll leeren?", "Alle Würfe werden für alle endgültig gelöscht.", "Leeren"))) return;
+        await guard(sb.from("dice_rolls").delete().gte("pool", 0), "Protokoll geleert."); await draw(); } }, "Protokoll leeren")) : null);
+  }
+  await draw();
+  watchTables("kbn-dice", ["dice_rolls", "dice_requests"], draw);
+});
+
+// Nur ST: Wurf anfordern und für NPCs würfeln
+function stTools(after) {
+  const who = h("select", { id: "dreq-who", "aria-label": "Für wen" }, h("option", { value: "" }, "Alle"), ...S.chars.map(c => h("option", { value: c.id }, c.name)));
+  const label = h("input", { id: "dreq-label", type: "text", maxlength: 120, placeholder: "z. B. Wahrnehmung + Aufmerksamkeit" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const send = async () => {
+    if (!label.value.trim()) { toast("Bitte eintragen, worauf gewürfelt werden soll.", true); return; }
+    await guard(sb.from("dice_requests").insert({ character_id: who.value || null, label: label.value.trim(), difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }), "Wurf angefordert.");
+    label.value = ""; diff.value = ""; await after();
+  };
+  const nl = h("input", { id: "npc-label", type: "text", maxlength: 80, placeholder: "z. B. Aniq" }), np = h("input", { id: "npc-pool", type: "number", min: 1, max: 30, value: 5, style: "max-width:90px" }), nh = h("input", { id: "npc-hunger", type: "number", min: 0, max: 5, value: 0, style: "max-width:90px" }), nd = h("input", { id: "npc-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const npc = async () => {
+    const pool = Math.max(1, Math.min(30, Math.floor(Number(np.value)) || 1)), hunger = Math.max(0, Math.min(5, Math.floor(Number(nh.value)) || 0, pool)), difficulty = Math.max(0, Math.floor(Number(nd.value)) || 0);
+    await postRoll({ roll: rollPool(pool, hunger), kind: "pool", who: nl.value.trim() || "NPC (Storyteller)", difficulty }); await after();
+  };
+  return h("div", { class: "panel stack", "data-st-dice": "1" }, h("span", { class: "badge st", style: "align-self:flex-start" }, "Nur Storyteller"),
+    h("h4", { class: "eyebrow", style: "margin:0" }, "Wurf anfordern"),
+    h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who), h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Worauf"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
+      h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern")),
+    h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "NPC-Wurf"),
+    h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "npc-label" }, "Wer"), nl), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-pool" }, "Pool"), np),
+      h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-hunger" }, "Hunger"), nh), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-diff" }, "Schwierigkeit"), nd),
+      h("button", { class: "btn", type: "button", onclick: npc }, "Würfeln")));
+}

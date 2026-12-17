@@ -134,11 +134,11 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   assert.match(t, /kein Profil/); assert.equal(await p.locator("#nav button").count(), 0);
   return p;
 });
-T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
+T("U04", "Navigation", "ST sieht 10 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
   const p = await openApp("st"); const l = await p.locator("#nav button").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Suche", "Anleitung", "Storyteller"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Suche", "Anleitung", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
+T("U05", "Navigation", "Spieler sieht 10 Bereiche plus Privat, aber nicht Storyteller", async () => {
   const p = await openApp("player"); const l = await p.locator("#nav button").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Suche", "Anleitung", "Privat"]); return p;
 });
@@ -1791,6 +1791,46 @@ T("U319", "Creator", "Regelbücher: Thin-Blood mit Alchemist wählt eine Formel,
   await p.selectOption("#cr-thindisc", "Celerity"); assert.equal(await p.locator("#cr-pw-Celerity1").count(), 1); await p.selectOption("#cr-pw-Celerity1", "Rapid Reflexes");
   assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Discipline Affinity|Celerity/); return p;
 });
+
+// ---------- Würfelprotokoll (1.30.0) ----------
+const ROLL = (o) => ({ id: crypto.randomUUID(), user_id: "22222222-2222-2222-2222-222222222222", character_id: null, who: "Lukas", kind: "pool", label: "", pool: 4, hunger: 2, normal_dice: [8, 3], hunger_dice: [10, 10], difficulty: 0, successes: 5, win: true, critical: true, messy: true, bestial: false, request_id: null, created_at: new Date().toISOString(), ...o });
+T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, Rouse Check) landet im Protokoll mit Name, Pool, Hunger und Würfeln; Anforderung des ST erscheint am Bogen, Wurf damit erfüllt sie", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__db.dice_requests.push({ id: "rq1", created_by: "11111111-1111-1111-1111-111111111111", character_id: null, label: "Wahrnehmung", difficulty: 3, created_at: new Date().toISOString() }));
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const dice = p.locator('[data-sec="Würfeln"]'); assert.equal(await dice.locator("[data-dice-reqwrap]").isVisible(), true, "Anforderung sichtbar");
+  await dice.locator("#dice-req").selectOption("rq1"); assert.equal(await p.inputValue("#dice-diff"), "3", "Schwierigkeit aus der Anforderung");
+  await p.fill("#dice-mod", "3"); await p.evaluate(() => { window.__die = 0; }); await dice.locator(".btn.primary").click(); await p.waitForTimeout(300);
+  let rows = await db(p, "dice_rolls"); assert.equal(rows.length, 1); assert.equal(rows[0].kind, "pool"); assert.equal(rows[0].pool, 4); assert.equal(rows[0].hunger, 2); assert.equal(rows[0].normal_dice.length, 2); assert.equal(rows[0].hunger_dice.length, 2); assert.equal(rows[0].request_id, "rq1"); assert.equal(rows[0].difficulty, 3); assert.match(rows[0].who, /Lukas/); assert.ok(rows[0].character_id);
+  assert.equal(await dice.locator("[data-dice-reqwrap]").isVisible(), false, "erfüllte Anforderung verschwindet");
+  await p.evaluate(() => { window.__die = 2; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); await p.waitForTimeout(300);
+  await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
+  rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
+  await dice.getByRole("button", { name: "Würfelprotokoll" }).click(); await p.waitForTimeout(500); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+});
+T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hunger, Würfeln, Urteil (Messy, Bestial, Fehlschlag) und Zeit; neue Würfe anderer erscheinen live; Spieler haben keine ST-Werkzeuge", async () => {
+  const p = await openApp("player", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 0); assert.equal(await p.getByRole("button", { name: "Protokoll leeren" }).count(), 0);
+  assert.match(await p.locator("[data-dice-log]").innerText(), /Noch kein Wurf/);
+  await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas", label: "Wahrnehmung" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq (NPC)", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
+  await p.waitForTimeout(900);
+  assert.equal(await p.locator("[data-roll]").count(), 3);
+  assert.deepEqual(await p.locator("[data-roll-verdict]").allInnerTexts().then(a => a.sort()), ["Bestialischer Fehlschlag", "Erfolg", "Messy Critical"]);
+  assert.equal(await p.locator('[data-roll-flag="messy"] .die').count(), 4); assert.equal(await p.locator('[data-roll-flag="messy"] .die.hunger.ten').count(), 2);
+  const t = await p.locator('[data-roll-flag="messy"]').innerText(); assert.match(t, /Lukas/); assert.match(t, /Wahrnehmung/); assert.match(t, /Pool 4 · Hunger 2/); assert.match(t, /5 Erfolge/);
+  assert.match(await p.locator('[data-roll-flag="bestial"]').innerText(), /Johana[\s\S]*Pool 3 · Hunger 1/); return p;
+});
+T("U323", "Würfelprotokoll", "ST fordert einen Wurf an (für alle oder einen Charakter), Spieler sieht ihn; ST würfelt für einen NPC, leert das Protokoll nach Rückfrage und nimmt Anforderungen zurück", async () => {
+  const p = await openApp("st", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 1);
+  await p.click("#dreq-label"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(200); assert.equal((await db(p, "dice_requests")).length, 0, "ohne Text keine Anforderung");
+  await p.fill("#dreq-label", "Selbstbeherrschung + Wille"); await p.fill("#dreq-diff", "4"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  const rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].character_id, null); assert.equal(rq[0].difficulty, 4); assert.equal(await p.locator("[data-dice-request]").count(), 1);
+  await p.fill("#npc-label", "Aniq"); await p.fill("#npc-pool", "5"); await p.fill("#npc-hunger", "9"); await p.getByRole("button", { name: "Würfeln" }).click(); await p.waitForTimeout(500);
+  const r = (await db(p, "dice_rolls"))[0]; assert.equal(r.who, "Aniq"); assert.equal(r.pool, 5); assert.equal(r.hunger, 5); assert.equal(r.normal_dice.length + r.hunger_dice.length, 5); assert.equal(r.character_id, null); assert.equal(await p.locator("[data-roll]").count(), 1);
+  await p.getByRole("button", { name: "Zurücknehmen" }).click(); await p.waitForTimeout(400); assert.equal((await db(p, "dice_requests")).length, 0);
+  await p.getByRole("button", { name: "Protokoll leeren" }).click(); await p.locator("[data-ask] .btn", { hasText: "Abbrechen" }).click(); assert.equal((await db(p, "dice_rolls")).length, 1, "Abbrechen behält");
+  await p.getByRole("button", { name: "Protokoll leeren" }).click(); await p.locator("[data-ask] .btn.danger").click(); await p.waitForTimeout(500); assert.equal((await db(p, "dice_rolls")).length, 0); assert.match(await p.locator("[data-dice-log]").innerText(), /Noch kein Wurf/); return p;
+});
+// ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
 // Ausführen

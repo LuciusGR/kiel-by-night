@@ -380,11 +380,11 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=69');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=75');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
-  perform pg_temp.q('R199', 'Realtime für Spielerkarte, Sessions, Wiki und Bögen (7 Tabellen)', null, 'postgres', $x$select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$x$, 'n=7');
+  perform pg_temp.q('R199', 'Realtime für Spielerkarte, Sessions, Wiki und Bögen (9 Tabellen)', null, 'postgres', $x$select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$x$, 'n=9');
   perform pg_temp.q('R200', 'Selbstregistrierung: Profile entstehen nicht automatisch', null, 'postgres', $x$select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'auth' and c.relname = 'users' and not t.tgisinternal$x$, 'n=0');
 
   perform pg_temp.q('R361', 'anon: ping_write() schreibt und liefert ok:1', null, 'anon', $x$select count(*) from (select public.ping_write() as v) s where v = 'ok:1'$x$, 'n=1');
@@ -464,6 +464,37 @@ begin
   perform pg_temp.q('R463', 'anon: kein Zugriff auf die Änderungen', null, 'anon', $x$select count(*) from public.st_map_changes$x$, 'err');
   perform pg_temp.q('R464', 'ST: markiert als übernommen', st, 'authenticated', $x$update public.st_map_changes set status = 'applied', applied_at = now() where kind = 'npc_update'$x$, 'rows=1');
   perform pg_temp.q('R465', 'ST: verwirft eine Änderung durch Löschen', st, 'authenticated', $x$delete from public.st_map_changes where kind = 'rel_create'$x$, 'rows=1');
+
+  -- v1.30: gemeinsames Würfelprotokoll
+  perform pg_temp.q('R470', 'anon: kein Zugriff auf Würfe', null, 'anon', $x$select count(*) from public.dice_rolls$x$, 'err');
+  perform pg_temp.q('R471', 'anon: kein Zugriff auf Anforderungen', null, 'anon', $x$select count(*) from public.dice_requests$x$, 'err');
+  perform pg_temp.q('R472', 'ohne Profil: Würfe unsichtbar', nop, 'authenticated', $x$select count(*) from public.dice_rolls$x$, 'n=0');
+  perform pg_temp.q('R473', 'ohne Profil: Wurf anlegen', nop, 'authenticated', $x$insert into public.dice_rolls(pool, normal_dice) values (1, '{5}')$x$, 'err');
+  perform pg_temp.q('R474', 'Spieler: würfelt eigenen Charakter (Messy: zwei Zehnen, eine davon Hunger)', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, hunger, normal_dice, hunger_dice, difficulty, successes, win, critical, messy, bestial) values (%L, 'UAT Lukas', 3, 1, '{10,4}', '{10}', 0, 99, false, false, false, true)$x$, ch1), 'rows=1');
+  perform pg_temp.q('R475', 'Trigger rechnet nach: 4 Erfolge, kritisch, Messy, nicht Bestial (gefälschtes Ergebnis wird überschrieben)', p1, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT Lukas' and successes = 4 and win and critical and messy and not bestial$x$, 'n=1');
+  perform pg_temp.q('R476', 'Spieler: Wurf für fremden Charakter', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, pool, normal_dice) values (%L, 1, '{5}')$x$, ch2), 'err');
+  perform pg_temp.q('R477', 'Spieler: Wurf im Namen eines anderen', p1, 'authenticated', format($x$insert into public.dice_rolls(user_id, pool, normal_dice) values (%L, 1, '{5}')$x$, p2), 'err');
+  perform pg_temp.q('R478', 'Spieler: Würfelwert 11', p1, 'authenticated', $x$insert into public.dice_rolls(pool, normal_dice) values (1, '{11}')$x$, 'err');
+  perform pg_temp.q('R479', 'Spieler: Würfelzahl passt nicht zum Pool', p1, 'authenticated', $x$insert into public.dice_rolls(pool, normal_dice) values (3, '{5,6}')$x$, 'err');
+  perform pg_temp.q('R480', 'Spieler: Hunger-Würfel passen nicht zum Hunger', p1, 'authenticated', $x$insert into public.dice_rolls(pool, hunger, normal_dice, hunger_dice) values (2, 1, '{5,6}', '{}')$x$, 'err');
+  perform pg_temp.q('R481', 'Fehlschlag mit Hunger-Eins ist Bestial', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, hunger, normal_dice, hunger_dice, difficulty) values ('UAT Bestial', 2, 1, '{3}', '{1}', 0)$x$, 'rows=1');
+  perform pg_temp.q('R482', 'Bestial wird gesetzt, kein Erfolg', p2, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT Bestial' and bestial and not win and successes = 0$x$, 'n=1');
+  perform pg_temp.q('R483', 'Spieler 2 sieht Würfe aller', p2, 'authenticated', $x$select count(*) from public.dice_rolls where who like 'UAT%'$x$, 'n=2');
+  perform pg_temp.q('R484', 'Spieler: Wurf ändern', p1, 'authenticated', $x$update public.dice_rolls set successes = 9$x$, 'err');
+  perform pg_temp.q('R485', 'Spieler: Wurf löschen', p1, 'authenticated', $x$delete from public.dice_rolls$x$, 'rows=0');
+  perform pg_temp.q('R486', 'ST: würfelt für NPC ohne Charakter', st, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice, difficulty) values ('UAT NPC', 2, '{7,2}', 2)$x$, 'rows=1');
+  perform pg_temp.q('R487', 'ST: Schwierigkeit 2 bei einem Erfolg verfehlt', st, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT NPC' and successes = 1 and not win$x$, 'n=1');
+  perform pg_temp.q('R488', 'ST: würfelt für fremden Charakter', st, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, normal_dice) values (%L, 'UAT ST-fuer-Spieler', 1, '{6}')$x$, ch1), 'rows=1');
+  perform pg_temp.q('R489', 'Spieler: legt keine Anforderung an', p1, 'authenticated', $x$insert into public.dice_requests(label) values ('UAT Wahrnehmung')$x$, 'err');
+  perform pg_temp.q('R490', 'ST: fordert Wurf für alle an', st, 'authenticated', $x$insert into public.dice_requests(label, difficulty) values ('UAT Wahrnehmung', 3)$x$, 'rows=1');
+  perform pg_temp.q('R491', 'ST: Anforderung für einen Charakter', st, 'authenticated', format($x$insert into public.dice_requests(label, character_id) values ('UAT Wille', %L)$x$, ch1), 'rows=1');
+  perform pg_temp.q('R492', 'ST: Anforderung ohne Text', st, 'authenticated', $x$insert into public.dice_requests(label) values ('')$x$, 'err');
+  perform pg_temp.q('R493', 'Spieler: sieht Anforderungen', p1, 'authenticated', $x$select count(*) from public.dice_requests where label like 'UAT%'$x$, 'n=2');
+  perform pg_temp.q('R494', 'Spieler: Wurf erfüllt Anforderung', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice, request_id) select 'UAT erfuellt', 1, '{6}', id from public.dice_requests where label = 'UAT Wahrnehmung'$x$, 'rows=1');
+  perform pg_temp.q('R495', 'Spieler: löscht keine Anforderung', p1, 'authenticated', $x$delete from public.dice_requests$x$, 'rows=0');
+  perform pg_temp.q('R496', 'ST: nimmt Anforderung zurück, Würfe bleiben (request_id leer)', st, 'authenticated', $x$delete from public.dice_requests where label = 'UAT Wahrnehmung'$x$, 'rows=1');
+  perform pg_temp.q('R497', 'Wurf überlebt die gelöschte Anforderung', st, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT erfuellt' and request_id is null$x$, 'n=1');
+  perform pg_temp.q('R498', 'ST: leert das Protokoll', st, 'authenticated', $x$delete from public.dice_rolls where who like 'UAT%'$x$, 'rows=5');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
