@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.31.0 – 17.12.2026
+- **Spielerkarte-Export für das Brain.** Neue Edge Function `spielerkarte-export`: liefert Knoten und Kanten der Spielerkarte als JSON, nur lesend, nur diese zwei Tabellen, Aufruf mit Lesetoken (Header `x-export-token`, Secret `EXPORT_TOKEN`, mindestens 32 Zeichen). Ein geplanter Lauf im privaten Repo `vtm-brain` ruft sie alle 6 Stunden ab und schreibt `wiki/beziehungen/spielerkarte.md`.
+- **Datenbank:** Migration `20261217200000_spielerkarte_export_grants_v1_31` gibt `service_role` SELECT auf `player_map_nodes` und `player_map_edges` (sonst nichts). Im Projekt bereits angewendet (dort unter dem Namen `spielerkarte_export_grants_v1_30`). Keine Policy, keine Tabelle neu.
+- **Inbetriebnahme:** Secret `EXPORT_TOKEN` setzen (`openssl rand -hex 32`), denselben Wert als GitHub-Secret `SPIELERKARTE_EXPORT_TOKEN` im Repo `vtm-brain`. Bei Verdacht: Secret ändern oder löschen, dann ist der Weg zu.
+- Nicht automatisch getestet (kein Rechte- oder Browser-Test berührt): der Vollauf `npm test` lief für diese Änderung nicht.
+
 ## 1.30.0 – 17.12.2026
 - **Gemeinsames Würfelprotokoll.** Bisher sah nur die würfelnde Person ihr Ergebnis. Jetzt landet jeder Wurf aus dem Charakterbogen (Pool, Willenskraft-Neuwurf, Rouse Check) im neuen Bereich **Würfel**, den alle Mitglieder live sehen (Realtime): wer, Beschriftung, Pool, Hunger, alle Würfel (Hunger-Würfel rot), Urteil (Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Bestialischer Fehlschlag), Erfolge und Schwierigkeit, mit Uhrzeit. Die jüngsten 100 Würfe stehen da.
 - **ST fordert Würfe an.** Im Bereich Würfel legt der ST eine Anforderung an (für alle oder einen Charakter, mit Text und optionaler Schwierigkeit). Am Charakterbogen erscheint sie als Auswahl „Angefordert vom Storyteller“ und übernimmt die Schwierigkeit; der Wurf damit erfüllt sie (bei „alle“ je Person). Der ST kann Anforderungen zurücknehmen, für NPCs würfeln (Name, Pool, Hunger, Schwierigkeit) und das Protokoll leeren (mit Rückfrage).
