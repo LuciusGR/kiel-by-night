@@ -1153,6 +1153,15 @@ const swipe = async (p, x1, x2, y1 = 500, y2 = y1) => {
   for (let i = 1; i <= 5; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5) });
   await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(600);
 };
+T("U334", "Darstellung", "Schriftgröße: Normal, Groß, Sehr groß vergrößert die ganze Seite (Wurzel 16, 18, 20 px), bleibt nach dem Neuladen, steht auch im Handy-Menü und auf der Anmeldeseite; Handy ohne waagerechtes Scrollen bei 'Sehr groß'", async () => {
+  const p = await openApp("player", "start"); const root = () => p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  assert.equal(await root(), 16); await p.selectOption("#fs-select", "l"); assert.equal(await root(), 18); await p.selectOption("#fs-select", "xl"); assert.equal(await root(), 20);
+  await p.reload(); await p.waitForTimeout(700); assert.equal(await root(), 20, "bleibt nach dem Neuladen"); assert.equal(await p.inputValue("#fs-select"), "xl");
+  await p.selectOption("#fs-select", ""); assert.equal(await root(), 16); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-fs")), null);
+  const m = await openApp("player", "chars", { viewport: PHONE, init: "localStorage.setItem('kbn-fs', 'xl')" }); await m.locator(".who-toggle").click(); assert.ok(await m.locator("#who-items #fs-select").isVisible(), "im Menü");
+  assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "kein waagerechtes Scrollen"); await m.close();
+  const lo = await openApp("st", "", { loggedOut: true }); assert.equal(await lo.locator("#fs-select").count(), 1); await lo.close(); return p;
+});
 T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Knöpfe liegen hinter 'Menü', das Menü schließt bei Klick außerhalb und Escape; am Desktop gibt es kein Menü", async () => {
   const p = await openApp("player", "start", { viewport: PHONE, defaultStyle: true });
   const hgt = await p.evaluate(() => document.querySelector("header.top").getBoundingClientRect().height); assert.ok(hgt <= 110, "Höhe der Kopfzeile " + hgt);

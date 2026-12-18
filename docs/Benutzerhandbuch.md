@@ -15,6 +15,7 @@ Adresse: https://luciusgr.github.io/kiel-by-night/
 
 In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe:
 - **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown), in dem du die Darstellung direkt wählst, ohne durchzuklicken. Es gibt sechs: **Rulebook** (voreingestellt) und **Klassisch**, jeweils mit **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Darstellung, zum Beispiel „Rulebook · Dunkel“. Rulebook ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
+- **Schrift (seit 1.32.0):** daneben ein zweites Auswahlfeld mit „Normal“, „Groß“ und „Sehr groß“. Es vergrößert die ganze Seite und gilt in diesem Browser, auch nach dem Neuladen. Am Handy steht es im „Menü“.
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
 
@@ -290,7 +291,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

@@ -39,7 +39,10 @@
 
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.5}
+/* Schriftgröße (1.32.0): alle Größen hängen an rem, deshalb genügt die Wurzel */
+html[data-fs="l"]{font-size:112.5%}
+html[data-fs="xl"]{font-size:125%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
 h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.9rem} h3{font-size:1.3rem}
