@@ -1446,6 +1446,16 @@ T("U284", "ST-Karte", "'Mit Angaben …' überträgt einen NPC mit gewähltem Ty
   await p.getByRole("button", { name: "Mit Angaben …" }).click(); await p.locator('[data-reveal="description"]').check(); await p.getByRole("button", { name: "Übertragen" }).click(); await p.waitForTimeout(400);
   const all = (await db(p, "player_map_nodes")).filter(x => x.label === "Aniq"); assert.equal(all.length, 1, "kein Duplikat"); assert.match(all[0].description, /Alt/); assert.equal(all[0].type, "Kindred", "nicht angehakte Angaben bleiben"); return p;
 });
+T("U330", "Charaktere", "Änderungen am Bogen: Steigerungen stehen mit Person und Zeit im Protokoll (zusammengefasst binnen 15 Minuten), Hunger nicht; XP vom ST erscheint ebenfalls", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-sheet-history]").getAttribute("data-sheet-history"), "0");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('button[aria-label="Dexterity: 2 Punkte"]').click(); await p.waitForTimeout(1100); await p.locator('button[aria-label="Dexterity: 3 Punkte"]').click(); await p.locator('button[aria-label="Hunger 4"]').click(); await p.waitForTimeout(1400);
+  let h = (await db(p, "characters"))[0].sheet.history; assert.equal(h.length, 1); assert.deepEqual(h[0].ch, ["Dexterity 1 → 3"]); assert.equal(h[0].by, "22222222-2222-2222-2222-222222222222");
+  await p.locator("[data-sheet-history] summary").click(); assert.match(await p.locator("[data-sheet-history]").innerText(), /Anna[\s\S]*Dexterity 1 → 3/);
+  const s = await openApp("st", "chars"); await s.getByRole("button", { name: "XP vergeben" }).click(); await s.fill("#xp-amount", "4"); await s.getByRole("button", { name: "Vergeben", exact: true }).click(); await s.waitForTimeout(500);
+  h = (await db(s, "characters"))[0].sheet.history; assert.deepEqual(h[h.length - 1].ch, ["XP gesamt 0 → 4"]); await s.close(); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);

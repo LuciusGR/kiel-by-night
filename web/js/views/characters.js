@@ -1,9 +1,10 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, onHide } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
 import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
+import { sheetDiff, addHistory } from "../sheet_history.js";
 import { damage, heal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
@@ -18,7 +19,8 @@ export function normSheet(s) {
   s.skills = s.skills || {}; for (const [, l] of SKILLS) for (const k of l) if (!s.skills[k]) s.skills[k] = { v: 0, spec: "" };
   s.disc = Array.isArray(s.disc) ? s.disc : [];
   s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots, note? }
-  s.xplog = Array.isArray(s.xplog) ? s.xplog : [];      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
+  s.xplog = Array.isArray(s.xplog) ? s.xplog : [];
+  s.history = Array.isArray(s.history) ? s.history : [];  // { d, by, ch: [Text] }: Änderungsprotokoll (sheet_history.js, seit 1.32.0)      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
   s.portrait = s.portrait && s.portrait.path ? s.portrait : null; // { id, path }: ein Bild aus dem Bereich Dokumente
   s.health = Array.isArray(s.health) ? s.health : []; s.wp = Array.isArray(s.wp) ? s.wp : [];
   const humMissing = s.humanity == null || s.humanity === "";
@@ -144,7 +146,7 @@ function xpForm(close) {
           // frisch laden, damit keine Änderung des Spielers überschrieben wird
           const cur = await guard(sb.from("characters").select("*").eq("id", c.id).maybeSingle());
           if (!cur) continue;
-          const sheet = normSheet(cur.sheet); sheet.xpTotal += n; sheet.xplog.push({ d: new Date().toISOString().slice(0, 10), t: reason.value.trim() || "vom Storyteller", n });
+          const sheet = normSheet(cur.sheet); sheet.history = addHistory(sheet.history, ["XP gesamt " + sheet.xpTotal + " → " + (sheet.xpTotal + n)], S.user.id); sheet.xpTotal += n; sheet.xplog.push({ d: new Date().toISOString().slice(0, 10), t: reason.value.trim() || "vom Storyteller", n });
           await guard(sb.from("characters").update({ sheet }).eq("id", c.id));
         }
         toast(n + " XP an " + picked.length + (picked.length === 1 ? " Charakter" : " Charaktere") + " vergeben."); await loadChars(); go("chars", null, { replace: true });
@@ -203,6 +205,7 @@ async function viewSheet(m, id) {
   const data = { name: c.name, clan: c.clan };
   const sheet = normSheet(c.sheet);
   let timer = null, pending = false, stamp = c.updated_at, conflict = false;
+  let base = JSON.parse(JSON.stringify(sheet));   // Stand der letzten Speicherung, für das Änderungsprotokoll
   const conflictBox = h("div", {});
   const stateEl = h("span", { class: "save-state", role: "status" }, "");
   const title = h("h2", {}, c.name || "Unbenannt");
@@ -230,6 +233,7 @@ async function viewSheet(m, id) {
     if (conflict && !force) return;
     pending = false;
     stateEl.textContent = "Speichert …";
+    const ch = sheetDiff(base, sheet); if (ch.length) sheet.history = addHistory(sheet.history, ch, S.user.id);
     let q = sb.from("characters").update({ name: data.name || "", clan: data.clan || "", sheet }).eq("id", id);
     if (!force && stamp) q = q.eq("updated_at", stamp);
     const { data: rows, error } = await q.select("updated_at");
@@ -243,7 +247,8 @@ async function viewSheet(m, id) {
           h("button", { class: "btn small danger", type: "button", onclick: async () => { conflict = false; conflictBox.replaceChildren(); await flush(true); } }, "Mit meinem Stand überschreiben"))));
       return;
     }
-    stamp = rows[0].updated_at;
+    stamp = rows[0].updated_at; base = JSON.parse(JSON.stringify(sheet));
+    if (ch.length) { const old = wrap.querySelector("[data-sheet-history]"); if (old) { const nu = historyPanel(sheet); nu.open = old.open; old.replaceWith(nu); } }
     stateEl.textContent = "Gespeichert";
     const local = S.chars.find(x => x.id === id); if (local) Object.assign(local, { name: data.name, clan: data.clan, sheet: JSON.parse(JSON.stringify(sheet)) });
   }
@@ -407,8 +412,20 @@ function sheetUI(data, s, ed, save, redraw) {
     ed ? h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 100px" }, h("label", { for: "xl-amount" }, "XP"), xpAmount), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "xl-kind" }, "Art"), xpKind), h("div", { class: "field" }, h("label", { for: "xl-text" }, "Wofür"), xpText2),
       h("button", { class: "btn small", type: "button", onclick: () => { const n = Math.floor(Number(xpAmount.value)); if (!(n >= 1 && n <= 999)) { toast("Bitte 1 bis 999 XP eintragen.", true); return; }
         set(() => { const gained = xpKind.value === "gained"; if (gained) s.xpTotal += n; else s.xpSpent += n; s.xplog.push({ d: new Date().toISOString().slice(0, 10), t: xpText2.value.trim(), n: gained ? n : -n }); }); } }, "Eintragen")) : null));
+  out.append(historyPanel(s));
   out.append(h("div", { class: "grid3", "data-sec": "Notizen" }, area("Touchstones & Convictions", "touchstones"), area("Weitere Vorteile & Nachteile (Freitext)", "advantages", "Backgrounds, Merits, Flaws"), area("Notizen", "notes")));
   return out;
+}
+
+// Änderungsprotokoll: wer hat wann steigerbare Werte geändert (Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity, XP). Neueste oben.
+function historyPanel(s) {
+  const list = s.history.slice().reverse();
+  return h("details", { class: "panel history-panel", "data-sec": "Änderungen", "data-sheet-history": String(list.length) },
+    h("summary", {}, h("h4", { style: "display:inline;margin:0" }, "Änderungen am Bogen"), h("span", { class: "muted", style: "margin-left:8px" }, list.length ? "(" + list.length + ")" : "(noch keine)")),
+    list.length ? h("div", { class: "stack", style: "margin-top:8px;gap:8px" }, ...list.map(e => h("div", { class: "hist-entry" },
+      h("div", { class: "mono muted", style: "font-size:.84rem" }, fmtDateTime(e.d) + " · " + (S.profiles.get(e.by)?.role === "st" ? "Storyteller" : personName(e.by))),
+      h("ul", { style: "margin:2px 0 0;padding-left:20px" }, ...(e.ch || []).map(t => h("li", {}, t))))))
+      : h("p", { class: "muted", style: "margin:8px 0 0" }, "Hier erscheint, wer Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat. Hunger, Health und Willpower stehen nicht im Protokoll."));
 }
 
 // Sprungmarken zu den Abschnitten des Bogens (am Handy ist der Bogen lang)

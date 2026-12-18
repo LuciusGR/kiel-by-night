@@ -86,6 +86,8 @@ Weitere Teile des Bogens:
 - **XP-Verlauf:** Betrag, Art (ausgegeben oder erhalten) und wofür eintragen, „Eintragen“. Der Eintrag rechnet „XP gesamt“ oder „XP ausgegeben“ mit. ✕ entfernt ihn und rechnet zurück. Vergibt der ST XP, steht das hier ebenfalls.
 - **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht. Seit 1.32.0 tragen „Rouse Check“ und „Willenskraft“ Hunger und Willpower selbst in den Bogen ein (Rückgängig in der Schnellleiste), wenn du den Bogen ändern darfst. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
 
+**Änderungen am Bogen (seit 1.32.0):** Unter dem XP-Verlauf steht aufklappbar, wer wann Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat (z. B. „Dexterity 2 → 3“). Änderungen derselben Person innerhalb von 15 Minuten stehen in einem Eintrag. Hunger, Health und Willpower stehen nicht drin. So sieht der ST nach einem Abend, was sich am Bogen getan hat.
+
 **Tab schließen:** Seit 1.32.0 speichert der Bogen sofort, wenn du den Tab schließt, zu einer anderen App wechselst oder das Handy sperrst. Du musst nicht mehr auf „Gespeichert“ warten.
 
 **Gleichzeitiges Bearbeiten:** Hat jemand anderes den Bogen geändert, während du ihn offen hattest (zum Beispiel der ST am Spielabend), speichert die Seite deine Änderung nicht einfach darüber. Es erscheint ein Hinweis mit „Neu laden (meine Änderung verwerfen)“ und „Mit meinem Stand überschreiben“.
@@ -285,7 +287,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).
