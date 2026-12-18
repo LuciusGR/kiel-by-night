@@ -2,7 +2,7 @@
 // "Letzte Änderungen" liest direkt aus den Tabellen. RLS blendet ST-Seiten und Entwürfe für Spieler aus.
 import { h, head, fmtShort, fmtDate, fmtDateTime, plainLinks, store } from "../lib.js";
 import { sb, S, go, registerView, loadChars, authorName } from "../core.js";
-import { pcCard } from "./characters.js";
+import { pcCard, normSheet } from "./characters.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const WEEKDAY = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
@@ -21,6 +21,26 @@ function nextBox(sessions) {
     h("div", { class: "row", style: "align-items:baseline;gap:6px 14px" },
       h("h3", {}, wd + ", " + fmtDate(next.play_date)), h("span", { class: "badge" }, inDays(next.play_date)),
       h("button", { class: "linkbtn", type: "button", onclick: () => go("sessions", { session: next.number }) }, "Session " + next.number + (next.title ? " · " + next.title : ""))));
+}
+
+// Zur Erinnerung (seit 1.32.0): letzte gespielte Session in höchstens fünf Zeilen der Zusammenfassung, eigene Notizen dazu,
+// Ambition, Desire und Touchstones der eigenen Charaktere. Nur, was die Person ohnehin lesen darf (kein ST-Wissen, keine Szenen).
+export const firstLines = (text, n) => plainLinks(text).split("\n").map(x => x.trim()).filter(Boolean).slice(0, n);
+function recapBox(sessions, info, notes, chars) {
+  const inf = new Map(info.map(i => [i.session_number, i]));
+  const last = sessions.filter(s => s.play_date && s.play_date <= today()).sort((a, b) => b.play_date.localeCompare(a.play_date) || b.number - a.number)[0];
+  const sum = last ? ((inf.get(last.number) || {}).summary || "") : "", lines = firstLines(sum, 5), more = firstLines(sum, 6).length > 5;
+  const mine = last ? notes.filter(n => n.session_number === last.number && n.author_id === S.user.id) : [];
+  const own = chars.filter(c => c.owner_id === S.user.id).map(c => ({ c, s: normSheet(c.sheet) })).filter(x => x.s.ambition || x.s.desire || x.s.touchstones);
+  if (!last && !own.length) return null;
+  return h("div", { class: "panel stack", "data-recap": "1" }, h("span", { class: "eyebrow" }, "Zur Erinnerung"),
+    last ? h("div", { class: "stack", style: "gap:6px" },
+      h("h3", {}, h("button", { class: "linkbtn", type: "button", onclick: () => go("sessions", { session: last.number }) }, "Session " + last.number + (last.title ? " · " + last.title : "")), h("span", { class: "muted", style: "font-size:.9rem;margin-left:8px" }, fmtDate(last.play_date))),
+      lines.length ? h("ul", { class: "recap-lines", "data-recap-summary": "1" }, ...lines.map(l => h("li", {}, l.replace(/^[-*#]+\s*/, "")))) : h("p", { class: "muted" }, "Noch keine Zusammenfassung."),
+      more ? h("button", { class: "linkbtn", type: "button", style: "align-self:flex-start", onclick: () => go("sessions", { session: last.number }) }, "Ganze Zusammenfassung lesen") : null,
+      !S.isST ? h("p", { class: "muted", style: "margin:0", "data-recap-notes": String(mine.length) }, mine.length ? "Du hast " + mine.length + (mine.length === 1 ? " Notiz" : " Notizen") + " zu dieser Session geschrieben." : "Du hast zu dieser Session noch keine Notiz geschrieben.") : null) : null,
+    ...own.map(({ c, s }) => h("div", { class: "recap-char", "data-recap-char": c.id }, h("strong", {}, c.name || "Unbenannt"),
+      h("dl", { class: "kv" }, ...[["Ambition", s.ambition], ["Desire", s.desire], ["Touchstones", firstLines(s.touchstones, 3).join(" · ")]].filter(([, v]) => v).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))));
 }
 
 // Nur ST: was noch zu tun ist
@@ -63,10 +83,10 @@ registerView("start", async m => {
     sb.from("documents").select("id, title, created_at, uploader_id, draft").order("created_at", { ascending: false }).limit(30),
     sb.from("session_notes").select("id, session_number, body, updated_at, author_id").order("updated_at", { ascending: false }).limit(30),
     sb.from("sessions").select("*"),
-    S.isST ? sb.from("session_info").select("*") : { data: [] },
+    sb.from("session_info").select("*"),
     S.isST ? sb.from("scenes").select("id, session_number, status") : { data: [] },
   ]);
-  top.replaceChildren(nextBox(sess.data || []), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
+  top.replaceChildren(nextBox(sess.data || []), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
 
   // Neu seit dem letzten Besuch: Zeitpunkt des vorigen Besuchs liegt je Konto in diesem Browser (app.js setzt S.lastVisit)
   const since = S.lastVisit ? Date.parse(S.lastVisit) : null;

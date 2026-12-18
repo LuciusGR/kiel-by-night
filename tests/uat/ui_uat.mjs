@@ -1302,6 +1302,18 @@ T("U273", "Übersicht", "Nächste Session mit Wochentag und Countdown; ohne Term
   const todo = await s.locator("[data-todo]").evaluateAll(e => e.map(x => x.dataset.todo)); assert.deepEqual(todo, ["summary", "title", "chronicle"], "Session 2 ohne Zusammenfassung, Titel und Chronik (Szenen liegen in Session 1, nicht in der neuesten)");
   assert.match(await s.locator('[data-next="none"]').innerText(), /Lege im Bereich Sessions/); await s.close(); return p;
 });
+T("U328", "Übersicht", "Zur Erinnerung: letzte gespielte Session mit höchstens fünf Zeilen der Zusammenfassung (ohne [[ ]]) und Link, eigene Notizen gezählt, Ambition, Desire und Touchstones nur der eigenen Charaktere; ST ohne Notizzeile", async () => {
+  const p = await openApp("player", "start"); const r = p.locator("[data-recap]");
+  assert.match(await r.innerText(), /Session 1 · Auftakt/); assert.deepEqual(await r.locator("[data-recap-summary] li").allInnerTexts(), ["Die Gruppe trifft den Prinzen."]);
+  assert.equal(await r.locator("[data-recap-notes]").getAttribute("data-recap-notes"), "1"); assert.equal(await r.locator("[data-recap-char]").count(), 0, "ohne Ambition keine Zeile");
+  await p.evaluate(() => { const c = window.__db.characters; c[0].sheet = { ...c[0].sheet, ambition: "Den Prinzen stürzen", touchstones: "Mara (Schwester)\nDie Klinik\nAlter Freund\nVierter" }; c[1].sheet = { ambition: "Fremdes Ziel" };
+    window.__db.session_info[0].summary = "- [[Prinz]] empfängt\nZwei\nDrei\nVier\nFünf\nSechs"; });
+  await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await r.locator("[data-recap-summary] li").allInnerTexts(), ["Prinz empfängt", "Zwei", "Drei", "Vier", "Fünf"]); assert.equal(await r.getByRole("button", { name: "Ganze Zusammenfassung lesen" }).count(), 1);
+  const ch = await r.locator("[data-recap-char]").allInnerTexts(); assert.equal(ch.length, 1); assert.match(ch[0], /Den Prinzen stürzen/); assert.match(ch[0], /Mara \(Schwester\) · Die Klinik · Alter Freund/); assert.doesNotMatch(ch[0], /Vierter|Fremdes Ziel/);
+  await r.locator("h3 .linkbtn").click(); await p.waitForTimeout(300); assert.equal(await hashOf(p), "#sessions/1");
+  const st = await openApp("st", "start"); assert.equal(await st.locator("[data-recap]").count(), 1); assert.equal(await st.locator("[data-recap-notes]").count(), 0); await st.close(); return p;
+});
 T("U274", "Übersicht", "Neu seit dem letzten Besuch: Einträge anderer tragen 'Neu', eigene nicht; 'Als gelesen markieren' räumt auf", async () => {
   const p = await openApp("player", "start", { init: "localStorage.setItem('kbn-seen:" + P1ID + "', '2020-01-01T00:00:00.000Z')" });
   assert.equal(await p.locator("[data-new-count]").getAttribute("data-new-count"), "1", "nur das Dokument des ST ist neu, Wiki-Seite und Notiz sind eigene"); assert.equal(await p.locator(".feed .item.is-new").count(), 1);
