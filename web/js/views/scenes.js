@@ -215,6 +215,11 @@ export function sceneBoard(opts) {
         arrows ? h("button", { class: "btn small", type: "button", "aria-label": "Szene nach oben", disabled: i === 0, onclick: () => move(list, i, -1) }, "↑") : null,
         arrows ? h("button", { class: "btn small", type: "button", "aria-label": "Szene nach unten", disabled: i === list.length - 1, onclick: () => move(list, i, 1) }, "↓") : null,
         h("button", { class: "btn small", type: "button", onclick: () => { editing = sc; draw(); } }, "Bearbeiten"),
+        // Duplizieren (seit 1.32.0): Kopie mit allen Feldern und NPCs, offen, hinten an derselben Stelle (Session oder Vorrat)
+        h("button", { class: "btn small", type: "button", "data-duplicate": sc.id, onclick: async () => {
+          const home = sc.session_number ?? null;
+          await insertScene(home, { ...sc, title: (sc.title + " (Kopie)").slice(0, 200), npcs: sc.npcs.map(n => ({ notion_id: n.notion_id, name: n.name, motivation: n.motivation })) }, (await maxPosition(home)) + 1);
+          toast("Kopie angelegt."); await refresh(); } }, "Duplizieren"),
         confirmBtn("Löschen", async () => { await guard(sb.from("scenes").delete().eq("id", sc.id), "Gelöscht."); await refresh(); })));
     // Reihenfolge per Ziehen am Griff (Maus). Die Pfeile bleiben für Tastatur und Handy.
     const grip = arrows && list.length > 1 ? h("span", { class: "grip", draggable: "true", title: "Ziehen, um die Reihenfolge zu ändern", "aria-hidden": "true",

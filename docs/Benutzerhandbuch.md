@@ -209,6 +209,7 @@ In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: 
 - **Private Spielernotizen:** zeigt die privaten Notizen jedes Spielers. Aufklappen, „Bearbeiten“, dann ändern oder löschen. Die Person sieht die Änderung.
 - **Gruppe, Sicherung:** „Sicherung herunterladen“ lädt alle Inhalte als eine JSON-Datei (ohne die hochgeladenen Dateien). Sie enthält auch private Notizen, also sicher aufbewahren.
 - **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
+- **XP-Übersicht (seit 1.32.0):** Im Reiter Gruppe steht je Charakter XP gesamt, ausgegeben und frei (rot, wenn mehr ausgegeben als erhalten), die letzten drei XP-Einträge und wie viele Änderungen am Bogen es in den letzten 14 Tagen gab. Der Name öffnet den Bogen.
 
 ### Szenenkarten
 
@@ -219,7 +220,7 @@ In jeder Session steht unter den Notizen der Block **Szenenkarten** (nur für di
 - **Chronik:** Jede Szene kann zu einer Chronik gehören (Auswahl „Chronik“ im Editor, Schild auf der Karte). Beim Import wählst du in der Vorschau die Chronik für alle Szenen, sie ist mit dem Eintrag `chronik` der Datei vorbelegt. Neue Szenen in einer Session übernehmen deren Chronik.
 - **Automatischer Import:** Auf Wunsch baut Claude aus deiner Chronik-Datei (Markdown) die Szenen und spielt sie direkt ein, du musst nichts hochladen. Sie landen im Vorrat (oder in der Session, die Claude nennt) mit der richtigen Chronik. Das Hochladen hier bleibt daneben möglich.
 - **Ein zweiter Import ersetzt nichts.** Neue Szenen werden hinten angehängt, Szenen mit gleichem Titel sind abgewählt.
-- Auf jeder Karte: oben die **Fäden**, dann Status (offen, gespielt, übersprungen, verschoben), Reihenfolge per Pfeil oder am Desktop durch **Ziehen am Griff** ⠿ vor dem Titel, Bearbeiten, Löschen. Ein NPC-Name springt zum Knoten auf der Beziehungskarte.
+- Auf jeder Karte: oben die **Fäden**, dann Status (offen, gespielt, übersprungen, verschoben), Reihenfolge per Pfeil oder am Desktop durch **Ziehen am Griff** ⠿ vor dem Titel, Bearbeiten, **Duplizieren** (seit 1.32.0: Kopie mit allen Feldern, Fäden und NPCs, Titel mit „(Kopie)“, offen, hinten im selben Bereich), Löschen. Ein NPC-Name springt zum Knoten auf der Beziehungskarte.
 - Auf der **Beziehungskarte** zeigt ein Knoten unter „Kommt vor in“ alle Szenen, in denen der NPC verknüpft ist, mit der jeweiligen Motivation.
 
 ### Tab Szenen (Vorrat)
@@ -289,7 +290,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

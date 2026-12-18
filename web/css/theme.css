@@ -432,10 +432,10 @@ body.map-lock{overflow:hidden}
 .quick-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .quick-group .eyebrow{min-width:72px}
 /* Wiki: Inhalt und Verlinkt von (1.32.0) */
-.article .toc{margin:12px 0;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--raised)}
-.article .toc ol{margin:6px 0 0;padding-left:20px}
-.article .toc .toc-l2{margin-left:14px}
-.article .toc .toc-l3{margin-left:28px}
+.article .wiki-toc{margin:12px 0;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--raised)}
+.article .wiki-toc ol{margin:6px 0 0;padding-left:20px}
+.article .wiki-toc .toc-l2{margin-left:14px}
+.article .wiki-toc .toc-l3{margin-left:28px}
 .article .backlinks{margin-top:18px;padding-top:10px;border-top:1px solid var(--line)}
 .article .backlinks .row{margin-top:6px}
 /* Übersicht: Zur Erinnerung (1.32.0) */
@@ -445,3 +445,7 @@ body.map-lock{overflow:hidden}
 /* Übersicht: Zu- und Absagen (1.32.0) */
 .next-session .rsvp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:6px}
 .rsvp-list{margin:0;padding-left:20px}
+/* Storyteller, Gruppe: XP-Übersicht (1.32.0) */
+.xp-table{border-collapse:collapse;min-width:100%;font-size:.94rem}
+.xp-table th,.xp-table td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.xp-table th{background:var(--raised)}

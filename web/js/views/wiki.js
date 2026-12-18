@@ -85,7 +85,7 @@ registerView("wiki", async m => {
   function tocBox(p, bodyEl) {
     const hs = headingsOf(p.body); if (hs.length < 3) return null;
     const jump = i => { const el = bodyEl.querySelectorAll(".fmt-h")[i]; if (el) el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
-    return h("details", { class: "toc", "data-toc": "1", open: true }, h("summary", { class: "eyebrow" }, "Inhalt"),
+    return h("details", { class: "wiki-toc", "data-toc": "1", open: true }, h("summary", { class: "eyebrow" }, "Inhalt"),
       h("ol", {}, ...hs.map((x, i) => h("li", { class: "toc-l" + x.level }, h("button", { class: "linkbtn", type: "button", onclick: () => jump(i) }, x.text)))));
   }
   // Verlinkt von: alle Seiten, deren Text [[Titel dieser Seite]] enthält (nur Seiten, die man lesen darf)
