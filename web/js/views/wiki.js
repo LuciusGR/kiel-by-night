@@ -3,6 +3,7 @@
 import { h, toast, guard, head, fmtDate, fmtDateTime, confirmBtn, splitTags, bindDraft, revealOnNarrow, ask } from "../lib.js";
 import { sb, S, registerView, setRoute, draftKey, authorName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
 import { forgetWikiTitles, formatInto } from "../wikilinks.js";
+import { backlinksOf, headingsOf } from "../wiki_logic.js";
 
 registerView("wiki", async m => {
   const route = (arg, push) => setRoute(arg, push, "wiki");
@@ -64,7 +65,7 @@ registerView("wiki", async m => {
     const p = pages.find(x => x.id === cur);
     if (edit) c3.replaceChildren(pageForm(p));
     else if (p) {
-      const c = catOf(p.category_id);
+      const c = catOf(p.category_id), bodyEl = body(p.body);
       c3.replaceChildren(h("article", { class: "article" },
         h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "eyebrow" }, c ? (c.st_only ? c.name + " · nur für dich" : c.name) : "Ohne Kategorie", p.st_only ? " · versteckt" : ""),
           h("div", { class: "row" },
@@ -72,10 +73,27 @@ registerView("wiki", async m => {
             h("button", { class: "btn small", type: "button", onclick: () => { edit = true; draw(); } }, "Bearbeiten"))),
         h("h2", { style: "margin-top:6px" }, p.title),
         (p.tags || []).length ? h("div", { class: "chips", style: "margin-top:8px" }, ...p.tags.map(t => h("span", { class: "chip" }, "#" + t))) : null,
-        body(p.body),
+        tocBox(p, bodyEl),
+        bodyEl,
+        backlinkBox(p),
         h("p", { class: "muted", style: "margin-top:16px;font-size:.86rem" }, "Zuletzt geändert " + fmtDate(p.updated_at) + (p.updated_by ? " von " + authorName(p.updated_by) : "")),
         historyBox(p)));
     } else c3.replaceChildren(h("div", { class: "empty" }, catOf(cat)?.st_only ? "Versteckte Notizen nur für dich. Spieler sehen diese Kategorie nicht." : "Seite aus der Liste auswählen oder eine neue anlegen."));
+  }
+
+  // Inhalt: ab drei Zwischenüberschriften eine Gliederung über dem Text, ein Klick springt zur Überschrift
+  function tocBox(p, bodyEl) {
+    const hs = headingsOf(p.body); if (hs.length < 3) return null;
+    const jump = i => { const el = bodyEl.querySelectorAll(".fmt-h")[i]; if (el) el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+    return h("details", { class: "toc", "data-toc": "1", open: true }, h("summary", { class: "eyebrow" }, "Inhalt"),
+      h("ol", {}, ...hs.map((x, i) => h("li", { class: "toc-l" + x.level }, h("button", { class: "linkbtn", type: "button", onclick: () => jump(i) }, x.text)))));
+  }
+  // Verlinkt von: alle Seiten, deren Text [[Titel dieser Seite]] enthält (nur Seiten, die man lesen darf)
+  function backlinkBox(p) {
+    const list = backlinksOf(pages, p);
+    return h("div", { class: "backlinks", "data-backlinks": "1" }, h("span", { class: "eyebrow" }, "Verlinkt von"),
+      list.length ? h("div", { class: "row" }, ...list.map(x => h("button", { class: "btn small", type: "button", onclick: () => openPage(x.id) }, x.title, S.isST && x.st_only ? " · versteckt" : "")))
+        : h("p", { class: "muted", style: "margin:4px 0 0" }, "Keine andere Seite verweist hierher. Verweise setzt du mit [[" + p.title + "]]."));
   }
 
   // Verlauf: frühere Stände der Seite (Tabelle wiki_page_versions, geschrieben vom Datenbank-Trigger). Fehlt die Tabelle, bleibt der Block leer.

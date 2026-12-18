@@ -157,6 +157,8 @@ Gemeinsames Wissen der Gruppe in **Kategorien** mit **Seiten**.
 - **Neue Seite:** Titel (Pflicht), Kategorie, Tags (durch Komma, ohne #), Text. „Speichern“. Ungespeicherter Text bleibt als Entwurf erhalten (wie in Abschnitt 5).
 - Am Handy steht der Artikel unter der Liste, die Seite scrollt nach der Auswahl von selbst dorthin.
 - **Verweise** auf andere Seiten schreibst du als `[[Seitentitel]]`. Vorhandene Seiten sind klickbar, fehlende erscheinen markiert („Seite existiert noch nicht“).
+- **Verlinkt von (seit 1.32.0):** Unter jeder Seite stehen die Seiten, die auf sie verweisen. Ein Klick öffnet sie.
+- **Inhalt (seit 1.32.0):** Hat eine Seite mindestens drei Zwischenüberschriften (Zeilen mit `# `, `## ` oder `### `), steht über dem Text eine Gliederung. Ein Klick springt zur Überschrift.
 - **Suche** und **Tags** grenzen die Liste der Kategorie ein.
 - **Kategorie hinzufügen:** alle dürfen neue Kategorien anlegen. Umbenennen und Löschen darf nur der ST (leere Kategorien).
 - Seiten bearbeiten darf jeder, **löschen** nur der Ersteller und der ST.
@@ -282,7 +284,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).
