@@ -17,7 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 let fake = fs.readFileSync(BR + "/fake-supabase.js", "utf8");
 const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht gefunden: " + a.slice(0, 40)); fake = fake.replace(a, b); };
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
-rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
+rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
@@ -1496,6 +1496,19 @@ T("U333", "Storyteller", "Gruppe: XP-Übersicht je Charakter mit gesamt, ausgege
   const row = p.locator("[data-xp-row]").first(); const cells = await row.locator("td").allInnerTexts();
   assert.match(cells[0], /Lukas/); assert.equal(cells[1], "Anna"); assert.deepEqual(cells.slice(2, 5), ["12", "15", "-3"]); assert.equal(cells[5], "-15 Auspex 2 · +12 Session 1"); assert.equal(cells[6], "2");
   assert.equal(await p.locator("[data-xp-row]").count(), 3); await row.locator(".linkbtn").click(); await p.waitForTimeout(400); assert.match(await hashOf(p), /^#chars\//); return p;
+});
+T("U339", "Dokumente", "Bild vor dem Hochladen drehen: Vorschau nur für JPEG/PNG/WEBP, 'Drehen' in 90-Grad-Schritten, hochgeladen wird das gedrehte Bild (Breite und Höhe getauscht), ohne Drehen die Originaldatei", async () => {
+  const p = await openApp("player", "docs"); assert.equal(await p.locator("[data-up-preview]").isVisible(), false);
+  const pick = (w, hh, name) => p.evaluate(async ([w, hh, name]) => { const c = document.createElement("canvas"); c.width = w; c.height = hh; c.getContext("2d").fillRect(0, 0, w, hh);
+    const b = await new Promise(r => c.toBlob(r, "image/png")); const dt = new DataTransfer(); dt.items.add(new File([b], name, { type: "image/png" }));
+    const i = document.getElementById("up-file"); i.files = dt.files; i.dispatchEvent(new Event("change")); }, [w, hh, name]);
+  await pick(40, 20, "quer.png"); assert.equal(await p.locator("[data-up-preview]").isVisible(), true);
+  await p.locator("[data-rotate]").click(); assert.match(await p.locator("[data-rotate]").innerText(), /90°/);
+  await p.getByRole("button", { name: "Hochladen" }).click(); await waitToast(p, /Hochgeladen/);
+  const dims = await p.evaluate(async () => { const b = await createImageBitmap(window.__uploads[0].file); return [b.width, b.height, window.__uploads[0].file.name]; }); assert.deepEqual(dims, [20, 40, "quer.png"]);
+  assert.equal(await p.locator("[data-up-preview]").isVisible(), false, "Vorschau nach dem Hochladen weg");
+  await pick(40, 20, "gerade.png"); await p.getByRole("button", { name: "Hochladen" }).click(); await waitToast(p, /Hochgeladen/);
+  assert.deepEqual(await p.evaluate(async () => { const b = await createImageBitmap(window.__uploads[1].file); return [b.width, b.height]; }), [40, 20]); return p;
 });
 T("U284", "ST-Karte", "'Mit Angaben …' überträgt einen NPC mit gewähltem Typ und gewählter Sekte auf die Spielerkarte, die Beschreibung nur auf Wunsch", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Aniq" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Mit Angaben …" }).click();

@@ -456,3 +456,6 @@ body.map-lock{overflow:hidden}
 .goal.done .goal-t{text-decoration:line-through;color:var(--muted)}
 /* Spielabend: Nachtuhr (1.32.0) */
 .clock-now{font-size:2rem;line-height:1}
+/* Dokumente: Vorschau vor dem Hochladen (1.32.0) */
+.up-preview-wrap{width:120px;height:120px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--raised);overflow:hidden}
+.up-preview{max-width:110px;max-height:110px;transition:transform .15s}
