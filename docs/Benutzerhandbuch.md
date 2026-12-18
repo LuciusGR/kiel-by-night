@@ -223,7 +223,7 @@ In jeder Session steht unter den Notizen der Block **Szenenkarten** (nur für di
 Du musst Szenen nicht vorab einer Session zuordnen. Der Reiter **Szenen** im Storyteller-Bereich sammelt Szenenkarten in einem **Vorrat**. Aus dem Vorrat ordnest du eine Szene einer Session zu, sobald du weißt, wann du sie spielst.
 
 - **Nach Chronik filtern:** Neben der Suche steht eine Auswahl „Alle Chroniken“, „Ohne Chronik“ und je Chronik. Neue Szenen bekommen die gewählte Chronik vorgeschlagen.
-- **Fäden:** Die vierte Ansicht listet alle Fäden über alle Szenen, jeweils mit den Szenen, in denen sie vorkommen. Ein Faden gilt als offen, solange eine seiner Szenen offen oder verschoben ist, sonst als erledigt.
+- **Fäden:** Die vierte Ansicht listet alle Fäden über alle Szenen, jeweils mit den Szenen, in denen sie vorkommen. Ein Faden gilt als offen, solange eine seiner Szenen offen oder verschoben ist, sonst als erledigt. Seit 1.32.0 gilt: Groß/Klein, Umlaute (ä oder ae), Anführungszeichen und ein Punkt am Ende machen keinen neuen Faden. Gibt es mehrere Schreibweisen, steht „Auch geschrieben: …“ mit dem Knopf „Überall … schreiben“. Sehen zwei Fäden nach Tippfehler aus („Die Raten“ und „Die Ratten“), schlägt die Ansicht oben das Zusammenführen vor (mit Rückfrage). „Umbenennen“ ändert den Namen in allen Szenen. Beim Anlegen oder Bearbeiten einer Szene stehen unter dem Feld „Fäden“ die vorhandenen Fäden zum Anklicken.
 - **Ansichten:** „Vorrat“ (Szenen ohne Session), „Zugeordnet“ (Szenen, die schon in einer Session liegen) und „Alle“. Das Suchfeld durchsucht Titel, Ort, Stimmung, Ziel, Gegenspieler, Ablauf, Fäden und NPC-Namen.
 - **Neue Szene** und **Szenen importieren** legen Karten im Vorrat an. Die Importdatei braucht keine Session-Nummer (siehe `docs/Szenenformat_v1.md`). Nennt sie eine, wird sie in der Vorschau nur erwähnt.
 - **Zuordnen:** Auf der Karte unter „Session wählen …“ eine Session aussuchen oder „Session N (neu)“ wählen, dann „Zuordnen“. Die Karte verschwindet aus dem Vorrat und steht in der Session.
@@ -284,7 +284,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

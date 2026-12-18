@@ -439,6 +439,16 @@ T("U82", "Wiki", "[[Verweise]]: vorhandene Seite = Knopf, fehlende = markierter 
   await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Elysium"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
   await p.locator(".list button", { hasText: "Prinz" }).click(); await p.locator(".article button.wlink", { hasText: "Elysium" }).click(); assert.equal(await p.locator(".article h2").innerText(), "Elysium"); return p;
 });
+T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
+  assert.match(await p.locator("[data-backlinks]").innerText(), /Keine andere Seite verweist hierher/); assert.equal(await p.locator("[data-toc]").count(), 0, "ohne Überschriften keine Gliederung");
+  await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Elysium"); await p.fill("#wp-body", "# Lage\nAm Hafen.\n## Regeln\nKeine Gewalt.\n### **Gäste**\nNur mit [[Prinz]]."); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
+  assert.deepEqual(await p.locator("[data-toc] li").allInnerTexts(), ["Lage", "Regeln", "Gäste"]);
+  await p.locator("[data-toc] li button", { hasText: "Gäste" }).click();
+  assert.equal(await p.locator("[data-backlinks] button").allInnerTexts().then(x => x.join("|")), "Prinz");
+  await p.locator("[data-backlinks] button", { hasText: "Prinz" }).click(); assert.equal(await p.locator(".article h2").innerText(), "Prinz");
+  assert.deepEqual(await p.locator("[data-backlinks] button").allInnerTexts(), ["Elysium"], "Rückverweis in beide Richtungen"); return p;
+});
 T("U83", "Wiki", "Verweis ohne Beachtung der Groß-/Kleinschreibung", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.getByRole("button", { name: "Bearbeiten" }).click(); await p.fill("#wp-body", "[[prinz]] und [[PRINZ]]");
   await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/); assert.equal(await p.locator(".article button.wlink").count(), 2); return p;
@@ -1388,6 +1398,26 @@ T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht
   const th = await p.locator("[data-thread]").evaluateAll(e => e.map(x => [x.dataset.thread, x.querySelector(".badge").textContent, x.querySelectorAll(".conn .c").length])); assert.deepEqual(th, [["Der Brief", "offen", 2], ["Die Ratten", "offen", 1], ["Alte Schuld", "erledigt", 1]]);
   await p.locator('[data-thread="Der Brief"] .linkbtn').first().click(); await p.waitForTimeout(600); assert.equal(await hashOf(p), "#sessions/1"); await p.locator('details[data-scene="sc2"] summary').click();
   assert.ok(await p.evaluate(() => { const b = document.querySelector('details[data-scene="sc2"] .stack'); return b.firstElementChild.hasAttribute("data-threads-top"); }), "Fäden sind das erste Element der Karte"); return p;
+});
+T("U327", "Storyteller", "Fäden: Schreibweisen (Groß/Klein, Anführungszeichen) sind ein Faden mit 'Auch geschrieben' und Vereinheitlichen; Tippfehler werden als ähnlich vorgeschlagen und nach Rückfrage zusammengeführt; Umbenennen ändert alle Szenen; neue Szene übernimmt vorhandene Schreibweise und bietet Fäden zum Anklicken", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(() => { const mk = (id, title, threads, n) => window.__db.scenes.push({ id, session_number: n, position: 1, title, place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads, body: "", details: "", status: "open" });
+    mk("t1", "Eins", ["Der Brief", "Die Ratten"], 1); mk("t2", "Zwei", ["der brief.", "Die Ratten"], 2); mk("t3", "Drei", ["Die Raten"], null); });
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(600);
+  await p.getByRole("button", { name: "Fäden", exact: true }).click(); await p.waitForTimeout(600);
+  assert.deepEqual(await p.locator("[data-thread]").evaluateAll(e => e.map(x => x.dataset.thread)), ["Der Brief", "Die Raten", "Die Ratten"]);
+  assert.match(await p.locator('[data-thread="Der Brief"] [data-thread-variants]').innerText(), /„der brief\.“/);
+  await p.locator('[data-thread="Der Brief"] [data-thread-variants] button').click(); await waitToast(p, /vereinheitlicht \(1 Szene geändert\)/);
+  assert.deepEqual((await scn(p)).find(x => x.id === "t2").threads, ["Der Brief", "Die Ratten"]);
+  await p.locator("[data-thread-similar] button").click(); await p.locator("dialog[data-ask] .btn.danger, dialog[data-ask] .btn.primary").first().click(); await waitToast(p, /Zusammengeführt/);
+  assert.deepEqual((await scn(p)).find(x => x.id === "t3").threads, ["Die Ratten"]); assert.equal(await p.locator("[data-thread-similar]").count(), 0);
+  await p.locator('[data-thread="Die Ratten"]').getByRole("button", { name: "Umbenennen" }).click(); await p.locator('[data-thread="Die Ratten"] [data-thread-rename] input').fill("Rattenplage");
+  await p.locator('[data-thread="Die Ratten"] [data-thread-rename]').getByRole("button", { name: "Übernehmen" }).click(); await waitToast(p, /Umbenannt \(3 Szenen geändert\)/);
+  assert.ok((await scn(p)).every(x => x.threads.includes("Rattenplage")));
+  await p.getByRole("button", { name: "Vorrat", exact: true }).click(); await p.waitForTimeout(600); await p.getByRole("button", { name: "Neue Szene", exact: true }).click(); await p.waitForTimeout(400);
+  await p.fill("#sc-title", "Vier"); await p.fill("#sc-thr", "DER BRIEF"); await p.locator("[data-thread-hints] button", { hasText: "Rattenplage" }).click(); await p.locator("[data-thread-hints] button", { hasText: "Der Brief" }).click();
+  assert.equal(await p.inputValue("#sc-thr"), "DER BRIEF, Rattenplage", "vorhandener Faden wird nicht doppelt angehängt");
+  await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Szene angelegt/); await p.waitForTimeout(300);
+  assert.deepEqual((await scn(p)).find(x => x.title === "Vier").threads, ["Der Brief", "Rattenplage"]); return p;
 });
 T("U284", "ST-Karte", "'Mit Angaben …' überträgt einen NPC mit gewähltem Typ und gewählter Sekte auf die Spielerkarte, die Beschreibung nur auf Wunsch", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Aniq" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Mit Angaben …" }).click();
