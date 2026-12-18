@@ -1,7 +1,9 @@
 // Kiel by Night · Übersicht: nächster Termin, Charakterkarten, letzte Änderungen (mit "neu seit dem letzten Besuch"), für den ST offene Punkte
 // "Letzte Änderungen" liest direkt aus den Tabellen. RLS blendet ST-Seiten und Entwürfe für Spieler aus.
-import { h, head, fmtShort, fmtDate, fmtDateTime, plainLinks, store } from "../lib.js";
-import { sb, S, go, registerView, loadChars, authorName } from "../core.js";
+import { h, head, fmtShort, fmtDate, fmtDateTime, plainLinks, store, toast, errMsg } from "../lib.js";
+import { sessionIcs } from "../ics.js";
+import { download } from "../export.js";
+import { sb, S, go, registerView, loadChars, authorName, personName } from "../core.js";
 import { pcCard, normSheet } from "./characters.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -20,7 +22,41 @@ function nextBox(sessions) {
   return h("div", { class: "panel next-session", "data-next": String(next.number) }, h("span", { class: "eyebrow" }, "Nächste Session"),
     h("div", { class: "row", style: "align-items:baseline;gap:6px 14px" },
       h("h3", {}, wd + ", " + fmtDate(next.play_date)), h("span", { class: "badge" }, inDays(next.play_date)),
-      h("button", { class: "linkbtn", type: "button", onclick: () => go("sessions", { session: next.number }) }, "Session " + next.number + (next.title ? " · " + next.title : ""))));
+      h("button", { class: "linkbtn", type: "button", onclick: () => go("sessions", { session: next.number }) }, "Session " + next.number + (next.title ? " · " + next.title : "")),
+      h("button", { class: "btn small", type: "button", "data-ics": "1", onclick: () => { const url = location.href.split("#")[0] + "#sessions/" + next.number; download("kiel-by-night-session-" + next.number + ".ics", sessionIcs(next, url), "text/calendar;charset=utf-8"); } }, "In den Kalender")),
+    rsvpBox(next));
+}
+
+// Zu- und Absagen (seit 1.32.0, Tabelle session_rsvps): eigene Antwort mit Anmerkung, darunter alle Antworten und wer noch offen ist.
+const RSVP = [["yes", "Zusage"], ["maybe", "Vielleicht"], ["no", "Absage"]];
+const RSVP_LABEL = { yes: "kommt", maybe: "vielleicht", no: "kommt nicht" };
+function rsvpBox(next) {
+  const box = h("div", { class: "rsvp stack", "data-rsvp": String(next.number) });
+  async function draw() {
+    const { data, error } = await sb.from("session_rsvps").select("*").eq("session_number", next.number);
+    if (error) { box.replaceChildren(h("p", { class: "muted", style: "margin:0" }, "Zu- und Absagen sind noch nicht eingerichtet.")); return; }
+    const mine = data.find(r => r.user_id === S.user.id);
+    const note = h("input", { type: "text", id: "rsvp-note", maxlength: 200, placeholder: "Anmerkung, z. B. komme später", "aria-label": "Anmerkung zu deiner Antwort", value: mine ? mine.note : "", style: "max-width:320px" });
+    const save = async status => {
+      const { error: e } = await sb.from("session_rsvps").upsert({ session_number: next.number, user_id: S.user.id, status, note: note.value.trim().slice(0, 200), updated_at: new Date().toISOString() }, { onConflict: "session_number,user_id" });
+      if (e) { toast(errMsg(e), true); return; } toast("Antwort gespeichert."); await draw();
+    };
+    note.addEventListener("change", () => { if (mine) save(mine.status); });
+    const by = new Map(data.map(r => [r.user_id, r])), people = [...S.profiles.keys()];
+    const open = people.filter(id => !by.has(id));
+    const count = k => data.filter(r => r.status === k).length;
+    box.replaceChildren(
+      h("div", { class: "row", style: "align-items:center" }, h("span", { class: "eyebrow" }, "Deine Antwort"),
+        h("div", { class: "toggle", role: "group", "aria-label": "Deine Antwort" }, ...RSVP.map(([k, l]) => h("button", { type: "button", "aria-pressed": String(!!mine && mine.status === k), "data-rsvp-set": k, onclick: () => save(k) }, l))),
+        note,
+        mine ? h("button", { class: "linkbtn", type: "button", onclick: async () => { const { error: e } = await sb.from("session_rsvps").delete().eq("session_number", next.number).eq("user_id", S.user.id); if (e) toast(errMsg(e), true); await draw(); } }, "Antwort zurücknehmen") : null),
+      h("div", { class: "muted", "data-rsvp-count": [count("yes"), count("maybe"), count("no"), open.length].join("/") }, count("yes") + " zugesagt · " + count("maybe") + " vielleicht · " + count("no") + " abgesagt · " + open.length + " offen"),
+      data.length || open.length ? h("ul", { class: "rsvp-list" },
+        ...data.slice().sort((a, b) => RSVP.findIndex(x => x[0] === a.status) - RSVP.findIndex(x => x[0] === b.status)).map(r => h("li", { "data-rsvp-row": r.status }, h("strong", {}, personName(r.user_id)), " " + RSVP_LABEL[r.status], r.note ? h("span", { class: "muted" }, " · " + r.note) : null)),
+        ...open.map(id => h("li", { class: "muted", "data-rsvp-row": "open" }, personName(id) + " hat noch nicht geantwortet"))) : null);
+  }
+  draw().catch(() => {});
+  return box;
 }
 
 // Zur Erinnerung (seit 1.32.0): letzte gespielte Session in höchstens fünf Zeilen der Zusammenfassung, eigene Notizen dazu,

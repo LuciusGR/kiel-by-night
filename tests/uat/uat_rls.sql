@@ -380,7 +380,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=75');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=79');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -495,6 +495,23 @@ begin
   perform pg_temp.q('R496', 'ST: nimmt Anforderung zurück, Würfe bleiben (request_id leer)', st, 'authenticated', $x$delete from public.dice_requests where label = 'UAT Wahrnehmung'$x$, 'rows=1');
   perform pg_temp.q('R497', 'Wurf überlebt die gelöschte Anforderung', st, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT erfuellt' and request_id is null$x$, 'n=1');
   perform pg_temp.q('R498', 'ST: leert das Protokoll', st, 'authenticated', $x$delete from public.dice_rolls where who like 'UAT%'$x$, 'rows=5');
+
+  -- v1.32: Zu- und Absagen
+  perform pg_temp.q('R499', 'ST: Session für die Zusagen anlegen', st, 'authenticated', $x$insert into public.sessions(number, title) values (9501, 'UAT Termin')$x$, 'rows=1');
+  perform pg_temp.q('R500', 'anon: kein Zugriff auf Zusagen', null, 'anon', $x$select count(*) from public.session_rsvps$x$, 'err');
+  perform pg_temp.q('R501', 'ohne Profil: Zusage geben', nop, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'yes')$x$, 'err');
+  perform pg_temp.q('R502', 'Spieler: sagt zu', p1, 'authenticated', $x$insert into public.session_rsvps(session_number, status, note) values (9501, 'yes', 'UAT komme später')$x$, 'rows=1');
+  perform pg_temp.q('R503', 'Spieler: ändert eigene Antwort', p1, 'authenticated', $x$update public.session_rsvps set status = 'maybe' where session_number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R504', 'Spieler: antwortet nicht im Namen eines anderen', p1, 'authenticated', format($x$insert into public.session_rsvps(session_number, user_id, status) values (9501, %L, 'no')$x$, p2), 'err');
+  perform pg_temp.q('R505', 'Ungültiger Status wird abgelehnt', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'vielleicht')$x$, 'err');
+  perform pg_temp.q('R506', 'Anmerkung über 200 Zeichen wird abgelehnt', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status, note) values (9501, 'no', repeat('x', 201))$x$, 'err');
+  perform pg_temp.q('R507', 'Zweite Spielerin sagt ab', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'no')$x$, 'rows=1');
+  perform pg_temp.q('R508', 'Alle Mitglieder sehen alle Antworten', p2, 'authenticated', $x$select count(*) from public.session_rsvps where session_number = 9501$x$, 'n=2');
+  perform pg_temp.q('R513', 'ohne Profil: sieht keine Antworten', nop, 'authenticated', $x$select count(*) from public.session_rsvps$x$, 'n=0');
+  perform pg_temp.q('R509', 'Spieler: ändert fremde Antwort nicht', p1, 'authenticated', format($x$update public.session_rsvps set status = 'yes' where user_id = %L$x$, p2), 'rows=0');
+  perform pg_temp.q('R510', 'Spieler: löscht fremde Antwort nicht', p1, 'authenticated', format($x$delete from public.session_rsvps where user_id = %L$x$, p2), 'rows=0');
+  perform pg_temp.q('R511', 'Spieler: nimmt eigene Antwort zurück', p1, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R512', 'ST: löscht eine Antwort', st, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))

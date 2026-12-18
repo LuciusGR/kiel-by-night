@@ -39,6 +39,7 @@ Der Bereich **Suche** durchsucht alles auf einmal: Charaktere, Sessions und Zusa
 ## 3. Übersicht
 
 - **Nächste Session:** Ganz oben steht der nächste Termin mit Wochentag und „in 9 Tagen“. Er kommt aus der frühesten Session, deren Spieldatum heute oder später liegt. Einen Termin einzutragen heißt also: im Bereich Sessions eine neue Session anlegen und ihr Spieldatum setzen.
+- **Zu- und Absagen (seit 1.32.0):** Unter dem nächsten Termin wählst du „Zusage“, „Vielleicht“ oder „Absage“, auf Wunsch mit Anmerkung („komme später“). Darunter steht, wer kommt, wer nicht, und wer noch nicht geantwortet hat. Eine Antwort lässt sich jederzeit ändern oder zurücknehmen. **„In den Kalender“** lädt den Termin als Kalenderdatei (ganztägig), die du in Google, Outlook oder Apple Kalender öffnest. Ändert sich das Datum, einfach erneut laden, der Termin wird ersetzt.
 - **Zur Erinnerung (seit 1.32.0):** die letzte gespielte Session mit den ersten fünf Zeilen der Zusammenfassung („Ganze Zusammenfassung lesen“ öffnet die Session), wie viele Notizen du dazu geschrieben hast, und Ambition, Desire und Touchstones deiner Charaktere. Zur Vorbereitung auf den nächsten Abend.
 - **Charakterkarten** der Gruppe (Clan, Spielername, Hunger, Health, Porträt, falls gewählt).
 - **Letzte Änderungen** aus Wiki, Dokumenten und Session-Notizen. Ein Klick auf einen Eintrag öffnet ihn direkt, bei Dokumenten wird das Dokument hervorgehoben.
@@ -252,6 +253,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Szenenkarten | kein Zugriff | alles |
 | Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen und Rollen ändern, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
 | Würfelprotokoll | alle Würfe lesen, eigene Würfe eintragen (über den Bogen), angeforderte Würfe sehen | zusätzlich für NPCs und fremde Charaktere würfeln, Würfe anfordern und zurücknehmen, Protokoll leeren |
+| Zu- und Absagen | alle Antworten lesen, eigene geben, ändern, zurücknehmen | zusätzlich fremde Antworten löschen |
 | Suche | alles, was man sehen darf | zusätzlich Szenenkarten und private Notizen der Spieler |
 
 ## 12. Hilfe bei Problemen
@@ -287,7 +289,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

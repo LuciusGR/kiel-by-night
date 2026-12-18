@@ -442,3 +442,6 @@ body.map-lock{overflow:hidden}
 .recap-lines{margin:0;padding-left:20px}
 .recap-lines li{margin:2px 0}
 .recap-char .kv{margin-top:4px}
+/* Übersicht: Zu- und Absagen (1.32.0) */
+.next-session .rsvp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:6px}
+.rsvp-list{margin:0;padding-left:20px}
