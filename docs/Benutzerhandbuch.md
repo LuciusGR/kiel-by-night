@@ -90,6 +90,8 @@ Weitere Teile des Bogens:
 
 **Änderungen am Bogen (seit 1.32.0):** Unter dem XP-Verlauf steht aufklappbar, wer wann Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat (z. B. „Dexterity 2 → 3“). Änderungen derselben Person innerhalb von 15 Minuten stehen in einem Eintrag. Hunger, Health und Willpower stehen nicht drin. So sieht der ST nach einem Abend, was sich am Bogen getan hat.
 
+**Ziele und Vorhaben (seit 1.32.0):** Vor dem XP-Verlauf trägst du Desires (meist für eine Nacht), Ambitionen und eigene Ziele ein. Ein Haken markiert ein Ziel als erledigt (mit Datum), erledigte rutschen nach unten. Offene Ziele erscheinen in der Übersicht unter „Zur Erinnerung“.
+
 **Bogen als Datei (seit 1.32.0):** Oben am Bogen lädt „Als Datei“ ihn als JSON-Datei herunter (zum Sichern oder Weitergeben). Mit „Aus Datei laden“ ersetzt du alle Werte deines Bogens durch eine solche Datei, zum Beispiel eine Vorlage. Name, Porträt und Änderungsprotokoll bleiben, vorher kommt eine Rückfrage.
 
 **Tab schließen:** Seit 1.32.0 speichert der Bogen sofort, wenn du den Tab schließt, zu einer anderen App wechselst oder das Handy sperrst. Du musst nicht mehr auf „Gespeichert“ warten.
@@ -293,7 +295,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
-- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Bogen als Datei herunterladen und laden (Abschnitt 4).
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Bogen als Datei herunterladen und laden, Ziele am Bogen (Abschnitt 4).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

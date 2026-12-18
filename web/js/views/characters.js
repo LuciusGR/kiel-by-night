@@ -22,7 +22,8 @@ export function normSheet(s) {
   s.disc = Array.isArray(s.disc) ? s.disc : [];
   s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots, note? }
   s.xplog = Array.isArray(s.xplog) ? s.xplog : [];
-  s.history = Array.isArray(s.history) ? s.history : [];  // { d, by, ch: [Text] }: Änderungsprotokoll (sheet_history.js, seit 1.32.0)      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
+  s.history = Array.isArray(s.history) ? s.history : [];
+  s.goals = Array.isArray(s.goals) ? s.goals : [];      // { t, kind: Ambition | Desire | Ziel, done, d: erledigt am } (seit 1.32.0)  // { d, by, ch: [Text] }: Änderungsprotokoll (sheet_history.js, seit 1.32.0)      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
   s.portrait = s.portrait && s.portrait.path ? s.portrait : null; // { id, path }: ein Bild aus dem Bereich Dokumente
   s.health = Array.isArray(s.health) ? s.health : []; s.wp = Array.isArray(s.wp) ? s.wp : [];
   const humMissing = s.humanity == null || s.humanity === "";
@@ -417,6 +418,20 @@ function sheetUI(data, s, ed, save, redraw) {
   }));
   syncToggle();
   out.append(h("div", { class: "stack", "data-sec": "Vorteile" }, noteEls.length ? h("div", {}, toggleAll) : null, meritGrid));
+  // Ziele und Vorhaben (seit 1.32.0): Ambition, Desire oder eigenes Ziel, mit Erledigt-Haken und Datum. Offene erscheinen in der Übersicht.
+  const GOAL_KINDS = ["Desire", "Ambition", "Ziel"];
+  const goalText = h("input", { type: "text", id: "goal-text", placeholder: "z. B. Den Brief zurückholen", maxlength: 200 });
+  const goalKind = h("select", { id: "goal-kind", "aria-label": "Art des Ziels" }, ...GOAL_KINDS.map(k => h("option", { value: k }, k)));
+  const goalsSorted = s.goals.map((g, i) => ({ g, i })).sort((a, b) => (a.g.done ? 1 : 0) - (b.g.done ? 1 : 0));
+  out.append(h("div", { class: "panel stack", "data-sec": "Ziele", "data-goals": String(s.goals.filter(g => !g.done).length) }, h("h4", {}, "Ziele und Vorhaben"),
+    s.goals.length ? h("div", { class: "stack", style: "gap:6px" }, ...goalsSorted.map(({ g, i }) => h("div", { class: "goal row" + (g.done ? " done" : ""), style: "align-items:center;gap:8px", "data-goal": String(i) },
+      h("input", { type: "checkbox", checked: g.done ? true : null, disabled: ed ? null : true, style: "width:auto", "aria-label": "Erledigt: " + (g.t || "Ziel"), onchange: e => set(() => { g.done = e.target.checked; g.d = g.done ? new Date().toISOString().slice(0, 10) : ""; }) }),
+      h("span", { class: "badge" }, g.kind || "Ziel"), h("span", { class: "goal-t", style: "flex:1 1 200px" }, g.t || ""),
+      g.done && g.d ? h("span", { class: "mono muted", style: "font-size:.84rem" }, "erledigt " + fmtDate(g.d)) : null,
+      ed ? h("button", { class: "btn small", type: "button", "aria-label": "Ziel entfernen", onclick: () => set(() => s.goals.splice(i, 1)) }, "✕") : null)))
+      : h("p", { class: "muted" }, "Noch keine Ziele. Desires gelten meist für eine Nacht, Ambitionen für die ganze Chronik."),
+    ed ? h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "goal-text" }, "Neues Ziel"), goalText), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "goal-kind" }, "Art"), goalKind),
+      h("button", { class: "btn small", type: "button", style: "align-self:flex-end", onclick: () => { const t = goalText.value.trim(); if (!t) { toast("Bitte ein Ziel eintragen.", true); return; } set(() => s.goals.push({ t: t.slice(0, 200), kind: goalKind.value, done: false, d: "" })); } }, "Hinzufügen")) : null));
   // XP-Verlauf: jeder Eintrag verändert "XP gesamt" (erhalten) oder "XP ausgegeben"
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));

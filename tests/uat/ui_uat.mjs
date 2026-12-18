@@ -1508,6 +1508,19 @@ T("U335", "Charaktere", "Bogen als Datei: herunterladen (kbn-sheet/1, ohne Proto
   await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
   assert.equal(await p.locator("[data-sheet-export]").count(), 1); assert.equal(await p.getByRole("button", { name: "Aus Datei laden" }).count(), 0); return p;
 });
+T("U336", "Charaktere", "Ziele am Bogen: hinzufügen (Pflichttext), abhaken mit Datum (erledigte unten, durchgestrichen), entfernen; offene Ziele erscheinen in der Übersicht unter 'Zur Erinnerung'", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  const g = p.locator('[data-sec="Ziele"]'); await g.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Bitte ein Ziel/);
+  await p.fill("#goal-text", "Den Brief zurückholen"); await g.getByRole("button", { name: "Hinzufügen" }).click();
+  await p.fill("#goal-text", "Prinz stürzen"); await p.selectOption("#goal-kind", "Ambition"); await g.getByRole("button", { name: "Hinzufügen" }).click();
+  assert.equal(await g.getAttribute("data-goals"), "2");
+  await g.getByRole("checkbox", { name: "Erledigt: Den Brief zurückholen" }).check(); await p.waitForTimeout(1400);
+  const sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.goals.length, 2); assert.equal(sh.goals[0].done, true); assert.match(sh.goals[0].d, /^\d{4}-\d{2}-\d{2}$/); assert.equal(sh.goals[1].kind, "Ambition");
+  assert.deepEqual(await g.locator(".goal .goal-t").allInnerTexts(), ["Prinz stürzen", "Den Brief zurückholen"], "erledigte unten"); assert.equal(await g.locator(".goal.done").count(), 1);
+  await nav(p, "Übersicht"); const r = await p.locator("[data-recap-char]").innerText(); assert.match(r, /Offene Ziele\s*Prinz stürzen/); assert.doesNotMatch(r, /Brief/);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('[data-sec="Ziele"]').getByRole("button", { name: "Ziel entfernen" }).first().click(); await p.waitForTimeout(1400); assert.equal((await db(p, "characters"))[0].sheet.goals.length, 1); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);

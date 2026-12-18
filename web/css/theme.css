@@ -452,3 +452,5 @@ body.map-lock{overflow:hidden}
 .xp-table{border-collapse:collapse;min-width:100%;font-size:.94rem}
 .xp-table th,.xp-table td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .xp-table th{background:var(--raised)}
+/* Bogen: Ziele (1.32.0) */
+.goal.done .goal-t{text-decoration:line-through;color:var(--muted)}

@@ -67,7 +67,7 @@ function recapBox(sessions, info, notes, chars) {
   const last = sessions.filter(s => s.play_date && s.play_date <= today()).sort((a, b) => b.play_date.localeCompare(a.play_date) || b.number - a.number)[0];
   const sum = last ? ((inf.get(last.number) || {}).summary || "") : "", lines = firstLines(sum, 5), more = firstLines(sum, 6).length > 5;
   const mine = last ? notes.filter(n => n.session_number === last.number && n.author_id === S.user.id) : [];
-  const own = chars.filter(c => c.owner_id === S.user.id).map(c => ({ c, s: normSheet(c.sheet) })).filter(x => x.s.ambition || x.s.desire || x.s.touchstones);
+  const own = chars.filter(c => c.owner_id === S.user.id).map(c => ({ c, s: normSheet(c.sheet) })).filter(x => x.s.ambition || x.s.desire || x.s.touchstones || x.s.goals.some(g => !g.done));
   if (!last && !own.length) return null;
   return h("div", { class: "panel stack", "data-recap": "1" }, h("span", { class: "eyebrow" }, "Zur Erinnerung"),
     last ? h("div", { class: "stack", style: "gap:6px" },
@@ -76,7 +76,7 @@ function recapBox(sessions, info, notes, chars) {
       more ? h("button", { class: "linkbtn", type: "button", style: "align-self:flex-start", onclick: () => go("sessions", { session: last.number }) }, "Ganze Zusammenfassung lesen") : null,
       !S.isST ? h("p", { class: "muted", style: "margin:0", "data-recap-notes": String(mine.length) }, mine.length ? "Du hast " + mine.length + (mine.length === 1 ? " Notiz" : " Notizen") + " zu dieser Session geschrieben." : "Du hast zu dieser Session noch keine Notiz geschrieben.") : null) : null,
     ...own.map(({ c, s }) => h("div", { class: "recap-char", "data-recap-char": c.id }, h("strong", {}, c.name || "Unbenannt"),
-      h("dl", { class: "kv" }, ...[["Ambition", s.ambition], ["Desire", s.desire], ["Touchstones", firstLines(s.touchstones, 3).join(" · ")]].filter(([, v]) => v).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))));
+      h("dl", { class: "kv" }, ...[["Ambition", s.ambition], ["Desire", s.desire], ["Touchstones", firstLines(s.touchstones, 3).join(" · ")], ["Offene Ziele", s.goals.filter(g => !g.done).slice(0, 5).map(g => g.t).join(" · ")]].filter(([, v]) => v).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))));
 }
 
 // Nur ST: was noch zu tun ist
