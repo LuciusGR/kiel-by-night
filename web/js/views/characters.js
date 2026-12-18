@@ -1,10 +1,12 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
 import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
+import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
+import { download } from "../export.js";
 import { damage, heal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
@@ -216,6 +218,20 @@ async function viewSheet(m, id) {
   const hint = () => !editable ? (cst === "submitted" ? "Eingereicht und gesperrt, bis der Storyteller entschieden hat." : "Nur Lesen. Bearbeiten können die Person selbst und der Storyteller.")
     : mode === "edit" ? "Bearbeitung: Änderungen werden automatisch gespeichert." : "Ansicht: Bearbeiten ist gesperrt. Zum Ändern oben auf „Bearbeitung“ umschalten.";
   const hintEl = h("p", {}, hint());
+  // Bogen als Datei (seit 1.32.0): alle, die ihn sehen, laden ihn herunter; wer ihn ändern darf, lädt eine Datei als neuen Stand (mit Rückfrage).
+  // Name, Porträt und Änderungsprotokoll bleiben; der Clan kommt aus der Datei, wenn der Bogen noch keinen hat.
+  const fileInput = h("input", { type: "file", accept: "application/json,.json", hidden: true, "aria-label": "Bogen-Datei wählen", "data-sheet-import": "1", onchange: async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    let got; try { got = parseSheetFile(await f.text()); } catch (err) { toast(err.message, true); return; }
+    if (!(await ask("Bogen aus Datei laden", "Alle Werte dieses Bogens werden durch die Datei" + (got.name ? " „" + got.name + "“" : "") + " ersetzt. Name, Porträt und Änderungsprotokoll bleiben. Die Änderung steht danach im Protokoll.", "Ersetzen"))) return;
+    const keep = { history: sheet.history, portrait: sheet.portrait };
+    const next = normSheet(got.sheet); for (const k of Object.keys(sheet)) delete sheet[k]; Object.assign(sheet, next, keep);
+    if (!data.clan && got.clan) data.clan = got.clan;
+    save(); draw(); toast("Bogen geladen. Er wird gespeichert.");
+  } });
+  const fileBox = h("span", { class: "row", style: "gap:6px" },
+    h("button", { class: "btn small", type: "button", "data-sheet-export": "1", onclick: () => download(sheetFileName(data.name), sheetToFile(data, sheet), "application/json") }, "Als Datei"),
+    editable ? h("button", { class: "btn small", type: "button", onclick: () => fileInput.click() }, "Aus Datei laden") : null, fileInput);
   const bView = h("button", { type: "button", onclick: () => setMode("view") }, "Ansicht"), bEdit = h("button", { type: "button", onclick: () => setMode("edit") }, "Bearbeitung");
   const modeToggle = editable ? h("div", { class: "toggle", role: "group", "aria-label": "Modus" }, bView, bEdit) : null;
   const paintMode = () => { bView.setAttribute("aria-pressed", String(mode === "view")); bEdit.setAttribute("aria-pressed", String(mode === "edit")); hintEl.textContent = hint(); };
@@ -223,7 +239,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, quickWrap, wrap, diceWrap);
+    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, quickWrap, wrap, diceWrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".

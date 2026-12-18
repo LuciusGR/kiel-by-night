@@ -1495,6 +1495,19 @@ T("U330", "Charaktere", "Änderungen am Bogen: Steigerungen stehen mit Person un
   const s = await openApp("st", "chars"); await s.getByRole("button", { name: "XP vergeben" }).click(); await s.fill("#xp-amount", "4"); await s.getByRole("button", { name: "Vergeben", exact: true }).click(); await s.waitForTimeout(500);
   h = (await db(s, "characters"))[0].sheet.history; assert.deepEqual(h[h.length - 1].ch, ["XP gesamt 0 → 4"]); await s.close(); return p;
 });
+T("U335", "Charaktere", "Bogen als Datei: herunterladen (kbn-sheet/1, ohne Protokoll und Porträt) und als neuen Stand laden (Rückfrage, Name bleibt, Änderung steht im Protokoll); falsche Datei gibt eine Meldung; fremde Bögen nur herunterladen", async () => {
+  const p = await openApp("player", "chars", { init: `window.__dl = []; URL.createObjectURL = b => { window.__dl.push(b); return "blob:x"; }; URL.revokeObjectURL = () => {}; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) return; return oc.call(this); };` });
+  await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  await p.locator("[data-sheet-export]").click(); await p.waitForTimeout(200);
+  const file = JSON.parse(await p.evaluate(() => window.__dl[0].text())); assert.equal(file.format, "kbn-sheet/1"); assert.match(file.name, /Lukas/); assert.equal(file.sheet.hunger, 2); assert.ok(!("history" in file.sheet));
+  await p.locator("[data-sheet-import]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") }); await waitToast(p, /keine Bogen-Datei/);
+  file.name = "Vorlage"; file.sheet.attr.Wits = 4; file.sheet.hunger = 0;
+  await p.locator("[data-sheet-import]").setInputFiles({ name: "v.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await p.locator("dialog[data-ask] .btn.danger").click(); await waitToast(p, /Bogen geladen/); await p.waitForTimeout(1400);
+  const c = (await db(p, "characters"))[0]; assert.equal(c.sheet.attr.Wits, 4); assert.equal(c.sheet.hunger, 0); assert.match(c.name, /Lukas/, "Name bleibt"); assert.deepEqual(c.sheet.history[0].ch, ["Wits 1 → 4"]);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-sheet-export]").count(), 1); assert.equal(await p.getByRole("button", { name: "Aus Datei laden" }).count(), 0); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);
