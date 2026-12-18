@@ -1,5 +1,6 @@
 // Kiel by Night · Spielabend (nur Storyteller): die Szenen einer Session der Reihe nach, die Coterie im Blick, Notizen nur für den ST
-import { h, toast, guard, head, bindDraft } from "../lib.js";
+import { h, toast, guard, head, bindDraft, store } from "../lib.js";
+import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.js";
 import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.js";
 import { normSheet } from "./characters.js";
 import { STATUS } from "./scenes.js";
@@ -100,7 +101,25 @@ registerView("play", async m => {
       } }, "Speichern"), state));
   }
 
-  side.append(coterie, noteBox);
+  // ---------- Nachtuhr (seit 1.32.0): Uhrzeit im Spiel und Zeit bis Sonnenaufgang, je Session in diesem Browser ----------
+  const clockKey = "kbn-clock:" + num, clockBox = h("div", { class: "panel stack", "data-play-clock": "1" });
+  let clock = (() => { try { return JSON.parse(store(clockKey)) || null; } catch (_) { return null; } })() || { now: "21:00", sunrise: "08:30" };
+  function drawClock() {
+    store(clockKey, JSON.stringify(clock));
+    const left = minutesUntil(clock.now, clock.sunrise), lvl = dawnLevel(left);
+    const t = (id, label, key) => h("div", { class: "field", style: "flex:0 1 120px" }, h("label", { for: id }, label),
+      h("input", { type: "time", id, value: clock[key], onchange: e => { if (validTime(e.target.value)) { clock[key] = e.target.value; drawClock(); } } }));
+    const step = m => h("button", { class: "btn small", type: "button", onclick: () => { clock.now = addMinutes(clock.now, m); drawClock(); } }, (m > 0 ? "+" : "") + (Math.abs(m) >= 60 ? m / 60 + " h" : m + " min"));
+    clockBox.replaceChildren(h("h3", {}, "Nachtuhr"),
+      h("div", { class: "row", style: "align-items:baseline;gap:6px 14px" }, h("span", { class: "clock-now mono", "data-clock-now": clock.now }, clock.now),
+        h("span", { class: "badge" + (lvl ? " st" : ""), "data-clock-left": String(left) }, lvl === "dawn" ? "Sonnenaufgang in " + durationText(left) + "!" : "noch " + durationText(left) + " bis Sonnenaufgang")),
+      h("div", { class: "row" }, step(-10), step(10), step(30), step(60)),
+      h("div", { class: "row" }, t("clock-now", "Uhrzeit im Spiel", "now"), t("clock-sun", "Sonnenaufgang", "sunrise")),
+      h("p", { class: "muted", style: "font-size:.84rem;margin:0" }, "Nur für dich, in diesem Browser je Session gespeichert. Kiel im Dezember: Sonnenaufgang gegen 08:30."));
+  }
+  drawClock();
+
+  side.append(clockBox, coterie, noteBox);
   await Promise.all([loadScenes(), loadChars()]);
   cur = Math.max(0, scenes.findIndex(x => x.status === "open"));
   drawScenes(); drawCoterie(); await drawNote();

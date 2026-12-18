@@ -454,3 +454,5 @@ body.map-lock{overflow:hidden}
 .xp-table th{background:var(--raised)}
 /* Bogen: Ziele (1.32.0) */
 .goal.done .goal-t{text-decoration:line-through;color:var(--muted)}
+/* Spielabend: Nachtuhr (1.32.0) */
+.clock-now{font-size:2rem;line-height:1}

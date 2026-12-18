@@ -1433,6 +1433,15 @@ T("U282", "Storyteller", "Spielabend: eine Szene groß, 'Gespielt, weiter' setzt
   await p.fill("#play-note", "Der Sheriff hat gelogen"); await p.locator("[data-play-note]").getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz gespeichert\./); const n = (await db(p, "private_notes")).find(x => x.title === "Spielabend · Session 1"); assert.equal(n.body, "Der Sheriff hat gelogen"); assert.equal(n.owner_id, STID);
   const q = await openApp("player", "play"); assert.match(await q.locator("main .notice.bad").innerText(), /nur für den Storyteller/); await q.close(); return p;
 });
+T("U337", "Storyteller", "Spielabend: Nachtuhr dreht die Uhrzeit im Spiel (auch über Mitternacht), zeigt die Zeit bis Sonnenaufgang, warnt unter einer Stunde und merkt sich den Stand je Session", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const c = p.locator("[data-play-clock]"); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "21:00"); assert.match(await c.locator("[data-clock-left]").innerText(), /noch 11 h 30 min bis Sonnenaufgang/i);
+  await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+30 min" }).click();
+  assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "00:30", "über Mitternacht");
+  await p.fill("#clock-now", "07:45"); await p.locator("#clock-now").dispatchEvent("change"); assert.match(await c.locator("[data-clock-left]").innerText(), /Sonnenaufgang in 45 min!/i); assert.equal(await c.locator(".badge.st").count(), 1);
+  await c.getByRole("button", { name: "-10 min" }).click(); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "07:35");
+  assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-clock:1"))), { now: "07:35", sunrise: "08:30" }); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
