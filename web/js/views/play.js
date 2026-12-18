@@ -1,6 +1,7 @@
 // Kiel by Night · Spielabend (nur Storyteller): die Szenen einer Session der Reihe nach, die Coterie im Blick, Notizen nur für den ST
 import { h, toast, guard, head, bindDraft, store } from "../lib.js";
 import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.js";
+import { damage, heal, counts } from "../quick_logic.js";
 import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.js";
 import { normSheet } from "./characters.js";
 import { STATUS } from "./scenes.js";
@@ -119,7 +120,37 @@ registerView("play", async m => {
   }
   drawClock();
 
-  side.append(clockBox, coterie, noteBox);
+  // ---------- Gegner im Kampf (seit 1.32.0): NPCs mit Health-Tracker, je Session im Browser des ST ----------
+  // Schaden wie am Bogen (quick_logic.js): oberflächlich füllt ein leeres Kästchen, voller Tracker wandelt in schwer.
+  const foeKey = "kbn-foes:" + num, foeBox = h("div", { class: "panel stack", "data-play-foes": "1" });
+  let foes = (() => { try { const x = JSON.parse(store(foeKey)); return Array.isArray(x) ? x : []; } catch (_) { return []; } })();
+  function drawFoes() {
+    store(foeKey, foes.length ? JSON.stringify(foes) : null);
+    const name = h("input", { type: "text", id: "foe-name", placeholder: "z. B. Ghul am Tor", maxlength: 60 });
+    const hp = h("input", { type: "number", id: "foe-hp", min: 1, max: 20, value: 5, style: "max-width:80px" });
+    const act = (f, fn) => () => { fn(f); drawFoes(); };
+    foeBox.replaceChildren(h("h3", {}, "Gegner im Kampf"),
+      ...foes.map((f, i) => { const c = counts(f.track, f.hp), out = c.agg >= f.hp;
+        return h("div", { class: "foe stack", style: "gap:4px", "data-foe": String(i) },
+          h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("strong", {}, f.name), h("span", { class: "mono" + (out ? " badge st" : ""), "data-foe-left": String(f.hp - c.agg - c.sup) }, out ? "ausgeschaltet" : (f.hp - c.agg - c.sup) + "/" + f.hp)),
+          h("span", { class: "boxes" }, ...Array.from({ length: f.hp }, (_, k) => h("span", { class: (f.track[k] | 0) ? "s" + f.track[k] : "" }))),
+          h("div", { class: "row", style: "gap:6px" },
+            h("button", { class: "btn small", type: "button", "aria-label": f.name + ": oberflächlicher Schaden", onclick: act(f, x => { x.track = damage(x.track, x.hp, "sup").track; }) }, "oberfl."),
+            h("button", { class: "btn small", type: "button", "aria-label": f.name + ": schwerer Schaden", onclick: act(f, x => { x.track = damage(x.track, x.hp, "agg").track; }) }, "schwer"),
+            h("button", { class: "btn small", type: "button", "aria-label": f.name + ": heilen", onclick: act(f, x => { x.track = heal(x.track, x.hp); }) }, "heilen"),
+            h("button", { class: "btn small", type: "button", "aria-label": f.name + " entfernen", onclick: () => { foes.splice(i, 1); drawFoes(); } }, "✕")));
+      }),
+      h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "foe-name" }, "Name"), name), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "foe-hp" }, "Health"), hp),
+        h("button", { class: "btn small", type: "button", style: "align-self:flex-end", onclick: () => {
+          const n = name.value.trim(), m = Math.floor(Number(hp.value));
+          if (!n) { toast("Bitte einen Namen eintragen.", true); return; } if (!(m >= 1 && m <= 20)) { toast("Health 1 bis 20.", true); return; }
+          foes.push({ name: n, hp: m, track: [] }); drawFoes(); } }, "Hinzufügen")),
+      foes.length ? h("button", { class: "linkbtn", type: "button", style: "align-self:flex-start", onclick: () => { foes = []; drawFoes(); } }, "Alle entfernen") : null,
+      h("p", { class: "muted", style: "font-size:.84rem;margin:0" }, "Ein Tipp = ein Kästchen, oberflächlichen Schaden vorher halbieren. Nur für dich, je Session in diesem Browser."));
+  }
+  drawFoes();
+
+  side.append(clockBox, coterie, foeBox, noteBox);
   await Promise.all([loadScenes(), loadChars()]);
   cur = Math.max(0, scenes.findIndex(x => x.status === "open"));
   drawScenes(); drawCoterie(); await drawNote();

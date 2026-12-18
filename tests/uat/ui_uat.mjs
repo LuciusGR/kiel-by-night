@@ -1442,6 +1442,17 @@ T("U337", "Storyteller", "Spielabend: Nachtuhr dreht die Uhrzeit im Spiel (auch 
   await c.getByRole("button", { name: "-10 min" }).click(); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "07:35");
   assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-clock:1"))), { now: "07:35", sunrise: "08:30" }); return p;
 });
+T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name Pflicht), oberflächlich/schwer/heilen wie am Bogen, voller Tracker 'ausgeschaltet', bleibt je Session gespeichert, entfernen", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const f = p.locator("[data-play-foes]"); await f.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
+  await p.fill("#foe-name", "Ghul"); await p.fill("#foe-hp", "2"); await f.getByRole("button", { name: "Hinzufügen" }).click();
+  assert.equal(await f.locator("[data-foe-left]").innerText(), "2/2");
+  await f.getByRole("button", { name: "Ghul: oberflächlicher Schaden" }).click(); await f.getByRole("button", { name: "Ghul: schwerer Schaden" }).click(); assert.equal(await f.locator("[data-foe-left]").getAttribute("data-foe-left"), "0");
+  await f.getByRole("button", { name: "Ghul: oberflächlicher Schaden" }).click(); assert.match(await f.locator("[data-foe-left]").innerText(), /ausgeschaltet/i, "voller Tracker: oberflächlich wird schwer");
+  assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-foes:1"))), [{ name: "Ghul", hp: 2, track: [2, 2] }]);
+  await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-foes] [data-foe]").count(), 1, "bleibt nach dem Neuladen");
+  await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
