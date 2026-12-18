@@ -140,7 +140,7 @@ registerView("wiki", async m => {
       h("div", { class: "field" }, h("label", { for: "wp-title" }, "Titel"), t),
       h("div", { class: "field" }, h("label", { for: "wp-cat" }, "Kategorie"), cs),
       h("div", { class: "field" }, h("label", { for: "wp-tags" }, "Tags"), tg),
-      h("div", { class: "field" }, h("label", { for: "wp-body" }, "Text"), b, h("span", { class: "muted fmt-hint" }, "Formatierung: **fett**, *kursiv*, [[Seitentitel]], Zeilenanfang „# “ für eine Zwischenüberschrift, „- “ für einen Aufzählungspunkt.")),
+      h("div", { class: "field" }, h("label", { for: "wp-body" }, "Text"), b, h("span", { class: "muted fmt-hint" }, "Formatierung: **fett**, *kursiv*, [[Seitentitel]], Zeilenanfang „# “ für eine Zwischenüberschrift, „- “ für einen Aufzählungspunkt. Ein \\ davor zeigt das Zeichen selbst, z. B. \\*.")),
       S.isST ? h("label", { class: "row", style: "align-items:center;gap:8px" }, hid, "Nur für den ST sichtbar (Spieler sehen die Seite nicht)") : null,
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: async () => {

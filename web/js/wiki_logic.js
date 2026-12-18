@@ -2,7 +2,7 @@
 
 // Alle Ziele von [[Seitentitel]] in einem Text, klein geschrieben, ohne Doppelte
 export function linkTitles(text) {
-  const out = new Set(), re = /\[\[([^\]\n]+)\]\]/g; let m;
+  const out = new Set(), re = /(?<!\\)\[\[([^\]\n]+)\]\]/g; let m;   // \[[ ist kein Verweis (Rückstrich, seit 1.32.0)
   while ((m = re.exec(String(text || "")))) out.add(m[1].trim().toLowerCase());
   return out;
 }

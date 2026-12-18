@@ -1375,6 +1375,13 @@ T("U279", "Sessions", "Formatierung: fett, kursiv, Zwischenüberschrift und Aufz
   await nav(p, "Wiki"); await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Formate"); await p.fill("#wp-body", "## Abschnitt\n- **Punkt** siehe [[Prinz]]"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Seite angelegt\./);
   assert.equal(await p.locator("article .fmt-h2").innerText(), "Abschnitt"); assert.equal(await p.locator("article .fmt-li strong").innerText(), "Punkt"); assert.equal(await p.locator("article button.wlink").innerText(), "Prinz"); return p;
 });
+T("U329", "Sessions", "Formatierung: Rückstrich hebt die Wirkung auf (\\* bleibt Sternchen, \\# am Zeilenanfang bleibt Raute, \\- keine Aufzählung, \\[[ kein Verweis, \\\\ ein Rückstrich); normale Formatierung daneben wirkt weiter", async () => {
+  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click();
+  await p.fill("#note-body", "Wert \\*nicht kursiv\\* und *kursiv*\n\\# keine Überschrift\n\\- kein Punkt\nkein \\[[Prinz]] Link\nPfad C:\\\\Kiel"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
+  const e = p.locator(".entry", { hasText: "kein Punkt" }); const txt = await e.innerText();
+  assert.ok(txt.includes("Wert *nicht kursiv* und kursiv"), txt); assert.ok(txt.includes("# keine Überschrift")); assert.ok(txt.includes("- kein Punkt")); assert.ok(txt.includes("kein [[Prinz]] Link")); assert.ok(txt.includes("Pfad C:\\Kiel"));
+  assert.equal(await e.locator("em").count(), 1); assert.equal(await e.locator(".fmt-h, .fmt-li, .wlink").count(), 0); return p;
+});
 T("U280", "Spielerkarte", "Handy: Detailfeld als Einblendung mit 'Schließen'; Liste aller Knoten wählt einen Knoten; Knoten von Spielercharakteren löscht nur der ST", async () => {
   const p = await openApp("player", "map", { viewport: PHONE, wait: 1500 }); assert.equal(await p.locator(".node-list .list button").count(), 3); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Prinz Aniq" }).click(); await p.waitForTimeout(600);
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "fixed"); assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/);

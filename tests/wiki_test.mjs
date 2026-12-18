@@ -11,6 +11,7 @@ const pages = [
 ];
 T("Verweise ohne Groß/Klein und Leerzeichen, ohne Doppelte", () => {
   assert.deepEqual([...linkTitles(pages[0].body)], ["elysium"]);
+  assert.equal(linkTitles("kein \\[[Prinz]] Verweis").size, 0, "Rückstrich hebt den Verweis auf");
   assert.equal(linkTitles("").size, 0); assert.equal(linkTitles(null).size, 0);
 });
 T("Backlinks: nur echte Verweise, ohne die Seite selbst, nach Titel sortiert", () => {
