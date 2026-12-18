@@ -1,7 +1,7 @@
 // Kiel by Night · Charakter-Creator: führt Schritt für Schritt durch die V5-Erschaffung (Grundregelwerk, Kapitel "Character Creation")
 // Die Eingaben stehen in characters.creation, der Bogen (characters.sheet) wird daraus bei jeder Änderung neu abgeleitet.
 // Entwürfe sieht nur die Person selbst. Zum Einreichen wechselt status auf "submitted", der Storyteller gibt frei (siehe characters.js).
-import { h, toast, errMsg, ask } from "../lib.js";
+import { h, toast, errMsg, ask, onHide } from "../lib.js";
 import { sb, S, go, registerView, onCleanup, loadChars, statusOf } from "../core.js";
 import { dotsUI } from "./characters.js";
 import {
@@ -71,6 +71,7 @@ registerView("create", async m => {
   onCleanup(() => { if (pending) flush(); });
   const beforeUnload = e => { if (pending) { flush(); e.preventDefault(); } };
   window.addEventListener("beforeunload", beforeUnload); onCleanup(() => window.removeEventListener("beforeunload", beforeUnload));
+  onCleanup(onHide(() => { if (pending) flush(); }));
 
   // ---------- Bausteine ----------
   // Beschriftung: Eingabefeld per "for", Knopfgruppen per aria-labelledby

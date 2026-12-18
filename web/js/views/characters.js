@@ -1,5 +1,5 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, onHide } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
 import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
@@ -251,6 +251,7 @@ async function viewSheet(m, id) {
   onCleanup(() => { if (pending) flush(); });
   window.addEventListener("beforeunload", flushOnUnload);
   onCleanup(() => window.removeEventListener("beforeunload", flushOnUnload));
+  onCleanup(onHide(() => { if (pending) flush(); }));   // Tab zu oder App gewechselt: sofort speichern, nicht erst nach 800 ms
   function flushOnUnload(e) { if (pending) { flush(); e.preventDefault(); } }
 
   // Schnellleiste: Hunger, Rouse, Willpower und Health mit einem Tipp, auch in der Ansicht (für alle, die den Bogen ändern dürfen).

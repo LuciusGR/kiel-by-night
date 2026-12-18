@@ -167,3 +167,11 @@ export function revealOnNarrow(el, maxWidth, block = "start") {
 
 // Wiki-Schreibweise aus Kurztexten entfernen: "[[Prinz]]" wird "Prinz"
 export const plainLinks = s => String(s || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
+
+// fn läuft, sobald die Seite verborgen wird (Tab schließen oder wechseln, App wechseln, Handy sperren). Zuverlässiger als
+// beforeunload, besonders am Handy. Liefert eine Funktion zum Abmelden (für onCleanup).
+export function onHide(fn) {
+  const vis = () => { if (document.visibilityState === "hidden") fn(); };
+  document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", fn);
+  return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", fn); };
+}

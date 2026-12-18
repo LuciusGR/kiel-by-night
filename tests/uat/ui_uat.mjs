@@ -1831,6 +1831,16 @@ T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und 
   await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
   assert.equal(await p.locator("[data-quickbar]").count(), 0, "fremder Bogen ohne Leiste"); return p;
 });
+T("U325", "Charaktere", "Tab schließen oder wechseln speichert sofort: Bogen und Creator schreiben offene Änderungen beim Verbergen der Seite, ohne die 800 ms abzuwarten", async () => {
+  const hide = pg => pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('button[aria-label="Hunger 4"]').click(); await hide(p); await p.waitForTimeout(150);
+  assert.equal((await db(p, "characters"))[0].sheet.hunger, 4, "gespeichert vor Ablauf der 800 ms");
+  await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); });
+  await nav(p, "Charaktere"); await p.locator("[data-create]").click(); await p.waitForTimeout(600);
+  await p.locator("#cr-name").fill("Eilig"); await hide(p); await p.waitForTimeout(150);
+  assert.ok((await db(p, "characters")).some(c => c.name === "Eilig"), "Creator speichert beim Verbergen"); return p;
+});
 T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hunger, Würfeln, Urteil (Messy, Bestial, Fehlschlag) und Zeit; neue Würfe anderer erscheinen live; Spieler haben keine ST-Werkzeuge", async () => {
   const p = await openApp("player", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 0); assert.equal(await p.getByRole("button", { name: "Protokoll leeren" }).count(), 0);
   assert.match(await p.locator("[data-dice-log]").innerText(), /Noch kein Wurf/);
