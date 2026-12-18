@@ -4,6 +4,7 @@ import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.j
 import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
+import { damage, heal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -205,7 +206,7 @@ async function viewSheet(m, id) {
   const conflictBox = h("div", {});
   const stateEl = h("span", { class: "save-state", role: "status" }, "");
   const title = h("h2", {}, c.name || "Unbenannt");
-  const wrap = h("div", {}), diceWrap = h("div", { style: "margin-top:18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
+  const wrap = h("div", {}), quickWrap = h("div", {}), diceWrap = h("div", { style: "margin-top:18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
   // Zwei Modi: Ansicht (Standard, alles gesperrt) und Bearbeitung. Wer den Bogen nicht ändern darf, sieht nur die Ansicht.
   let mode = "view";
   const isEdit = () => editable && mode === "edit";
@@ -219,7 +220,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, wrap, diceWrap);
+    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, quickWrap, wrap, diceWrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".
@@ -252,7 +253,46 @@ async function viewSheet(m, id) {
   onCleanup(() => window.removeEventListener("beforeunload", flushOnUnload));
   function flushOnUnload(e) { if (pending) { flush(); e.preventDefault(); } }
 
-  const draw = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); diceWrap.replaceChildren(dicePanel(sheet, c)); };
+  // Schnellleiste: Hunger, Rouse, Willpower und Health mit einem Tipp, auch in der Ansicht (für alle, die den Bogen ändern dürfen).
+  // Jede Aktion merkt sich den Stand davor; "Rückgängig" nimmt die letzte zurück (bis zu 20). Ein Rouse-Wurf bleibt im Würfelprotokoll stehen.
+  const undo = [], quick = { msg: "" };
+  const act = (label, fn) => { undo.push({ label, snap: snapshot(sheet) }); if (undo.length > 20) undo.shift(); fn(); save(); drawSheet(); };
+  const apply = editable ? {
+    rouse: v => { const r = rouseHunger(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; }); return r; },
+    spendWp: () => act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }),
+  } : null;
+  const wmaxOf = () => (sheet.attr.Composure || 0) + (sheet.attr.Resolve || 0), hmaxOf = () => (sheet.attr.Stamina || 0) + 3;
+  function quickBar() {
+    const b = (label, aria, fn, extra) => h("button", { class: "btn small" + (extra || ""), type: "button", "aria-label": aria, onclick: fn }, label);
+    const doRouse = () => {
+      if (clampHunger(sheet.hunger) >= 5) { quick.msg = "Hunger 5: kein freiwilliger Rouse Check. Ein erzwungener Check (z. B. Aufwachen) führt zum Hunger-Frenzy-Test, Schwierigkeit 4 (V5 Grundregelwerk S. 211)."; drawSheet(); return; }
+      const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
+      const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · bestanden, Hunger bleibt " + r.hunger : " · misslungen, Hunger jetzt " + r.hunger); drawSheet();
+    };
+    const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
+    const last = undo[undo.length - 1];
+    return h("div", { class: "panel quickbar no-print", "data-quickbar": "1" },
+      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Schnellleiste"), h("span", { class: "mono", "data-quick-state": "1" }, summary(sheet, hmaxOf(), wmaxOf()))),
+      h("div", { class: "quick-groups" },
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Hunger"),
+          b("−1", "Hunger −1", step("Hunger −1", () => { sheet.hunger = clampHunger(sheet.hunger - 1); })),
+          b("+1", "Hunger +1", step("Hunger +1", () => { sheet.hunger = clampHunger(sheet.hunger + 1); })),
+          b("Rouse", "Rouse Check würfeln und Hunger eintragen", doRouse, " primary")),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"),
+          b("ausgeben", "Willpower ausgeben (oberflächlich)", step("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; })),
+          b("schwer", "Willpower schwerer Schaden", step("Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; })),
+          b("zurück", "Willpower 1 zurück", step("Willpower zurück", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"),
+          b("oberfl.", "Health oberflächlicher Schaden", step("Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; })),
+          b("schwer", "Health schwerer Schaden", step("Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; })),
+          b("heilen", "Health 1 oberflächlich heilen", step("Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); })))),
+      h("div", { class: "row", style: "align-items:center" },
+        h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
+        h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
+      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
+  }
+  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? quickBar() : ""); };
+  const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
     const { data: docs } = await sb.from("documents").select("id, title, storage_path, content_type, draft");
@@ -379,7 +419,8 @@ function sectionNav(root) {
 }
 
 // Würfeln: Pool aus Attribut + Fertigkeit oder Disziplin + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
-function dicePanel(s, c) {
+// apply (nur wer den Bogen ändern darf): Rouse und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein.
+function dicePanel(s, c, apply) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const a = h("select", { id: "dice-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n + " (" + (s.attr[n] || 0) + ")")));
   const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit oder Disziplin" }, h("option", { value: "" }, "— ohne —"),
@@ -407,13 +448,15 @@ function dicePanel(s, c) {
       h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,
-      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, "kostet 1 Willpower (oberflächlich), im Bogen selbst eintragen")) : null);
+      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
   }
   paintPool();
   return h("div", { class: "panel stack no-print", "data-sec": "Würfeln" }, h("h4", { class: "eyebrow", style: "margin:0" }, "Würfeln"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit oder Disziplin"), b),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
-      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), v >= 6 ? " · Hunger bleibt" : " · Hunger steigt um 1 (im Bogen eintragen)")); } }, "Rouse Check"), poolEl),
-    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar. Der Bogen wird dabei nicht verändert."));
+      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
+        const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
+        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail)); paintPool(); } }, "Rouse Check"), poolEl),
+    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar." + (apply ? " Rouse Check und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein (Rückgängig in der Schnellleiste)." : "")));
 }

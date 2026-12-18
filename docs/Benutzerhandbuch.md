@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 17.12.2026 · gilt für Website-Version 1.30.0
+Stand: 18.12.2026 · gilt für Website-Version 1.32.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -70,13 +70,20 @@ Bedienung im Bearbeitungsmodus:
 - **Disziplinen:** „Disziplin hinzufügen“, Name, Stufe und Kräfte eintragen, mit ✕ entfernen.
 - **Texte:** Konzept, Ambition, Desire, Touchstones, Vorteile, Notizen usw.
 
+**Schnellleiste (seit 1.32.0):** Über dem Bogen steht für dich (eigener Bogen) und den ST eine Leiste für den Spieltisch, auch im Modus Ansicht:
+- **Hunger −1 / +1** und **Rouse**: Rouse würfelt einen Würfel, der Wurf steht im Würfelprotokoll. Ab 6 bleibt Hunger, sonst steigt er um 1 und steht sofort im Bogen. Bei Hunger 5 würfelt die Leiste nicht, sondern erinnert: kein freiwilliger Rouse, ein erzwungener führt zum Hunger-Frenzy-Test, Schwierigkeit 4.
+- **Willpower:** „ausgeben“ markiert ein Kästchen oberflächlich, „schwer“ ein Kästchen schwer, „zurück“ nimmt ein oberflächliches weg.
+- **Health:** „oberfl.“, „schwer“, „heilen“ (ein oberflächliches weg). Ein Tipp ist ein Kästchen: Oberflächlichen Schaden halbierst du vorher selbst. Ist der Tracker voll, wird ein oberflächliches Kästchen schwer.
+- **Rückgängig** nimmt die letzte Aktion zurück, der Knopf nennt sie. Ein Rouse-Wurf bleibt im Würfelprotokoll stehen.
+- Oben rechts steht der Zustand als Kurztext, z. B. „Hunger 2 · Willpower 4/5 · Health 6/7“.
+
 Weitere Teile des Bogens:
 - **Sprungmarken:** Unter dem Namen steht eine Leiste mit den Abschnitten (Kopf, Attribute, Fertigkeiten, Zustand, Disziplinen, Vorteile, XP, Würfeln, Notizen). Ein Tipp springt dorthin, die Leiste bleibt beim Scrollen stehen.
 - **Clan:** Beim Tippen schlägt das Feld die Clans vor, freie Eingabe bleibt möglich.
 - **Porträt:** Im Modus Bearbeitung „Porträt wählen“. Zur Auswahl stehen die Bilder aus dem Bereich Dokumente, ein neues Bild lädst du dort hoch. Das Porträt erscheint auch auf der Charakterkarte.
 - **Vorteile, Hintergründe, Nachteile:** Drei eigene Kacheln nebeneinander (am Handy untereinander). In jeder: „Vorteil / Hintergrund / Nachteil hinzufügen“, dann Name und Punkte. Unter jedem Eintrag steht eingeklappt „Beschreibung / Regelbezug“ (genauere Beschreibung, Buchseite). Ein Klick klappt das Textfeld auf, mehrere können gleichzeitig offen sein. Der Knopf „Alle aufklappen / Alle zuklappen“ über den Kacheln steuert alle auf einmal. Die Summe steht in der Überschrift der Kachel. Das Freitextfeld „Weitere Vorteile & Nachteile“ bleibt für Altes und Ergänzungen.
 - **XP-Verlauf:** Betrag, Art (ausgegeben oder erhalten) und wofür eintragen, „Eintragen“. Der Eintrag rechnet „XP gesamt“ oder „XP ausgegeben“ mit. ✕ entfernt ihn und rechnet zurück. Vergibt der ST XP, steht das hier ebenfalls.
-- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht, ändert den Bogen nie und ist nur für dich sichtbar: Hunger und Willpower trägst du selbst ein. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
+- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht. Seit 1.32.0 tragen „Rouse Check“ und „Willenskraft“ Hunger und Willpower selbst in den Bogen ein (Rückgängig in der Schnellleiste), wenn du den Bogen ändern darfst. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
 
 **Gleichzeitiges Bearbeiten:** Hat jemand anderes den Bogen geändert, während du ihn offen hattest (zum Beispiel der ST am Spielabend), speichert die Seite deine Änderung nicht einfach darüber. Es erscheint ein Hinweis mit „Neu laden (meine Änderung verwerfen)“ und „Mit meinem Stand überschreiben“.
 
@@ -273,6 +280,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein (Abschnitt 4).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 17.12.2026 · gilt für Website-Version 1.31.0 (siehe `CHANGELOG.md`)
+Stand: 18.12.2026 · gilt für Website-Version 1.32.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -107,6 +107,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 - `name` und `clan` liegen als eigene Spalten. Gespeichert wird immer der ganze Bogen (**der letzte Speicherstand gewinnt**).
 - Bearbeiten dürfen Besitzer und ST. Ohne Recht gibt es nur die Ansicht ohne Umschalter.
 - Zahlenfelder (Blood Potency, XP) zeichnen den Bogen nicht neu, nur „XP frei“ wird nachgeführt.
+- **Schnellleiste (seit 1.32.0):** `quickBar()` in `viewSheet()`, sichtbar wenn `canEdit` (auch im Modus Ansicht). Logik in `web/js/quick_logic.js` (`damage()`, `heal()`, `rouse()`, `snapshot()`/`restore()`, `summary()`; Test `node tests/quick_test.mjs`). `damage()` ordnet den Tracker wie auf dem Papierbogen (schwer, oberflächlich, leer) und wandelt bei vollem Tracker oberflächlich in schwer. Rückgängig-Stapel (20) nur im Speicher der Seite. `dicePanel(s, c, apply)` bekommt dieselben Aktionen (`apply.rouse`, `apply.spendWp`), damit Rouse Check und Willenskraft-Neuwurf eintragen; `drawSheet()` zeichnet Bogen und Leiste neu, ohne das Würfelergebnis zu verlieren.
 
 ### 4.4 Karten (`map.js`)
 - `MapView(root, src)` bekommt eine Quelle `src` (Laden, Speichern der Positionen, optional Schreibfunktionen und Realtime). Die **Spielerkarte** ist bearbeitbar und schreibt direkt. Die **ST-Karte** liest aus Notion und ist über den **Puffer** bearbeitbar (4.15); `src.freeLayout` lässt Verschieben und „Neu anordnen“ auch in der Ansicht zu. Weitere optionale Haken der Quelle: `types`, `nodeFields`, `formNote`, `descLabel`, `canEditNode`, `canDeleteNode`, `noDeleteText`, `deleteLabel`; Knoten und Kanten mit `pending` (`new`, `edit`, `delete`) werden markiert (Präfix, `underlay`, gestrichelt).
@@ -357,7 +358,6 @@ Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle
 - Konten (Benutzername, Passwort) legt weiterhin nur das Supabase-Dashboard an. Die Seite legt Profile an, löscht aber keine. Eine Edge Function dafür (`account-admin`, Konto anlegen und Passwort setzen durch den ST) wurde gebaut und getestet, aber bewusst nicht übernommen. Sie steht im Verlauf des Repos (Commit `468c0be`), falls sie später gewünscht ist.
 - Schließt man den Tab in den 800 ms nach der letzten Eingabe, kann die Änderung fehlen.
 - „Neu seit deinem letzten Besuch“ und Entwürfe liegen je Browser, nicht je Konto: Auf einem zweiten Gerät beginnt beides neu.
-- Würfelergebnisse sieht nur, wer würfelt. Es gibt kein gemeinsames Würfelprotokoll.
 - Die Sicherung ist ein Abzug zum Aufbewahren. Ein Wiederherstellen aus der Datei gibt es in der Seite nicht, hochgeladene Dateien sind nicht enthalten.
 - Die Fäden-Übersicht gruppiert nach dem genauen Wortlaut (ohne Groß/Klein). Zwei Schreibweisen desselben Fadens erscheinen als zwei Fäden.
 - Die Formatierung deutet Sternchen und Rauten: Ein Text wie `*so*` erscheint kursiv, eine Zeile, die mit `# ` beginnt, als Überschrift. Das gilt auch für ältere Notizen.
@@ -371,6 +371,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **18.12.2026 (Version 1.32.0):** Schnellleiste am Bogen (Abschnitt 4.3), `quick_logic.js`, Test `tests/quick_test.mjs` und Browser U324. Veralteter Eintrag „kein gemeinsames Würfelprotokoll“ aus Abschnitt 11 entfernt.
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll: Migration `20261217120000_dice_log_v1_30`, Ansicht `dicelog.js`, Tabellen `dice_rolls` und `dice_requests` (Policies 69 → 75, Realtime 7 → 9 Tabellen), Trigger rechnet Ergebnis nach. Rechte-Tests R470 bis R498, Browser-Tests U321 bis U323. Die Würfel selbst würfelt weiter der Browser; die Datenbank verhindert nur falsche Ergebnisse und unmögliche Werte, nicht manipulierte Würfel.
 - **13.12.2026 (Version 1.29.1):** Wiki-Seiten zu V5 thematisch statt nach Buch geordnet: Kräfte, Rituale, Zeremonien und Formeln aller Bücher stehen bei ihrer Disziplin (Buch und Seite im Eintrag), Dubletten zusammengelegt. Migration `20261213130000_wiki_themen_v1_29_1`; die nie eingespielte Datei `20261213120000_wiki_disziplinen_v1_29` entfällt.
 - **13.12.2026 (Version 1.29.0):** Wiki mit V5-Regelseiten befüllt: zwei Datenmigrationen (`20261213120000_wiki_disziplinen_v1_29`, `20261213120100_wiki_regeln_xp_haven_v1_29`), Kategorien „Disziplinen“ und „Regeln“, 29 Seiten aus dem Brain (nur offizielle V5-Bücher, Status Entwurf). Seiten ohne Ersteller (`created_by` leer), löschen darf nur der ST. Tabellen der Quelle sind in Aufzählungen umgesetzt, weil `formatInto()` keine Tabellen kennt. Keine Code- und Rechteänderung.

@@ -426,3 +426,8 @@ body.map-lock{overflow:hidden}
 /* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
 /* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */
 :root{--page-w:none;--pad-x:clamp(16px,1.6vw,48px)}
+/* Schnellleiste am Charakterbogen (1.32.0) */
+.quickbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.quick-groups{display:flex;flex-wrap:wrap;gap:10px 22px}
+.quick-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.quick-group .eyebrow{min-width:72px}

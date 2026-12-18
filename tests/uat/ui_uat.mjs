@@ -1808,6 +1808,29 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
   await dice.getByRole("button", { name: "Würfelprotokoll" }).click(); await p.waitForTimeout(500); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
 });
+T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const q = p.locator("[data-quickbar]"); assert.equal(await q.isVisible(), true, "Leiste auch in der Ansicht");
+  const state = () => q.locator("[data-quick-state]").innerText();
+  assert.equal(await state(), "Hunger 2 · Willpower 2/2 · Health 2/4");
+  await q.getByRole("button", { name: "Hunger +1" }).click(); assert.match(await state(), /^Hunger 3/);
+  await p.evaluate(() => { window.__die = 0; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300);
+  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /misslungen, Hunger jetzt 4/);
+  assert.deepEqual((await db(p, "dice_rolls")).map(r => r.kind), ["rouse"]);
+  await p.evaluate(() => { window.__die = 9; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300); assert.match(await state(), /^Hunger 4/, "bestandener Rouse hält Hunger");
+  await q.getByRole("button", { name: "Hunger +1" }).click(); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(200);
+  assert.match(await q.locator("[data-quick-msg]").innerText(), /Hunger 5: kein freiwilliger Rouse/); assert.equal((await db(p, "dice_rolls")).length, 2, "bei Hunger 5 kein Wurf");
+  await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click(); await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click(); assert.match(await state(), /Willpower 0\/2/);
+  await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click();
+  await q.getByRole("button", { name: "Health oberflächlicher Schaden" }).click();
+  await q.locator("[data-quick-undo]").click(); assert.match(await state(), /Health 2\/4/, "Rückgängig nimmt den Schaden zurück");
+  assert.match(await q.locator("[data-quick-undo]").innerText(), /Willpower ausgegeben/);
+  await p.waitForTimeout(1400); const sh = (await db(p, "characters"))[0].sheet;
+  assert.equal(sh.hunger, 5); assert.deepEqual(sh.wp, [2, 1], "voller Tracker: oberflächlich wird schwer"); assert.deepEqual(sh.health, [1, 2], "Rückgängig stellt den alten Stand her");
+  await q.locator("[data-quick-undo]").click(); await p.waitForTimeout(1400); assert.deepEqual((await db(p, "characters"))[0].sheet.wp, [1, 1]);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-quickbar]").count(), 0, "fremder Bogen ohne Leiste"); return p;
+});
 T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hunger, Würfeln, Urteil (Messy, Bestial, Fehlschlag) und Zeit; neue Würfe anderer erscheinen live; Spieler haben keine ST-Werkzeuge", async () => {
   const p = await openApp("player", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 0); assert.equal(await p.getByRole("button", { name: "Protokoll leeren" }).count(), 0);
   assert.match(await p.locator("[data-dice-log]").innerText(), /Noch kein Wurf/);

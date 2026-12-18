@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.32.0 – 18.12.2026
+- **Schnellleiste am Charakterbogen.** Über dem Bogen steht für alle, die ihn ändern dürfen (Besitzer und ST), eine Leiste mit Hunger −1/+1, **Rouse** (würfelt, schreibt den Wurf ins Würfelprotokoll und trägt bei Fehlschlag Hunger +1 ein), Willpower ausgeben, schwer oder zurück, Health oberflächlich, schwer oder heilen, dazu der Zustand als Kurztext („Hunger 2 · Willpower 4/5 · Health 6/7“). Die Leiste wirkt auch im Modus Ansicht, ein Tipp ist ein Kästchen. Bei vollem Tracker wird ein oberflächliches Kästchen schwer, bei Hunger 5 gibt es keinen freiwilligen Rouse, sondern den Hinweis auf den Hunger-Frenzy-Test (V5 Grundregelwerk S. 211). **Rückgängig** nimmt die letzte Aktion zurück (bis zu 20 Schritte, ein Rouse-Wurf bleibt im Protokoll stehen).
+- **Würfeln trägt ein:** „Rouse Check“ und „Willenskraft“-Neuwurf im Abschnitt Würfeln schreiben Hunger und Willpower jetzt in den Bogen (vorher: selbst eintragen). Wer den Bogen nicht ändern darf, würfelt wie bisher ohne Eintrag.
+- Reine Logik in `web/js/quick_logic.js`. **Keine Datenbankänderung.**
+- **Tests:** `tests/quick_test.mjs` (9 Fälle), Browser U324. Vor dem Commit liefen Rechte (391 grün), Function (24 grün) und die Browser-Fälle U33, U34, U35, U321, U324 (grün); der Vollauf `npm test` steht vor dem Merge aus.
+
 ## 1.31.0 – 17.12.2026
 - **Spielerkarte-Export für das Brain.** Neue Edge Function `spielerkarte-export`: liefert Knoten und Kanten der Spielerkarte als JSON, nur lesend, nur diese zwei Tabellen, Aufruf mit Lesetoken (Header `x-export-token`, Secret `EXPORT_TOKEN`, mindestens 32 Zeichen). Ein geplanter Lauf im privaten Repo `vtm-brain` ruft sie alle 6 Stunden ab und schreibt `wiki/beziehungen/spielerkarte.md`.
 - **Datenbank:** Migration `20261217200000_spielerkarte_export_grants_v1_31` gibt `service_role` SELECT auf `player_map_nodes` und `player_map_edges` (sonst nichts). Im Projekt bereits angewendet (dort unter dem Namen `spielerkarte_export_grants_v1_30`). Keine Policy, keine Tabelle neu.
