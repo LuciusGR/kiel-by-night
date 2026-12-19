@@ -29,6 +29,24 @@ export async function openRequests(characterId) {
 const KIND = { pool: "", reroll: " (Willenskraft-Neuwurf)", rouse: " (Rouse Check)" };
 const die = (v, cls) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v));
 
+// Regelseiten im Wiki zu den Urteilen (Titel in der Datenbank; fehlt eine Seite, erscheint kein Link)
+const RULE = { win: "Regel: Würfelergebnisse und Konsequenzen", crit: "Regel: Erfolg, Critical und Messy Critical", fail: "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", rouse: "Regel: Rouse Check", will: "Regel: Willenskraft" };
+const ruleIds = new Map();
+export function ruleTitle(r) {
+  if (r.kind === "rouse") return RULE.rouse;
+  if (r.bestial) return RULE.fail; if (r.messy || r.critical) return RULE.crit; return r.win ? RULE.win : RULE.fail;
+}
+export async function loadRuleLinks() {
+  if (ruleIds.size) return;
+  const { data } = await sb.from("wiki_pages").select("id, title").in("title", Object.values(RULE)).catch(() => ({ data: null }));
+  for (const p of data || []) ruleIds.set(p.title, p.id);
+}
+// Link zur passenden Regelseite im Wiki, wenn sie bekannt ist (loadRuleLinks() vorher aufrufen)
+export function ruleLink(r) {
+  const title = ruleTitle(r), id = ruleIds.get(title);
+  return id ? h("div", {}, h("button", { class: "linkbtn", type: "button", "data-rule-link": "1", title: "Regelseite im Wiki öffnen", onclick: () => go("wiki", { page: id }) }, title)) : null;
+}
+
 export function rollCard(r) {
   const flag = r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail";
   const head1 = h("div", { class: "row", style: "align-items:baseline;justify-content:space-between;gap:6px 14px" },
@@ -39,7 +57,8 @@ export function rollCard(r) {
     h("div", { class: "muted", style: "font-size:.9rem" }, (r.label ? r.label + " · " : "") + (r.kind === "rouse" ? "Rouse Check" : "Pool " + r.pool + " · Hunger " + r.hunger) + (KIND[r.kind] && r.kind !== "rouse" ? KIND[r.kind] : "") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : "")),
     h("div", { class: "dice-row" }, ...r.normal_dice.map(v => die(v, "normal")), ...r.hunger_dice.map(v => die(v, "hunger"))),
     h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Rouse Check bestanden" : "Rouse Check misslungen") : verdictText(r)),
-      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")));
+      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")),
+    ruleLink(r));
 }
 
 registerView("dice", async m => {
@@ -50,6 +69,7 @@ registerView("dice", async m => {
   m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
 
   async function draw() {
+    await loadRuleLinks();
     const [rl, rq] = await Promise.all([sb.from("dice_rolls").select("*").order("created_at", { ascending: false }).limit(LIMIT), sb.from("dice_requests").select("*").order("created_at", { ascending: false })]);
     if (rl.error) { logBox.replaceChildren(h("div", { class: "notice bad" }, "Das Würfelprotokoll konnte nicht geladen werden: " + errMsg(rl.error))); return; }
     const rolls = rl.data || [], reqs = rq.data || [];
