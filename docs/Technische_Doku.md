@@ -257,7 +257,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `dice_rolls` | alle Mitglieder | anlegen: nur eigene (`user_id` = Konto), `character_id` nur eigener Charakter oder ST; Trigger rechnet das Ergebnis nach; ändern: niemand; löschen: ST |
 | `dice_requests` | alle Mitglieder | anlegen und löschen: ST |
 | `session_attendees` | ST; Spieler nur Zeilen sichtbarer Sessions | anlegen und löschen: ST |
-| `sessions`, `session_notes`, `session_info` (seit 1.53.0) | Basic-Spieler und ST alle; **optionale Spieler nur Sessions mit Eintrag in `session_attendees`** (`session_visible()`); optionale Spieler legen keine Session an | Schreibrechte wie bisher, zusätzlich auf sichtbare Sessions beschränkt |
+| `sessions`, `session_notes`, `session_info` (seit 1.53.0) | Basic-Spieler und ST alle; **optionale Spieler nur vergangene Sessions (Spieldatum bis heute, Berlin) und geplante mit Eintrag in `session_attendees`** (`session_visible()`); optionale Spieler legen keine Session an | Schreibrechte wie bisher, zusätzlich auf sichtbare Sessions beschränkt |
 | `session_rsvps` | wie Sessions (sichtbare Sessions) | eigene Antwort anlegen, ändern, löschen; der ST löscht zusätzlich fremde |
 | `player_map_*` | Mitglieder | Mitglieder; Knoten mit `is_pc` löscht nur der ST, `is_pc` ändert nur der ST (seit Migration `20261112120000`) |
 | `wiki_page_versions` | wer die Seite sieht | niemand direkt (nur der Trigger) |
@@ -404,7 +404,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 - **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
-- **19.12.2026 (Version 1.53.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R535, U354.
+- **19.12.2026 (Version 1.53.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R541, U354.
 - **19.12.2026 (Version 1.50.0):** Desires je Session in `session_rsvps` (Migration `20261219200000`), Eingabe und Anzeige in `rsvpBox()`, Tests R514, R515, U331.
 - **19.12.2026 (Version 1.35.0):** Würfelanimation als Vollbild-Overlay (`dice_anim.js`), Test U341 und `dice_anim_test.mjs`.
 - **19.12.2026 (Version 1.34.1):** Würfeln: Disziplin als dritter, optionaler Pool-Bestandteil (getrennte Auswahlen Fertigkeit und Disziplin), Abschnitt Würfeln im Bogen, Test U340.

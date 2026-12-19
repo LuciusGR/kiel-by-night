@@ -540,6 +540,13 @@ begin
   perform pg_temp.q('R534', 'Optional: sieht die Session nicht mehr', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
   perform pg_temp.q('R535', 'Optional: sieht keine Zusagen der Session mehr', p2, 'authenticated', $x$select count(*) from public.session_rsvps where session_number = 9501$x$, 'n=0');
 
+  perform pg_temp.q('R536', 'ST: setzt das Spieldatum der Session auf gestern', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date - 1 where number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R537', 'Optional: sieht eine vergangene Session auch ohne Hinzufügen', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+  perform pg_temp.q('R538', 'ST: setzt das Spieldatum auf morgen', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date + 1 where number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R539', 'Optional: sieht eine geplante Session nicht', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
+  perform pg_temp.q('R540', 'ST: setzt das Spieldatum auf heute', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date where number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R541', 'Optional: sieht die Session am Spieltag', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
   into rep from pg_temp.res;

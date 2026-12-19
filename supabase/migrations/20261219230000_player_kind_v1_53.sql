@@ -1,6 +1,7 @@
 -- Kiel by Night · Spieler in Basic und Optional einteilen (v1.53)
--- Basic: sieht alle Sessions wie bisher. Optional: sieht eine Session (samt Zusammenfassung, Notizen, Zu- und Absagen)
--- nur, wenn der ST die Person zu dieser Session hinzugefügt hat (Tabelle session_attendees). Der ST sieht immer alles.
+-- Basic: sieht alle Sessions wie bisher. Optional: sieht eine geplante Session (Spieldatum nach heute oder ohne Datum;
+-- samt Zusammenfassung, Notizen, Zu- und Absagen) nur, wenn der ST die Person dort hinzugefügt hat (Tabelle session_attendees).
+-- Sessions mit Spieldatum bis heute (Berlin) sind für alle sichtbar. Der ST sieht immer alles.
 -- Setzen darf die Einteilung und die Teilnehmer nur der ST. Bestehende Konten bleiben basic.
 
 alter table public.profiles
@@ -39,7 +40,8 @@ returns boolean language sql stable security definer set search_path = '' as $$
     select 1 from public.profiles p
     where p.id = auth.uid()
       and (p.role = 'st' or p.player_kind = 'basic'
-           or exists (select 1 from public.session_attendees a where a.session_number = n and a.user_id = p.id)));
+           or exists (select 1 from public.session_attendees a where a.session_number = n and a.user_id = p.id)
+           or exists (select 1 from public.sessions s where s.number = n and s.play_date is not null and s.play_date <= (now() at time zone 'Europe/Berlin')::date)));
 $$;
 revoke execute on function public.session_visible(int) from public, anon;
 grant execute on function public.session_visible(int) to authenticated;
