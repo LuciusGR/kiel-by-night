@@ -444,6 +444,13 @@ T("U82", "Wiki", "[[Verweise]]: vorhandene Seite = Knopf, fehlende = markierter 
   await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Elysium"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
   await p.locator(".list button", { hasText: "Prinz" }).click(); await p.locator(".article button.wlink", { hasText: "Elysium" }).click(); assert.equal(await p.locator(".article h2").innerText(), "Elysium"); return p;
 });
+T("U353", "Wiki", "Nicht kanonisch: nur der ST sieht das Kennzeichen und kann es per Knopf umschalten; Spieler sehen es nicht", async () => {
+  const p = await openApp("st", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
+  assert.match(await p.locator(".wiki-grid .list button", { hasText: "Prinz" }).innerText(), /nicht kanonisch/i); assert.match(await p.locator("article .eyebrow").first().innerText(), /nicht kanonisch/i);
+  await p.getByRole("button", { name: "Als kanonisch bestätigen" }).click(); await p.waitForTimeout(600);
+  assert.equal((await db(p, "wiki_pages")).find(x => x.title === "Prinz").kanonisch, true); assert.doesNotMatch(await p.locator("article .eyebrow").first().innerText(), /nicht kanonisch/i);
+  const q = await openApp("player", "wiki"); await q.locator(".list button", { hasText: "Prinz" }).click(); assert.doesNotMatch(await q.locator(".wiki-grid").innerText(), /nicht kanonisch|kanonisch bestätigen/i); return p;
+});
 T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
   assert.match(await p.locator("[data-backlinks]").innerText(), /Keine andere Seite verweist hierher/); assert.equal(await p.locator("[data-toc]").count(), 0, "ohne Überschriften keine Gliederung");
