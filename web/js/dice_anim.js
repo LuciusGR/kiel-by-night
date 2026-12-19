@@ -3,7 +3,7 @@
 // Abprall an den Bildschirmrändern (mit Drehimpuls und kleinem Hüpfer), Stöße zwischen den Würfeln. Am Ende liegt die Fläche
 // oben, die der tatsächliche Wurf zeigt. Zahlen gibt es nicht, nur Symbole:
 // matte Würfel nach dem Vorbild der echten V5-Würfel: normal schwarz mit roten, Hunger rot mit schwarzen Symbolen
-// (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn Ankh mit Dolch = Messy, Hunger-Eins Totenschädel). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
+// (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn wie die normale Zehn, Hunger-Eins Totenschädel). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
 // geklickt oder getippt wird (kein Timer); dieser Klick geht normal weiter. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
 import { evaluate, verdictText } from "./dice.js";
@@ -24,6 +24,13 @@ export function bannerFor(roll, difficulty = 0, kind = "pool") {
   return { text, tone: r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail" };
 }
 
+// Zweite Zeile der Einblendung wie im Protokoll, ohne die einzelnen Würfel: Erfolge gegen Schwierigkeit mit Differenz. Rouse Check: leer.
+export function detailFor(roll, difficulty = 0, kind = "pool") {
+  if (kind === "rouse") return "";
+  const r = evaluate(roll, difficulty);
+  return r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (difficulty > 0 ? " gegen Schwierigkeit " + difficulty + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "");
+}
+
 const TONE = { win: "#f1ead8", fail: "#a8a8b0", crit: "#e3bd62", messy: "#ff6a5a", bestial: "#ff3b30" };
 // Vorlage sind die echten V5-Würfel: matt, deckend, die Symbole eingraviert. Hunger: rot mit schwarzen Symbolen, normal: schwarz mit roten.
 const COL = {
@@ -32,19 +39,13 @@ const COL = {
 };
 const LIGHT = norm([-0.35, -0.5, 0.8]);
 
-// Symbole (eigene Zeichnung, s = Größe in Pixeln bei frontaler Ansicht): Ankh = Erfolg, Ankh mit Sternen = Kritisch (normal),
-// Ankh mit Dolch = Kritisch (Hunger, Messy), Totenschädel = Hunger-Eins (Bestie), leer = Fehlschlag.
+// Symbole (eigene Zeichnung, s = Größe in Pixeln bei frontaler Ansicht): Ankh = Erfolg, Ankh mit Sternen = Kritisch (normal und Hunger,
+// nur die Würfelfarbe unterscheidet), Totenschädel = Hunger-Eins (Bestie), leer = Fehlschlag.
 function ankh(ctx, s) {
   ctx.lineWidth = s * 0.085; ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.11, s * 0.15, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-s * 0.19, -s * 0.0); ctx.lineTo(s * 0.19, -s * 0.0); ctx.moveTo(0, -s * 0.05); ctx.lineTo(0, s * 0.36); ctx.stroke();
 }
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
-function dagger(ctx, s) {
-  ctx.save(); ctx.translate(-s * 0.2, s * 0.02); ctx.rotate(-0.28);
-  ctx.beginPath(); ctx.moveTo(0, -s * 0.46); ctx.lineTo(s * 0.05, -s * 0.12); ctx.lineTo(s * 0.05, s * 0.06); ctx.lineTo(-s * 0.05, s * 0.06); ctx.lineTo(-s * 0.05, -s * 0.12); ctx.closePath(); ctx.fill();
-  ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(-s * 0.13, s * 0.08); ctx.lineTo(s * 0.13, s * 0.08); ctx.moveTo(0, s * 0.08); ctx.lineTo(0, s * 0.3); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, s * 0.33, s * 0.035, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-}
 function skull(ctx, s, hole) {
   ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.1); ctx.bezierCurveTo(-s * 0.34, -s * 0.1, -s * 0.26, -s * 0.36, 0, -s * 0.36); ctx.bezierCurveTo(s * 0.26, -s * 0.36, s * 0.34, -s * 0.1, s * 0.2, s * 0.1);
   ctx.lineTo(s * 0.13, s * 0.2); ctx.lineTo(s * 0.12, s * 0.34); ctx.lineTo(-s * 0.12, s * 0.34); ctx.lineTo(-s * 0.13, s * 0.2); ctx.closePath(); ctx.fill();
@@ -58,8 +59,7 @@ function drawSymbol(ctx, sym, s, ink, hole) {
   ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = ink; ctx.fillStyle = ink;
   if (sym === "beast") { skull(ctx, s, hole); return; }
   ankh(ctx, s);
-  if (sym === "crit") { star(ctx, -s * 0.24, s * 0.18, s * 0.08); star(ctx, s * 0.24, s * 0.18, s * 0.08); }
-  if (sym === "messy") dagger(ctx, s);
+  if (sym === "crit" || sym === "messy") { star(ctx, -s * 0.24, s * 0.18, s * 0.08); star(ctx, s * 0.24, s * 0.18, s * 0.08); } // Hunger-Zehn sieht aus wie die normale Zehn, nur die Farbe des Würfels unterscheidet sie
 }
 
 const mix = (rgb, k, add = 0) => "rgb(" + rgb.map(x => Math.max(0, Math.min(255, Math.round(x * k + add)))).join(",") + ")";
@@ -121,7 +121,7 @@ export function rollAnimation(roll, opts = {}) {
     d.q = qrand(); d.w = [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 18];
     d.h = 0; d.vh = 0; d.blend = -1; d.settled = false; d.qt = faceUpQuat(d.v);
   }
-  const banner = bannerFor(roll, opts.difficulty || 0, opts.kind);
+  const banner = bannerFor(roll, opts.difficulty || 0, opts.kind), detail = detailFor(roll, opts.difficulty || 0, opts.kind);
   let t = 0, last = performance.now(), raf = 0, doneAt = null, dead = false;
   const finish = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); document.removeEventListener("pointerdown", dismiss, true); document.removeEventListener("keydown", dismiss, true); if (current && current.cv === cv) current = null; };
   // Ausblenden erst bei erneutem Klick, Tipp oder Taste (kein Timer). Das Ereignis läuft weiter, ein Klick auf „Würfeln“ würfelt also neu.
@@ -169,7 +169,10 @@ export function rollAnimation(roll, opts = {}) {
     if (doneAt !== null) {
       const k = Math.min(1, (t - doneAt) / 0.2), size2 = Math.max(26, Math.min(64, W / 12));
       ctx.save(); ctx.globalAlpha = k; ctx.font = "600 " + Math.round(size2 * (0.85 + 0.15 * k)) + "px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(banner.text, W / 2, H * 0.12); ctx.fillStyle = TONE[banner.tone]; ctx.fillText(banner.text, W / 2, H * 0.12); ctx.restore();
+      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(banner.text, W / 2, H * 0.12); ctx.fillStyle = TONE[banner.tone]; ctx.fillText(banner.text, W / 2, H * 0.12);
+      if (detail) { let fs = Math.max(15, Math.min(30, W / 26)); ctx.font = "500 " + fs + "px Georgia, serif"; const wd = ctx.measureText(detail).width; if (wd > W * 0.92) { fs = Math.max(11, fs * W * 0.92 / wd); ctx.font = "500 " + fs + "px Georgia, serif"; }
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(detail, W / 2, H * 0.12 + size2 * 0.85); ctx.fillStyle = "#e9e3d3"; ctx.fillText(detail, W / 2, H * 0.12 + size2 * 0.85); }
+      ctx.restore();
       if (t - doneAt > 0.25) return; // fertig gezeichnet: Bild bleibt stehen, bis erneut geklickt wird
     }
     raf = requestAnimationFrame(frame);

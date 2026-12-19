@@ -1,6 +1,6 @@
 // Symbole und Einblendung der Würfelanimation (web/js/dice_anim.js). Aufruf: node tests/dice_anim_test.mjs
 import assert from "node:assert/strict";
-import { symbolFor, bannerFor, rollAnimation } from "../web/js/dice_anim.js";
+import { symbolFor, bannerFor, detailFor, rollAnimation } from "../web/js/dice_anim.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
@@ -22,6 +22,13 @@ T("Einblendung folgt dem tatsächlichen Wurf", () => {
   assert.deepEqual(bannerFor({ normal: [7], hunger: [] }, 2), { text: "Fehlschlag", tone: "fail" });
   assert.deepEqual(bannerFor({ normal: [], hunger: [6] }, 0, "rouse"), { text: "Rouse bestanden", tone: "win" });
   assert.deepEqual(bannerFor({ normal: [], hunger: [5] }, 0, "rouse"), { text: "Rouse misslungen", tone: "fail" });
+});
+T("Zusatzzeile: Erfolge, Schwierigkeit und Differenz wie im Protokoll", () => {
+  assert.equal(detailFor({ normal: [7, 8, 2], hunger: [6] }, 2), "3 Erfolge gegen Schwierigkeit 2 (Differenz +1)");
+  assert.equal(detailFor({ normal: [7, 2], hunger: [3] }, 3), "1 Erfolg gegen Schwierigkeit 3 (Differenz -2)");
+  assert.equal(detailFor({ normal: [7, 2], hunger: [3] }), "1 Erfolg");
+  assert.equal(detailFor({ normal: [2], hunger: [1] }), "0 Erfolge");
+  assert.equal(detailFor({ normal: [], hunger: [9] }, 0, "rouse"), "");
 });
 T("ohne Browser passiert nichts", () => { rollAnimation({ normal: [7], hunger: [] }); });
 import { FACES, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/js/dice_geo.js";
