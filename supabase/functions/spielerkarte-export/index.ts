@@ -1,4 +1,4 @@
-// Kiel by Night · spielerkarte-export v1.1
+// Kiel by Night · spielerkarte-export v1.2
 // Liefert die Spielerkarte (Knoten und Kanten) als JSON für den regelmäßigen Abzug ins Brain (vtm-brain).
 // Aufruf mit Lesetoken statt Anmeldung. Der Schlüssel liegt als Secret EXPORT_TOKEN hier und als GitHub-Secret im Brain-Repo, nie im Repo.
 // Die Function kann nur LESEN, und nur player_map_nodes, player_map_edges und die Positionen (map_positions, scope player; Migrationen 20261217200000 und 20261219120000).
