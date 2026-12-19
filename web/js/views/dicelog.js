@@ -3,11 +3,13 @@
 import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
 import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
 import { rollPool, evaluate, verdictText } from "../dice.js";
+import { rollAnimation } from "../dice_anim.js";
 
 const LIMIT = 100;
 
 // Ein Wurf in das Protokoll schreiben. Fehler melden, den Wurf selbst nie verhindern (er steht ja schon am Bildschirm).
 export async function postRoll({ roll, kind = "pool", label = "", who = "", characterId = null, difficulty = 0, requestId = null }) {
+  rollAnimation(roll, { difficulty, kind }); // zeigt den schon feststehenden Wurf als Vollbild-Animation (ohne Zahlen)
   const pool = roll.normal.length + roll.hunger.length;
   const { error } = await sb.from("dice_rolls").insert({ character_id: characterId, who, kind, label, pool, hunger: roll.hunger.length,
     normal_dice: roll.normal, hunger_dice: roll.hunger, difficulty, request_id: requestId });
