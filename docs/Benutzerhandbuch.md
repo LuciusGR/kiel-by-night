@@ -103,6 +103,7 @@ Weitere Teile des Bogens:
 
 Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und aktualisiert sich von selbst. Jede Karte nennt: Name (Charakter oder NPC), Beschriftung, Pool und Hunger, alle Würfel (Hunger-Würfel rot, Erfolge hervorgehoben, Zehnen gefüllt), das Urteil (Erfolg, Kritischer Erfolg, **Messy Critical**, Fehlschlag, Totaler Fehlschlag, **Bestialischer Fehlschlag**), die Zahl der Erfolge, gegebenenfalls die Schwierigkeit und die Uhrzeit. Ein Willenskraft-Neuwurf und ein Rouse Check erscheinen als eigener Eintrag.
 
+- **Wurf anfordern (seit 1.40.0):** Attribut und Fertigkeit aus der Auswahl, je Teil den Wert eintragen (bei einem Charakter kommt er aus dem Bogen), Modifikator, optional Zusatztext und Schwierigkeit. Beispiel: Wits (3) + Awareness (2).
 - **Regel-Links (seit 1.39.0):** Unter jedem Würfelurteil, im Protokoll und im Bogen, steht ein Link zur passenden Regelseite im Wiki (z. B. bei Messy Critical „Regel: Erfolg, Critical und Messy Critical“).
 - **Storyteller:** Unter „Nur Storyteller“ gibt es den **Einfachen Wurf** (Name, Pool, Hunger, Schwierigkeit) und den **Wurf mit Attribut, Fertigkeit und Disziplin** (seit 1.37.0): NPC mit Werten von Hand oder Charakter (Werte und Hunger kommen aus dem Bogen und sind änderbar), dazu Modifikator und Schwierigkeit, „Probe werfen“.
 - **Würfeln** geht weiter im Charakterbogen, Abschnitt Würfeln. Dort führt der Link „Würfelprotokoll“ zum Bereich.
