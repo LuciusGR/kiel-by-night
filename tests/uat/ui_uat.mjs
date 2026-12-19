@@ -1358,7 +1358,7 @@ T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Wü
 });
 T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kacheln mit Punkten, XP-Verlauf rechnet XP mit und zurück, Sprungmarken, Clan-Vorschläge", async () => {
   const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  assert.deepEqual(await p.locator(".sheet-nav .chip").allInnerTexts(), ["Würfeln", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"]); assert.equal(await p.locator("#f-clan").getAttribute("list"), "clan-list"); assert.ok(await p.locator("#clan-list option").count() >= 13);
+  assert.deepEqual(await p.locator(".sheet-nav .chip").allInnerTexts(), ["Würfeln", "Schnellleiste", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"]); assert.equal(await p.locator("#f-clan").getAttribute("list"), "clan-list"); assert.ok(await p.locator("#clan-list option").count() >= 13);
   assert.deepEqual((await p.locator('[data-sec="Vorteile"] h4').allTextContents()), ["Vorteile", "Hintergründe", "Nachteile"]);
   await p.getByRole("button", { name: "Hintergrund hinzufügen" }).click(); await p.fill("#merit-0", "Ressourcen"); await p.locator('[data-kind="Hintergrund"] .merit .dots button').nth(2).click(); assert.equal(await p.locator('#meritn-0').isVisible(), false, "Freitext ist standardmäßig eingeklappt"); await p.locator('[data-kind="Hintergrund"] .merit-note > summary').click(); await p.fill("#meritn-0", "Vermögen aus Reederei, V5 Core S. 175"); await p.locator('[data-kind="Hintergrund"] .merit .dots button').nth(3).click(); assert.ok(await p.locator('#meritn-0').isVisible()); await p.waitForTimeout(1200);
   assert.deepEqual((await db(p, "characters"))[0].sheet.merits, [{ name: "Ressourcen", kind: "Hintergrund", dots: 4, note: "Vermögen aus Reederei, V5 Core S. 175" }]); assert.match(await p.locator('[data-kind="Hintergrund"] h4').textContent(), /Hintergründe · 4/); assert.equal(await p.locator('[data-kind="Vorteil"] .merit').count(), 0); assert.equal(await p.locator('[data-kind="Nachteil"] .merit').count(), 0);
@@ -2115,6 +2115,17 @@ T("U349", "Charaktere", "Schnellleiste: Sind alle Kästchen schwer, sind die Sch
   const undo = q.locator("[data-quick-undo]"); await undo.click(); await p.waitForTimeout(150);
   assert.equal(await q.locator('[data-quick-boxes="Willpower"] .s2').count(), 1, "ein Rückgängig nimmt genau einen echten Schritt zurück (keine Leerschritte)");
   assert.equal(await q.getByRole("button", { name: "Willpower schwerer Schaden" }).isEnabled(), true); return p;
+});
+T("U350", "Charaktere", "Alle Blöcke des Bogens sind aufklappbar; der Zustand bleibt beim Neuzeichnen; die Sprungleiste öffnet den Zielblock", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const names = ["Schnellleiste", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"];
+  for (const n of names) assert.equal(await p.locator('details[data-sec="' + n + '"] > summary').count(), 1, n + ": aufklappbar");
+  const d = p.locator('details[data-sec="Attribute"]'); assert.equal(await d.evaluate(e => e.open), true, "Standard offen");
+  await d.locator("> summary").click(); assert.equal(await d.evaluate(e => e.open), false, "zu");
+  await p.locator("[data-quickbar]").getByRole("button", { name: "Hunger +1" }).click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('details[data-sec="Attribute"]').evaluate(e => e.open), false, "bleibt nach dem Neuzeichnen zu");
+  await p.locator("nav.sheet-nav").getByRole("button", { name: "Attribute" }).click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('details[data-sec="Attribute"]').evaluate(e => e.open), true, "Sprung öffnet den Block"); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
