@@ -58,7 +58,7 @@ registerView("sessions", async m => {
       foreign ? h("div", { class: "notice" }, "Du bearbeitest als Storyteller den Abschnitt von " + authorName(n.author_id) + " (" + personName(n.author_id) + ").") : null,
       draft.notice,
       h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 120px" }, h("label", { for: "note-session" }, "Session Nr."), sn)),
-      h("div", { class: "field" }, h("label", { for: "note-body" }, "Notiz"), ta, h("span", { class: "muted fmt-hint" }, "Formatierung: **fett**, *kursiv*, [[Wiki-Seite]], Zeilenanfang „# “ für eine Zwischenüberschrift, „- “ für einen Aufzählungspunkt.")),
+      h("div", { class: "field" }, h("label", { for: "note-body" }, "Notiz"), ta, h("span", { class: "muted fmt-hint" }, "Formatierung: **fett**, *kursiv*, [[Wiki-Seite]], Zeilenanfang „# “ für eine Zwischenüberschrift, „- “ für einen Aufzählungspunkt. Ein \\ davor zeigt das Zeichen selbst, z. B. \\*.")),
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: async () => {
           const session_number = Number(sn.value);

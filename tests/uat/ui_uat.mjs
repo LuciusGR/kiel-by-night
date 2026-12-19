@@ -17,7 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 let fake = fs.readFileSync(BR + "/fake-supabase.js", "utf8");
 const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht gefunden: " + a.slice(0, 40)); fake = fake.replace(a, b); };
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
-rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
+rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
@@ -438,6 +438,16 @@ T("U82", "Wiki", "[[Verweise]]: vorhandene Seite = Knopf, fehlende = markierter 
   assert.equal(await p.locator(".article .wlink.missing").getAttribute("title"), "Seite existiert noch nicht");
   await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Elysium"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
   await p.locator(".list button", { hasText: "Prinz" }).click(); await p.locator(".article button.wlink", { hasText: "Elysium" }).click(); assert.equal(await p.locator(".article h2").innerText(), "Elysium"); return p;
+});
+T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
+  assert.match(await p.locator("[data-backlinks]").innerText(), /Keine andere Seite verweist hierher/); assert.equal(await p.locator("[data-toc]").count(), 0, "ohne Überschriften keine Gliederung");
+  await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Elysium"); await p.fill("#wp-body", "# Lage\nAm Hafen.\n## Regeln\nKeine Gewalt.\n### **Gäste**\nNur mit [[Prinz]]."); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
+  assert.deepEqual(await p.locator("[data-toc] li").allInnerTexts(), ["Lage", "Regeln", "Gäste"]);
+  await p.locator("[data-toc] li button", { hasText: "Gäste" }).click();
+  assert.equal(await p.locator("[data-backlinks] button").allInnerTexts().then(x => x.join("|")), "Prinz");
+  await p.locator("[data-backlinks] button", { hasText: "Prinz" }).click(); assert.equal(await p.locator(".article h2").innerText(), "Prinz");
+  assert.deepEqual(await p.locator("[data-backlinks] button").allInnerTexts(), ["Elysium"], "Rückverweis in beide Richtungen"); return p;
 });
 T("U83", "Wiki", "Verweis ohne Beachtung der Groß-/Kleinschreibung", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.getByRole("button", { name: "Bearbeiten" }).click(); await p.fill("#wp-body", "[[prinz]] und [[PRINZ]]");
@@ -1143,6 +1153,15 @@ const swipe = async (p, x1, x2, y1 = 500, y2 = y1) => {
   for (let i = 1; i <= 5; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5) });
   await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(600);
 };
+T("U334", "Darstellung", "Schriftgröße: Normal, Groß, Sehr groß vergrößert die ganze Seite (Wurzel 16, 18, 20 px), bleibt nach dem Neuladen, steht auch im Handy-Menü und auf der Anmeldeseite; Handy ohne waagerechtes Scrollen bei 'Sehr groß'", async () => {
+  const p = await openApp("player", "start"); const root = () => p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  assert.equal(await root(), 16); await p.selectOption("#fs-select", "l"); assert.equal(await root(), 18); await p.selectOption("#fs-select", "xl"); assert.equal(await root(), 20);
+  await p.reload(); await p.waitForTimeout(700); assert.equal(await root(), 20, "bleibt nach dem Neuladen"); assert.equal(await p.inputValue("#fs-select"), "xl");
+  await p.selectOption("#fs-select", ""); assert.equal(await root(), 16); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-fs")), null);
+  const m = await openApp("player", "chars", { viewport: PHONE, init: "localStorage.setItem('kbn-fs', 'xl')" }); await m.locator(".who-toggle").click(); assert.ok(await m.locator("#who-items #fs-select").isVisible(), "im Menü");
+  assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "kein waagerechtes Scrollen"); await m.close();
+  const lo = await openApp("st", "", { loggedOut: true }); assert.equal(await lo.locator("#fs-select").count(), 1); await lo.close(); return p;
+});
 T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Knöpfe liegen hinter 'Menü', das Menü schließt bei Klick außerhalb und Escape; am Desktop gibt es kein Menü", async () => {
   const p = await openApp("player", "start", { viewport: PHONE, defaultStyle: true });
   const hgt = await p.evaluate(() => document.querySelector("header.top").getBoundingClientRect().height); assert.ok(hgt <= 110, "Höhe der Kopfzeile " + hgt);
@@ -1292,6 +1311,32 @@ T("U273", "Übersicht", "Nächste Session mit Wochentag und Countdown; ohne Term
   const todo = await s.locator("[data-todo]").evaluateAll(e => e.map(x => x.dataset.todo)); assert.deepEqual(todo, ["summary", "title", "chronicle"], "Session 2 ohne Zusammenfassung, Titel und Chronik (Szenen liegen in Session 1, nicht in der neuesten)");
   assert.match(await s.locator('[data-next="none"]').innerText(), /Lege im Bereich Sessions/); await s.close(); return p;
 });
+T("U328", "Übersicht", "Zur Erinnerung: letzte gespielte Session mit höchstens fünf Zeilen der Zusammenfassung (ohne [[ ]]) und Link, eigene Notizen gezählt, Ambition, Desire und Touchstones nur der eigenen Charaktere; ST ohne Notizzeile", async () => {
+  const p = await openApp("player", "start"); const r = p.locator("[data-recap]");
+  assert.match(await r.innerText(), /Session 1 · Auftakt/); assert.deepEqual(await r.locator("[data-recap-summary] li").allInnerTexts(), ["Die Gruppe trifft den Prinzen."]);
+  assert.equal(await r.locator("[data-recap-notes]").getAttribute("data-recap-notes"), "1"); assert.equal(await r.locator("[data-recap-char]").count(), 0, "ohne Ambition keine Zeile");
+  await p.evaluate(() => { const c = window.__db.characters; c[0].sheet = { ...c[0].sheet, ambition: "Den Prinzen stürzen", touchstones: "Mara (Schwester)\nDie Klinik\nAlter Freund\nVierter" }; c[1].sheet = { ambition: "Fremdes Ziel" };
+    window.__db.session_info[0].summary = "- [[Prinz]] empfängt\nZwei\nDrei\nVier\nFünf\nSechs"; });
+  await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await r.locator("[data-recap-summary] li").allInnerTexts(), ["Prinz empfängt", "Zwei", "Drei", "Vier", "Fünf"]); assert.equal(await r.getByRole("button", { name: "Ganze Zusammenfassung lesen" }).count(), 1);
+  const ch = await r.locator("[data-recap-char]").allInnerTexts(); assert.equal(ch.length, 1); assert.match(ch[0], /Den Prinzen stürzen/); assert.match(ch[0], /Mara \(Schwester\) · Die Klinik · Alter Freund/); assert.doesNotMatch(ch[0], /Vierter|Fremdes Ziel/);
+  await r.locator("h3 .linkbtn").click(); await p.waitForTimeout(300); assert.equal(await hashOf(p), "#sessions/1");
+  const st = await openApp("st", "start"); assert.equal(await st.locator("[data-recap]").count(), 1); assert.equal(await st.locator("[data-recap-notes]").count(), 0); await st.close(); return p;
+});
+T("U331", "Übersicht", "Nächster Termin: Zusage, Vielleicht, Absage mit Anmerkung, Zählung und Liste mit Offenen; Antwort ändern und zurücknehmen; Kalenderdatei mit ganztägigem Termin", async () => {
+  const d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+  const p = await openApp("player", "start", { init: `window.__dl = []; URL.createObjectURL = b => { window.__dl.push(b); return "blob:x"; }; URL.revokeObjectURL = () => {}; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) return; return oc.call(this); };` });
+  await p.evaluate(d => window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }), d); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  const r = p.locator('[data-rsvp="2"]'); await p.waitForTimeout(300); assert.equal(await r.locator("[data-rsvp-count]").getAttribute("data-rsvp-count"), "0/0/0/2");
+  await p.fill("#rsvp-note", "komme später"); await r.locator('[data-rsvp-set="yes"]').click(); await waitToast(p, /Antwort gespeichert/);
+  let rows = await db(p, "session_rsvps"); assert.equal(rows.length, 1); assert.equal(rows[0].status, "yes"); assert.equal(rows[0].note, "komme später"); assert.equal(rows[0].session_number, 2);
+  assert.equal(await r.locator('[data-rsvp-set="yes"]').getAttribute("aria-pressed"), "true"); assert.equal(await r.locator("[data-rsvp-count]").getAttribute("data-rsvp-count"), "1/0/0/1");
+  assert.match(await r.locator('[data-rsvp-row="yes"]').innerText(), /Anna kommt · komme später/); assert.match(await r.locator('[data-rsvp-row="open"]').innerText(), /Roland hat noch nicht geantwortet/);
+  await r.locator('[data-rsvp-set="maybe"]').click(); await waitToast(p, /gespeichert/); rows = await db(p, "session_rsvps"); assert.equal(rows.length, 1, "Antwort wird ersetzt, nicht verdoppelt"); assert.equal(rows[0].status, "maybe");
+  await r.getByRole("button", { name: "Antwort zurücknehmen" }).click(); await p.waitForTimeout(300); assert.equal((await db(p, "session_rsvps")).length, 0);
+  await p.locator('[data-next="2"] [data-ics]').click(); await p.waitForTimeout(200);
+  const ics = await p.evaluate(async () => window.__dl[0].text()); assert.match(ics, /BEGIN:VEVENT/); assert.ok(ics.includes("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""))); assert.match(ics, /SUMMARY:Kiel by Night · Session 2: Kieler Woche/); return p;
+});
 T("U274", "Übersicht", "Neu seit dem letzten Besuch: Einträge anderer tragen 'Neu', eigene nicht; 'Als gelesen markieren' räumt auf", async () => {
   const p = await openApp("player", "start", { init: "localStorage.setItem('kbn-seen:" + P1ID + "', '2020-01-01T00:00:00.000Z')" });
   assert.equal(await p.locator("[data-new-count]").getAttribute("data-new-count"), "1", "nur das Dokument des ST ist neu, Wiki-Seite und Notiz sind eigene"); assert.equal(await p.locator(".feed .item.is-new").count(), 1);
@@ -1299,7 +1344,7 @@ T("U274", "Übersicht", "Neu seit dem letzten Besuch: Einträge anderer tragen '
   await p.getByRole("button", { name: "Als gelesen markieren" }).click(); await p.waitForTimeout(500); assert.equal(await p.locator("[data-new-count]").count(), 0); assert.equal(await p.locator(".feed .item.is-new").count(), 0);
   const q = await openApp("player", "start"); assert.equal(await q.locator("[data-new-count]").count(), 0, "erster Besuch: nichts ist 'neu'"); await q.close(); return p;
 });
-T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Würfel aus dem Bogen, Messy Critical, Bestialischer Fehlschlag, Willenskraft-Neuwurf; geht in der Ansicht und ändert den Bogen nicht", async () => {
+T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Würfel aus dem Bogen, Messy Critical, Bestialischer Fehlschlag, Willenskraft-Neuwurf; geht in der Ansicht; seit 1.32.0 trägt der Neuwurf 1 Willpower ein, ein bestandener Rouse ändert Hunger nicht", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
   const dice = p.locator('[data-sec="Würfeln"]'); assert.match(await dice.locator("[data-dice-pool]").innerText(), /Pool 1 · davon 1 Hunger/);
   await p.fill("#dice-mod", "3"); assert.match(await dice.locator("[data-dice-pool]").innerText(), /Pool 4 · davon 2 Hunger/);
@@ -1307,7 +1352,7 @@ T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Wü
   await p.evaluate(() => { window.__die = 0; }); await p.fill("#dice-diff", "2"); await dice.locator(".btn.primary").click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Bestialischer Fehlschlag"); assert.match(await dice.locator("[data-dice-out]").innerText(), /gegen Schwierigkeit 2 \(Differenz -2\)/);
   await p.evaluate(() => { window.__die = 9; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); assert.equal(await dice.locator(".die.re").count(), 2, "zwei normale Würfel neu"); assert.equal(await dice.locator(".die.hunger.one").count(), 2, "Hunger-Würfel bleiben"); assert.equal(await dice.getByRole("button", { name: /Willenskraft/ }).count(), 0, "nur einmal je Wurf");
   await dice.getByRole("button", { name: "Rouse Check" }).click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Rouse Check bestanden");
-  await p.waitForTimeout(1200); assert.equal((await db(p, "characters"))[0].sheet.hunger, 2, "Bogen unverändert"); assert.equal(await p.locator(".save-state").innerText(), ""); return p;
+  await p.waitForTimeout(1200); const sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.hunger, 2, "bestandener Rouse: Hunger bleibt"); assert.deepEqual(sh.wp, [1, 0], "Neuwurf kostet 1 Willpower (oberflächlich)"); assert.equal(await p.locator(".save-state").innerText(), "Gespeichert"); return p;
 });
 T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kacheln mit Punkten, XP-Verlauf rechnet XP mit und zurück, Sprungmarken, Clan-Vorschläge", async () => {
   const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
@@ -1321,7 +1366,7 @@ T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kachel
   await tg.click(); assert.ok(!(await p.locator('#meritn-0').isVisible()) && !(await p.locator('#meritn-1').isVisible()), "alle zu"); assert.equal((await tg.innerText()).trim(), "Alle aufklappen");
   await tg.click(); assert.ok(await p.locator('#meritn-0').isVisible() && await p.locator('#meritn-1').isVisible(), "alle auf");
   await p.locator('[data-kind="Vorteil"] button[aria-label="Vorteil entfernen"]').click();
-  await p.fill("#xl-amount", "3"); await p.fill("#xl-text", "Auspex 2"); await p.getByRole("button", { name: "Eintragen" }).click(); await p.selectOption("#xl-kind", "gained"); await p.fill("#xl-amount", "5"); await p.getByRole("button", { name: "Eintragen" }).click(); await p.waitForTimeout(1200);
+  await p.fill("#xl-amount", "3"); await p.fill("#xl-text", "Auspex 2"); await p.getByRole("button", { name: "Eintragen", exact: true }).click(); await p.selectOption("#xl-kind", "gained"); await p.fill("#xl-amount", "5"); await p.getByRole("button", { name: "Eintragen", exact: true }).click(); await p.waitForTimeout(1200);
   let sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.xpSpent, 3); assert.equal(sh.xpTotal, 5); assert.deepEqual(sh.xplog.map(x => x.n), [-3, 5]); assert.match(await p.locator('[data-sec="XP"]').innerText(), /Auspex 2/);
   await p.locator('.xprow button[aria-label="XP-Eintrag entfernen"]').last().click(); await p.waitForTimeout(1200); sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.xpSpent, 0, "Entfernen rechnet zurück"); assert.equal(sh.xplog.length, 1);
   await p.locator(".sheet-nav .chip", { hasText: "XP" }).click(); await p.waitForTimeout(900); assert.ok(await p.evaluate(() => { const r = document.querySelector('[data-sec="XP"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }), "Sprungmarke bringt den Abschnitt ins Bild"); return p;
@@ -1353,6 +1398,13 @@ T("U279", "Sessions", "Formatierung: fett, kursiv, Zwischenüberschrift und Aufz
   await nav(p, "Wiki"); await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Formate"); await p.fill("#wp-body", "## Abschnitt\n- **Punkt** siehe [[Prinz]]"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Seite angelegt\./);
   assert.equal(await p.locator("article .fmt-h2").innerText(), "Abschnitt"); assert.equal(await p.locator("article .fmt-li strong").innerText(), "Punkt"); assert.equal(await p.locator("article button.wlink").innerText(), "Prinz"); return p;
 });
+T("U329", "Sessions", "Formatierung: Rückstrich hebt die Wirkung auf (\\* bleibt Sternchen, \\# am Zeilenanfang bleibt Raute, \\- keine Aufzählung, \\[[ kein Verweis, \\\\ ein Rückstrich); normale Formatierung daneben wirkt weiter", async () => {
+  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click();
+  await p.fill("#note-body", "Wert \\*nicht kursiv\\* und *kursiv*\n\\# keine Überschrift\n\\- kein Punkt\nkein \\[[Prinz]] Link\nPfad C:\\\\Kiel"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
+  const e = p.locator(".entry", { hasText: "kein Punkt" }); const txt = await e.innerText();
+  assert.ok(txt.includes("Wert *nicht kursiv* und kursiv"), txt); assert.ok(txt.includes("# keine Überschrift")); assert.ok(txt.includes("- kein Punkt")); assert.ok(txt.includes("kein [[Prinz]] Link")); assert.ok(txt.includes("Pfad C:\\Kiel"));
+  assert.equal(await e.locator("em").count(), 1); assert.equal(await e.locator(".fmt-h, .fmt-li, .wlink").count(), 0); return p;
+});
 T("U280", "Spielerkarte", "Handy: Detailfeld als Einblendung mit 'Schließen'; Liste aller Knoten wählt einen Knoten; Knoten von Spielercharakteren löscht nur der ST", async () => {
   const p = await openApp("player", "map", { viewport: PHONE, wait: 1500 }); assert.equal(await p.locator(".node-list .list button").count(), 3); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Prinz Aniq" }).click(); await p.waitForTimeout(600);
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "fixed"); assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/);
@@ -1381,6 +1433,26 @@ T("U282", "Storyteller", "Spielabend: eine Szene groß, 'Gespielt, weiter' setzt
   await p.fill("#play-note", "Der Sheriff hat gelogen"); await p.locator("[data-play-note]").getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz gespeichert\./); const n = (await db(p, "private_notes")).find(x => x.title === "Spielabend · Session 1"); assert.equal(n.body, "Der Sheriff hat gelogen"); assert.equal(n.owner_id, STID);
   const q = await openApp("player", "play"); assert.match(await q.locator("main .notice.bad").innerText(), /nur für den Storyteller/); await q.close(); return p;
 });
+T("U337", "Storyteller", "Spielabend: Nachtuhr dreht die Uhrzeit im Spiel (auch über Mitternacht), zeigt die Zeit bis Sonnenaufgang, warnt unter einer Stunde und merkt sich den Stand je Session", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const c = p.locator("[data-play-clock]"); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "21:00"); assert.match(await c.locator("[data-clock-left]").innerText(), /noch 11 h 30 min bis Sonnenaufgang/i);
+  await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+30 min" }).click();
+  assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "00:30", "über Mitternacht");
+  await p.fill("#clock-now", "07:45"); await p.locator("#clock-now").dispatchEvent("change"); assert.match(await c.locator("[data-clock-left]").innerText(), /Sonnenaufgang in 45 min!/i); assert.equal(await c.locator(".badge.st").count(), 1);
+  await c.getByRole("button", { name: "-10 min" }).click(); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "07:35");
+  assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-clock:1"))), { now: "07:35", sunrise: "08:30" }); return p;
+});
+T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name Pflicht), oberflächlich/schwer/heilen wie am Bogen, voller Tracker 'ausgeschaltet', bleibt je Session gespeichert, entfernen", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const f = p.locator("[data-play-foes]"); await f.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
+  await p.fill("#foe-name", "Ghul"); await p.fill("#foe-hp", "2"); await f.getByRole("button", { name: "Hinzufügen" }).click();
+  assert.equal(await f.locator("[data-foe-left]").innerText(), "2/2");
+  await f.getByRole("button", { name: "Ghul: oberflächlicher Schaden" }).click(); await f.getByRole("button", { name: "Ghul: schwerer Schaden" }).click(); assert.equal(await f.locator("[data-foe-left]").getAttribute("data-foe-left"), "0");
+  await f.getByRole("button", { name: "Ghul: oberflächlicher Schaden" }).click(); assert.match(await f.locator("[data-foe-left]").innerText(), /ausgeschaltet/i, "voller Tracker: oberflächlich wird schwer");
+  assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-foes:1"))), [{ name: "Ghul", hp: 2, track: [2, 2] }]);
+  await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-foes] [data-foe]").count(), 1, "bleibt nach dem Neuladen");
+  await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
@@ -1389,6 +1461,55 @@ T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht
   await p.locator('[data-thread="Der Brief"] .linkbtn').first().click(); await p.waitForTimeout(600); assert.equal(await hashOf(p), "#sessions/1"); await p.locator('details[data-scene="sc2"] summary').click();
   assert.ok(await p.evaluate(() => { const b = document.querySelector('details[data-scene="sc2"] .stack'); return b.firstElementChild.hasAttribute("data-threads-top"); }), "Fäden sind das erste Element der Karte"); return p;
 });
+T("U327", "Storyteller", "Fäden: Schreibweisen (Groß/Klein, Anführungszeichen) sind ein Faden mit 'Auch geschrieben' und Vereinheitlichen; Tippfehler werden als ähnlich vorgeschlagen und nach Rückfrage zusammengeführt; Umbenennen ändert alle Szenen; neue Szene übernimmt vorhandene Schreibweise und bietet Fäden zum Anklicken", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(() => { const mk = (id, title, threads, n) => window.__db.scenes.push({ id, session_number: n, position: 1, title, place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads, body: "", details: "", status: "open" });
+    mk("t1", "Eins", ["Der Brief", "Die Ratten"], 1); mk("t2", "Zwei", ["der brief.", "Die Ratten"], 2); mk("t3", "Drei", ["Die Raten"], null); });
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(600);
+  await p.getByRole("button", { name: "Fäden", exact: true }).click(); await p.waitForTimeout(600);
+  assert.deepEqual(await p.locator("[data-thread]").evaluateAll(e => e.map(x => x.dataset.thread)), ["Der Brief", "Die Raten", "Die Ratten"]);
+  assert.match(await p.locator('[data-thread="Der Brief"] [data-thread-variants]').innerText(), /„der brief\.“/);
+  await p.locator('[data-thread="Der Brief"] [data-thread-variants] button').click(); await waitToast(p, /vereinheitlicht \(1 Szene geändert\)/);
+  assert.deepEqual((await scn(p)).find(x => x.id === "t2").threads, ["Der Brief", "Die Ratten"]);
+  await p.locator("[data-thread-similar] button").click(); await p.locator("dialog[data-ask] .btn.danger, dialog[data-ask] .btn.primary").first().click(); await waitToast(p, /Zusammengeführt/);
+  assert.deepEqual((await scn(p)).find(x => x.id === "t3").threads, ["Die Ratten"]); assert.equal(await p.locator("[data-thread-similar]").count(), 0);
+  await p.locator('[data-thread="Die Ratten"]').getByRole("button", { name: "Umbenennen" }).click(); await p.locator('[data-thread="Die Ratten"] [data-thread-rename] input').fill("Rattenplage");
+  await p.locator('[data-thread="Die Ratten"] [data-thread-rename]').getByRole("button", { name: "Übernehmen" }).click(); await waitToast(p, /Umbenannt \(3 Szenen geändert\)/);
+  assert.ok((await scn(p)).every(x => x.threads.includes("Rattenplage")));
+  await p.getByRole("button", { name: "Vorrat", exact: true }).click(); await p.waitForTimeout(600); await p.getByRole("button", { name: "Neue Szene", exact: true }).click(); await p.waitForTimeout(400);
+  await p.fill("#sc-title", "Vier"); await p.fill("#sc-thr", "DER BRIEF"); await p.locator("[data-thread-hints] button", { hasText: "Rattenplage" }).click(); await p.locator("[data-thread-hints] button", { hasText: "Der Brief" }).click();
+  assert.equal(await p.inputValue("#sc-thr"), "DER BRIEF, Rattenplage", "vorhandener Faden wird nicht doppelt angehängt");
+  await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Szene angelegt/); await p.waitForTimeout(300);
+  assert.deepEqual((await scn(p)).find(x => x.title === "Vier").threads, ["Der Brief", "Rattenplage"]); return p;
+});
+T("U332", "Szenen-Tab", "Szene duplizieren: Kopie mit allen Feldern, Fäden und NPCs, Titel mit '(Kopie)', offen, hinten im selben Bereich", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(() => { window.__db.scenes.push({ id: "d1", session_number: null, position: 1, title: "Hafen", place: "Kai", mood: "Nebel", goal: "Ziel", antagonist: "Aniq", outcomes: ["A"], threads: ["Der Brief"], body: "Ablauf", details: "Mehr", status: "played" });
+    window.__db.scene_npcs.push({ id: "n1", scene_id: "d1", notion_id: "a1", name: "Aniq", motivation: "prüft" }); });
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(700);
+  await p.locator('[data-duplicate="d1"]').click(); await waitToast(p, /Kopie angelegt/); await p.waitForTimeout(300);
+  const s = await scn(p); assert.equal(s.length, 2); const c = s.find(x => x.id !== "d1");
+  assert.equal(c.title, "Hafen (Kopie)"); assert.equal(c.place, "Kai"); assert.deepEqual(c.threads, ["Der Brief"]); assert.deepEqual(c.outcomes, ["A"]); assert.equal(c.details, "Mehr"); assert.equal(c.session_number, null); assert.equal(c.position, 2); assert.notEqual(c.status, "played");
+  const n = (await db(p, "scene_npcs")).filter(x => x.scene_id === c.id); assert.equal(n.length, 1); assert.equal(n[0].notion_id, "a1"); assert.equal(n[0].motivation, "prüft"); return p;
+});
+T("U333", "Storyteller", "Gruppe: XP-Übersicht je Charakter mit gesamt, ausgegeben, frei, letzten XP-Einträgen und Änderungen der letzten 14 Tage; Name öffnet den Bogen", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(() => { const c = window.__db.characters[0]; c.sheet = { ...c.sheet, xpTotal: 12, xpSpent: 15, xplog: [{ d: "2026-12-01", t: "Session 1", n: 12 }, { d: "2026-12-02", t: "Auspex 2", n: -15 }], history: [{ d: new Date().toISOString(), by: "x", ch: ["Auspex 1 → 2", "XP ausgegeben 0 → 15"] }, { d: "2020-01-01T00:00:00Z", by: "x", ch: ["alt"] }] }; });
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  const row = p.locator("[data-xp-row]").first(); const cells = await row.locator("td").allInnerTexts();
+  assert.match(cells[0], /Lukas/); assert.equal(cells[1], "Anna"); assert.deepEqual(cells.slice(2, 5), ["12", "15", "-3"]); assert.equal(cells[5], "-15 Auspex 2 · +12 Session 1"); assert.equal(cells[6], "2");
+  assert.equal(await p.locator("[data-xp-row]").count(), 3); await row.locator(".linkbtn").click(); await p.waitForTimeout(400); assert.match(await hashOf(p), /^#chars\//); return p;
+});
+T("U339", "Dokumente", "Bild vor dem Hochladen drehen: Vorschau nur für JPEG/PNG/WEBP, 'Drehen' in 90-Grad-Schritten, hochgeladen wird das gedrehte Bild (Breite und Höhe getauscht), ohne Drehen die Originaldatei", async () => {
+  const p = await openApp("player", "docs"); assert.equal(await p.locator("[data-up-preview]").isVisible(), false);
+  const pick = (w, hh, name) => p.evaluate(async ([w, hh, name]) => { const c = document.createElement("canvas"); c.width = w; c.height = hh; c.getContext("2d").fillRect(0, 0, w, hh);
+    const b = await new Promise(r => c.toBlob(r, "image/png")); const dt = new DataTransfer(); dt.items.add(new File([b], name, { type: "image/png" }));
+    const i = document.getElementById("up-file"); i.files = dt.files; i.dispatchEvent(new Event("change")); }, [w, hh, name]);
+  await pick(40, 20, "quer.png"); assert.equal(await p.locator("[data-up-preview]").isVisible(), true);
+  await p.locator("[data-rotate]").click(); assert.match(await p.locator("[data-rotate]").innerText(), /90°/);
+  await p.getByRole("button", { name: "Hochladen" }).click(); await waitToast(p, /Hochgeladen/);
+  const dims = await p.evaluate(async () => { const b = await createImageBitmap(window.__uploads[0].file); return [b.width, b.height, window.__uploads[0].file.name]; }); assert.deepEqual(dims, [20, 40, "quer.png"]);
+  assert.equal(await p.locator("[data-up-preview]").isVisible(), false, "Vorschau nach dem Hochladen weg");
+  await pick(40, 20, "gerade.png"); await p.getByRole("button", { name: "Hochladen" }).click(); await waitToast(p, /Hochgeladen/);
+  assert.deepEqual(await p.evaluate(async () => { const b = await createImageBitmap(window.__uploads[1].file); return [b.width, b.height]; }), [40, 20]); return p;
+});
 T("U284", "ST-Karte", "'Mit Angaben …' überträgt einen NPC mit gewähltem Typ und gewählter Sekte auf die Spielerkarte, die Beschreibung nur auf Wunsch", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Aniq" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Mit Angaben …" }).click();
   assert.deepEqual(await p.locator("dialog [data-reveal]").evaluateAll(e => e.map(x => [x.dataset.reveal, x.checked])), [["type", false], ["sect", false], ["description", false]]);
@@ -1396,6 +1517,42 @@ T("U284", "ST-Karte", "'Mit Angaben …' überträgt einen NPC mit gewähltem Ty
   const n = (await db(p, "player_map_nodes")).find(x => x.label === "Aniq"); assert.equal(n.type, "Kindred"); assert.equal(n.sect, "Camarilla"); assert.equal(n.description, "", "Beschreibung nicht angehakt"); assert.equal(await p.locator("dialog[open]").count(), 0);
   await p.getByRole("button", { name: "Mit Angaben …" }).click(); await p.locator('[data-reveal="description"]').check(); await p.getByRole("button", { name: "Übertragen" }).click(); await p.waitForTimeout(400);
   const all = (await db(p, "player_map_nodes")).filter(x => x.label === "Aniq"); assert.equal(all.length, 1, "kein Duplikat"); assert.match(all[0].description, /Alt/); assert.equal(all[0].type, "Kindred", "nicht angehakte Angaben bleiben"); return p;
+});
+T("U330", "Charaktere", "Änderungen am Bogen: Steigerungen stehen mit Person und Zeit im Protokoll (zusammengefasst binnen 15 Minuten), Hunger nicht; XP vom ST erscheint ebenfalls", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-sheet-history]").getAttribute("data-sheet-history"), "0");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('button[aria-label="Dexterity: 2 Punkte"]').click(); await p.waitForTimeout(1100); await p.locator('button[aria-label="Dexterity: 3 Punkte"]').click(); await p.locator('button[aria-label="Hunger 4"]').click(); await p.waitForTimeout(1400);
+  let h = (await db(p, "characters"))[0].sheet.history; assert.equal(h.length, 1); assert.deepEqual(h[0].ch, ["Dexterity 1 → 3"]); assert.equal(h[0].by, "22222222-2222-2222-2222-222222222222");
+  await p.locator("[data-sheet-history] summary").click(); assert.match(await p.locator("[data-sheet-history]").innerText(), /Anna[\s\S]*Dexterity 1 → 3/);
+  const s = await openApp("st", "chars"); await s.getByRole("button", { name: "XP vergeben" }).click(); await s.fill("#xp-amount", "4"); await s.getByRole("button", { name: "Vergeben", exact: true }).click(); await s.waitForTimeout(500);
+  h = (await db(s, "characters"))[0].sheet.history; assert.deepEqual(h[h.length - 1].ch, ["XP gesamt 0 → 4"]); await s.close(); return p;
+});
+T("U335", "Charaktere", "Bogen als Datei: herunterladen (kbn-sheet/1, ohne Protokoll und Porträt) und als neuen Stand laden (Rückfrage, Name bleibt, Änderung steht im Protokoll); falsche Datei gibt eine Meldung; fremde Bögen nur herunterladen", async () => {
+  const p = await openApp("player", "chars", { init: `window.__dl = []; URL.createObjectURL = b => { window.__dl.push(b); return "blob:x"; }; URL.revokeObjectURL = () => {}; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) return; return oc.call(this); };` });
+  await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  await p.locator("[data-sheet-export]").click(); await p.waitForTimeout(200);
+  const file = JSON.parse(await p.evaluate(() => window.__dl[0].text())); assert.equal(file.format, "kbn-sheet/1"); assert.match(file.name, /Lukas/); assert.equal(file.sheet.hunger, 2); assert.ok(!("history" in file.sheet));
+  await p.locator("[data-sheet-import]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") }); await waitToast(p, /keine Bogen-Datei/);
+  file.name = "Vorlage"; file.sheet.attr.Wits = 4; file.sheet.hunger = 0;
+  await p.locator("[data-sheet-import]").setInputFiles({ name: "v.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await p.locator("dialog[data-ask] .btn.danger").click(); await waitToast(p, /Bogen geladen/); await p.waitForTimeout(1400);
+  const c = (await db(p, "characters"))[0]; assert.equal(c.sheet.attr.Wits, 4); assert.equal(c.sheet.hunger, 0); assert.match(c.name, /Lukas/, "Name bleibt"); assert.deepEqual(c.sheet.history[0].ch, ["Wits 1 → 4"]);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-sheet-export]").count(), 1); assert.equal(await p.getByRole("button", { name: "Aus Datei laden" }).count(), 0); return p;
+});
+T("U336", "Charaktere", "Ziele am Bogen: hinzufügen (Pflichttext), abhaken mit Datum (erledigte unten, durchgestrichen), entfernen; offene Ziele erscheinen in der Übersicht unter 'Zur Erinnerung'", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  const g = p.locator('[data-sec="Ziele"]'); await g.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Bitte ein Ziel/);
+  await p.fill("#goal-text", "Den Brief zurückholen"); await g.getByRole("button", { name: "Hinzufügen" }).click();
+  await p.fill("#goal-text", "Prinz stürzen"); await p.selectOption("#goal-kind", "Ambition"); await g.getByRole("button", { name: "Hinzufügen" }).click();
+  assert.equal(await g.getAttribute("data-goals"), "2");
+  await g.getByRole("checkbox", { name: "Erledigt: Den Brief zurückholen" }).check(); await p.waitForTimeout(1400);
+  const sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.goals.length, 2); assert.equal(sh.goals[0].done, true); assert.match(sh.goals[0].d, /^\d{4}-\d{2}-\d{2}$/); assert.equal(sh.goals[1].kind, "Ambition");
+  assert.deepEqual(await g.locator(".goal .goal-t").allInnerTexts(), ["Prinz stürzen", "Den Brief zurückholen"], "erledigte unten"); assert.equal(await g.locator(".goal.done").count(), 1);
+  await nav(p, "Übersicht"); const r = await p.locator("[data-recap-char]").innerText(); assert.match(r, /Offene Ziele\s*Prinz stürzen/); assert.doesNotMatch(r, /Brief/);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('[data-sec="Ziele"]').getByRole("button", { name: "Ziel entfernen" }).first().click(); await p.waitForTimeout(1400); assert.equal((await db(p, "characters"))[0].sheet.goals.length, 1); return p;
 });
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
@@ -1807,6 +1964,39 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
   await dice.getByRole("button", { name: "Würfelprotokoll" }).click(); await p.waitForTimeout(500); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+});
+T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const q = p.locator("[data-quickbar]"); assert.equal(await q.isVisible(), true, "Leiste auch in der Ansicht");
+  const state = () => q.locator("[data-quick-state]").innerText();
+  assert.equal(await state(), "Hunger 2 · Willpower 2/2 · Health 2/4");
+  await q.getByRole("button", { name: "Hunger +1" }).click(); assert.match(await state(), /^Hunger 3/);
+  await p.evaluate(() => { window.__die = 0; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300);
+  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /misslungen, Hunger jetzt 4/);
+  assert.deepEqual((await db(p, "dice_rolls")).map(r => r.kind), ["rouse"]);
+  await p.evaluate(() => { window.__die = 9; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300); assert.match(await state(), /^Hunger 4/, "bestandener Rouse hält Hunger");
+  await q.getByRole("button", { name: "Hunger +1" }).click(); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(200);
+  assert.match(await q.locator("[data-quick-msg]").innerText(), /Hunger 5: kein freiwilliger Rouse/); assert.equal((await db(p, "dice_rolls")).length, 2, "bei Hunger 5 kein Wurf");
+  await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click(); await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click(); assert.match(await state(), /Willpower 0\/2/);
+  await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).click();
+  await q.getByRole("button", { name: "Health oberflächlicher Schaden" }).click();
+  await q.locator("[data-quick-undo]").click(); assert.match(await state(), /Health 2\/4/, "Rückgängig nimmt den Schaden zurück");
+  assert.match(await q.locator("[data-quick-undo]").innerText(), /Willpower ausgegeben/);
+  await p.waitForTimeout(1400); const sh = (await db(p, "characters"))[0].sheet;
+  assert.equal(sh.hunger, 5); assert.deepEqual(sh.wp, [2, 1], "voller Tracker: oberflächlich wird schwer"); assert.deepEqual(sh.health, [1, 2], "Rückgängig stellt den alten Stand her");
+  await q.locator("[data-quick-undo]").click(); await p.waitForTimeout(1400); assert.deepEqual((await db(p, "characters"))[0].sheet.wp, [1, 1]);
+  await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-quickbar]").count(), 0, "fremder Bogen ohne Leiste"); return p;
+});
+T("U325", "Charaktere", "Tab schließen oder wechseln speichert sofort: Bogen und Creator schreiben offene Änderungen beim Verbergen der Seite, ohne die 800 ms abzuwarten", async () => {
+  const hide = pg => pg.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.locator('button[aria-label="Hunger 4"]').click(); await hide(p); await p.waitForTimeout(150);
+  assert.equal((await db(p, "characters"))[0].sheet.hunger, 4, "gespeichert vor Ablauf der 800 ms");
+  await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); });
+  await nav(p, "Charaktere"); await p.locator("[data-create]").click(); await p.waitForTimeout(600);
+  await p.locator("#cr-name").fill("Eilig"); await hide(p); await p.waitForTimeout(150);
+  assert.ok((await db(p, "characters")).some(c => c.name === "Eilig"), "Creator speichert beim Verbergen"); return p;
 });
 T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hunger, Würfeln, Urteil (Messy, Bestial, Fehlschlag) und Zeit; neue Würfe anderer erscheinen live; Spieler haben keine ST-Werkzeuge", async () => {
   const p = await openApp("player", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 0); assert.equal(await p.getByRole("button", { name: "Protokoll leeren" }).count(), 0);

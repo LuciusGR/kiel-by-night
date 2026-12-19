@@ -1,6 +1,7 @@
 // Kiel by Night · Szenenkarten (nur Storyteller): Karten je Session oder im Vorrat, Import aus JSON mit Vorschau, NPC-Verknüpfung zur ST-Karte
 import { h, toast, guard, confirmBtn, bindDraft } from "../lib.js";
 import { sb, go, draftKey } from "../core.js";
+import { groupThreads, canonicalize, threadKey } from "../threads_logic.js";
 
 export const SCENE_FORMAT = "kbn-scenes/1";
 export const STATUS = { open: "Offen", played: "Gespielt", skipped: "Übersprungen", postponed: "Verschoben" };
@@ -214,6 +215,11 @@ export function sceneBoard(opts) {
         arrows ? h("button", { class: "btn small", type: "button", "aria-label": "Szene nach oben", disabled: i === 0, onclick: () => move(list, i, -1) }, "↑") : null,
         arrows ? h("button", { class: "btn small", type: "button", "aria-label": "Szene nach unten", disabled: i === list.length - 1, onclick: () => move(list, i, 1) }, "↓") : null,
         h("button", { class: "btn small", type: "button", onclick: () => { editing = sc; draw(); } }, "Bearbeiten"),
+        // Duplizieren (seit 1.32.0): Kopie mit allen Feldern und NPCs, offen, hinten an derselben Stelle (Session oder Vorrat)
+        h("button", { class: "btn small", type: "button", "data-duplicate": sc.id, onclick: async () => {
+          const home = sc.session_number ?? null;
+          await insertScene(home, { ...sc, title: (sc.title + " (Kopie)").slice(0, 200), npcs: sc.npcs.map(n => ({ notion_id: n.notion_id, name: n.name, motivation: n.motivation })) }, (await maxPosition(home)) + 1);
+          toast("Kopie angelegt."); await refresh(); } }, "Duplizieren"),
         confirmBtn("Löschen", async () => { await guard(sb.from("scenes").delete().eq("id", sc.id), "Gelöscht."); await refresh(); })));
     // Reihenfolge per Ziehen am Griff (Maus). Die Pfeile bleiben für Tastatur und Handy.
     const grip = arrows && list.length > 1 ? h("span", { class: "grip", draggable: "true", title: "Ziehen, um die Reihenfolge zu ändern", "aria-hidden": "true",
@@ -259,7 +265,7 @@ export function sceneBoard(opts) {
     return h("div", { class: "panel stack" }, head3,
       f("sc-title", "Titel", sc.title), h("div", { class: "field" }, h("label", { for: "sc-chron" }, "Chronik"), chronSelect("sc-chron", sc.id ? sc.chronicle_id : defaultChron())), f("sc-place", "Ort", sc.place), f("sc-mood", "Grundstimmung", sc.mood), f("sc-goal", "Ziel", sc.goal), f("sc-ant", "Gegenspieler", sc.antagonist),
       h("div", {}, h("h4", { class: "eyebrow", style: "margin:0 0 6px" }, "NPCs und Motivation"), npcRows, h("button", { class: "btn small", type: "button", style: "margin-top:8px", onclick: () => { addRow(); npcChanged(); } }, "NPC hinzufügen")),
-      f("sc-out", "Mögliche Ausgänge (eine Zeile je Ausgang)", (sc.outcomes || []).join("\n"), "ta"), f("sc-thr", "Fäden (durch Komma getrennt)", (sc.threads || []).join(", ")),
+      f("sc-out", "Mögliche Ausgänge (eine Zeile je Ausgang)", (sc.outcomes || []).join("\n"), "ta"), f("sc-thr", "Fäden (durch Komma getrennt)", (sc.threads || []).join(", ")), threadHints(),
       f("sc-body", "Ablauf", sc.body, "ta"), f("sc-det", "Weitere Details und Infos", sc.details, "ta"),
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: async () => {
@@ -272,7 +278,7 @@ export function sceneBoard(opts) {
             return { name, motivation: r.mot.value.trim(), notion_id: id || "" };
           }).filter(Boolean);
           const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
-          const fields = { title, place: get("sc-place").trim(), mood: get("sc-mood").trim(), goal: get("sc-goal").trim(), antagonist: get("sc-ant").trim(), outcomes: lines(get("sc-out")), threads: get("sc-thr").split(",").map(x => x.trim()).filter(Boolean), body: get("sc-body"), details: get("sc-det"), chronicle_id: get("sc-chron") || null };
+          const fields = { title, place: get("sc-place").trim(), mood: get("sc-mood").trim(), goal: get("sc-goal").trim(), antagonist: get("sc-ant").trim(), outcomes: lines(get("sc-out")), threads: canonicalize(get("sc-thr").split(","), await knownThreads()), body: get("sc-body"), details: get("sc-det"), chronicle_id: get("sc-chron") || null };
           if (sc.id) {
             await guard(sb.from("scenes").update(fields).eq("id", sc.id));
             await guard(sb.from("scene_npcs").delete().eq("scene_id", sc.id));
@@ -358,4 +364,18 @@ export function sceneBoard(opts) {
   root.setQuery = q => { query = String(q || "").trim().toLowerCase(); draw(); };
   refresh();
   return root;
+}
+
+// Fäden: vorhandene als Vorschlag unter dem Feld (ein Klick hängt an), beim Speichern übernimmt die Szene deren Schreibweise (seit 1.32.0)
+async function knownThreads() { const { data } = await sb.from("scenes").select("id, threads"); return groupThreads(data || []); }
+function threadHints() {
+  const box = h("div", { class: "chips", "data-thread-hints": "1", style: "margin-top:-4px" });
+  knownThreads().then(groups => {
+    if (!groups.length) return;
+    const add = t => { const el = document.getElementById("sc-thr"); if (!el) return; const cur = el.value.split(",").map(x => x.trim()).filter(Boolean);
+      if (cur.some(x => threadKey(x) === threadKey(t))) return; el.value = [...cur, t].join(", "); el.dispatchEvent(new Event("input", { bubbles: true })); };
+    box.append(h("span", { class: "eyebrow", style: "align-self:center" }, "Vorhandene Fäden"),
+      ...groups.sort((a, b) => b.scenes.length - a.scenes.length || a.title.localeCompare(b.title, "de")).slice(0, 30).map(g => h("button", { class: "chip", type: "button", title: "Faden hinzufügen", onclick: () => add(g.title) }, "+ " + g.title)));
+  }).catch(() => {});
+  return box;
 }

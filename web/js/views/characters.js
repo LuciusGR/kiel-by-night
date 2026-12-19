@@ -1,9 +1,13 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
 import { postRoll, openRequests } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
+import { sheetDiff, addHistory } from "../sheet_history.js";
+import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
+import { download } from "../export.js";
+import { damage, heal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -17,7 +21,9 @@ export function normSheet(s) {
   s.skills = s.skills || {}; for (const [, l] of SKILLS) for (const k of l) if (!s.skills[k]) s.skills[k] = { v: 0, spec: "" };
   s.disc = Array.isArray(s.disc) ? s.disc : [];
   s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots, note? }
-  s.xplog = Array.isArray(s.xplog) ? s.xplog : [];      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
+  s.xplog = Array.isArray(s.xplog) ? s.xplog : [];
+  s.history = Array.isArray(s.history) ? s.history : [];
+  s.goals = Array.isArray(s.goals) ? s.goals : [];      // { t, kind: Ambition | Desire | Ziel, done, d: erledigt am } (seit 1.32.0)  // { d, by, ch: [Text] }: Änderungsprotokoll (sheet_history.js, seit 1.32.0)      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
   s.portrait = s.portrait && s.portrait.path ? s.portrait : null; // { id, path }: ein Bild aus dem Bereich Dokumente
   s.health = Array.isArray(s.health) ? s.health : []; s.wp = Array.isArray(s.wp) ? s.wp : [];
   const humMissing = s.humanity == null || s.humanity === "";
@@ -143,7 +149,7 @@ function xpForm(close) {
           // frisch laden, damit keine Änderung des Spielers überschrieben wird
           const cur = await guard(sb.from("characters").select("*").eq("id", c.id).maybeSingle());
           if (!cur) continue;
-          const sheet = normSheet(cur.sheet); sheet.xpTotal += n; sheet.xplog.push({ d: new Date().toISOString().slice(0, 10), t: reason.value.trim() || "vom Storyteller", n });
+          const sheet = normSheet(cur.sheet); sheet.history = addHistory(sheet.history, ["XP gesamt " + sheet.xpTotal + " → " + (sheet.xpTotal + n)], S.user.id); sheet.xpTotal += n; sheet.xplog.push({ d: new Date().toISOString().slice(0, 10), t: reason.value.trim() || "vom Storyteller", n });
           await guard(sb.from("characters").update({ sheet }).eq("id", c.id));
         }
         toast(n + " XP an " + picked.length + (picked.length === 1 ? " Charakter" : " Charaktere") + " vergeben."); await loadChars(); go("chars", null, { replace: true });
@@ -202,16 +208,31 @@ async function viewSheet(m, id) {
   const data = { name: c.name, clan: c.clan };
   const sheet = normSheet(c.sheet);
   let timer = null, pending = false, stamp = c.updated_at, conflict = false;
+  let base = JSON.parse(JSON.stringify(sheet));   // Stand der letzten Speicherung, für das Änderungsprotokoll
   const conflictBox = h("div", {});
   const stateEl = h("span", { class: "save-state", role: "status" }, "");
   const title = h("h2", {}, c.name || "Unbenannt");
-  const wrap = h("div", {}), diceWrap = h("div", { style: "margin-top:18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
+  const wrap = h("div", {}), quickWrap = h("div", {}), diceWrap = h("div", { style: "margin-top:18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
   // Zwei Modi: Ansicht (Standard, alles gesperrt) und Bearbeitung. Wer den Bogen nicht ändern darf, sieht nur die Ansicht.
   let mode = "view";
   const isEdit = () => editable && mode === "edit";
   const hint = () => !editable ? (cst === "submitted" ? "Eingereicht und gesperrt, bis der Storyteller entschieden hat." : "Nur Lesen. Bearbeiten können die Person selbst und der Storyteller.")
     : mode === "edit" ? "Bearbeitung: Änderungen werden automatisch gespeichert." : "Ansicht: Bearbeiten ist gesperrt. Zum Ändern oben auf „Bearbeitung“ umschalten.";
   const hintEl = h("p", {}, hint());
+  // Bogen als Datei (seit 1.32.0): alle, die ihn sehen, laden ihn herunter; wer ihn ändern darf, lädt eine Datei als neuen Stand (mit Rückfrage).
+  // Name, Porträt und Änderungsprotokoll bleiben; der Clan kommt aus der Datei, wenn der Bogen noch keinen hat.
+  const fileInput = h("input", { type: "file", accept: "application/json,.json", hidden: true, "aria-label": "Bogen-Datei wählen", "data-sheet-import": "1", onchange: async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    let got; try { got = parseSheetFile(await f.text()); } catch (err) { toast(err.message, true); return; }
+    if (!(await ask("Bogen aus Datei laden", "Alle Werte dieses Bogens werden durch die Datei" + (got.name ? " „" + got.name + "“" : "") + " ersetzt. Name, Porträt und Änderungsprotokoll bleiben. Die Änderung steht danach im Protokoll.", "Ersetzen"))) return;
+    const keep = { history: sheet.history, portrait: sheet.portrait };
+    const next = normSheet(got.sheet); for (const k of Object.keys(sheet)) delete sheet[k]; Object.assign(sheet, next, keep);
+    if (!data.clan && got.clan) data.clan = got.clan;
+    save(); draw(); toast("Bogen geladen. Er wird gespeichert.");
+  } });
+  const fileBox = h("span", { class: "row", style: "gap:6px" },
+    h("button", { class: "btn small", type: "button", "data-sheet-export": "1", onclick: () => download(sheetFileName(data.name), sheetToFile(data, sheet), "application/json") }, "Als Datei"),
+    editable ? h("button", { class: "btn small", type: "button", onclick: () => fileInput.click() }, "Aus Datei laden") : null, fileInput);
   const bView = h("button", { type: "button", onclick: () => setMode("view") }, "Ansicht"), bEdit = h("button", { type: "button", onclick: () => setMode("edit") }, "Bearbeitung");
   const modeToggle = editable ? h("div", { class: "toggle", role: "group", "aria-label": "Modus" }, bView, bEdit) : null;
   const paintMode = () => { bView.setAttribute("aria-pressed", String(mode === "view")); bEdit.setAttribute("aria-pressed", String(mode === "edit")); hintEl.textContent = hint(); };
@@ -219,7 +240,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, wrap, diceWrap);
+    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, quickWrap, wrap, diceWrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".
@@ -229,6 +250,7 @@ async function viewSheet(m, id) {
     if (conflict && !force) return;
     pending = false;
     stateEl.textContent = "Speichert …";
+    const ch = sheetDiff(base, sheet); if (ch.length) sheet.history = addHistory(sheet.history, ch, S.user.id);
     let q = sb.from("characters").update({ name: data.name || "", clan: data.clan || "", sheet }).eq("id", id);
     if (!force && stamp) q = q.eq("updated_at", stamp);
     const { data: rows, error } = await q.select("updated_at");
@@ -242,7 +264,8 @@ async function viewSheet(m, id) {
           h("button", { class: "btn small danger", type: "button", onclick: async () => { conflict = false; conflictBox.replaceChildren(); await flush(true); } }, "Mit meinem Stand überschreiben"))));
       return;
     }
-    stamp = rows[0].updated_at;
+    stamp = rows[0].updated_at; base = JSON.parse(JSON.stringify(sheet));
+    if (ch.length) { const old = wrap.querySelector("[data-sheet-history]"); if (old) { const nu = historyPanel(sheet); nu.open = old.open; old.replaceWith(nu); } }
     stateEl.textContent = "Gespeichert";
     const local = S.chars.find(x => x.id === id); if (local) Object.assign(local, { name: data.name, clan: data.clan, sheet: JSON.parse(JSON.stringify(sheet)) });
   }
@@ -250,9 +273,49 @@ async function viewSheet(m, id) {
   onCleanup(() => { if (pending) flush(); });
   window.addEventListener("beforeunload", flushOnUnload);
   onCleanup(() => window.removeEventListener("beforeunload", flushOnUnload));
+  onCleanup(onHide(() => { if (pending) flush(); }));   // Tab zu oder App gewechselt: sofort speichern, nicht erst nach 800 ms
   function flushOnUnload(e) { if (pending) { flush(); e.preventDefault(); } }
 
-  const draw = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); diceWrap.replaceChildren(dicePanel(sheet, c)); };
+  // Schnellleiste: Hunger, Rouse, Willpower und Health mit einem Tipp, auch in der Ansicht (für alle, die den Bogen ändern dürfen).
+  // Jede Aktion merkt sich den Stand davor; "Rückgängig" nimmt die letzte zurück (bis zu 20). Ein Rouse-Wurf bleibt im Würfelprotokoll stehen.
+  const undo = [], quick = { msg: "" };
+  const act = (label, fn) => { undo.push({ label, snap: snapshot(sheet) }); if (undo.length > 20) undo.shift(); fn(); save(); drawSheet(); };
+  const apply = editable ? {
+    rouse: v => { const r = rouseHunger(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; }); return r; },
+    spendWp: () => act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }),
+  } : null;
+  const wmaxOf = () => (sheet.attr.Composure || 0) + (sheet.attr.Resolve || 0), hmaxOf = () => (sheet.attr.Stamina || 0) + 3;
+  function quickBar() {
+    const b = (label, aria, fn, extra) => h("button", { class: "btn small" + (extra || ""), type: "button", "aria-label": aria, onclick: fn }, label);
+    const doRouse = () => {
+      if (clampHunger(sheet.hunger) >= 5) { quick.msg = "Hunger 5: kein freiwilliger Rouse Check. Ein erzwungener Check (z. B. Aufwachen) führt zum Hunger-Frenzy-Test, Schwierigkeit 4 (V5 Grundregelwerk S. 211)."; drawSheet(); return; }
+      const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
+      const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · bestanden, Hunger bleibt " + r.hunger : " · misslungen, Hunger jetzt " + r.hunger); drawSheet();
+    };
+    const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
+    const last = undo[undo.length - 1];
+    return h("div", { class: "panel quickbar no-print", "data-quickbar": "1" },
+      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Schnellleiste"), h("span", { class: "mono", "data-quick-state": "1" }, summary(sheet, hmaxOf(), wmaxOf()))),
+      h("div", { class: "quick-groups" },
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Hunger"),
+          b("−1", "Hunger −1", step("Hunger −1", () => { sheet.hunger = clampHunger(sheet.hunger - 1); })),
+          b("+1", "Hunger +1", step("Hunger +1", () => { sheet.hunger = clampHunger(sheet.hunger + 1); })),
+          b("Rouse", "Rouse Check würfeln und Hunger eintragen", doRouse, " primary")),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"),
+          b("ausgeben", "Willpower ausgeben (oberflächlich)", step("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; })),
+          b("schwer", "Willpower schwerer Schaden", step("Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; })),
+          b("zurück", "Willpower 1 zurück", step("Willpower zurück", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"),
+          b("oberfl.", "Health oberflächlicher Schaden", step("Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; })),
+          b("schwer", "Health schwerer Schaden", step("Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; })),
+          b("heilen", "Health 1 oberflächlich heilen", step("Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); })))),
+      h("div", { class: "row", style: "align-items:center" },
+        h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
+        h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
+      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
+  }
+  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? quickBar() : ""); };
+  const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
     const { data: docs } = await sb.from("documents").select("id, title, storage_path, content_type, draft");
@@ -355,6 +418,20 @@ function sheetUI(data, s, ed, save, redraw) {
   }));
   syncToggle();
   out.append(h("div", { class: "stack", "data-sec": "Vorteile" }, noteEls.length ? h("div", {}, toggleAll) : null, meritGrid));
+  // Ziele und Vorhaben (seit 1.32.0): Ambition, Desire oder eigenes Ziel, mit Erledigt-Haken und Datum. Offene erscheinen in der Übersicht.
+  const GOAL_KINDS = ["Desire", "Ambition", "Ziel"];
+  const goalText = h("input", { type: "text", id: "goal-text", placeholder: "z. B. Den Brief zurückholen", maxlength: 200 });
+  const goalKind = h("select", { id: "goal-kind", "aria-label": "Art des Ziels" }, ...GOAL_KINDS.map(k => h("option", { value: k }, k)));
+  const goalsSorted = s.goals.map((g, i) => ({ g, i })).sort((a, b) => (a.g.done ? 1 : 0) - (b.g.done ? 1 : 0));
+  out.append(h("div", { class: "panel stack", "data-sec": "Ziele", "data-goals": String(s.goals.filter(g => !g.done).length) }, h("h4", {}, "Ziele und Vorhaben"),
+    s.goals.length ? h("div", { class: "stack", style: "gap:6px" }, ...goalsSorted.map(({ g, i }) => h("div", { class: "goal row" + (g.done ? " done" : ""), style: "align-items:center;gap:8px", "data-goal": String(i) },
+      h("input", { type: "checkbox", checked: g.done ? true : null, disabled: ed ? null : true, style: "width:auto", "aria-label": "Erledigt: " + (g.t || "Ziel"), onchange: e => set(() => { g.done = e.target.checked; g.d = g.done ? new Date().toISOString().slice(0, 10) : ""; }) }),
+      h("span", { class: "badge" }, g.kind || "Ziel"), h("span", { class: "goal-t", style: "flex:1 1 200px" }, g.t || ""),
+      g.done && g.d ? h("span", { class: "mono muted", style: "font-size:.84rem" }, "erledigt " + fmtDate(g.d)) : null,
+      ed ? h("button", { class: "btn small", type: "button", "aria-label": "Ziel entfernen", onclick: () => set(() => s.goals.splice(i, 1)) }, "✕") : null)))
+      : h("p", { class: "muted" }, "Noch keine Ziele. Desires gelten meist für eine Nacht, Ambitionen für die ganze Chronik."),
+    ed ? h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "goal-text" }, "Neues Ziel"), goalText), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "goal-kind" }, "Art"), goalKind),
+      h("button", { class: "btn small", type: "button", style: "align-self:flex-end", onclick: () => { const t = goalText.value.trim(); if (!t) { toast("Bitte ein Ziel eintragen.", true); return; } set(() => s.goals.push({ t: t.slice(0, 200), kind: goalKind.value, done: false, d: "" })); } }, "Hinzufügen")) : null));
   // XP-Verlauf: jeder Eintrag verändert "XP gesamt" (erhalten) oder "XP ausgegeben"
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));
@@ -366,8 +443,20 @@ function sheetUI(data, s, ed, save, redraw) {
     ed ? h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 100px" }, h("label", { for: "xl-amount" }, "XP"), xpAmount), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "xl-kind" }, "Art"), xpKind), h("div", { class: "field" }, h("label", { for: "xl-text" }, "Wofür"), xpText2),
       h("button", { class: "btn small", type: "button", onclick: () => { const n = Math.floor(Number(xpAmount.value)); if (!(n >= 1 && n <= 999)) { toast("Bitte 1 bis 999 XP eintragen.", true); return; }
         set(() => { const gained = xpKind.value === "gained"; if (gained) s.xpTotal += n; else s.xpSpent += n; s.xplog.push({ d: new Date().toISOString().slice(0, 10), t: xpText2.value.trim(), n: gained ? n : -n }); }); } }, "Eintragen")) : null));
+  out.append(historyPanel(s));
   out.append(h("div", { class: "grid3", "data-sec": "Notizen" }, area("Touchstones & Convictions", "touchstones"), area("Weitere Vorteile & Nachteile (Freitext)", "advantages", "Backgrounds, Merits, Flaws"), area("Notizen", "notes")));
   return out;
+}
+
+// Änderungsprotokoll: wer hat wann steigerbare Werte geändert (Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity, XP). Neueste oben.
+function historyPanel(s) {
+  const list = s.history.slice().reverse();
+  return h("details", { class: "panel history-panel", "data-sec": "Änderungen", "data-sheet-history": String(list.length) },
+    h("summary", {}, h("h4", { style: "display:inline;margin:0" }, "Änderungen am Bogen"), h("span", { class: "muted", style: "margin-left:8px" }, list.length ? "(" + list.length + ")" : "(noch keine)")),
+    list.length ? h("div", { class: "stack", style: "margin-top:8px;gap:8px" }, ...list.map(e => h("div", { class: "hist-entry" },
+      h("div", { class: "mono muted", style: "font-size:.84rem" }, fmtDateTime(e.d) + " · " + (S.profiles.get(e.by)?.role === "st" ? "Storyteller" : personName(e.by))),
+      h("ul", { style: "margin:2px 0 0;padding-left:20px" }, ...(e.ch || []).map(t => h("li", {}, t))))))
+      : h("p", { class: "muted", style: "margin:8px 0 0" }, "Hier erscheint, wer Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat. Hunger, Health und Willpower stehen nicht im Protokoll."));
 }
 
 // Sprungmarken zu den Abschnitten des Bogens (am Handy ist der Bogen lang)
@@ -379,7 +468,8 @@ function sectionNav(root) {
 }
 
 // Würfeln: Pool aus Attribut + Fertigkeit oder Disziplin + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
-function dicePanel(s, c) {
+// apply (nur wer den Bogen ändern darf): Rouse und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein.
+function dicePanel(s, c, apply) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const a = h("select", { id: "dice-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n + " (" + (s.attr[n] || 0) + ")")));
   const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit oder Disziplin" }, h("option", { value: "" }, "— ohne —"),
@@ -407,13 +497,15 @@ function dicePanel(s, c) {
       h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,
-      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, "kostet 1 Willpower (oberflächlich), im Bogen selbst eintragen")) : null);
+      !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
   }
   paintPool();
   return h("div", { class: "panel stack no-print", "data-sec": "Würfeln" }, h("h4", { class: "eyebrow", style: "margin:0" }, "Würfeln"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit oder Disziplin"), b),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
-      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), v >= 6 ? " · Hunger bleibt" : " · Hunger steigt um 1 (im Bogen eintragen)")); } }, "Rouse Check"), poolEl),
-    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar. Der Bogen wird dabei nicht verändert."));
+      h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
+        const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
+        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail)); paintPool(); } }, "Rouse Check"), poolEl),
+    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar." + (apply ? " Rouse Check und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein (Rückgängig in der Schnellleiste)." : "")));
 }

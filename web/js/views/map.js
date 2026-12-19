@@ -1,7 +1,7 @@
 // Kiel by Night · Kartenansicht (gemeinsam für Spielerkarte und ST-Karte)
 // Backlog umgesetzt: A1 schneller Zoom · A2 Positionen dauerhaft (inkl. Erstanordnung) · A4 gleich große Knoten
 //                    A5/A7 (ab 1.17.0 umgekehrt): Symbol = Art des Wesens, Farbe = Sekte
-import { h, toast, tok, themeListeners, confirmBtn, splitTags } from "../lib.js";
+import { h, toast, tok, themeListeners, confirmBtn, splitTags, onHide } from "../lib.js";
 import { onCleanup } from "../core.js";
 import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.js";
 import { STYLES, STYLE_IDS, getStyleId, setStyleId, nodeFaceUri, glyphIcon, frameClip, framePolygon } from "../glyphs.js";
@@ -246,6 +246,7 @@ export function MapView(root, src) {
   themeListeners.add(onTheme);
   let unwatch = null, alive = true;
   onCleanup(() => { alive = false; themeListeners.delete(onTheme); if (unwatch) unwatch(); if (cy) cy.destroy(); clearTimeout(posTimer); flushPositions(); });
+  onCleanup(onHide(() => { clearTimeout(posTimer); flushPositions(); }));   // verschobene Knoten nicht verlieren, wenn der Tab zugeht
 
   // ---------- Positionen (A2) ----------
   const posQueue = new Map(); let posTimer = null;

@@ -3,8 +3,16 @@ import { createClient } from "../vendor/supabase-js.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { h, toast, errMsg, ask } from "./lib.js";
 
+// Wird die Seite verborgen (Tab zu, App gewechselt, Handy gesperrt), schicken die Ansichten offene Änderungen sofort (onHide in lib.js).
+// Diese Anfragen bekommen keepalive, damit der Browser sie auch nach dem Schließen zu Ende führt (Grenze 64 KB, größere gehen normal).
+const keepaliveFetch = (input, init = {}) => {
+  const body = init.body, m = (init.method || "GET").toUpperCase();
+  const small = typeof body === "string" && body.length < 60000;
+  return fetch(input, typeof document !== "undefined" && document.visibilityState === "hidden" && m !== "GET" && small ? { ...init, keepalive: true } : init);
+};
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  global: { fetch: keepaliveFetch },
 });
 
 export const S = {

@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 17.12.2026 · gilt für Website-Version 1.30.0
+Stand: 18.12.2026 · gilt für Website-Version 1.32.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -15,6 +15,7 @@ Adresse: https://luciusgr.github.io/kiel-by-night/
 
 In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe:
 - **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown), in dem du die Darstellung direkt wählst, ohne durchzuklicken. Es gibt sechs: **Rulebook** (voreingestellt) und **Klassisch**, jeweils mit **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Darstellung, zum Beispiel „Rulebook · Dunkel“. Rulebook ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
+- **Schrift (seit 1.32.0):** daneben ein zweites Auswahlfeld mit „Normal“, „Groß“ und „Sehr groß“. Es vergrößert die ganze Seite und gilt in diesem Browser, auch nach dem Neuladen. Am Handy steht es im „Menü“.
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
 
@@ -39,6 +40,8 @@ Der Bereich **Suche** durchsucht alles auf einmal: Charaktere, Sessions und Zusa
 ## 3. Übersicht
 
 - **Nächste Session:** Ganz oben steht der nächste Termin mit Wochentag und „in 9 Tagen“. Er kommt aus der frühesten Session, deren Spieldatum heute oder später liegt. Einen Termin einzutragen heißt also: im Bereich Sessions eine neue Session anlegen und ihr Spieldatum setzen.
+- **Zu- und Absagen (seit 1.32.0):** Unter dem nächsten Termin wählst du „Zusage“, „Vielleicht“ oder „Absage“, auf Wunsch mit Anmerkung („komme später“). Darunter steht, wer kommt, wer nicht, und wer noch nicht geantwortet hat. Eine Antwort lässt sich jederzeit ändern oder zurücknehmen. **„In den Kalender“** lädt den Termin als Kalenderdatei (ganztägig), die du in Google, Outlook oder Apple Kalender öffnest. Ändert sich das Datum, einfach erneut laden, der Termin wird ersetzt.
+- **Zur Erinnerung (seit 1.32.0):** die letzte gespielte Session mit den ersten fünf Zeilen der Zusammenfassung („Ganze Zusammenfassung lesen“ öffnet die Session), wie viele Notizen du dazu geschrieben hast, und Ambition, Desire und Touchstones deiner Charaktere. Zur Vorbereitung auf den nächsten Abend.
 - **Charakterkarten** der Gruppe (Clan, Spielername, Hunger, Health, Porträt, falls gewählt).
 - **Letzte Änderungen** aus Wiki, Dokumenten und Session-Notizen. Ein Klick auf einen Eintrag öffnet ihn direkt, bei Dokumenten wird das Dokument hervorgehoben.
 - **Neu seit deinem letzten Besuch:** Was andere seit deinem letzten Besuch geändert haben, trägt das Schild „Neu“, die Überschrift zeigt die Anzahl. „Als gelesen markieren“ setzt die Marke auf jetzt. Ein neuer Besuch beginnt, wenn du länger als 30 Minuten nicht auf der Seite warst. Die Marke liegt nur in diesem Browser.
@@ -70,13 +73,28 @@ Bedienung im Bearbeitungsmodus:
 - **Disziplinen:** „Disziplin hinzufügen“, Name, Stufe und Kräfte eintragen, mit ✕ entfernen.
 - **Texte:** Konzept, Ambition, Desire, Touchstones, Vorteile, Notizen usw.
 
+**Schnellleiste (seit 1.32.0):** Über dem Bogen steht für dich (eigener Bogen) und den ST eine Leiste für den Spieltisch, auch im Modus Ansicht:
+- **Hunger −1 / +1** und **Rouse**: Rouse würfelt einen Würfel, der Wurf steht im Würfelprotokoll. Ab 6 bleibt Hunger, sonst steigt er um 1 und steht sofort im Bogen. Bei Hunger 5 würfelt die Leiste nicht, sondern erinnert: kein freiwilliger Rouse, ein erzwungener führt zum Hunger-Frenzy-Test, Schwierigkeit 4.
+- **Willpower:** „ausgeben“ markiert ein Kästchen oberflächlich, „schwer“ ein Kästchen schwer, „zurück“ nimmt ein oberflächliches weg.
+- **Health:** „oberfl.“, „schwer“, „heilen“ (ein oberflächliches weg). Ein Tipp ist ein Kästchen: Oberflächlichen Schaden halbierst du vorher selbst. Ist der Tracker voll, wird ein oberflächliches Kästchen schwer.
+- **Rückgängig** nimmt die letzte Aktion zurück, der Knopf nennt sie. Ein Rouse-Wurf bleibt im Würfelprotokoll stehen.
+- Oben rechts steht der Zustand als Kurztext, z. B. „Hunger 2 · Willpower 4/5 · Health 6/7“.
+
 Weitere Teile des Bogens:
 - **Sprungmarken:** Unter dem Namen steht eine Leiste mit den Abschnitten (Kopf, Attribute, Fertigkeiten, Zustand, Disziplinen, Vorteile, XP, Würfeln, Notizen). Ein Tipp springt dorthin, die Leiste bleibt beim Scrollen stehen.
 - **Clan:** Beim Tippen schlägt das Feld die Clans vor, freie Eingabe bleibt möglich.
 - **Porträt:** Im Modus Bearbeitung „Porträt wählen“. Zur Auswahl stehen die Bilder aus dem Bereich Dokumente, ein neues Bild lädst du dort hoch. Das Porträt erscheint auch auf der Charakterkarte.
 - **Vorteile, Hintergründe, Nachteile:** Drei eigene Kacheln nebeneinander (am Handy untereinander). In jeder: „Vorteil / Hintergrund / Nachteil hinzufügen“, dann Name und Punkte. Unter jedem Eintrag steht eingeklappt „Beschreibung / Regelbezug“ (genauere Beschreibung, Buchseite). Ein Klick klappt das Textfeld auf, mehrere können gleichzeitig offen sein. Der Knopf „Alle aufklappen / Alle zuklappen“ über den Kacheln steuert alle auf einmal. Die Summe steht in der Überschrift der Kachel. Das Freitextfeld „Weitere Vorteile & Nachteile“ bleibt für Altes und Ergänzungen.
 - **XP-Verlauf:** Betrag, Art (ausgegeben oder erhalten) und wofür eintragen, „Eintragen“. Der Eintrag rechnet „XP gesamt“ oder „XP ausgegeben“ mit. ✕ entfernt ihn und rechnet zurück. Vergibt der ST XP, steht das hier ebenfalls.
-- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht, ändert den Bogen nie und ist nur für dich sichtbar: Hunger und Willpower trägst du selbst ein. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
+- **Würfeln:** Attribut und Fertigkeit oder Disziplin wählen, bei Bedarf Modifikator und Schwierigkeit, „Würfeln“. Die Seite nimmt so viele Hunger-Würfel, wie der Bogen Hunger zeigt (rot umrandet), zählt Erfolge ab 6, rechnet je zwei Zehnen vier Erfolge und nennt das Ergebnis: Erfolg, Kritischer Erfolg, Messy Critical, Fehlschlag, Totaler Fehlschlag oder Bestialischer Fehlschlag. „Willenskraft“ würfelt bis zu drei normale Fehlschläge neu (einmal je Wurf). „Rouse Check“ würfelt einen Würfel. Würfeln geht auch in der Ansicht. Seit 1.32.0 tragen „Rouse Check“ und „Willenskraft“ Hunger und Willpower selbst in den Bogen ein (Rückgängig in der Schnellleiste), wenn du den Bogen ändern darfst. **Seit 1.30.0 sieht die ganze Gruppe jeden Wurf** im Bereich Würfel (Abschnitt 4a). Hat der Storyteller einen Wurf angefordert, erscheint über dem Knopf „Würfeln“ die Auswahl „Angefordert vom Storyteller“.
+
+**Änderungen am Bogen (seit 1.32.0):** Unter dem XP-Verlauf steht aufklappbar, wer wann Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat (z. B. „Dexterity 2 → 3“). Änderungen derselben Person innerhalb von 15 Minuten stehen in einem Eintrag. Hunger, Health und Willpower stehen nicht drin. So sieht der ST nach einem Abend, was sich am Bogen getan hat.
+
+**Ziele und Vorhaben (seit 1.32.0):** Vor dem XP-Verlauf trägst du Desires (meist für eine Nacht), Ambitionen und eigene Ziele ein. Ein Haken markiert ein Ziel als erledigt (mit Datum), erledigte rutschen nach unten. Offene Ziele erscheinen in der Übersicht unter „Zur Erinnerung“.
+
+**Bogen als Datei (seit 1.32.0):** Oben am Bogen lädt „Als Datei“ ihn als JSON-Datei herunter (zum Sichern oder Weitergeben). Mit „Aus Datei laden“ ersetzt du alle Werte deines Bogens durch eine solche Datei, zum Beispiel eine Vorlage. Name, Porträt und Änderungsprotokoll bleiben, vorher kommt eine Rückfrage.
+
+**Tab schließen:** Seit 1.32.0 speichert der Bogen sofort, wenn du den Tab schließt, zu einer anderen App wechselst oder das Handy sperrst. Du musst nicht mehr auf „Gespeichert“ warten.
 
 **Gleichzeitiges Bearbeiten:** Hat jemand anderes den Bogen geändert, während du ihn offen hattest (zum Beispiel der ST am Spielabend), speichert die Seite deine Änderung nicht einfach darüber. Es erscheint ein Hinweis mit „Neu laden (meine Änderung verwerfen)“ und „Mit meinem Stand überschreiben“.
 
@@ -96,7 +114,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 - **Neue Notiz:** Session-Nummer und Text eingeben, „Speichern“. Mit „Eigenen Abschnitt schreiben“ legst du einen Abschnitt in der geöffneten Session an. Hast du dort schon einen, heißt der Knopf „Weiteren Abschnitt schreiben“.
 - **Entwurf:** Ungespeicherter Text geht nicht verloren. Verlässt du den Editor (andere Session, anderer Bereich, Neuladen), bleibt der Text in diesem Browser liegen. Die Session zeigt dann das Schild „Entwurf“, der Knopf heißt „Entwurf fortsetzen“. Beim Öffnen steht der Text wieder da, mit Datum und dem Knopf „Entwurf verwerfen“. Nach „Speichern“ oder „Abbrechen“ ist der Entwurf weg. Der Entwurf liegt nur auf diesem Gerät, andere sehen ihn nicht.
 - **Verweise:** `[[Seitentitel]]` in einer Notiz oder Zusammenfassung wird zum Link auf die Wiki-Seite. Fehlt die Seite, erscheint der Titel markiert („Seite existiert noch nicht“).
-- **Formatierung:** Zwei Sternchen vor und hinter einem Wort machen es fett, je ein Sternchen kursiv (die Schreibweise steht auch unter dem Eingabefeld). Eine Zeile, die mit `# ` beginnt, wird zur Zwischenüberschrift (`## ` und `### ` kleiner), eine Zeile mit `- ` zum Aufzählungspunkt. Zeilenumbrüche bleiben, wie du sie tippst. Das gilt für Session-Notizen, Zusammenfassungen, private Notizen und Wiki-Seiten.
+- **Formatierung:** Zwei Sternchen vor und hinter einem Wort machen es fett, je ein Sternchen kursiv (die Schreibweise steht auch unter dem Eingabefeld). Eine Zeile, die mit `# ` beginnt, wird zur Zwischenüberschrift (`## ` und `### ` kleiner), eine Zeile mit `- ` zum Aufzählungspunkt. Zeilenumbrüche bleiben, wie du sie tippst. Das gilt für Session-Notizen, Zusammenfassungen, private Notizen und Wiki-Seiten. Soll ein Zeichen so stehen bleiben, schreibst du seit 1.32.0 einen Rückstrich davor: `\*` für ein Sternchen, `\#` für eine Raute am Zeilenanfang, `\-` für einen Strich am Zeilenanfang, `\[[` für doppelte Klammern ohne Verweis.
 - **Inzwischen geändert:** Hat jemand anderes denselben Eintrag gespeichert, während du geschrieben hast, fragt die Seite vor dem Speichern nach. „Abbrechen“ lässt deinen Text im Editor stehen.
 - **Rückgängig:** Nach dem Löschen einer Notiz, einer privaten Notiz oder einer Wiki-Seite bietet die Meldung acht Sekunden lang „Rückgängig“ an.
 - **Live:** Schreibt jemand anderes eine Notiz oder ändert eine Wiki-Seite, erscheint das ohne Neuladen. Bist du gerade im Editor, kommt stattdessen ein Hinweis, damit dein Text nicht verschwindet.
@@ -148,6 +166,8 @@ Gemeinsames Wissen der Gruppe in **Kategorien** mit **Seiten**.
 - **Neue Seite:** Titel (Pflicht), Kategorie, Tags (durch Komma, ohne #), Text. „Speichern“. Ungespeicherter Text bleibt als Entwurf erhalten (wie in Abschnitt 5).
 - Am Handy steht der Artikel unter der Liste, die Seite scrollt nach der Auswahl von selbst dorthin.
 - **Verweise** auf andere Seiten schreibst du als `[[Seitentitel]]`. Vorhandene Seiten sind klickbar, fehlende erscheinen markiert („Seite existiert noch nicht“).
+- **Verlinkt von (seit 1.32.0):** Unter jeder Seite stehen die Seiten, die auf sie verweisen. Ein Klick öffnet sie.
+- **Inhalt (seit 1.32.0):** Hat eine Seite mindestens drei Zwischenüberschriften (Zeilen mit `# `, `## ` oder `### `), steht über dem Text eine Gliederung. Ein Klick springt zur Überschrift.
 - **Suche** und **Tags** grenzen die Liste der Kategorie ein.
 - **Kategorie hinzufügen:** alle dürfen neue Kategorien anlegen. Umbenennen und Löschen darf nur der ST (leere Kategorien).
 - Seiten bearbeiten darf jeder, **löschen** nur der Ersteller und der ST.
@@ -161,6 +181,7 @@ Gemeinsames Wissen der Gruppe in **Kategorien** mit **Seiten**.
 Handouts, Karten, Bilder, Recherchen.
 
 - **Hochladen:** Datei wählen (PDF, PNG, JPG, WEBP, GIF, TXT, MD; höchstens 20 MB), Titel und Beschreibung eintragen, „Hochladen“.
+- **Bild drehen (seit 1.32.0):** Wählst du ein JPG, PNG oder WEBP, erscheint eine Vorschau mit „Drehen ↻“. Jeder Klick dreht um 90 Grad im Uhrzeigersinn. Hochgeladen wird das gedrehte Bild.
 - **Öffnen:** öffnet die Datei in einem neuen Tab. Bilder zeigen eine Vorschau.
 - **Bearbeiten:** Titel und Beschreibung lassen sich nach dem Hochladen ändern („Bearbeiten“ auf der Karte, dann „Speichern“). Das darfst du bei eigenen Dokumenten, der ST bei allen. Die Datei selbst bleibt unverändert, dafür neu hochladen.
 - **Verknüpfen mit Karten:** Jedes Dokument kann mit Personen, Orten und anderen Elementen der Spielerkarte verknüpft sein. Die Verknüpfung legst du im Detailfeld des Knotens an (Abschnitt 7). Am Dokument stehen die verknüpften Elemente als Marken. Ein Klick auf eine Marke springt zum Knoten auf der Karte, das „×“ löst die Verknüpfung. Beim Rücksprung vom Knoten wird das Dokument hervorgehoben. Der ST verknüpft zusätzlich Elemente der Storytellerkarte (Marke „ST: Name“, Detailfeld des NPC). Diese Verknüpfungen sehen Spieler nicht.
@@ -184,6 +205,8 @@ Du siehst und darfst **alles**: alle Bögen, Notizen (auch private und fremde Se
 In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: **Beziehungskarte, Szenen, Spielabend, Private Spielernotizen, Gruppe.**
 
 - **Spielabend:** Für den Abend am Tisch. Oben wählst du die Session. Links steht immer genau eine Szene groß und vollständig (Fäden, Ort, Stimmung, Ziel, Gegenspieler, NPCs mit Motivation, Ausgänge, Ablauf, Details), darüber die Szenen der Session zum Anspringen. „Gespielt, weiter →“, „Übersprungen“ und „Verschoben“ setzen den Status und blättern zur nächsten Szene. Rechts steht die **Coterie**: Hunger, Health, Willpower und Humanity aller Charaktere. Ein Klick auf ein Kästchen ändert den Bogen sofort, die Anzeige frischt sich alle 30 Sekunden auf. Darunter **Meine Notizen**: nur für dich, je Session eine Notiz, mit Entwurfssicherung.
+- **Gegner im Kampf (seit 1.32.0):** Im Spielabend unter der Coterie trägst du NPCs mit Name und Health ein und markierst Schaden mit „oberfl.“, „schwer“ und „heilen“, wie in der Schnellleiste des Bogens. Ist der Tracker voll mit schwerem Schaden, steht „ausgeschaltet“ da. Die Liste gilt je Session und bleibt in deinem Browser.
+- **Nachtuhr (seit 1.32.0):** Im Spielabend rechts oben. Sie zeigt die Uhrzeit im Spiel und wie lange es noch bis Sonnenaufgang ist. Mit −10 min, +10 min, +30 min und +1 h drehst du die Zeit weiter, beide Zeiten lassen sich auch direkt eintragen. Unter zwei Stunden bis Sonnenaufgang wird die Anzeige hervorgehoben. Der Stand gilt je Session und bleibt in deinem Browser.
 - **Beziehungskarte:** zeigt NPCs und Beziehungen aus Notion. Oben steht „Stand … (Cache)“ oder „(frisch)“. **„Aus Notion neu laden“** holt den aktuellen Stand. Du kannst Knoten auch in der Ansicht verschieben.
   - **Ändern über den Puffer:** Schalte auf **Bearbeitung**. Du kannst NPCs anlegen („Person/Ort hinzufügen“), ändern (Name, Wesen, Sekte, Tags, Notizen, Status, Kategorie, Clan, Generation/Rang, Fraktion, Map-Label), Beziehungen anlegen und ändern (Von, Nach, Beschriftung, Richtung, Details) und NPCs oder Beziehungen **zum Löschen vormerken**. **Nichts geht dabei direkt nach Notion.** Jede Änderung wird nur vorgemerkt und liegt als Überlagerung über der Karte: `＋` neu, `✎` geändert, `✕` zum Löschen (gestrichelte Linie bei Beziehungen). Ein Hinweis im Detailfeld sagt, dass die Änderung noch nicht in Notion steht; „Vormerkung zurücknehmen“ macht sie rückgängig. Orte und Organisationen ohne NPC-Seite lassen sich nicht ändern.
   - **Feld „Änderungen für Notion“** unter der Karte: Liste aller Vormerkungen mit „Verwerfen“. **„Stapel kopieren“** kopiert alle Änderungen als Text; füge ihn im Chat mit Claude ein, dann übernimmt Claude sie in Notion (oder „Als Datei laden“ und die Datei geben). Danach auf **„Als übernommen markieren“** klicken: Die Vormerkungen verschwinden, die Karte liest Notion frisch. Unter „Zuletzt übernommen“ kannst du sie mit „wieder öffnen“ zurückholen, falls etwas in Notion nicht ankam.
@@ -194,6 +217,7 @@ In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: 
 - **Private Spielernotizen:** zeigt die privaten Notizen jedes Spielers. Aufklappen, „Bearbeiten“, dann ändern oder löschen. Die Person sieht die Änderung.
 - **Gruppe, Sicherung:** „Sicherung herunterladen“ lädt alle Inhalte als eine JSON-Datei (ohne die hochgeladenen Dateien). Sie enthält auch private Notizen, also sicher aufbewahren.
 - **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
+- **XP-Übersicht (seit 1.32.0):** Im Reiter Gruppe steht je Charakter XP gesamt, ausgegeben und frei (rot, wenn mehr ausgegeben als erhalten), die letzten drei XP-Einträge und wie viele Änderungen am Bogen es in den letzten 14 Tagen gab. Der Name öffnet den Bogen.
 
 ### Szenenkarten
 
@@ -204,7 +228,7 @@ In jeder Session steht unter den Notizen der Block **Szenenkarten** (nur für di
 - **Chronik:** Jede Szene kann zu einer Chronik gehören (Auswahl „Chronik“ im Editor, Schild auf der Karte). Beim Import wählst du in der Vorschau die Chronik für alle Szenen, sie ist mit dem Eintrag `chronik` der Datei vorbelegt. Neue Szenen in einer Session übernehmen deren Chronik.
 - **Automatischer Import:** Auf Wunsch baut Claude aus deiner Chronik-Datei (Markdown) die Szenen und spielt sie direkt ein, du musst nichts hochladen. Sie landen im Vorrat (oder in der Session, die Claude nennt) mit der richtigen Chronik. Das Hochladen hier bleibt daneben möglich.
 - **Ein zweiter Import ersetzt nichts.** Neue Szenen werden hinten angehängt, Szenen mit gleichem Titel sind abgewählt.
-- Auf jeder Karte: oben die **Fäden**, dann Status (offen, gespielt, übersprungen, verschoben), Reihenfolge per Pfeil oder am Desktop durch **Ziehen am Griff** ⠿ vor dem Titel, Bearbeiten, Löschen. Ein NPC-Name springt zum Knoten auf der Beziehungskarte.
+- Auf jeder Karte: oben die **Fäden**, dann Status (offen, gespielt, übersprungen, verschoben), Reihenfolge per Pfeil oder am Desktop durch **Ziehen am Griff** ⠿ vor dem Titel, Bearbeiten, **Duplizieren** (seit 1.32.0: Kopie mit allen Feldern, Fäden und NPCs, Titel mit „(Kopie)“, offen, hinten im selben Bereich), Löschen. Ein NPC-Name springt zum Knoten auf der Beziehungskarte.
 - Auf der **Beziehungskarte** zeigt ein Knoten unter „Kommt vor in“ alle Szenen, in denen der NPC verknüpft ist, mit der jeweiligen Motivation.
 
 ### Tab Szenen (Vorrat)
@@ -212,7 +236,7 @@ In jeder Session steht unter den Notizen der Block **Szenenkarten** (nur für di
 Du musst Szenen nicht vorab einer Session zuordnen. Der Reiter **Szenen** im Storyteller-Bereich sammelt Szenenkarten in einem **Vorrat**. Aus dem Vorrat ordnest du eine Szene einer Session zu, sobald du weißt, wann du sie spielst.
 
 - **Nach Chronik filtern:** Neben der Suche steht eine Auswahl „Alle Chroniken“, „Ohne Chronik“ und je Chronik. Neue Szenen bekommen die gewählte Chronik vorgeschlagen.
-- **Fäden:** Die vierte Ansicht listet alle Fäden über alle Szenen, jeweils mit den Szenen, in denen sie vorkommen. Ein Faden gilt als offen, solange eine seiner Szenen offen oder verschoben ist, sonst als erledigt.
+- **Fäden:** Die vierte Ansicht listet alle Fäden über alle Szenen, jeweils mit den Szenen, in denen sie vorkommen. Ein Faden gilt als offen, solange eine seiner Szenen offen oder verschoben ist, sonst als erledigt. Seit 1.32.0 gilt: Groß/Klein, Umlaute (ä oder ae), Anführungszeichen und ein Punkt am Ende machen keinen neuen Faden. Gibt es mehrere Schreibweisen, steht „Auch geschrieben: …“ mit dem Knopf „Überall … schreiben“. Sehen zwei Fäden nach Tippfehler aus („Die Raten“ und „Die Ratten“), schlägt die Ansicht oben das Zusammenführen vor (mit Rückfrage). „Umbenennen“ ändert den Namen in allen Szenen. Beim Anlegen oder Bearbeiten einer Szene stehen unter dem Feld „Fäden“ die vorhandenen Fäden zum Anklicken.
 - **Ansichten:** „Vorrat“ (Szenen ohne Session), „Zugeordnet“ (Szenen, die schon in einer Session liegen) und „Alle“. Das Suchfeld durchsucht Titel, Ort, Stimmung, Ziel, Gegenspieler, Ablauf, Fäden und NPC-Namen.
 - **Neue Szene** und **Szenen importieren** legen Karten im Vorrat an. Die Importdatei braucht keine Session-Nummer (siehe `docs/Szenenformat_v1.md`). Nennt sie eine, wird sie in der Vorschau nur erwähnt.
 - **Zuordnen:** Auf der Karte unter „Session wählen …“ eine Session aussuchen oder „Session N (neu)“ wählen, dann „Zuordnen“. Die Karte verschwindet aus dem Vorrat und steht in der Session.
@@ -238,6 +262,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Szenenkarten | kein Zugriff | alles |
 | Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen und Rollen ändern, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
 | Würfelprotokoll | alle Würfe lesen, eigene Würfe eintragen (über den Bogen), angeforderte Würfe sehen | zusätzlich für NPCs und fremde Charaktere würfeln, Würfe anfordern und zurücknehmen, Protokoll leeren |
+| Zu- und Absagen | alle Antworten lesen, eigene geben, ändern, zurücknehmen | zusätzlich fremde Antworten löschen |
 | Suche | alles, was man sehen darf | zusätzlich Szenenkarten und private Notizen der Spieler |
 
 ## 12. Hilfe bei Problemen
@@ -273,6 +298,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
+- **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Nachtuhr und Gegner im Kampf im Spielabend (Abschnitt 10). Bogen als Datei herunterladen und laden, Ziele am Bogen (Abschnitt 4). Bild vor dem Hochladen drehen (Abschnitt 9).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).
 - **13.12.2026 (Version 1.29.1):** Regelseiten im Wiki thematisch geordnet (Abschnitt 8).

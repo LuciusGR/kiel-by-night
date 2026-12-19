@@ -77,6 +77,15 @@ function themePicker() {
   return h("label", { class: "hbtn theme-pick" }, "Theme ", sel);
 }
 
+// Schriftgröße (seit 1.32.0): Normal, Groß, Sehr groß. Gespeichert in kbn-fs, das <head>-Skript setzt sie vor dem ersten Rendern.
+const FS = [["", "Normal"], ["l", "Groß"], ["xl", "Sehr groß"]];
+function fontPicker() {
+  const sel = h("select", { id: "fs-select", "aria-label": "Schriftgröße", title: "Schriftgröße der Seite" }, ...FS.map(([v, l]) => h("option", { value: v }, l)));
+  sel.value = document.documentElement.dataset.fs || "";
+  sel.addEventListener("change", () => { const d = document.documentElement.dataset; if (sel.value) { d.fs = sel.value; store("kbn-fs", sel.value); } else { delete d.fs; store("kbn-fs", null); } });
+  return h("label", { class: "hbtn theme-pick" }, "Schrift ", sel);
+}
+
 // Konto-Knöpfe: am Desktop stehen sie nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
 function closeWhoMenu() {
   const who = document.getElementById("who"); if (!who) return;
@@ -87,14 +96,14 @@ function renderWho() {
   const who = document.getElementById("who");
   const themeBtn = themePicker();
   who.classList.remove("open");
-  if (!S.user) { who.classList.remove("has-menu"); who.replaceChildren(themeBtn); return; }
+  if (!S.user) { who.classList.remove("has-menu"); who.replaceChildren(themeBtn, fontPicker()); return; }
   who.classList.add("has-menu");
   const toggle = h("button", { class: "hbtn who-toggle", type: "button", "aria-expanded": "false", "aria-controls": "who-items", onclick: () => {
     const open = who.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open));
   } }, "Menü");
   who.replaceChildren(toggle, h("div", { class: "who-items", id: "who-items" },
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
-    themeBtn,
+    themeBtn, fontPicker(),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
     h("button", { class: "hbtn", type: "button", onclick: async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));
 }

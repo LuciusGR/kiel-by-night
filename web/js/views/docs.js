@@ -16,27 +16,50 @@ registerView("docs", async m => {
   const t = h("input", { type: "text", id: "up-title", placeholder: "Titel" }), d = h("input", { type: "text", id: "up-desc", placeholder: "Kurzbeschreibung (optional)" });
   const asDraft = S.isST ? h("input", { type: "checkbox", id: "up-draft" }) : null;
   const btn = h("button", { class: "btn primary", type: "button", onclick: upload }, "Hochladen");
+  // Bild vor dem Hochladen drehen (seit 1.32.0): Vorschau mit "Drehen", gedreht wird beim Hochladen im Browser (Canvas).
+  // Nur JPEG, PNG und WEBP; GIF bliebe sonst ohne Animation. Handyfotos liegen oft quer.
+  const ROTATABLE = ["image/jpeg", "image/png", "image/webp"];
+  let rot = 0, previewUrl = null;
+  const prevImg = h("img", { alt: "Vorschau", class: "up-preview", "data-up-preview": "1" });
+  const rotBtn = h("button", { class: "btn small", type: "button", "data-rotate": "1", onclick: () => { rot = (rot + 90) % 360; prevImg.style.transform = "rotate(" + rot + "deg)"; rotBtn.textContent = rot ? "Drehen ↻ (" + rot + "°)" : "Drehen ↻"; } }, "Drehen ↻");
+  const prevBox = h("div", { class: "row", hidden: true, style: "align-items:center" }, h("div", { class: "up-preview-wrap" }, prevImg), rotBtn);
+  f.addEventListener("change", () => {
+    const file = f.files && f.files[0]; rot = 0; prevImg.style.transform = ""; rotBtn.textContent = "Drehen ↻";
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+    if (!file || !ROTATABLE.includes(file.type)) { prevBox.hidden = true; return; }
+    previewUrl = URL.createObjectURL(file); prevImg.src = previewUrl; prevBox.hidden = false;
+  });
+  async function rotated(file) {
+    if (!rot || !ROTATABLE.includes(file.type)) return file;
+    const bmp = await createImageBitmap(file), side = rot === 90 || rot === 270;
+    const cv = document.createElement("canvas"); cv.width = side ? bmp.height : bmp.width; cv.height = side ? bmp.width : bmp.height;
+    const cx = cv.getContext("2d"); cx.translate(cv.width / 2, cv.height / 2); cx.rotate(rot * Math.PI / 180); cx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+    const blob = await new Promise(res => cv.toBlob(res, file.type, 0.92));
+    return blob ? new File([blob], file.name, { type: file.type }) : file;
+  }
   m.append(h("div", { class: "panel stack", style: "margin-bottom:20px" },
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "up-file" }, "Datei (PDF, Bild, Text · max. 20 MB)"), f), h("div", { class: "field" }, h("label", { for: "up-title" }, "Titel"), t), h("div", { class: "field" }, h("label", { for: "up-desc" }, "Beschreibung"), d)),
+    prevBox,
     h("div", { class: "row", style: "align-items:center" }, btn, asDraft ? h("label", { for: "up-draft", style: "display:inline-flex;gap:6px;align-items:center" }, asDraft, "Als ST-Entwurf (für Spieler unsichtbar)") : null)));
   const grid = h("div", { class: "docs" }), draftBox = h("div", {});
   m.append(grid, draftBox);
 
   async function upload() {
-    const file = f.files && f.files[0];
+    let file = f.files && f.files[0];
     if (!file) { toast("Bitte eine Datei wählen.", true); return; }
     if (file.size > MAX) { toast("Datei ist zu groß (max. 20 MB).", true); return; }
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     const type = file.type || TYPES[ext] || "";
     if (!Object.values(TYPES).includes(type)) { toast("Dateityp wird nicht unterstützt (PDF, Bild, Text).", true); return; }
     btn.disabled = true; btn.textContent = "Lädt hoch …";
+    file = await rotated(file).catch(() => file);
     const path = `${S.user.id}/${crypto.randomUUID()}-${safeName(file.name)}`;
     try {
       const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: type, upsert: false });
       if (up.error) throw up.error;
       const ins = await sb.from("documents").insert({ title: t.value.trim() || file.name, description: d.value.trim(), storage_path: path, file_name: file.name, content_type: type, size_bytes: file.size, draft: !!(asDraft && asDraft.checked) });
       if (ins.error) { await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
-      toast("Hochgeladen."); f.value = ""; t.value = ""; d.value = "";
+      toast("Hochgeladen."); f.value = ""; t.value = ""; d.value = ""; prevBox.hidden = true; rot = 0;
       await load(); draw();
     } catch (e) { toast(errMsg(e), true); }
     btn.disabled = false; btn.textContent = "Hochladen";

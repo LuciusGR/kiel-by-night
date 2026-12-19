@@ -39,7 +39,10 @@
 
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.5}
+/* Schriftgröße (1.32.0): alle Größen hängen an rem, deshalb genügt die Wurzel */
+html[data-fs="l"]{font-size:112.5%}
+html[data-fs="xl"]{font-size:125%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--band)}
 h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.9rem} h3{font-size:1.3rem}
@@ -426,3 +429,33 @@ body.map-lock{overflow:hidden}
 /* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
 /* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */
 :root{--page-w:none;--pad-x:clamp(16px,1.6vw,48px)}
+/* Schnellleiste am Charakterbogen (1.32.0) */
+.quickbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.quick-groups{display:flex;flex-wrap:wrap;gap:10px 22px}
+.quick-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.quick-group .eyebrow{min-width:72px}
+/* Wiki: Inhalt und Verlinkt von (1.32.0) */
+.article .wiki-toc{margin:12px 0;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--raised)}
+.article .wiki-toc ol{margin:6px 0 0;padding-left:20px}
+.article .wiki-toc .toc-l2{margin-left:14px}
+.article .wiki-toc .toc-l3{margin-left:28px}
+.article .backlinks{margin-top:18px;padding-top:10px;border-top:1px solid var(--line)}
+.article .backlinks .row{margin-top:6px}
+/* Übersicht: Zur Erinnerung (1.32.0) */
+.recap-lines{margin:0;padding-left:20px}
+.recap-lines li{margin:2px 0}
+.recap-char .kv{margin-top:4px}
+/* Übersicht: Zu- und Absagen (1.32.0) */
+.next-session .rsvp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:6px}
+.rsvp-list{margin:0;padding-left:20px}
+/* Storyteller, Gruppe: XP-Übersicht (1.32.0) */
+.xp-table{border-collapse:collapse;min-width:100%;font-size:.94rem}
+.xp-table th,.xp-table td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.xp-table th{background:var(--raised)}
+/* Bogen: Ziele (1.32.0) */
+.goal.done .goal-t{text-decoration:line-through;color:var(--muted)}
+/* Spielabend: Nachtuhr (1.32.0) */
+.clock-now{font-size:2rem;line-height:1}
+/* Dokumente: Vorschau vor dem Hochladen (1.32.0) */
+.up-preview-wrap{width:120px;height:120px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--raised);overflow:hidden}
+.up-preview{max-width:110px;max-height:110px;transition:transform .15s}

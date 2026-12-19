@@ -1,6 +1,7 @@
 // Kiel by Night · Storyteller-Bereich: ST-Karte aus Notion (über Edge Function notion-proxy) + private Spielernotizen
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime } from "../lib.js";
-import { sb, S, go, registerView, personName, charOf, loadProfiles, saveChecked, deleteWithUndo } from "../core.js";
+import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.js";
+import { normSheet } from "./characters.js";
 import { richText } from "../wikilinks.js";
 import { stTabs } from "./sttabs.js";
 import { download, stamp } from "../export.js";
@@ -111,13 +112,36 @@ async function stGroup(root) {
       h("div", { class: "panel stack", "data-admin": "backup", style: "margin-top:14px" }, h("h3", {}, "Sicherung"),
         h("p", { class: "muted" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren."),
         h("div", {}, h("button", { class: "btn", type: "button", onclick: backup }, "Sicherung herunterladen"))));
+    root.insertBefore(xpOverview(), root.querySelector('[data-admin="backup"]'));
   }
   await draw();
 }
 
+// XP-Übersicht (seit 1.32.0): je freigegebenem Charakter XP gesamt, ausgegeben, frei, die letzten XP-Einträge und
+// Änderungen am Bogen der letzten 14 Tage (aus sheet.history). Nur Anzeige, ändern im Bogen oder mit "XP vergeben".
+function xpOverview() {
+  const box = h("div", { class: "panel stack", "data-admin": "xp-overview", style: "margin-top:14px" }, h("h3", {}, "XP-Übersicht"), h("p", { class: "muted" }, "Wird geladen …"));
+  loadChars().then(() => {
+    const since = Date.now() - 14 * 864e5;
+    const rows = S.chars.map(c => { const s = normSheet(c.sheet); return { c, s, free: s.xpTotal - s.xpSpent, recent: s.history.filter(e => Date.parse(e.d) >= since).reduce((n, e) => n + (e.ch || []).length, 0) }; });
+    box.replaceChildren(h("h3", {}, "XP-Übersicht"),
+      rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "xp-table" },
+        h("thead", {}, h("tr", {}, ...["Charakter", "Spieler", "gesamt", "ausgegeben", "frei", "Letzte XP-Einträge", "Änderungen (14 Tage)"].map(t => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, ...rows.map(({ c, s, free, recent }) => h("tr", { "data-xp-row": c.id },
+          h("td", {}, h("button", { class: "linkbtn", type: "button", onclick: () => go("chars", { id: c.id }) }, c.name || "Unbenannt")),
+          h("td", {}, c.owner_id ? personName(c.owner_id) : "—"),
+          h("td", { class: "mono" }, String(s.xpTotal)), h("td", { class: "mono" }, String(s.xpSpent)),
+          h("td", { class: "mono", style: free < 0 ? "color:var(--bad)" : null }, String(free)),
+          h("td", {}, s.xplog.slice(-3).reverse().map(x => (x.n > 0 ? "+" : "") + x.n + (x.t ? " " + x.t : "")).join(" · ") || "—"),
+          h("td", { class: "mono" }, String(recent))))))) : h("p", { class: "muted" }, "Noch keine Charaktere."),
+      h("p", { class: "muted", style: "font-size:.84rem;margin:0" }, "Frei unter null heißt: mehr ausgegeben als erhalten. Die Änderungen stehen im Bogen unter „Änderungen am Bogen“."));
+  }).catch(() => box.replaceChildren(h("h3", {}, "XP-Übersicht"), h("div", { class: "notice bad" }, "Charaktere konnten nicht geladen werden.")));
+  return box;
+}
+
 // Sicherung: alles, was der ST lesen darf, als eine JSON-Datei (kein Wiederherstellen in der Seite)
 const BACKUP_TABLES = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
-  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs"];
+  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps"];
 async function backup() {
   const out = { format: "kbn-backup/1", created_at: new Date().toISOString(), tables: {}, missing: [] };
   for (const t of BACKUP_TABLES) { const { data, error } = await sb.from(t).select("*"); if (error) out.missing.push(t); else out.tables[t] = data; }
