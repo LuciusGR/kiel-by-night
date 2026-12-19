@@ -1594,7 +1594,7 @@ T("U348", "Charaktere", "Würfelanimation: auf dem Touchgerät schließt ein Tip
   await dice.locator(".btn.primary").tap(); await cv.waitFor({ timeout: 3000 }); return p;
 });
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
-  const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
+  const p = await openApp("st", "chars"); await p.evaluate(() => { window.__db.characters[1].owner_id = null; window.__db.characters[2].owner_id = null; }); await nav(p, "Übersicht"); await nav(p, "Charaktere"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);
   await p.fill("#xp-amount", "2"); await p.fill("#xp-reason", "Session 1"); await p.locator("[data-xp-char]").nth(1).check(); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /2 XP an 2 Charaktere vergeben/);
   const c = await db(p, "characters"); assert.equal(c[0].sheet.xpTotal, 2); assert.equal(c[0].sheet.hunger, 2, "übriger Bogen unverändert"); assert.equal(c[0].sheet.xplog[0].t, "Session 1"); assert.equal(c[0].sheet.xplog[0].n, 2); assert.equal(c[1].sheet.xpTotal, 2); assert.ok(!c[2].sheet.xpTotal);
