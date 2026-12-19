@@ -1333,14 +1333,17 @@ T("U331", "Übersicht", "Nächster Termin: Zusage, Vielleicht, Absage mit Anmerk
   const p = await openApp("player", "start", { init: `window.__dl = []; URL.createObjectURL = b => { window.__dl.push(b); return "blob:x"; }; URL.revokeObjectURL = () => {}; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) return; return oc.call(this); };` });
   await p.evaluate(d => window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }), d); await nav(p, "Wiki"); await nav(p, "Übersicht");
   const r = p.locator('[data-rsvp="2"]'); await p.waitForTimeout(300); assert.equal(await r.locator("[data-rsvp-count]").getAttribute("data-rsvp-count"), "0/0/0/2");
-  await p.fill("#rsvp-note", "komme später"); await r.locator('[data-rsvp-set="yes"]').click(); await waitToast(p, /Antwort gespeichert/);
-  let rows = await db(p, "session_rsvps"); assert.equal(rows.length, 1); assert.equal(rows[0].status, "yes"); assert.equal(rows[0].note, "komme später"); assert.equal(rows[0].session_number, 2);
+  await p.fill("#rsvp-note", "komme später"); await p.fill("#rsvp-desires", "Mit Anna sprechen"); await r.locator('[data-rsvp-set="yes"]').click(); await waitToast(p, /Antwort gespeichert/);
+  let rows = await db(p, "session_rsvps"); assert.equal(rows.length, 1); assert.equal(rows[0].status, "yes"); assert.equal(rows[0].note, "komme später"); assert.equal(rows[0].desires, "Mit Anna sprechen"); assert.equal(rows[0].session_number, 2); assert.match(await r.locator("[data-rsvp-desires]").innerText(), /Desires: Mit Anna sprechen/);
   assert.equal(await r.locator('[data-rsvp-set="yes"]').getAttribute("aria-pressed"), "true"); assert.equal(await r.locator("[data-rsvp-count]").getAttribute("data-rsvp-count"), "1/0/0/1");
   assert.match(await r.locator('[data-rsvp-row="yes"]').innerText(), /Anna kommt · komme später/); assert.match(await r.locator('[data-rsvp-row="open"]').innerText(), /Roland hat noch nicht geantwortet/);
   await r.locator('[data-rsvp-set="maybe"]').click(); await waitToast(p, /gespeichert/); rows = await db(p, "session_rsvps"); assert.equal(rows.length, 1, "Antwort wird ersetzt, nicht verdoppelt"); assert.equal(rows[0].status, "maybe");
   await r.getByRole("button", { name: "Antwort zurücknehmen" }).click(); await p.waitForTimeout(300); assert.equal((await db(p, "session_rsvps")).length, 0);
   await p.locator('[data-next="2"] [data-ics]').click(); await p.waitForTimeout(200);
-  const ics = await p.evaluate(async () => window.__dl[0].text()); assert.match(ics, /BEGIN:VEVENT/); assert.ok(ics.includes("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""))); assert.match(ics, /SUMMARY:Kiel by Night · Session 2: Kieler Woche/); return p;
+  const ics = await p.evaluate(async () => window.__dl[0].text()); assert.match(ics, /BEGIN:VEVENT/); assert.ok(ics.includes("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""))); assert.match(ics, /SUMMARY:Kiel by Night · Session 2: Kieler Woche/); 
+  const q = await openApp("st", "start"); await q.evaluate(d => window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }), d); await nav(q, "Wiki"); await nav(q, "Übersicht"); await q.waitForTimeout(300);
+  assert.equal(await q.locator('[data-rsvp="2"]').count(), 1); assert.equal(await q.locator("#rsvp-desires").count(), 0, "Storyteller hat keine Desires-Zeile"); await q.close();
+  return p;
 });
 T("U274", "Übersicht", "Neu seit dem letzten Besuch: Einträge anderer tragen 'Neu', eigene nicht; 'Als gelesen markieren' räumt auf", async () => {
   const p = await openApp("player", "start", { init: "localStorage.setItem('kbn-seen:" + P1ID + "', '2020-01-01T00:00:00.000Z')" });

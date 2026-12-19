@@ -37,11 +37,13 @@ function rsvpBox(next) {
     if (error) { box.replaceChildren(h("p", { class: "muted", style: "margin:0" }, "Zu- und Absagen sind noch nicht eingerichtet.")); return; }
     const mine = data.find(r => r.user_id === S.user.id);
     const note = h("input", { type: "text", id: "rsvp-note", maxlength: 200, placeholder: "Anmerkung, z. B. komme später", "aria-label": "Anmerkung zu deiner Antwort", value: mine ? mine.note : "", style: "max-width:320px" });
+    const desires = h("input", { type: "text", id: "rsvp-desires", maxlength: 300, placeholder: "Desires für diese Session (nach der Zu- oder Absage speichern)", "aria-label": "Desires für diese Session", value: mine ? (mine.desires || "") : "", style: "max-width:520px;width:100%" });
     const save = async status => {
-      const { error: e } = await sb.from("session_rsvps").upsert({ session_number: next.number, user_id: S.user.id, status, note: note.value.trim().slice(0, 200), updated_at: new Date().toISOString() }, { onConflict: "session_number,user_id" });
+      const { error: e } = await sb.from("session_rsvps").upsert({ session_number: next.number, user_id: S.user.id, status, note: note.value.trim().slice(0, 200), ...(S.isST ? {} : { desires: desires.value.trim().slice(0, 300) }), updated_at: new Date().toISOString() }, { onConflict: "session_number,user_id" });
       if (e) { toast(errMsg(e), true); return; } toast("Antwort gespeichert."); await draw();
     };
     note.addEventListener("change", () => { if (mine) save(mine.status); });
+    if (!S.isST) desires.addEventListener("change", () => { if (mine) save(mine.status); });
     const by = new Map(data.map(r => [r.user_id, r])), people = [...S.profiles.keys()];
     const open = people.filter(id => !by.has(id));
     const count = k => data.filter(r => r.status === k).length;
@@ -50,9 +52,10 @@ function rsvpBox(next) {
         h("div", { class: "toggle", role: "group", "aria-label": "Deine Antwort" }, ...RSVP.map(([k, l]) => h("button", { type: "button", "aria-pressed": String(!!mine && mine.status === k), "data-rsvp-set": k, onclick: () => save(k) }, l))),
         note,
         mine ? h("button", { class: "linkbtn", type: "button", onclick: async () => { const { error: e } = await sb.from("session_rsvps").delete().eq("session_number", next.number).eq("user_id", S.user.id); if (e) toast(errMsg(e), true); await draw(); } }, "Antwort zurücknehmen") : null),
+      S.isST ? null : h("div", { class: "row", style: "align-items:center" }, h("span", { class: "eyebrow" }, "Deine Desires"), desires),
       h("div", { class: "muted", "data-rsvp-count": [count("yes"), count("maybe"), count("no"), open.length].join("/") }, count("yes") + " zugesagt · " + count("maybe") + " vielleicht · " + count("no") + " abgesagt · " + open.length + " offen"),
       data.length || open.length ? h("ul", { class: "rsvp-list" },
-        ...data.slice().sort((a, b) => RSVP.findIndex(x => x[0] === a.status) - RSVP.findIndex(x => x[0] === b.status)).map(r => h("li", { "data-rsvp-row": r.status }, h("strong", {}, personName(r.user_id)), " " + RSVP_LABEL[r.status], r.note ? h("span", { class: "muted" }, " · " + r.note) : null)),
+        ...data.slice().sort((a, b) => RSVP.findIndex(x => x[0] === a.status) - RSVP.findIndex(x => x[0] === b.status)).map(r => h("li", { "data-rsvp-row": r.status }, h("strong", {}, personName(r.user_id)), " " + RSVP_LABEL[r.status], r.note ? h("span", { class: "muted" }, " · " + r.note) : null, r.desires ? h("div", { class: "muted", "data-rsvp-desires": r.user_id }, "Desires: " + r.desires) : null)),
         ...open.map(id => h("li", { class: "muted", "data-rsvp-row": "open" }, personName(id) + " hat noch nicht geantwortet"))) : null);
   }
   draw().catch(() => {});
