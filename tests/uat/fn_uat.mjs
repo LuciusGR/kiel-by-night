@@ -5,14 +5,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import") };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "spielerkarte-restore": load("spielerkarte-restore") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
 
 async function scenario(id, fn, name, opts, run) {
   const calls = [], writes = [];
-  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false }, opts);
+  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false, tables: {}, failTable: null }, opts);
   const env = Object.assign({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "svc", ALLOWED_ORIGIN: "https://luciusgr.github.io", EXPORT_TOKEN: TOKEN }, o.env);
   for (const k of Object.keys(env)) if (env[k] === null) delete env[k];
   let handler;
@@ -34,6 +34,13 @@ async function scenario(id, fn, name, opts, run) {
       if (method === "GET") return J(200, o.cache ? [o.cache] : []);
       writes.push(JSON.parse(init.body));
       return o.upsertFail ? J(500, { message: "write failed", code: "42501" }) : new Response(null, { status: 201 });
+    }
+    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters)/);
+    if (tm) {
+      const tb = tm[1];
+      if (method === "GET") return J(200, o.tables[tb] || []);
+      writes.push({ method, table: tb, url, body: init.body ? JSON.parse(init.body) : null });
+      return o.failTable === tb ? J(500, { message: "write failed", code: "42501" }) : new Response(null, { status: 201 });
     }
     throw new Error("unerwarteter Aufruf: " + method + " " + url);
   };
@@ -84,6 +91,50 @@ await scenario("F28", "brain-import", "Kante ohne vonIds: 400", {}, async ({ cal
 await scenario("F29", "brain-import", "Zu große Nutzlast: 413", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: GOOD.npcs, rels: [], pad: "x".repeat(2_100_000) }))).status, 413); assert.equal(writes.length, 0); });
 await scenario("F30", "brain-import", "Schreibfehler der Datenbank: 500", { upsertFail: true }, async ({ call }) => { assert.equal((await call(imp(TOKEN, GOOD))).status, 500); });
 await scenario("F31", "brain-import", "Das Token taucht in keiner Antwort auf", {}, async ({ call }) => { for (const t of [TOKEN, "x".repeat(40)]) assert.ok(!(await (await call(imp(t, GOOD))).text()).includes(TOKEN)); });
+
+const N1 = "11111111-1111-4111-8111-111111111111", N2 = "22222222-2222-4222-8222-222222222222", E1 = "33333333-3333-4333-8333-333333333333", U1 = "44444444-4444-4444-8444-444444444444";
+// ---- spielerkarte-export (Vollabzug) ----
+const exp = tok => ({ method: "GET", headers: tok ? { "x-export-token": tok } : {} });
+await scenario("F40", "spielerkarte-export", "Ohne Token: 401", {}, async ({ call }) => { assert.equal((await call(exp(null))).status, 401); });
+await scenario("F41", "spielerkarte-export", "Vollabzug: Format /2, Knoten, Kanten und Positionen (nur scope player)", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }], player_map_edges: [], map_positions: [{ node_key: N1, x: 1, y: 2 }] } }, async ({ call, calls, writes }) => {
+  const r = await call(exp(TOKEN)); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.format, "kbn-spielerkarte/2");
+  assert.equal(j.nodes.length, 1); assert.equal(j.positions[0].x, 1); assert.equal(writes.length, 0);
+  assert.ok(calls.some(c => c.includes("map_positions") && c.includes("scope=eq.player")), calls.join(","));
+  assert.ok(calls.find(c => c.includes("player_map_nodes")).includes("character_id") && calls.find(c => c.includes("player_map_nodes")).includes("created_at"));
+});
+await scenario("F42", "spielerkarte-export", "Der Abzug schreibt nichts und lehnt POST ab", {}, async ({ call }) => { assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN } })).status, 405); });
+
+// ---- spielerkarte-restore ----
+const FILE = { format: "kbn-spielerkarte/2", nodes: [
+  { id: N1, label: "Aniq", type: "Ghoul", sect: "", is_pc: false, tags: ["a"], description: "Text", character_id: null, created_by: U1, created_at: "2026-12-01T10:00:00Z", updated_at: "x" },
+  { id: N2, label: "Lena", type: "", sect: "Camarilla", is_pc: true, tags: [], description: "", character_id: null, created_by: null, created_at: "2026-12-01T10:00:00Z", updated_at: "x" } ],
+  edges: [{ id: E1, from_node: N1, to_node: N2, label: "kennt", direction: "mutual", description: "d", created_by: U1, created_at: "2026-12-01T10:00:00Z" }],
+  positions: [{ node_key: N1, x: 10, y: 20, updated_at: "x" }] };
+const rst = (tok, over = {}) => ({ method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { "x-export-token": tok } : {}) }, body: JSON.stringify({ data: FILE, ...over }) });
+await scenario("F50", "spielerkarte-restore", "Ohne Token: 401, nichts gelesen oder geschrieben", {}, async ({ call, calls, writes }) => { assert.equal((await call(rst(null, { apply: true }))).status, 401); assert.equal(calls.length, 0); assert.equal(writes.length, 0); });
+await scenario("F51", "spielerkarte-restore", "Trockenlauf (ohne apply): Zusammenfassung, nichts geschrieben", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }] } }, async ({ call, writes }) => {
+  const r = await call(rst(TOKEN, { replace: true })); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.applied, false);
+  assert.equal(j.nodes.new, 1); assert.equal(j.nodes.overwritten, 1); assert.deepEqual(j.nodes.deleted, ["Neu"]); assert.equal(writes.length, 0);
+});
+await scenario("F52", "spielerkarte-restore", "apply ohne replace: schreibt alles, löscht nichts, unbekannte Konten werden null", {}, async ({ call, writes }) => {
+  const r = await call(rst(TOKEN, { apply: true })); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.applied, true);
+  assert.ok(writes.every(w => w.method !== "DELETE")); const nodes = writes.find(w => w.table === "player_map_nodes").body;
+  assert.equal(nodes.length, 2); assert.equal(nodes[0].created_by, null); assert.equal(nodes[0].description, "Text");
+  assert.equal(writes.find(w => w.table === "player_map_edges").body[0].direction, "mutual");
+  assert.deepEqual(writes.find(w => w.table === "map_positions").body, [{ scope: "player", node_key: N1, x: 10, y: 20 }]);
+});
+await scenario("F53", "spielerkarte-restore", "Bekanntes Konto bleibt als created_by erhalten", { tables: { profiles: [{ id: U1 }] } }, async ({ call, writes }) => { await call(rst(TOKEN, { apply: true })); assert.equal(writes.find(w => w.table === "player_map_nodes").body[0].created_by, U1); });
+await scenario("F54", "spielerkarte-restore", "replace+apply: löscht Kanten und Knoten, die nicht in der Datei stehen, samt Positionen", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }], player_map_edges: [{ id: "88888888-8888-4888-8888-888888888888" }] } }, async ({ call, writes }) => {
+  const j = await js(await call(rst(TOKEN, { apply: true, replace: true }))); assert.equal(j.applied, true);
+  const dels = writes.filter(w => w.method === "DELETE").map(w => w.table); assert.deepEqual(dels, ["player_map_edges", "player_map_nodes", "map_positions"]);
+  assert.ok(writes.find(w => w.method === "DELETE" && w.table === "player_map_nodes").url.includes("99999999"));
+});
+await scenario("F55", "spielerkarte-restore", "Falsches Format, doppelte Namen, Kante mit unbekanntem Ende: 400, nichts geschrieben", {}, async ({ call, writes }) => {
+  const bads = [{ ...FILE, format: "kbn-spielerkarte/1" }, { ...FILE, nodes: [FILE.nodes[0], { ...FILE.nodes[1], label: "ANIQ" }] }, { ...FILE, edges: [{ ...FILE.edges[0], to_node: "55555555-5555-4555-8555-555555555555" }] }, { ...FILE, edges: [{ ...FILE.edges[0], direction: "quer" }] }];
+  for (const data of bads) { const r = await call({ method: "POST", headers: { "x-export-token": TOKEN }, body: JSON.stringify({ data, apply: true }) }); assert.equal(r.status, 400); }
+  assert.equal(writes.length, 0);
+});
+await scenario("F56", "spielerkarte-restore", "Schreibfehler: 500 mit Schritt, Antwort ohne Token", { failTable: "player_map_edges" }, async ({ call }) => { const r = await call(rst(TOKEN, { apply: true })); const tx = await r.text(); assert.equal(r.status, 500); assert.match(tx, /Kanten schreiben/); assert.ok(!tx.includes(TOKEN)); });
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);
 console.log(`\nSUMMARY total=${results.length} pass=${results.filter(r => r.status === "PASS").length} fail=${results.filter(r => r.status === "FAIL").length}`);

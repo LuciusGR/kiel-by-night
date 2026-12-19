@@ -1,11 +1,12 @@
 // Kiel by Night · spielerkarte-export v1.0
 // Liefert die Spielerkarte (Knoten und Kanten) als JSON für den regelmäßigen Abzug ins Brain (vtm-brain).
 // Aufruf mit Lesetoken statt Anmeldung. Der Schlüssel liegt als Secret EXPORT_TOKEN hier und als GitHub-Secret im Brain-Repo, nie im Repo.
-// Die Function kann nur LESEN, und nur die zwei Tabellen player_map_nodes und player_map_edges (Migration 20261217200000).
+// Die Function kann nur LESEN, und nur player_map_nodes, player_map_edges und die Positionen (map_positions, scope player; Migrationen 20261217200000 und 20261219120000).
+// Seit 1.1 ein Vollabzug (alle Spalten, Format kbn-spielerkarte/2), aus dem spielerkarte-restore die Karte 1:1 wiederherstellen kann.
 //
 // Aufruf: GET <SUPABASE_URL>/functions/v1/spielerkarte-export
 //   Header: x-export-token: <EXPORT_TOKEN>
-// Antwort: { format: "kbn-spielerkarte/1", nodes: [...], edges: [...] }
+// Antwort: { format: "kbn-spielerkarte/2", exported_at, nodes: [...], edges: [...], positions: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -33,11 +34,13 @@ Deno.serve(async (req: Request) => {
   if (!(await sameToken(req.headers.get("x-export-token") ?? "", EXPORT_TOKEN))) return json(401, { ok: false, error: "Nicht erlaubt." });
 
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  const [n, e] = await Promise.all([
-    sb.from("player_map_nodes").select("id,label,type,sect,is_pc,tags,description"),
-    sb.from("player_map_edges").select("id,from_node,to_node,label,direction,description"),
+  const [n, e, p] = await Promise.all([
+    sb.from("player_map_nodes").select("id,label,type,sect,is_pc,tags,description,character_id,created_by,created_at,updated_at").order("id"),
+    sb.from("player_map_edges").select("id,from_node,to_node,label,direction,description,created_by,created_at").order("id"),
+    sb.from("map_positions").select("node_key,x,y,updated_at").eq("scope", "player").order("node_key"),
   ]);
   if (n.error) return json(500, { ok: false, error: n.error.message });
   if (e.error) return json(500, { ok: false, error: e.error.message });
-  return json(200, { format: "kbn-spielerkarte/1", nodes: n.data, edges: e.data });
+  if (p.error) return json(500, { ok: false, error: p.error.message });
+  return json(200, { format: "kbn-spielerkarte/2", exported_at: new Date().toISOString(), nodes: n.data, edges: e.data, positions: p.data });
 });
