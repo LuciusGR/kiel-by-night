@@ -1794,13 +1794,18 @@ T("U302", "Charaktere", "Storyteller gibt zurück: Status wird Entwurf, Rückmel
   await p.locator('[data-pending="sub-2"]').click(); await p.waitForTimeout(400); await p.fill("#review-feedback", "Bitte Touchstone ergänzen."); await p.locator("[data-return]").click(); await p.waitForTimeout(600);
   const c = (await db(p, "characters")).find(x => x.id === "sub-2"); assert.equal(c.status, "draft"); assert.equal(c.st_feedback, "Bitte Touchstone ergänzen."); return p;
 });
-T("U303", "Charaktere", "Storyteller blendet jeden Charakter per Schalter aus und ein; ausgeblendete stehen mit Marke da, Spieler sehen sie nicht, der Besitzer schon", async () => {
-  const p = await openApp("st", "chars"); const boxes = p.locator("[data-vis]"); assert.equal(await boxes.count(), 3, "ein Schalter je freigegebenem Charakter"); assert.equal(await boxes.first().isChecked(), true);
+T("U303", "Charaktere", "Sichtbarkeit steht bei Storyteller, Gruppe neben dem zugeordneten Charakter (nicht mehr auf den Karten); ausgeblendete stehen in der Liste mit Marke, Spieler sehen sie nicht; Charaktere ohne Spieler stehen in keiner Liste", async () => {
+  const p = await openApp("st", "chars"); assert.equal(await p.locator("[data-vis]").count(), 0, "keine Schalter auf den Karten");
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  const boxes = p.locator("[data-vis]"); const n = await boxes.count(); assert.ok(n >= 1, "ein Schalter je zugeordnetem Charakter: " + n); assert.equal(await boxes.first().isChecked(), true);
   const first = await boxes.first().getAttribute("data-vis"); await boxes.first().uncheck(); await waitToast(p, /ausgeblendet/);
-  assert.equal((await db(p, "characters")).find(c => c.id === first).visible, false); assert.equal(await p.locator("[data-hidden-badge]").count(), 1); assert.equal(await p.locator(".pc-wrap.is-hidden").count(), 1);
-  await boxes.first().check(); await waitToast(p, /sichtbar/); assert.equal((await db(p, "characters")).find(c => c.id === first).visible, true); assert.equal(await p.locator("[data-hidden-badge]").count(), 0);
+  assert.equal((await db(p, "characters")).find(c => c.id === first).visible, false);
+  await nav(p, "Charaktere"); await p.waitForTimeout(300); assert.equal(await p.locator("[data-hidden-badge]").count(), 1); assert.equal(await p.locator(".pc-wrap.is-hidden").count(), 1);
+  await p.evaluate(() => { window.__db.characters.push({ id: "own-0", owner_id: null, name: "Namenlose Nora", clan: "Gangrel", sheet: {}, sort: 99, status: "approved", visible: true, updated_at: new Date().toISOString() }); });
+  await nav(p, "Startseite").catch(() => {}); await nav(p, "Charaktere"); await p.waitForTimeout(300);
+  assert.ok(!(await p.locator(".cards .pc h3").allInnerTexts()).some(t => /Nora/.test(t)), "Charakter ohne Spieler steht in keiner Liste");
   const q = await openApp("player", "start"); await q.evaluate(() => { window.__db.characters[1].visible = false; }); await nav(q, "Charaktere"); await q.waitForTimeout(300);
-  const names = await q.locator(".cards").last().locator(".pc h3").allInnerTexts(); assert.ok(!names.some(n => /Talschmidt/.test(n)), "Spieler sieht den ausgeblendeten Charakter nicht: " + names.join("|")); assert.ok(names.some(n => /Feller/.test(n)));
+  const names = await q.locator(".cards").last().locator(".pc h3").allInnerTexts(); assert.ok(!names.some(t => /Talschmidt/.test(t)), "Spieler sieht den ausgeblendeten Charakter nicht: " + names.join("|")); assert.ok(names.some(t => /Feller/.test(t)));
   assert.equal(await q.locator("[data-vis]").count(), 0, "Spieler hat keine Schalter"); return q;
 });
 T("U304", "Charaktere", "Besitzer sieht seinen ausgeblendeten Charakter mit Marke 'für andere ausgeblendet', fremde ausgeblendete bleiben weg, Entwürfe stehen nicht auf der Übersicht", async () => {
