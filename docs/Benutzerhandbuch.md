@@ -147,7 +147,7 @@ Die gemeinsame Karte der Coterie: **Was ihr über Kiels Nächte wisst.** Alle be
 
 **Zwei Modi** (Schalter oben links):
 - **Ansicht** (Standard): du kannst nichts ändern. Suchen, Filtern, Knoten antippen und die Karte verschieben oder zoomen geht.
-- **Bearbeitung:** zusätzlich „Person/Ort hinzufügen“, „Verbindung hinzufügen“, „Neu anordnen“, Knoten ziehen sowie „Bearbeiten“ und „Löschen“ im Detailfeld.
+- **Bearbeitung:** zusätzlich „Person/Ort hinzufügen“, „Verbindung hinzufügen“, „Verbinden“ (Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen, das Formular öffnet sich mit Von und Nach ausgefüllt; denselben Knoten nochmal antippen bricht ab), „Neu anordnen“, Knoten ziehen sowie „Bearbeiten“ und „Löschen“ im Detailfeld.
 
 **Vollbild:** Der Knopf **„Vollbild“** rechts neben den Filtern lässt die Karte das ganze Fenster füllen (Suche, Filter und Detailfeld bleiben). Beenden mit **„Vollbild beenden“** oder der Esc-Taste.
 

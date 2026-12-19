@@ -2168,6 +2168,19 @@ T("U352", "Storyteller", "Gruppe: Jeder Charakter hat ein Auswahlfeld für den S
   assert.equal((await db(p, "characters")).find(c => c.id === jo.id).owner_id, null);
   await nav(p, "Charaktere"); await p.waitForTimeout(300); assert.ok(!(await p.locator(".cards .pc h3").allInnerTexts()).some(t => /Talschmidt/.test(t)), "ohne Spieler nicht in der Liste"); return p;
 });
+T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet das Formular mit Von und Nach vorbelegt; erneutes Antippen desselben Knotens bricht ab; nur in Bearbeitung sichtbar", async () => {
+  const p = await openApp("player", "map", { wait: 1800 });
+  assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false, "in Ansicht kein Verbinden");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbinden", exact: true }).click();
+  const names = await cyEval(p, cy => cy.nodes().slice(0, 2).map(n => n.data("label")));
+  const before = await cyEval(p, cy => cy.edges().length);
+  await tapNode(p, names[0]); await tapNode(p, names[0]); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "gleicher Knoten bricht ab");
+  await tapNode(p, names[0]); assert.equal(await p.locator("#ef-from").count(), 0, "nach dem ersten Tipp noch kein Formular"); await tapNode(p, names[1]); await p.waitForTimeout(300);
+  assert.equal(await p.locator("#ef-from option:checked").innerText(), names[0]); assert.equal(await p.locator("#ef-to option:checked").innerText(), names[1]);
+  await p.fill("#ef-label", "kennt"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(700);
+  assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
+  await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
