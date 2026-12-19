@@ -1,7 +1,7 @@
 // Kiel by Night · Storyteller-Bereich: ST-Karte aus Notion (über Edge Function notion-proxy) + private Spielernotizen
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime } from "../lib.js";
 import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.js";
-import { normSheet, visibilityToggle } from "./characters.js";
+import { normSheet, visibilityToggle, ownerSelect } from "./characters.js";
 import { richText } from "../wikilinks.js";
 import { stTabs } from "./sttabs.js";
 import { download, stamp } from "../export.js";
@@ -96,8 +96,19 @@ async function stGroup(root) {
     root.replaceChildren(
       h("div", { class: "panel stack", style: "margin-bottom:14px" }, h("h3", {}, "Mitglieder"),
         h("p", { class: "muted" }, "Den Charakter einer Person ordnest du im Bogen unter „Verwaltung“ zu. Der Schalter „In der Liste sichtbar“ blendet einen Charakter für die Spieler aus. Ein Charakter ohne zugeordnete Person steht in keiner Liste."), ...people.map(row),
-        S.chars.some(c => !c.owner_id) ? h("div", { class: "stack", "data-admin": "unassigned", style: "margin-top:10px" }, h("h4", {}, "Charaktere ohne Spieler (in keiner Liste)"),
-          ...S.chars.filter(c => !c.owner_id).map(c => h("div", { class: "row", style: "align-items:center" }, h("button", { class: "linkbtn", type: "button", onclick: () => go("chars", { id: c.id }) }, c.name || "Unbenannt"), h("span", { class: "muted" }, c.clan || "")))) : null),
+        h("div", { class: "stack", "data-admin": "assign", style: "margin-top:14px" }, h("h4", {}, "Charaktere zuordnen"),
+          h("p", { class: "muted" }, "Wähle für jeden Charakter, zu welcher Person er gehört. „Ohne Spieler“ nimmt ihn aus allen Listen, nur du siehst ihn dann."),
+          ...[...S.chars, ...S.pending.filter(c => c.status === "submitted")].map(c => {
+            const sel = ownerSelect("assign-" + c.id, c.owner_id); sel.setAttribute("aria-label", "Spieler für " + (c.name || "Unbenannt"));
+            return h("div", { class: "row", "data-assign": c.id, style: "align-items:flex-end" },
+              h("div", { class: "field" }, h("label", {}, (c.clan || "Clan offen")), h("button", { class: "linkbtn", type: "button", onclick: () => go("chars", { id: c.id }) }, c.name || "Unbenannt")),
+              h("div", { class: "field", style: "flex:0 1 260px" }, sel),
+              h("button", { class: "btn", type: "button", onclick: async () => {
+                if ((sel.value || null) === (c.owner_id || null)) { toast("Nichts geändert."); return; }
+                await guard(sb.from("characters").update({ owner_id: sel.value || null }).eq("id", c.id), "Zuordnung gespeichert.");
+                await draw();
+              } }, "Zuordnung speichern"));
+          }))),
       h("details", { class: "panel", "data-admin": "newprofile", open: profOpen ? true : null, ontoggle: ev => { profOpen = ev.target.open; } }, h("summary", { class: "muted", style: "cursor:pointer" }, "Profil für ein neues Konto anlegen"), h("div", { class: "stack", style: "margin-top:10px" },
         h("p", { class: "muted" }, "Das Konto (Benutzername und Passwort) legst du zuerst im Supabase-Dashboard an: Authentication, Users, „Add user“ mit „Auto Confirm User“, Adresse benutzername@kbn.invalid. Trage danach die dort angezeigte User-ID (UID) hier ein. Erst mit Profil ist die Person Mitglied."),
         h("div", { class: "row" }, h("div", { class: "field", style: "flex:2 1 300px" }, h("label", { for: "np-uid" }, "User-ID (UID)"), uid), h("div", { class: "field" }, h("label", { for: "np-name" }, "Anzeigename"), nn), h("div", { class: "field", style: "flex:0 1 170px" }, h("label", { for: "np-role" }, "Rolle"), nr),

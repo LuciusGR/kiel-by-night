@@ -2148,6 +2148,16 @@ T("U351", "Wiki", "Ein Wiki-Verweis tief in einem langen Eintrag öffnet den Zie
   }
   return p;
 });
+T("U352", "Storyteller", "Gruppe: Jeder Charakter hat ein Auswahlfeld für den Spieler; Zuordnen ändert den Besitzer, „Ohne Spieler“ nimmt ihn aus der Charakterliste", async () => {
+  const p = await openApp("st", "chars"); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  const rows = p.locator("[data-assign]"); assert.equal(await rows.count(), 3, "eine Zeile je Charakter");
+  const chars = await db(p, "characters"), jo = chars.find(c => /Talschmidt/.test(c.name)); const row = p.locator('[data-assign="' + jo.id + '"]');
+  await row.locator("select").selectOption(P1ID); await row.getByRole("button", { name: "Zuordnung speichern" }).click(); await waitToast(p, /Zuordnung gespeichert/);
+  assert.equal((await db(p, "characters")).find(c => c.id === jo.id).owner_id, P1ID);
+  await row.locator("select").selectOption(""); await p.locator('[data-assign="' + jo.id + '"]').getByRole("button", { name: "Zuordnung speichern" }).click(); await waitToast(p, /Zuordnung gespeichert/);
+  assert.equal((await db(p, "characters")).find(c => c.id === jo.id).owner_id, null);
+  await nav(p, "Charaktere"); await p.waitForTimeout(300); assert.ok(!(await p.locator(".cards .pc h3").allInnerTexts()).some(t => /Talschmidt/.test(t)), "ohne Spieler nicht in der Liste"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });

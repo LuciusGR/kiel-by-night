@@ -112,7 +112,7 @@ registerView("chars", async m => {
 });
 
 // ---------- Verwaltung (nur Storyteller): anlegen, Spieler zuordnen, löschen ----------
-function ownerSelect(id, current) {
+export function ownerSelect(id, current) {
   const people = [...S.profiles.values()].sort((a, b) => String(a.display_name).localeCompare(String(b.display_name), "de"));
   return h("select", { id }, h("option", { value: "" }, "— ohne Spieler —"),
     ...people.map(p => h("option", { value: p.id, selected: p.id === current ? true : null }, (p.display_name || "Ohne Namen") + (p.role === "st" ? " (Storyteller)" : ""))));
