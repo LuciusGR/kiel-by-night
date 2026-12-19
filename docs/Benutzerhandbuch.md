@@ -103,6 +103,7 @@ Weitere Teile des Bogens:
 
 Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und aktualisiert sich von selbst. Jede Karte nennt: Name (Charakter oder NPC), Beschriftung, Pool und Hunger, alle Würfel (Hunger-Würfel rot, Erfolge hervorgehoben, Zehnen gefüllt), das Urteil (Erfolg, Kritischer Erfolg, **Messy Critical**, Fehlschlag, Totaler Fehlschlag, **Bestialischer Fehlschlag**), die Zahl der Erfolge, gegebenenfalls die Schwierigkeit und die Uhrzeit. Ein Willenskraft-Neuwurf und ein Rouse Check erscheinen als eigener Eintrag.
 
+- **Wurf anfordern (seit 1.38.0):** Attribut und Fertigkeit aus der Auswahl, je Teil den Wert eintragen (bei einem Charakter kommt er aus dem Bogen), optional Zusatztext und Schwierigkeit. Beispiel: Wits (3) + Awareness (2).
 - **Storyteller:** Unter „Nur Storyteller“ gibt es den **Einfachen Wurf** (Name, Pool, Hunger, Schwierigkeit) und den **Wurf mit Attribut, Fertigkeit und Disziplin** (seit 1.37.0): NPC mit Werten von Hand oder Charakter (Werte und Hunger kommen aus dem Bogen und sind änderbar), dazu Modifikator und Schwierigkeit, „Probe werfen“.
 - **Würfeln** geht weiter im Charakterbogen, Abschnitt Würfeln. Dort führt der Link „Würfelprotokoll“ zum Bereich.
 - **Angeforderter Wurf:** Der Storyteller kann einen Wurf anfordern (für alle oder einen Charakter). Du siehst die Anforderung im Bereich Würfel („Zum Charakterbogen“) und am Bogen in der Auswahl „Angefordert vom Storyteller“. Die Auswahl setzt die Schwierigkeit; nach deinem Wurf ist die Anforderung für dich erledigt.

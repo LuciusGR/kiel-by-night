@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.38.0 – 19.12.2026
+- **Wurf anfordern mit Teilpools.** Statt des freien Textfelds wählt der Storyteller Attribut und Fertigkeit (oder „Zweites Attribut“) aus Auswahllisten wie am Charakterbogen und trägt je Teil den Wert von Hand ein; bei einem Charakter kommen die Werte aus dem Bogen (änderbar). Die Anforderung heißt dann z. B. „Wits (3) + Awareness (2)“, der Pool steht daneben. Der freie Text bleibt als optionaler Zusatz („Wits (3) · Wahrnehmung“). Browser-Test U343, U323 unverändert. Keine Datenbankänderung.
+
 ## 1.37.0 – 19.12.2026
 - **Würfeln steht oben am Charakterbogen.** Der Abschnitt Würfeln liegt jetzt direkt unter der Sprungleiste, vor Schnellleiste und Bogen (vorher ganz unten); in der Sprungleiste steht „Würfeln“ an erster Stelle.
 - **Zwei Wurfarten für den Storyteller** (Bereich Würfel, unter „Nur Storyteller“): „Einfacher Wurf“ mit Name, Pool, Hunger und Schwierigkeit (bisher „NPC-Wurf“) und neu „Wurf mit Attribut, Fertigkeit und Disziplin“: NPC mit Werten von Hand oder ein Charakter, dessen Werte und Hunger aus dem Bogen kommen (änderbar), dazu Modifikator und Schwierigkeit. Pool = Attribut + Fertigkeit + Disziplin + Modifikator. Der Wurf steht im Protokoll und löst die Animation aus. Browser-Test U342.

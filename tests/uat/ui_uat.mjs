@@ -2051,6 +2051,14 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
   await p.selectOption("#cx-who", { index: 1 }); await p.waitForTimeout(100); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
   r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
+T("U343", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkeits-Auswahl und eigenen Teilpools an (Wits (3) + Awareness (2)); bei einem Charakter kommen die Werte aus dem Bogen", async () => {
+  const p = await openApp("st", "dice"); await p.selectOption("#dreq-attr", "Wits"); await p.fill("#dreq-va", "3"); await p.selectOption("#dreq-skill", "s:Awareness"); await p.fill("#dreq-vs", "2");
+  assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 5/); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  let rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].label, "Wits (3) + Awareness (2)"); assert.equal(rq[0].character_id, null);
+  await p.selectOption("#dreq-who", { index: 1 }); await p.selectOption("#dreq-attr", "Strength"); const v = await p.inputValue("#dreq-va"); assert.ok(v !== "", "Wert aus dem Bogen");
+  await p.fill("#dreq-va", "4"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) · Tür aufbrechen" && r.character_id)); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

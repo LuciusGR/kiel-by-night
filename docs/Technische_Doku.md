@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.37.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.38.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -107,7 +107,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 - `name` und `clan` liegen als eigene Spalten. Gespeichert wird immer der ganze Bogen (**der letzte Speicherstand gewinnt**).
 - Bearbeiten dürfen Besitzer und ST. Ohne Recht gibt es nur die Ansicht ohne Umschalter.
 - Zahlenfelder (Blood Potency, XP) zeichnen den Bogen nicht neu, nur „XP frei“ wird nachgeführt.
-- **Würfeln oben (seit 1.37.0):** `diceWrap` steht in `viewSheet()` vor `quickWrap` und `wrap`. Der ST-Wurf mit Attribut, Fertigkeit und Disziplin ist `complexRoll()` in `dicelog.js` (importiert `ATTR`, `SKILLS`, `normSheet` aus `characters.js`, Modulzyklus nur zur Laufzeit), Test U342.
+- **Würfeln oben (seit 1.37.0):** `diceWrap` steht in `viewSheet()` vor `quickWrap` und `wrap`. Der ST-Wurf mit Attribut, Fertigkeit und Disziplin ist `complexRoll()` in `dicelog.js` (importiert `ATTR`, `SKILLS`, `normSheet` aus `characters.js`, Modulzyklus nur zur Laufzeit), Test U342. Seit 1.38.0 baut `stTools()` die Anforderung aus Attribut, Fertigkeit und Teilpools (`dreq-attr`, `dreq-skill`, `dreq-va`, `dreq-vs`, Zusatztext `dreq-label`); `label` der Anforderung ist Text („Wits (3) + Awareness (2)“). Test U343.
 - **Schnellleiste (seit 1.32.0):** `quickBar()` in `viewSheet()`, sichtbar wenn `canEdit` (auch im Modus Ansicht). Logik in `web/js/quick_logic.js` (`damage()`, `heal()`, `rouse()`, `snapshot()`/`restore()`, `summary()`; Test `node tests/quick_test.mjs`). `damage()` ordnet den Tracker wie auf dem Papierbogen (schwer, oberflächlich, leer) und wandelt bei vollem Tracker oberflächlich in schwer. Rückgängig-Stapel (20) nur im Speicher der Seite. `dicePanel(s, c, apply)` bekommt dieselben Aktionen (`apply.rouse`, `apply.spendWp`), damit Rouse Check und Willenskraft-Neuwurf eintragen; `drawSheet()` zeichnet Bogen und Leiste neu, ohne das Würfelergebnis zu verlieren.
 
 ### 4.4 Karten (`map.js`)

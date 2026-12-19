@@ -76,11 +76,24 @@ registerView("dice", async m => {
 // Nur ST: Wurf anfordern und für NPCs würfeln
 function stTools(after) {
   const who = h("select", { id: "dreq-who", "aria-label": "Für wen" }, h("option", { value: "" }, "Alle"), ...S.chars.map(c => h("option", { value: c.id }, c.name)));
-  const label = h("input", { id: "dreq-label", type: "text", maxlength: 120, placeholder: "z. B. Wahrnehmung + Aufmerksamkeit" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  // Teilpools wie am Charakterbogen: Attribut und Fertigkeit aus der Auswahl, je mit eigenem Wert (bei einem Charakter aus dem Bogen vorbelegt, änderbar)
+  const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
+  const ra = h("select", { id: "dreq-attr", "aria-label": "Attribut" }, h("option", { value: "" }, "— ohne —"), ...attrs.map(n => h("option", { value: n }, n)));
+  const rs = h("select", { id: "dreq-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"), h("optgroup", { label: "Fertigkeiten" }, ...skills.map(n => h("option", { value: "s:" + n }, n))), h("optgroup", { label: "Zweites Attribut" }, ...attrs.map(n => h("option", { value: "a:" + n }, n))));
+  const rva = h("input", { id: "dreq-va", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" }), rvs = h("input", { id: "dreq-vs", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" });
+  const label = h("input", { id: "dreq-label", type: "text", maxlength: 80, placeholder: "optional, z. B. Wahrnehmung" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const poolHint = h("span", { class: "mono", "data-dreq-pool": "1" });
+  const sheetOf = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
+  const paintReq = () => { const t = (Number(rva.value) || 0) * (ra.value ? 1 : 0) + (Number(rvs.value) || 0) * (rs.value ? 1 : 0); poolHint.textContent = ra.value || rs.value ? "Pool " + t : ""; };
+  const prefill = () => { const sh = sheetOf(); if (sh) { rva.value = ra.value ? sh.attr[ra.value] || 0 : ""; const v = rs.value; rvs.value = !v ? "" : v[0] === "s" ? (sh.skills[v.slice(2)] || {}).v || 0 : sh.attr[v.slice(2)] || 0; } else { if (!ra.value) rva.value = ""; if (!rs.value) rvs.value = ""; } paintReq(); };
+  for (const el of [who, ra, rs]) el.addEventListener("change", prefill); for (const el of [rva, rvs]) el.addEventListener("input", paintReq);
+  const part = (name, v) => name + (v !== "" && v != null ? " (" + Math.max(0, Math.floor(Number(v)) || 0) + ")" : "");
   const send = async () => {
-    if (!label.value.trim()) { toast("Bitte eintragen, worauf gewürfelt werden soll.", true); return; }
-    await guard(sb.from("dice_requests").insert({ character_id: who.value || null, label: label.value.trim(), difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }), "Wurf angefordert.");
-    label.value = ""; diff.value = ""; await after();
+    const parts = [ra.value ? part(ra.value, rva.value) : null, rs.value ? part(rs.value.slice(2), rvs.value) : null].filter(Boolean);
+    const text = label.value.trim(), lab = (parts.join(" + ") + (parts.length && text ? " · " : "") + text).slice(0, 120);
+    if (!lab) { toast("Bitte Attribut oder Fertigkeit wählen oder eintragen, worauf gewürfelt werden soll.", true); return; }
+    await guard(sb.from("dice_requests").insert({ character_id: who.value || null, label: lab, difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }), "Wurf angefordert.");
+    label.value = ""; diff.value = ""; ra.value = ""; rs.value = ""; rva.value = ""; rvs.value = ""; paintReq(); await after();
   };
   const nl = h("input", { id: "npc-label", type: "text", maxlength: 80, placeholder: "z. B. Aniq" }), np = h("input", { id: "npc-pool", type: "number", min: 1, max: 30, value: 5, style: "max-width:90px" }), nh = h("input", { id: "npc-hunger", type: "number", min: 0, max: 5, value: 0, style: "max-width:90px" }), nd = h("input", { id: "npc-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
   const npc = async () => {
@@ -89,8 +102,11 @@ function stTools(after) {
   };
   return h("div", { class: "panel stack", "data-st-dice": "1" }, h("span", { class: "badge st", style: "align-self:flex-start" }, "Nur Storyteller"),
     h("h4", { class: "eyebrow", style: "margin:0" }, "Wurf anfordern"),
-    h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who), h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Worauf"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
-      h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern")),
+    h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who),
+      h("div", { class: "field" }, h("label", { for: "dreq-attr" }, "Attribut"), ra), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-va" }, "Wert"), rva),
+      h("div", { class: "field" }, h("label", { for: "dreq-skill" }, "Fertigkeit"), rs), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-vs" }, "Wert"), rvs),
+      h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Zusatztext"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
+      h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern"), poolHint),
     h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Einfacher Wurf (nur Pool und Schwierigkeit)"),
     h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "npc-label" }, "Wer"), nl), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-pool" }, "Pool"), np),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-hunger" }, "Hunger"), nh), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-diff" }, "Schwierigkeit"), nd),
