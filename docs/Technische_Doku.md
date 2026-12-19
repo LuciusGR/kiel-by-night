@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.33.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.34.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -271,6 +271,8 @@ Wichtig: Die Spalte `role` ist per Spalten-GRANT änderbar. Der Trigger `profile
 - **Stabile Schlüssel:** `npcs[].id` ist die frühere Notion-Seiten-ID (`notion_id` im Frontmatter der Figur); Kartenpositionen (`map_positions`), `scene_npcs.notion_id` und `document_links.node_key` bleiben gültig. Kanten-IDs sind Hashes aus Enden, Richtung und Notiz (`brain-e-…`); ändert sich eine Kante, ändert sich ihre ID.
 - **Änderungen auf der ST-Karte** gehen weiter über `st_map_changes` und den Stapel, der aber im Brain umgesetzt wird (`docs/Brain_Batch_v2.md`).
 - **Betrieb:** GitHub-Secrets im Brain-Repo `SUPABASE_URL`, `EXPORT_TOKEN` (gleiches Secret wie Spielerkarte-Sync); Supabase-Secret `EXPORT_TOKEN`. Kein Notion-Token mehr nötig.
+
+- **Spielerkarte sichern und wiederherstellen (seit 1.34.0):** `spielerkarte-export` (GET, Token) liefert `kbn-spielerkarte/2` mit allen Spalten und den Positionen (`scope = 'player'`). Der Brain-Workflow „Spielerkarte-Sync“ legt daraus `wiki/beziehungen/spielerkarte-daten.json` an. `spielerkarte-restore` (POST, Token) nimmt diese Datei entgegen: Body `{ apply, replace, data }`; ohne `apply` nur Zusammenfassung, mit `replace` werden zusätzlich Knoten und Kanten gelöscht, die nicht in der Datei stehen (Kanten und Positionen der gelöschten Knoten gehen mit). Aufruf im Brain: `node tools/spielerkarte-restore.mjs [--apply] [--replace] [--file ...]`. Seit dem Zusatz in 1.34.0 gehören auch die verknüpften Dokumente der Spielerkarte dazu (`document_links` mit scope `player`, Dokumentzeilen, Dateien als Base64; je Datei höchstens 3 MB, gesamt 12 MB). Grenzen: Datei höchstens 17 MB, 1000 Knoten, 5000 Kanten; nicht enthalten sind Verknüpfungen der ST-Karte und Dokumente ohne Verknüpfung zur Spielerkarte.
 
 ## 7. Edge Function `notion-proxy` (bis 1.32.0, entfernt)
 
