@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.51.0 – 19.12.2026
+- **Wiki der Website wird ins Brain gespiegelt (eigener Bereich „Website-Wiki“, nicht kanonisch).** Bisher gingen Wiki-Einträge nur vom Brain in die Website (einmalige Befüllung), nie zurück. Neue Edge Function `wiki-export` (nur lesend, Lesetoken `EXPORT_TOKEN`, Format `kbn-wiki/1`) liefert Kategorien und alle Seiten, auch versteckte. Das Brain legt sie unter `wiki/website-wiki/` ab und kennzeichnet jede Seite mit `kanonisch: false`. Migration `20261219210000_wiki_export_grants_v1_51` (nur SELECT für `service_role` auf `wiki_categories` und `wiki_pages`, Policies unverändert). Edge-Function-Tests F45, F46 (52 Fälle).
+
 ## 1.50.1 – 19.12.2026
 - **Wiki am PC breiter.** Die Eintragsliste wächst mit dem Fenster (260 bis 520 px statt fest 260), die Kategorienspalte ebenfalls (200 bis 300 px), und der Text des Eintrags füllt die restliche Breite statt bei 68 Zeichen zu enden (ab 1001 px). Schmale Ansicht unverändert. Nur CSS, keine Datenbankänderung.
 
