@@ -1,4 +1,4 @@
--- Kiel by Night · Dokumente mit Wiki-Seiten verknüpfen (v1.53)
+-- Kiel by Night · Dokumente mit Wiki-Seiten verknüpfen (v1.54)
 -- Neuer Geltungsbereich 'wiki' in document_links: node_key = wiki_pages.id (als Text). Wer die Wiki-Seite lesen darf
 -- (RLS auf wiki_pages, also auch versteckte Seiten nur für den ST) und das Dokument sieht (Entwürfe nur ST),
 -- sieht, legt an und löst die Verknüpfung. Wird die Seite gelöscht, verschwinden ihre Verknüpfungen.
