@@ -1,8 +1,9 @@
 // Kiel by Night · Geometrie und Drehungen für die Würfelanimation (reine Funktionen, ohne DOM, Test: tests/dice_anim_test.mjs)
 // Ein D10 ist ein fünfseitiges Trapezoeder: zwei Spitzen (oben, unten), zwei Ringe aus je fünf Ecken, zehn Drachenflächen.
 // Koordinaten: x nach rechts, y nach unten, z zum Betrachter.
-// Zahlen wie auf einem echten D10: um einen Pol die ungeraden Werte (1, 3, 5, 7, 9), um den anderen die geraden (4, 2, 10, 8, 6);
-// gegenüberliegende Flächen ergeben zusammen 11 (Fläche k oben liegt gegenüber der unteren Fläche (k + 2) mod 5).
+// Zahlen wie auf einem echten D10 (beschriftet 0 bis 9, die 0 zählt als 10): um einen Pol die ungeraden Werte (1, 3, 5, 7, 9),
+// um den anderen die geraden (2, 10, 8, 6, 4); gegenüberliegende Flächen ergeben als Ziffern zusammen 9 ((0,9), (1,8), (2,7), (3,6), (4,5)).
+// Fläche k oben liegt gegenüber der unteren Fläche (k + 2) mod 5.
 
 const C36 = Math.cos(Math.PI / 5), Z0 = (1 - C36) / (1 + C36); // Ringhöhe, damit alle vier Ecken einer Fläche in einer Ebene liegen (Spitze bei z = ±1)
 const ang = deg => deg * Math.PI / 180;
@@ -27,8 +28,8 @@ export const FACES = (() => {
   });
 })();
 
-// Wurfwert (1 bis 10) je Fläche: oben 1, 3, 5, 7, 9, unten (gegenüber, Summe 11) 4, 2, 10, 8, 6
-export const FACE_VALUE = (() => { const v = []; for (let k = 0; k < 5; k++) v[k] = 2 * k + 1; for (let j = 0; j < 5; j++) v[5 + j] = 11 - v[(j + 3) % 5]; return v; })();
+// Wurfwert (1 bis 10) je Fläche: oben 1, 3, 5, 7, 9, unten 2, 10, 8, 6, 4 (gegenüber: Ziffernsumme 9, 0 = 10)
+export const FACE_VALUE = (() => { const v = []; for (let k = 0; k < 5; k++) v[k] = 2 * k + 1; for (let j = 0; j < 5; j++) { const dgt = 9 - (v[(j + 3) % 5] % 10); v[5 + j] = dgt === 0 ? 10 : dgt; } return v; })();
 export const faceIndex = value => FACE_VALUE.indexOf(value);
 
 // Quaternionen [w, x, y, z]

@@ -2039,7 +2039,7 @@ T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hung
   await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas", label: "Wahrnehmung" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq (NPC)", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
   await p.waitForTimeout(900);
   assert.equal(await p.locator("[data-roll]").count(), 3);
-  assert.deepEqual(await p.locator("[data-roll-verdict]").allInnerTexts().then(a => a.sort()), ["Bestialischer Fehlschlag", "Erfolg", "Messy Critical"]);
+  assert.deepEqual(await p.locator("[data-roll-verdict]").allInnerTexts().then(a => a.sort()), ["1 Erfolg", "Bestialischer Fehlschlag", "Messy Critical"]);
   assert.equal(await p.locator('[data-roll-flag="messy"] .die').count(), 4); assert.equal(await p.locator('[data-roll-flag="messy"] .die.hunger.ten').count(), 2);
   const t = await p.locator('[data-roll-flag="messy"]').innerText(); assert.match(t, /Lukas/); assert.match(t, /Wahrnehmung/); assert.match(t, /Pool 4 · Hunger 2/); assert.match(t, /5 Erfolge/);
   assert.match(await p.locator('[data-roll-flag="bestial"]').innerText(), /Johana[\s\S]*Pool 3 · Hunger 1/); return p;

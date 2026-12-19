@@ -39,7 +39,12 @@ export function rerollWillpower(roll, rand) {
   return { roll: { normal, hunger: roll.hunger.slice() }, rerolled: idx };
 }
 
-// Urteil als Text, für Würfelbogen und gemeinsames Protokoll. r: Ergebnis von evaluate() oder eine Zeile aus dice_rolls.
-export function verdictText(r) {
+// Ohne gesetzte Schwierigkeit gibt es kein „Erfolg“ oder „Fehlschlag“, nur die Zahl der Erfolge. Kritisch, Messy und Bestial
+// beschreiben die Würfel selbst und bleiben. d: Schwierigkeit (Standard: die der Zeile aus dice_rolls, sonst 0).
+export function isOpenResult(r, d = r.difficulty || 0) { return !(d > 0) && !r.bestial && !r.messy && !r.critical; }
+
+// Urteil als Text, für Würfelbogen, gemeinsames Protokoll und Animation. r: Ergebnis von evaluate() oder eine Zeile aus dice_rolls.
+export function verdictText(r, d = r.difficulty || 0) {
+  if (isOpenResult(r, d)) return r.successes > 0 ? r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") : "Keine Erfolge";
   return r.bestial ? "Bestialischer Fehlschlag" : r.messy ? "Messy Critical" : r.critical ? "Kritischer Erfolg" : r.win ? "Erfolg" : (r.totalFailure || r.successes === 0) ? "Totaler Fehlschlag" : "Fehlschlag";
 }

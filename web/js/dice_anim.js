@@ -6,7 +6,7 @@
 // (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn wie die normale Zehn, Hunger-Eins Totenschädel). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
 // geklickt oder getippt wird (kein Timer); dieser Klick geht normal weiter. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
-import { evaluate, verdictText } from "./dice.js";
+import { evaluate, verdictText, isOpenResult } from "./dice.js";
 import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
 
 // Welches Symbol zu welchem Würfel gehört. kind: "normal" | "hunger", v: 1 bis 10.
@@ -20,14 +20,14 @@ export function symbolFor(kind, v) {
 // Text und Farbe der Einblendung: nur Erfolg oder Fehlschlag, kritisch, messy, bestial. Rouse Check: bestanden oder misslungen.
 export function bannerFor(roll, difficulty = 0, kind = "pool") {
   if (kind === "rouse") { const ok = (roll.hunger[0] || 0) >= 6; return { text: ok ? "Rouse bestanden" : "Rouse misslungen", tone: ok ? "win" : "fail" }; }
-  const r = evaluate(roll, difficulty), text = verdictText(r);
+  const r = evaluate(roll, difficulty), text = verdictText(r, difficulty);
   return { text, tone: r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail" };
 }
 
 // Zweite Zeile der Einblendung wie im Protokoll, ohne die einzelnen Würfel: Erfolge gegen Schwierigkeit mit Differenz. Rouse Check: leer.
 export function detailFor(roll, difficulty = 0, kind = "pool") {
   if (kind === "rouse") return "";
-  const r = evaluate(roll, difficulty);
+  const r = evaluate(roll, difficulty); if (isOpenResult(r, difficulty)) return ""; // das Urteil nennt dann schon die Erfolge
   return r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (difficulty > 0 ? " gegen Schwierigkeit " + difficulty + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "");
 }
 
