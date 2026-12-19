@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.49.0 – 19.12.2026
+- **Charaktere dem Spieler zuordnen: in Storyteller, Gruppe.** Neuer Abschnitt „Charaktere zuordnen“: jede Zeile ein Charakter (freigegeben oder eingereicht) mit Auswahlfeld für die Person, auch „Ohne Spieler“, und „Zuordnung speichern“. Das Feld im Bogen unter „Verwaltung“ bleibt. Die Liste „Charaktere ohne Spieler“ in der Gruppe entfällt, sie steckt im neuen Abschnitt. Browser-Test U352. Keine Datenbankänderung (Besitzer ändern darf nur der Storyteller, wie bisher).
+
 ## 1.48.0 – 19.12.2026
 - **Charaktere ohne zugeordnete Person sind nur für den Storyteller lesbar (Datenbank).** Die Leserichtlinie `characters_select` verlangt für freigegebene, sichtbare Charaktere jetzt eine zugeordnete Person (`owner_id is not null`). Ein Spieler kann einen Bogen ohne Besitzer auch mit bekannter Adresse nicht mehr abrufen; der Storyteller sieht ihn weiter, der Besitzer seinen eigenen immer. Schreibrechte unverändert. Ein Spieler kann sich nicht selbst aussperren: Beim Erstellen verlangt die Einfüge-Richtlinie `owner_id = auth.uid()`, und nur der Storyteller darf den Besitzer ändern (Trigger). Migration `20261219180000_characters_ohne_spieler_v1_48`, Rechtetests R30 und R442 angepasst, neu R442a bis R442c (409 Fälle).
 
