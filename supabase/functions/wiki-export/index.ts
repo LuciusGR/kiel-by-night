@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const [c, p] = await Promise.all([
     sb.from("wiki_categories").select("id,name,sort,st_only").order("sort").order("name"),
-    sb.from("wiki_pages").select("id,category_id,title,tags,body,st_only,created_at,updated_at").order("title"),
+    sb.from("wiki_pages").select("id,category_id,title,tags,body,st_only,kanonisch,created_at,updated_at").order("title"),
   ]);
   if (c.error) return json(500, { ok: false, error: c.error.message });
   if (p.error) return json(500, { ok: false, error: p.error.message });

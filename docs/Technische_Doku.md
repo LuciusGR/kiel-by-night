@@ -184,7 +184,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `session_notes` | `session_number`, `author_id`, `body` |
 | `private_notes` | `owner_id`, `title`, `body` |
 | `wiki_categories` | `name`, `sort`, `st_only`, `created_by` |
-| `wiki_pages` | `category_id`, `title`, `tags`, `body`, `created_by` (unveränderlich), `updated_by`, `st_only` (Seite nur für den ST, seit 1.10.0) |
+| `wiki_pages` | `category_id`, `title`, `tags`, `body`, `created_by` (unveränderlich), `updated_by`, `st_only` (Seite nur für den ST, seit 1.10.0), `kanonisch` (seit 1.51.0, Standard `false`; nur der ST ändert es, Trigger `wiki_pages_guard_visibility`; die Oberfläche zeigt das Kennzeichen „nicht kanonisch“ nur dem ST, die Spalte selbst ist für Mitglieder per API lesbar) |
 | `documents` | Metadaten zu Dateien im Bucket, `draft` |
 | `document_links` | `document_id` (Cascade), `scope` (`player`, `st`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
 | `player_map_nodes` | `label` (eindeutig ohne Groß/Klein), `type`, `tags`, `description`, `is_pc`, `character_id` |
@@ -227,7 +227,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
 | `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten (nur Daten; durch `20261213130000` ersetzt) |
 | `20261217120000_dice_log_v1_30.sql` | Tabellen `dice_rolls` und `dice_requests` mit Rechten, 6 Policies, Trigger `dice_rolls_check`, Realtime (nur Schema, keine Daten) |
-| `20261219210000_wiki_export_grants_v1_51.sql` | SELECT auf `wiki_categories` und `wiki_pages` für `service_role` (Edge Function `wiki-export`), Policies unverändert |
+| `20261219210000_wiki_export_grants_v1_51.sql` | SELECT auf `wiki_categories` und `wiki_pages` für `service_role` (Edge Function `wiki-export`), Spalte `wiki_pages.kanonisch`, Trigger `wiki_pages_guard_visibility` erweitert, Policies unverändert |
 | `20261219200000_session_desires_v1_50.sql` | Spalte `desires` in `session_rsvps` (Freitext, höchstens 300 Zeichen, Rechte unverändert) |
 | `20261218060000_session_rsvp_v1_32.sql` | Tabelle `session_rsvps` mit Rechten (SELECT, INSERT, UPDATE, DELETE für `authenticated`, `anon` ohne), 4 Policies. Policies 75 → 79 (nur Schema, keine Daten) |
 | `20261213130000_wiki_themen_v1_29_1.sql` | Wiki-Seiten thematisch neu geordnet: Kategorie „Disziplinen“ (15 Seiten) und „Regeln“ (5 Seiten), ersetzt die Seiten der v1.29-Migration (nur Daten, kein Schema) |
@@ -399,7 +399,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
-- **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46.
+- **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
 - **19.12.2026 (Version 1.50.0):** Desires je Session in `session_rsvps` (Migration `20261219200000`), Eingabe und Anzeige in `rsvpBox()`, Tests R514, R515, U331.
 - **19.12.2026 (Version 1.35.0):** Würfelanimation als Vollbild-Overlay (`dice_anim.js`), Test U341 und `dice_anim_test.mjs`.
 - **19.12.2026 (Version 1.34.1):** Würfeln: Disziplin als dritter, optionaler Pool-Bestandteil (getrennte Auswahlen Fertigkeit und Disziplin), Abschnitt Würfeln im Bogen, Test U340.
