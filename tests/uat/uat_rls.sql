@@ -511,6 +511,8 @@ begin
   perform pg_temp.q('R507', 'Zweite Spielerin sagt ab', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'no')$x$, 'rows=1');
   perform pg_temp.q('R508', 'Alle Mitglieder sehen alle Antworten', p2, 'authenticated', $x$select count(*) from public.session_rsvps where session_number = 9501$x$, 'n=2');
   perform pg_temp.q('R513', 'ohne Profil: sieht keine Antworten', nop, 'authenticated', $x$select count(*) from public.session_rsvps$x$, 'n=0');
+  perform pg_temp.q('R514', 'Desires bis 300 Zeichen werden gespeichert', p1, 'authenticated', $x$update public.session_rsvps set desires = repeat('x', 300) where session_number = 9501$x$, 'rows=1');
+  perform pg_temp.q('R515', 'Desires über 300 Zeichen werden abgelehnt', p1, 'authenticated', $x$update public.session_rsvps set desires = repeat('x', 301) where session_number = 9501$x$, 'err');
   perform pg_temp.q('R509', 'Spieler: ändert fremde Antwort nicht', p1, 'authenticated', format($x$update public.session_rsvps set status = 'yes' where user_id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R510', 'Spieler: löscht fremde Antwort nicht', p1, 'authenticated', format($x$delete from public.session_rsvps where user_id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R511', 'Spieler: nimmt eigene Antwort zurück', p1, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
