@@ -293,6 +293,8 @@ async function viewSheet(m, id) {
       const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · bestanden, Hunger bleibt " + r.hunger : " · misslungen, Hunger jetzt " + r.hunger); drawSheet();
     };
     const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
+    // Kästchen wie in der Übersicht: oberflächlich = Querstrich, schwer = gefüllt mit Kreuz (V5 Grundregelwerk S. 123-130)
+    const trk = (arr, len, label) => h("span", { class: "boxes", role: "img", "data-quick-boxes": label, "aria-label": label + ": " + trackText(arr, len) }, ...Array.from({ length: len }, (_, i) => h("span", { class: (arr[i] | 0) ? "s" + (arr[i] | 0) : "" })));
     const last = undo[undo.length - 1];
     return h("div", { class: "panel quickbar no-print", "data-quickbar": "1" },
       h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Schnellleiste"), h("span", { class: "mono", "data-quick-state": "1" }, summary(sheet, hmaxOf(), wmaxOf()))),
@@ -301,18 +303,18 @@ async function viewSheet(m, id) {
           b("−1", "Hunger −1", step("Hunger −1", () => { sheet.hunger = clampHunger(sheet.hunger - 1); })),
           b("+1", "Hunger +1", step("Hunger +1", () => { sheet.hunger = clampHunger(sheet.hunger + 1); })),
           b("Rouse", "Rouse Check würfeln und Hunger eintragen", doRouse, " primary")),
-        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"), trk(sheet.wp, wmaxOf(), "Willpower"),
           b("ausgeben", "Willpower ausgeben (oberflächlich)", step("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; })),
           b("schwer", "Willpower schwerer Schaden", step("Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; })),
           b("zurück", "Willpower 1 zurück", step("Willpower zurück", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
-        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"), trk(sheet.health, hmaxOf(), "Health"),
           b("oberfl.", "Health oberflächlicher Schaden", step("Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; })),
           b("schwer", "Health schwerer Schaden", step("Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; })),
           b("heilen", "Health 1 oberflächlich heilen", step("Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); })))),
       h("div", { class: "row", style: "align-items:center" },
         h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
         h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
-      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
+      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
   }
   const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? quickBar() : ""); };
   const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
@@ -338,6 +340,7 @@ export function dotsUI(val, max, editable, set, label) {
   return d;
 }
 const STATES = ["leer", "oberflächlich", "schwer"];
+function trackText(arr, len) { const a = Array.from({ length: len }, (_, i) => arr[i] | 0); const n = v => a.filter(x => x === v).length; return n(2) + " schwer, " + n(1) + " oberflächlich, " + n(0) + " frei"; }
 function trackUI(arr, len, editable, set, label) {
   const b = h("span", { class: "boxes" });
   for (let i = 0; i < len; i++) {
@@ -469,6 +472,7 @@ function sectionNav(root) {
 
 // Würfeln: Pool aus Attribut + Fertigkeit + Disziplin (Fertigkeit und Disziplin je optional) + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
 // apply (nur wer den Bogen ändern darf): Rouse und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein.
+let diceOpen = true;   // Würfelbereich ein- oder ausgeklappt (bleibt beim Neuzeichnen erhalten)
 function dicePanel(s, c, apply) {
   loadRuleLinks();
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
@@ -504,7 +508,7 @@ function dicePanel(s, c, apply) {
       !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
   }
   paintPool();
-  return h("div", { class: "panel stack no-print", "data-sec": "Würfeln" }, h("h4", { class: "eyebrow", style: "margin:0" }, "Würfeln"),
+  return h("details", { class: "panel stack no-print dice-panel", "data-sec": "Würfeln", open: diceOpen ? true : null, ontoggle: e => { diceOpen = e.target.open; } }, h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfeln und Protokoll"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit"), b), h("div", { class: "field" }, h("label", { for: "dice-disc" }, "Disziplin"), dsel),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
     h("p", { class: "muted", style: "font-size:.86rem;margin:0" }, "Fertigkeit und Disziplin sind je optional. Die meisten Disziplin-Kräfte würfeln Attribut + Disziplin; Attribut + Fertigkeit + Disziplin gilt, wenn eine Kraft ihren Wert auf einen Wurf addiert (z. B. Potence: Prowess, Celerity: Fleetness; V5 S. 253, 264). Der Bonus aus Blood Potency (halbe BP) kommt über den Modifikator dazu."),
