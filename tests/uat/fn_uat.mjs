@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply") };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
@@ -42,7 +42,7 @@ async function scenario(id, fn, name, opts, run) {
       writes.push({ method, table: "storage", url, body: decodeURIComponent(sm[1]) });
       return J(200, { Key: "documents/" + sm[1] });
     }
-    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes)/);
+    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes|wiki_categories|wiki_pages)/);
     if (tm) {
       const tb = tm[1];
       if (method === "GET") return J(200, o.tables[tb] || []);
@@ -118,6 +118,13 @@ await scenario("F44", "spielerkarte-export", "Zu große oder fehlende Datei: Ein
   const j = await js(await call(exp(TOKEN))); assert.equal(j.documents.length, 2); assert.ok(j.documents.every(x => x.file_b64 === null && x.file_skipped));
 });
 await scenario("F42", "spielerkarte-export", "Der Abzug schreibt nichts und lehnt POST ab", {}, async ({ call }) => { assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN } })).status, 405); });
+
+// ---- wiki-export ----
+await scenario("F45", "wiki-export", "Ohne Token: 401, falsches Token: 401, POST: 405", {}, async ({ call }) => { assert.equal((await call(exp(null))).status, 401); assert.equal((await call(exp("x".repeat(40)))).status, 401); assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN } })).status, 405); });
+await scenario("F46", "wiki-export", "Abzug: Format kbn-wiki/1 mit Kategorien und Seiten (auch st_only), schreibt nichts", { tables: { wiki_categories: [{ id: N1, name: "Regeln", sort: 1, st_only: false }], wiki_pages: [{ id: N2, category_id: N1, title: "Hunger", tags: [], body: "Text", st_only: true }] } }, async ({ call, writes }) => {
+  const r = await call(exp(TOKEN)); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.format, "kbn-wiki/1");
+  assert.equal(j.categories.length, 1); assert.equal(j.pages[0].st_only, true); assert.equal(writes.length, 0);
+});
 
 // ---- spielerkarte-restore ----
 const FILE = { format: "kbn-spielerkarte/2", nodes: [

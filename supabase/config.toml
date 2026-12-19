@@ -14,6 +14,10 @@ verify_jwt = false
 # false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Lesetoken (Secret EXPORT_TOKEN).
 verify_jwt = false
 
+[functions.wiki-export]
+# false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Lesetoken (Secret EXPORT_TOKEN).
+verify_jwt = false
+
 [functions.brain-proxy]
 # false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf per auth.getUser() + is_st().
 verify_jwt = false

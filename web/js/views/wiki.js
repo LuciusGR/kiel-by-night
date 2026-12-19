@@ -56,7 +56,7 @@ registerView("wiki", async m => {
     const listBox = h("div", {});
     function drawList() {
       const l = inCat.filter(p => !q || (p.title + " " + p.body).toLowerCase().includes(q)).filter(p => !tag || (p.tags || []).includes(tag)).sort((a, b) => a.title.localeCompare(b.title, "de"));
-      listBox.replaceChildren(l.length ? h("div", { class: "list" }, ...l.map(p => h("button", { type: "button", "aria-current": String(cur === p.id), onclick: () => openPage(p.id) }, h("span", {}, p.title), S.isST && p.st_only ? h("span", { class: "badge st", style: "margin-left:6px" }, "versteckt") : null))) : h("div", { class: "empty" }, "Keine Seiten."));
+      listBox.replaceChildren(l.length ? h("div", { class: "list" }, ...l.map(p => h("button", { type: "button", "aria-current": String(cur === p.id), onclick: () => openPage(p.id) }, h("span", {}, p.title), S.isST && p.st_only ? h("span", { class: "badge st", style: "margin-left:6px" }, "versteckt") : null, S.isST && !p.kanonisch ? h("span", { class: "badge st", style: "margin-left:6px" }, "nicht kanonisch") : null))) : h("div", { class: "empty" }, "Keine Seiten."));
     }
     c2.replaceChildren(h("button", { class: "btn primary", type: "button", disabled: cat ? null : true, onclick: () => { cur = null; edit = true; route(null); draw(); revealOnNarrow(c3, NARROW); } }, "Neue Seite"), sI,
       tags.length ? h("div", { class: "chips" }, ...tags.map(t => h("button", { type: "button", class: "chip", "aria-pressed": String(!tag || tag === t), onclick: () => { tag = tag === t ? null : t; draw(); } }, "#" + t))) : null, listBox);
@@ -67,9 +67,10 @@ registerView("wiki", async m => {
     else if (p) {
       const c = catOf(p.category_id), bodyEl = body(p.body);
       c3.replaceChildren(h("article", { class: "article" },
-        h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "eyebrow" }, c ? (c.st_only ? c.name + " · nur für dich" : c.name) : "Ohne Kategorie", p.st_only ? " · versteckt" : ""),
+        h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "eyebrow" }, c ? (c.st_only ? c.name + " · nur für dich" : c.name) : "Ohne Kategorie", p.st_only ? " · versteckt" : "", S.isST && !p.kanonisch ? " · nicht kanonisch" : ""),
           h("div", { class: "row" },
             S.isST ? h("button", { class: "btn small", type: "button", onclick: async () => { await guard(sb.from("wiki_pages").update({ st_only: !p.st_only }).eq("id", p.id), p.st_only ? "Für alle Mitglieder sichtbar." : "Nur für dich sichtbar."); await load(); draw(); } }, p.st_only ? "Für alle sichtbar machen" : "Nur für ST sichtbar") : null,
+            S.isST ? h("button", { class: "btn small", type: "button", onclick: async () => { await guard(sb.from("wiki_pages").update({ kanonisch: !p.kanonisch }).eq("id", p.id), p.kanonisch ? "Als nicht kanonisch markiert." : "Als kanonisch bestätigt."); await load(); draw(); } }, p.kanonisch ? "Als nicht kanonisch markieren" : "Als kanonisch bestätigen") : null,
             h("button", { class: "btn small", type: "button", onclick: () => { edit = true; draw(); } }, "Bearbeiten"))),
         h("h2", { style: "margin-top:6px" }, p.title),
         (p.tags || []).length ? h("div", { class: "chips", style: "margin-top:8px" }, ...p.tags.map(t => h("span", { class: "chip" }, "#" + t))) : null,
