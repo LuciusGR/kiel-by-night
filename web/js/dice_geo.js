@@ -1,6 +1,8 @@
 // Kiel by Night · Geometrie und Drehungen für die Würfelanimation (reine Funktionen, ohne DOM, Test: tests/dice_anim_test.mjs)
 // Ein D10 ist ein fünfseitiges Trapezoeder: zwei Spitzen (oben, unten), zwei Ringe aus je fünf Ecken, zehn Drachenflächen.
-// Koordinaten: x nach rechts, y nach unten, z zum Betrachter. Fläche i trägt den Wurfwert i + 1.
+// Koordinaten: x nach rechts, y nach unten, z zum Betrachter.
+// Zahlen wie auf einem echten D10: um einen Pol die ungeraden Werte (1, 3, 5, 7, 9), um den anderen die geraden (4, 2, 10, 8, 6);
+// gegenüberliegende Flächen ergeben zusammen 11 (Fläche k oben liegt gegenüber der unteren Fläche (k + 2) mod 5).
 
 const C36 = Math.cos(Math.PI / 5), Z0 = (1 - C36) / (1 + C36); // Ringhöhe, damit alle vier Ecken einer Fläche in einer Ebene liegen (Spitze bei z = ±1)
 const ang = deg => deg * Math.PI / 180;
@@ -24,6 +26,10 @@ export const FACES = (() => {
     return { verts: q.verts, n, c, u, v };
   });
 })();
+
+// Wurfwert (1 bis 10) je Fläche: oben 1, 3, 5, 7, 9, unten (gegenüber, Summe 11) 4, 2, 10, 8, 6
+export const FACE_VALUE = (() => { const v = []; for (let k = 0; k < 5; k++) v[k] = 2 * k + 1; for (let j = 0; j < 5; j++) v[5 + j] = 11 - v[(j + 3) % 5]; return v; })();
+export const faceIndex = value => FACE_VALUE.indexOf(value);
 
 // Quaternionen [w, x, y, z]
 export const qmul = (a, b) => [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2], a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
@@ -53,6 +59,6 @@ export function slerp(a, b, t) {
 // Lage, in der die Fläche mit dem Wert value (1 bis 10) zum Betrachter zeigt und mit der Spitze nach oben steht:
 // R·n = +z, R·u = −y (oben am Bildschirm), R·v = +x. Zeilen von R: v, −u, n.
 export function faceUpQuat(value) {
-  const f = FACES[value - 1];
+  const f = FACES[faceIndex(value)];
   return matq([f.v[0], f.v[1], f.v[2], -f.u[0], -f.u[1], -f.u[2], f.n[0], f.n[1], f.n[2]]);
 }

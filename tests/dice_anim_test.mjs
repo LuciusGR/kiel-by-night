@@ -31,13 +31,18 @@ T("Zusatzzeile: Erfolge, Schwierigkeit und Differenz wie im Protokoll", () => {
   assert.equal(detailFor({ normal: [], hunger: [9] }, 0, "rouse"), "");
 });
 T("ohne Browser passiert nichts", () => { rollAnimation({ normal: [7], hunger: [] }); });
-import { FACES, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/js/dice_geo.js";
+import { FACES, FACE_VALUE, faceIndex, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/js/dice_geo.js";
 T("D10-Geometrie: zehn ebene Flächen, Normalen zeigen nach außen", () => {
   assert.equal(FACES.length, 10);
   for (const f of FACES) { assert.ok(dot(f.n, f.c) > 0); for (const p of f.verts) assert.ok(Math.abs(dot(sub(p, f.c), f.n)) < 1e-9, "eben"); }
 });
+T("Zahlen wie auf einem echten D10: gegenüber Summe 11, ein Pol ungerade, der andere gerade, jeder Wert einmal", () => {
+  assert.deepEqual([...FACE_VALUE].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.ok(FACE_VALUE.slice(0, 5).every(v => v % 2 === 1) && FACE_VALUE.slice(5).every(v => v % 2 === 0));
+  for (let i = 0; i < 10; i++) { const o = FACES.findIndex((g, j) => j !== i && dot(g.n, FACES[i].n) < -0.7 && dot(g.c, FACES[i].c) < 0 && Math.abs(g.c[2] + FACES[i].c[2]) < 1e-9 && Math.hypot(g.c[0] + FACES[i].c[0], g.c[1] + FACES[i].c[1]) < 1e-9); assert.ok(o >= 0, "Gegenfläche " + i); assert.equal(FACE_VALUE[i] + FACE_VALUE[o], 11); }
+});
 T("Endlage: Fläche des Wurfwerts zeigt zum Betrachter, Spitze oben", () => {
-  for (let v = 1; v <= 10; v++) { const m = qmat(faceUpQuat(v)), n = mvec(m, FACES[v - 1].n), u = mvec(m, FACES[v - 1].u);
+  for (let v = 1; v <= 10; v++) { const m = qmat(faceUpQuat(v)), n = mvec(m, FACES[faceIndex(v)].n), u = mvec(m, FACES[faceIndex(v)].u);
     assert.ok(Math.abs(n[2] - 1) < 1e-9 && Math.abs(u[1] + 1) < 1e-9, "Wert " + v); }
 });
 T("Drehung: Quaternionen bleiben normiert, Überblendung trifft das Ziel", () => {

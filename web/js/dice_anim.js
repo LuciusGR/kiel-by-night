@@ -7,7 +7,7 @@
 // geklickt oder getippt wird (kein Timer); dieser Klick geht normal weiter. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
 import { evaluate, verdictText } from "./dice.js";
-import { FACES, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
+import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
 
 // Welches Symbol zu welchem Würfel gehört. kind: "normal" | "hunger", v: 1 bis 10.
 export function symbolFor(kind, v) {
@@ -85,7 +85,7 @@ function drawDie(ctx, d, S) {
     const cx0 = inner.reduce((a, p) => a + p[0], 0) / 4, cy0 = inner.reduce((a, p) => a + p[1], 0) / 4, lx = LIGHT[0] * S * 0.7, ly = LIGHT[1] * S * 0.7, gr = ctx.createLinearGradient(cx0 + lx, cy0 + ly, cx0 - lx, cy0 - ly);
     gr.addColorStop(0, mix(c.rgb, k * 1.1, add * 1.15)); gr.addColorStop(1, mix(c.rgb, k * 0.88, add * 0.7)); ctx.fillStyle = gr; ctx.fill();
     ctx.lineWidth = Math.max(1, S * 0.03); ctx.strokeStyle = "rgba(255,255,255," + (0.07 * lam) + ")"; ctx.stroke(); // Kantenlicht
-    const sym = symbolFor(d.kind, i + 1); if (sym === "blank") continue;
+    const sym = symbolFor(d.kind, FACE_VALUE[i]); if (sym === "blank") continue;
     const ctr = P(f.c), u = mvec(m, f.u), v = mvec(m, f.v), kk = 1 / (1 - 0.1 * ctr[2]); // lokale x-Achse = v (rechts), y-Achse = −u (unten), Einheit = 1 Pixel bei frontaler Ansicht
     ctx.save(); poly(ctx, shrink(pts, 0.86)); ctx.clip(); ctx.transform(v[0] * kk, v[1] * kk, -u[0] * kk, -u[1] * kk, ctr[0], ctr[1]);
     ctx.globalAlpha = Math.min(1, 0.4 + n[2] * 0.9); const size = sc * 1.2;
