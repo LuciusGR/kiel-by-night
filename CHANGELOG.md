@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.46.1 – 19.12.2026
+- **Verweise springen zum Anfang des Ziels.** Ein Klick auf einen Wiki-Verweis, „Verlinkt von“ oder einen privaten Eintrag ließ auf breiten Bildschirmen die Scrollposition stehen, sodass man mitten im neuen Artikel landete. `revealOnNarrow()` in `lib.js` scrollt jetzt sofort (nicht weich, sonst endet der Lauf beim Austausch des Inhalts mitten drin) zum Anfang, auch breit, sobald der Anfang oberhalb der sichtbaren Fläche liegt; die feste Kopfzeile bleibt über `scroll-margin`. Zwischenüberschriften im Wiki (`.fmt-h`) haben jetzt ebenfalls `scroll-margin-top`, damit die Gliederung nicht unter der Kopfzeile landet. Der Sprung von der Karte zu einem Dokument zeigt dessen Anfang statt der Mitte. Browser-Test U351. Keine Datenbankänderung.
+
 ## 1.46.0 – 19.12.2026
 - **Alle Blöcke des Charakterbogens sind aufklappbar.** Schnellleiste, Kopf, Attribute, Fertigkeiten, Zustand, Disziplinen, Vorteile, Ziele, XP und Notizen haben wie Würfeln und Änderungen eine Überschrift zum Ein- und Ausklappen (Standard: offen). Der Zustand jedes Blocks bleibt beim Neuzeichnen des Bogens erhalten; die Sprungleiste öffnet den Block, zu dem sie springt, und hat neu den Eintrag „Schnellleiste“. Neu `fold()` in `characters.js`, Browser-Test U350. Keine Datenbankänderung.
 

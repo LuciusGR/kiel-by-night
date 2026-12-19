@@ -2127,6 +2127,19 @@ T("U350", "Charaktere", "Alle Blöcke des Bogens sind aufklappbar; der Zustand b
   await p.locator("nav.sheet-nav").getByRole("button", { name: "Attribute" }).click(); await p.waitForTimeout(200);
   assert.equal(await p.locator('details[data-sec="Attribute"]').evaluate(e => e.open), true, "Sprung öffnet den Block"); return p;
 });
+T("U351", "Wiki", "Ein Wiki-Verweis tief in einem langen Eintrag öffnet den Zielartikel am Anfang, unter der festen Kopfzeile (breit und schmal)", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
+  await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Ziel"); await p.fill("#wp-body", "Anfang\n" + "Zeile\n".repeat(150)); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
+  await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Quelle"); await p.fill("#wp-body", "Zeile\n".repeat(150) + "Weiter zu [[Ziel]]"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
+  for (const vp of [{ width: 1400, height: 800 }, { width: 420, height: 800 }]) {
+    await p.setViewportSize(vp); await p.waitForTimeout(200);
+    await p.locator(".list button", { hasText: "Quelle" }).first().click(); await p.waitForTimeout(300);
+    await p.locator(".article button.wlink", { hasText: "Ziel" }).scrollIntoViewIfNeeded(); await p.locator(".article button.wlink", { hasText: "Ziel" }).click(); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ t: document.querySelector(".article h2").getBoundingClientRect().top, hh: document.querySelector("header.top").getBoundingClientRect().height, h2: document.querySelector(".article h2").innerText }));
+    assert.equal(r.h2, "Ziel"); assert.ok(r.t >= r.hh - 2 && r.t < r.hh + 150, vp.width + " px: Überschrift bei " + r.t + ", Kopfzeile " + r.hh);
+  }
+  return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
