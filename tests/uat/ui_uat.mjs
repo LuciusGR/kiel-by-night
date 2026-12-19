@@ -2013,7 +2013,7 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   await p.evaluate(() => { window.__die = 2; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); await p.waitForTimeout(300);
   await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
-  await dice.getByRole("button", { name: "Würfelprotokoll" }).click(); await p.waitForTimeout(500); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+  await nav(p, "Würfel"); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
 });
 T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);

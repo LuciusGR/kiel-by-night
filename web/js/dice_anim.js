@@ -176,10 +176,17 @@ export function rollAnimation(roll, opts = {}) {
     for (const d of dice) drawDie(ctx, d, S);
     if (doneAt !== null) {
       const k = Math.min(1, (t - doneAt) / 0.2), size2 = Math.max(26, Math.min(64, W / 12));
-      ctx.save(); ctx.globalAlpha = k; ctx.font = "600 " + Math.round(size2 * (0.85 + 0.15 * k)) + "px Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(banner.text, W / 2, H * 0.12); ctx.fillStyle = TONE[banner.tone]; ctx.fillText(banner.text, W / 2, H * 0.12);
+      ctx.save(); ctx.globalAlpha = k; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      // Urteil: passt es nicht in die Breite, umbrechen (ein Wort je Zeile, z. B. „Messy / Critical“) und bei Bedarf verkleinern
+      const bs = Math.round(size2 * (0.85 + 0.15 * k)), maxW = W * 0.8; ctx.font = "600 " + bs + "px Georgia, serif";
+      let lines = [banner.text], fsz = bs; if (ctx.measureText(banner.text).width > maxW) lines = banner.text.split(" ");
+      const widest = () => Math.max(...lines.map(l => ctx.measureText(l).width));
+      if (widest() > maxW) { fsz = Math.max(14, bs * maxW / widest()); ctx.font = "600 " + fsz + "px Georgia, serif"; }
+      const lh = fsz * 1.05; let y = H * 0.12; ctx.lineWidth = Math.max(3, fsz / 10);
+      for (const l of lines) { ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(l, W / 2, y); ctx.fillStyle = TONE[banner.tone]; ctx.fillText(l, W / 2, y); y += lh; }
+      y += size2 * 0.85 - lh; // Abstand der Zusatzzeile wie bei einzeiligem Urteil, nach unten verschoben um die weiteren Zeilen
       if (detail) { let fs = Math.max(15, Math.min(30, W / 26)); ctx.font = "500 " + fs + "px Georgia, serif"; const wd = ctx.measureText(detail).width; if (wd > W * 0.92) { fs = Math.max(11, fs * W * 0.92 / wd); ctx.font = "500 " + fs + "px Georgia, serif"; }
-        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(detail, W / 2, H * 0.12 + size2 * 0.85); ctx.fillStyle = "#e9e3d3"; ctx.fillText(detail, W / 2, H * 0.12 + size2 * 0.85); }
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(detail, W / 2, y); ctx.fillStyle = "#e9e3d3"; ctx.fillText(detail, W / 2, y); }
       ctx.restore();
       if (t - doneAt > 0.25) return; // fertig gezeichnet: Bild bleibt stehen, bis erneut geklickt wird
     }

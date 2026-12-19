@@ -5,7 +5,7 @@ name: Deploy Pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tools/stamp-version.mjs", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Versionsnummer als Query in alle Importe, damit ein Update ohne Neuladen ankommt (Quelle: APP_VERSION in web/js/config.js)
+      - run: node tools/stamp-version.mjs web _site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

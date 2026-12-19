@@ -456,7 +456,7 @@ function sheetUI(data, s, ed, save, redraw) {
   return out;
 }
 
-// Aufklappbare Blöcke des Bogens (seit 1.45.0). Der Zustand bleibt pro Block beim Neuzeichnen und beim Wechsel des Bogens erhalten.
+// Aufklappbare Blöcke des Bogens (seit 1.46.0). Der Zustand bleibt pro Block beim Neuzeichnen und beim Wechsel des Bogens erhalten.
 const foldClosed = new Set();
 const FOLD_LABEL = { Kopf: "Kopf und Basisdaten", XP: "XP", Ziele: "Ziele und Vorhaben" };
 function fold(el, name) {
@@ -518,7 +518,7 @@ function dicePanel(s, c, apply) {
     out.replaceChildren(
       h("div", { class: "dice-row" }, ...dice(roll.normal, "normal", marked), ...dice(roll.hunger, "hunger")),
       h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), (isOpenResult(r, d) ? "" : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")) + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
-      ruleLink(r),
+      r.win && !r.critical && !r.messy ? null : ruleLink(r), // der allgemeine Link „Würfelergebnisse und Konsequenzen“ entfällt im Bogen
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,
       !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
@@ -527,10 +527,9 @@ function dicePanel(s, c, apply) {
   return h("details", { class: "panel stack no-print dice-panel", "data-sec": "Würfeln", open: diceOpen ? true : null, ontoggle: e => { diceOpen = e.target.open; } }, h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfeln und Protokoll"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit"), b), h("div", { class: "field" }, h("label", { for: "dice-disc" }, "Disziplin"), dsel),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
-    h("p", { class: "muted", style: "font-size:.86rem;margin:0" }, "Fertigkeit und Disziplin sind je optional. Die meisten Disziplin-Kräfte würfeln Attribut + Disziplin; Attribut + Fertigkeit + Disziplin gilt, wenn eine Kraft ihren Wert auf einen Wurf addiert (z. B. Potence: Prowess, Celerity: Fleetness; V5 S. 253, 264). Der Bonus aus Blood Potency (halbe BP) kommt über den Modifikator dazu."),
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
         const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
         out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check"), poolEl),
-    out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar." + (apply ? " Rouse Check und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein (Rückgängig in der Schnellleiste)." : "")));
+    out);
 }
