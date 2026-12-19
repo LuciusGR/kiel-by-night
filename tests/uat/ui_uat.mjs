@@ -2065,13 +2065,14 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
   await p.selectOption("#cx-who", { index: 1 }); await p.waitForTimeout(100); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
   r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
-T("U343", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkeits-Auswahl und eigenen Teilpools an (Wits (3) + Awareness (2)); bei einem Charakter kommen die Werte aus dem Bogen", async () => {
+T("U346", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkeits-Auswahl und eigenen Teilpools an (Wits (3) + Awareness (2)); bei einem Charakter kommen die Werte aus dem Bogen", async () => {
   const p = await openApp("st", "dice"); await p.selectOption("#dreq-attr", "Wits"); await p.fill("#dreq-va", "3"); await p.selectOption("#dreq-skill", "s:Awareness"); await p.fill("#dreq-vs", "2"); await p.fill("#dreq-mod", "1");
   assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 6/); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
   let rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].label, "Wits (3) + Awareness (2) +1"); assert.equal(rq[0].character_id, null);
   await p.selectOption("#dreq-who", { index: 1 }); await p.selectOption("#dreq-attr", "Strength"); const v = await p.inputValue("#dreq-va"); assert.ok(v !== "", "Wert aus dem Bogen");
   await p.fill("#dreq-va", "4"); await p.fill("#dreq-mod", "-1"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
   rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) −1 · Tür aufbrechen" && r.character_id)); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
