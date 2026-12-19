@@ -14,7 +14,7 @@ const TOKEN = "t".repeat(40);
 // ---------- Datenbank im Speicher ----------
 let db, failNpcInsert;
 function fresh(cache) {
-  db = { scenes: [], scene_npcs: [], notion_cache: cache ? [{ id: 1, payload: cache }] : [], chronicles: [{ id: "c-1", title: "Kiel by Night" }, { id: "c-2", title: "Hamburg Noir" }], session_info: [{ session_number: 18, chronicle_id: "c-2" }] };
+  db = { scenes: [], scene_npcs: [], brain_cache: cache ? [{ id: 1, payload: cache }] : [], chronicles: [{ id: "c-1", title: "Kiel by Night" }, { id: "c-2", title: "Hamburg Noir" }], session_info: [{ session_number: 18, chronicle_id: "c-2" }] };
   failNpcInsert = false;
 }
 let seq = 0;

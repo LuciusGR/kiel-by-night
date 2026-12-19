@@ -729,15 +729,15 @@ T("U132", "ST-Karte", "Spielercharakter, Tote und Platzhalter sind erkennbar", a
 T("U133", "ST-Karte", "In der Ansicht keine Hinzufügen-/Bearbeiten-/Löschen-Knöpfe (Bearbeiten nur im Modus Bearbeitung, siehe U310 bis U316)", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); assert.equal(await p.getByRole("button", { name: "Person/Ort hinzufügen" }).count(), 0); await cyEval(p, cy => cy.nodes()[0].emit("tap")); assert.equal(await p.locator(".map-panel").getByRole("button", { name: "Löschen" }).count(), 0); return p;
 });
-T("U134", "ST-Karte", "'Aus Notion neu laden' ruft die Function mit refresh=true auf", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); await p.getByRole("button", { name: "Aus Notion neu laden" }).click(); await p.waitForTimeout(1500);
+T("U134", "ST-Karte", "'Aus dem Brain neu laden' ruft die Function mit refresh=true auf", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await p.getByRole("button", { name: "Aus dem Brain neu laden" }).click(); await p.waitForTimeout(1500);
   const inv = await p.evaluate(() => window.__invokes); assert.equal(inv.at(-1).o.body.refresh, true); assert.match(await p.locator("main").innerText(), /\(frisch\)/); return p;
 });
-T("U135", "ST-Karte", "Notion-Fehler: verständliche Meldung mit Hinweis auf Function und Secret", async () => {
-  const p = await openApp("st", "st", { wait: 1500, notion: "error" }); const t = await p.locator(".map-canvas").innerText(); assert.match(t, /Notion konnte nicht gelesen werden: Notion 401/); assert.match(t, /NOTION_TOKEN/); return p;
+T("U135", "ST-Karte", "Brain-Fehler: verständliche Meldung mit Hinweis auf Function und Workflow", async () => {
+  const p = await openApp("st", "st", { wait: 1500, notion: "error" }); const t = await p.locator(".map-canvas").innerText(); assert.match(t, /Brain-Daten konnten nicht gelesen werden: Notion 401/); assert.match(t, /brain-proxy/); return p;
 });
 T("U136", "ST-Karte", "Warnung der Function (z. B. Cache nicht gespeichert) erscheint als Hinweis", async () => {
-  const p = await openApp("st", "st", { wait: 2000, notion: "warn" }); await waitToast(p, /Hinweis Notion: Cache nicht gespeichert/); return p;
+  const p = await openApp("st", "st", { wait: 2000, notion: "warn" }); await waitToast(p, /Hinweis Brain: Cache nicht gespeichert/); return p;
 });
 T("U137", "ST-Karte", "'Auf Spielerkarte': nur der Name, Typ leer (tragen die Spieler selbst ein), ohne Beschreibung/Tags; zweiter Klick legt kein Duplikat an", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); await cyEval(p, cy => cy.nodes().filter(n => n.data("label") === "Aniq")[0].emit("tap"));
@@ -1841,7 +1841,7 @@ T("U310", "ST-Karte", "Knoten ändern: Änderung wird vorgemerkt (nur geänderte
   assert.equal(r.kind, "npc_update"); assert.equal(r.target, "a1"); assert.equal(r.status, "pending"); assert.deepEqual(Object.keys(r.payload).sort(), ["Notizen", "Status"]);
   assert.equal(r.payload.Status, "Tot"); assert.equal(r.before.Status, "Aktiv"); assert.equal(r.before.Notizen, "Alt\nsehr alt");
   assert.equal(await cyEval(p, cy => cy.getElementById("a1").data("label")), "✎ Aniq"); assert.equal(await cyEval(p, cy => cy.getElementById("a1").data("dead")), true, "Status Tot wirkt sofort auf der Karte");
-  const t = await p.locator("[data-changes]").innerText(); assert.match(t, /Änderungen für Notion \(1\)/); assert.match(t, /Status: Aktiv → Tot/);
+  const t = await p.locator("[data-changes]").innerText(); assert.match(t, /Änderungen fürs Brain \(1\)/); assert.match(t, /Status: Aktiv → Tot/);
   assert.ok((await p.evaluate(() => window.__invokes)).every(i => i.o.body.refresh === false), "keine zusätzliche Notion-Anfrage durch das Vormerken");
   await stTap(p, "Aniq"); assert.equal(await mp(p).locator('[data-pending="edit"]').count(), 1, "Hinweis im Detailfeld"); return p;
 });

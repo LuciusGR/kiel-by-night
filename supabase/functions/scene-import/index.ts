@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
   const titles = new Set(here.filter((x: any) => (x.chronicle_id ?? null) === chronicleId).map((x: any) => String(x.title).trim().toLowerCase()));
   let pos = here.reduce((m: number, x: any) => Math.max(m, x.position || 0), 0);
 
-  const { data: cache } = await admin.from("notion_cache").select("payload").eq("id", 1).maybeSingle(); // ohne Cache: NPCs bleiben unverknüpft
+  const { data: cache } = await admin.from("brain_cache").select("payload").eq("id", 1).maybeSingle(); // ohne Cache: NPCs bleiben unverknüpft
   const npcList: NotionNpc[] = ((cache?.payload?.npcs ?? []) as any[]).filter((r) => r?.id && (r.name || r.label))
     .map((r) => ({ id: String(r.id), name: String(r.name || r.label || ""), label: String(r.label || "") }));
 

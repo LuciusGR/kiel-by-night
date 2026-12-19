@@ -60,17 +60,17 @@ export function parseScenes(text) {
   return { errors: [], data: { session: j.session ?? null, chronicle: typeof j.chronik === "string" ? j.chronik.trim() : "", scenes } };
 }
 
-// ---------- NPCs der ST-Karte (aus dem Notion-Cache der Edge Function) ----------
+// ---------- NPCs der ST-Karte (aus dem Brain-Cache der Edge Function) ----------
 let npcCache = null;
 export function resetNpcCache() { npcCache = null; }
 export async function loadNotionNpcs() {
   if (npcCache) return npcCache;
   let list = [];
   try {
-    const { data, error } = await sb.functions.invoke("notion-proxy", { body: { refresh: false } });
+    const { data, error } = await sb.functions.invoke("brain-proxy", { body: { refresh: false } });
     if (error || !data) throw error || new Error("leer");
     list = (data.npcs || []).filter(r => r.id).map(r => ({ id: r.id, name: r.name || r.label || "", label: r.label || "" })).filter(n => n.name);
-  } catch (_) { toast("NPCs aus Notion nicht erreichbar: Namen werden ohne Verknüpfung gespeichert.", true); }
+  } catch (_) { toast("NPCs aus dem Brain nicht erreichbar: Namen werden ohne Verknüpfung gespeichert.", true); }
   npcCache = list;
   return list;
 }

@@ -18,7 +18,7 @@ registerView("st", async m => {
   const tab = (S.arg && S.arg.tab) || "map";
   const tg = stTabs(tab);
   const body = h("div", {});
-  const sub = { map: "Nur für dich sichtbar. Die Karte liest aus Notion (NPCs, Beziehungen) und wird zwischengespeichert; „Aus Notion neu laden“ holt den aktuellen Stand.", private: "Nur für dich sichtbar: die privaten Notizen der Spieler, zum Lesen, Ändern und Löschen.", group: "Nur für dich sichtbar: Mitglieder, Rollen, Konten und die Sicherung." };
+  const sub = { map: "Nur für dich sichtbar. Die Karte liest aus dem Brain (NPCs, Beziehungen); „Aus dem Brain neu laden“ holt den aktuellen Stand.", private: "Nur für dich sichtbar: die privaten Notizen der Spieler, zum Lesen, Ändern und Löschen.", group: "Nur für dich sichtbar: Mitglieder, Rollen, Konten und die Sicherung." };
   m.append(head("Storyteller", sub[tab] || sub.map, tg), body);
   if (tab === "private") return stPrivate(body);
   if (tab === "group") return stGroup(body);
@@ -200,17 +200,17 @@ const NODE_FIELDS = [
 function notionSource(focus, panel) {
   let force = false, meta = null, payload = null, base = null, view = null, npcRaw = new Map(), relRaw = new Map();
   // Schreibzugriffe auf den Puffer: Fehler als Hinweis zeigen, dann weiterreichen (die Karte bleibt im Formular)
-  const NOCHANGE = { msg: "Keine Änderung gegenüber Notion." };
+  const NOCHANGE = { msg: "Keine Änderung gegenüber dem Brain." };
   const buffered = (fn, msg) => async (...a) => { try { const r = await fn(...a); toast(r && r.msg ? r.msg : msg); return r && r.msg ? undefined : r; } catch (e) { toast(errMsg(e), true); throw e; } };
-  async function fetchNotion() {
-    const { data, error } = await sb.functions.invoke("notion-proxy", { body: { refresh: force } });
+  async function fetchBrain() {
+    const { data, error } = await sb.functions.invoke("brain-proxy", { body: { refresh: force } });
     force = false;
     if (error) {
       let detail = "";
       try { const j = await error.context.json(); detail = j.message || j.error || ""; } catch (_) {}
-      throw new Error("Notion konnte nicht gelesen werden" + (detail ? ": " + detail : ".") + " (Edge Function notion-proxy, Secret NOTION_TOKEN prüfen)");
+      throw new Error("Brain-Daten konnten nicht gelesen werden" + (detail ? ": " + detail : ".") + " (Edge Function brain-proxy; falls leer: Workflow „Brain-Cache“ im Brain-Repo starten)");
     }
-    if (data.warning) toast("Hinweis Notion: " + String(data.warning).slice(0, 200), true);
+    if (data.warning) toast("Hinweis Brain: " + String(data.warning).slice(0, 200), true);
     meta = { fetched_at: data.fetched_at, source: data.source };
     return data;
   }
@@ -218,16 +218,16 @@ function notionSource(focus, panel) {
     // Bearbeitbar über den Puffer (Tabelle st_map_changes): nichts geht direkt nach Notion
     editable: true, freeLayout: true, sects: true, legend: true, exportName: "storytellerkarte", focus: focus || null,
     types: WESEN, nodeFields: NODE_FIELDS, descLabel: "Notizen", deleteLabel: "Zum Löschen vormerken",
-    formNote: "Die Änderung wird nur vorgemerkt. Sie geht erst als Stapel nach Notion, wenn du ihn übergibst (Feld unter der Karte).",
+    formNote: "Die Änderung wird nur vorgemerkt. Sie geht erst als Stapel ins Brain, wenn du ihn übergibst (Feld unter der Karte).",
     canEditNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
     canDeleteNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
-    noDeleteText: "Dieser Eintrag (Ort, Organisation) hat keine NPC-Seite in Notion und lässt sich hier nicht ändern.",
+    noDeleteText: "Dieser Eintrag (Ort, Organisation) hat keine NPC-Seite im Brain und lässt sich hier nicht ändern.",
     presetLayouts: [{ label: "Cluster-Anordnung", title: "Stellt die gespeicherte Gruppen-Anordnung wieder her (Figuren nach Beziehungen gruppiert)", positions: ST_CLUSTER_LAYOUT }],
-    reloadLabel: "Aus Notion neu laden",
+    reloadLabel: "Aus dem Brain neu laden",
     reload: async () => { force = true; },
     statusText: () => meta ? "Stand " + fmtDateTime(meta.fetched_at) + (meta.source === "cache" ? " (Cache)" : " (frisch)") : "",
     async load() {
-      if (force || !payload) payload = await fetchNotion();
+      if (force || !payload) payload = await fetchBrain();
       let changes = [];
       try { changes = await loadChanges(); } catch (e) { toast("Änderungspuffer nicht verfügbar: " + errMsg(e), true); }
       const positions = await loadPositions("st");
@@ -268,7 +268,7 @@ function notionSource(focus, panel) {
     nodeExtras: (n) => [
       n.raw && n.raw.id ? mentionsBox(n.raw.id) : null,
       n.raw && n.raw.id ? docLinksBox("st", n.raw.id, n.label, true) : null,
-      n.raw && /^https:\/\//.test(n.raw.url || "") ? h("a", { class: "btn small", href: n.raw.url, target: "_blank", rel: "noopener" }, "In Notion öffnen") : null,
+      n.raw && /^https:\/\//.test(n.raw.url || "") ? h("a", { class: "btn small", href: n.raw.url, target: "_blank", rel: "noopener" }, "Quelle öffnen") : null,
       n.pending === "new" ? null : h("button", { class: "btn small", type: "button", onclick: async () => {
         try { await ensurePlayerNode(n); toast("„" + n.label + "“ steht auf der Spielerkarte."); } catch (e) { toast("Fehler: " + (e.message || e), true); }
       } }, "Auf Spielerkarte"),
@@ -313,7 +313,7 @@ function mentionsBox(notionId) {
 // Dialog: Knoten mit ausgewählten Angaben auf die Spielerkarte bringen. Besteht der Knoten schon, werden nur die gewählten Angaben überschrieben.
 function revealDialog(n) {
   const sect = SEKTEN.find(x => x === String(n.raw.sekte || "").replace("Unabhaengig", "Unabhängig")) || "";
-  const opts = [["type", "Typ", n.type], ["sect", "Sekte", sect], ["description", "Beschreibung (deine Notizen aus Notion)", n.description]].filter(([, , v]) => v);
+  const opts = [["type", "Typ", n.type], ["sect", "Sekte", sect], ["description", "Beschreibung (deine Notizen aus dem Brain)", n.description]].filter(([, , v]) => v);
   const boxes = opts.map(([k, l, v]) => ({ k, v, el: h("input", { type: "checkbox", style: "width:auto", "data-reveal": k }), l }));
   const dlg = h("dialog", { "data-reveal-dialog": "1" }, h("div", { class: "stack" }, h("h3", {}, "„" + n.label + "“ auf die Spielerkarte"),
     h("p", { class: "muted" }, "Der Name wird immer übertragen. Hake an, was die Spieler zusätzlich sehen sollen. Nichts angehakt heißt: nur der Name."),
