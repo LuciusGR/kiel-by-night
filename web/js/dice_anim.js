@@ -126,10 +126,13 @@ export function rollAnimation(roll, opts = {}) {
   const finish = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); document.removeEventListener("keydown", onKey, true); if (current && current.cv === cv) current = null; };
   // Ausblenden erst bei erneutem Klick oder Tipp auf das Overlay (kein Timer). Das Overlay fängt die ganze Geste ab (Drücken, Loslassen,
   // Klick, Touch), darunter wird nichts ausgelöst. Es bleibt während des Ausblendens noch kurz stehen, damit kein später Klick durchfällt.
-  function dismiss() { if (dead) return; cv.style.opacity = "0"; setTimeout(finish, 250); }
+  let closing = false;
+  function dismiss() { if (dead || closing) return; closing = true; cv.style.opacity = "0"; setTimeout(finish, 250); }
   const swallow = e => { e.preventDefault(); e.stopPropagation(); };
-  for (const ev of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "touchmove", "contextmenu", "dblclick"]) cv.addEventListener(ev, swallow, { passive: false });
-  cv.addEventListener("click", e => { swallow(e); dismiss(); });
+  for (const ev of ["pointerdown", "mousedown", "mouseup", "touchstart", "touchmove", "contextmenu", "dblclick"]) cv.addEventListener(ev, swallow, { passive: false });
+  // Schließen beim Loslassen (pointerup/touchend): preventDefault auf touchstart/touchend unterdrückt auf Android den Klick.
+  // Der folgende Klick wird von der noch sichtbaren Fläche (0,25 s Ausblenden) geschluckt.
+  for (const ev of ["pointerup", "touchend", "click"]) cv.addEventListener(ev, e => { swallow(e); dismiss(); }, { passive: false });
   const onKey = e => { if (e.key === "Escape") { swallow(e); dismiss(); } };
   document.addEventListener("keydown", onKey, true);
   current = { cv, stop: finish };
