@@ -451,6 +451,17 @@ T("U353", "Wiki", "Nicht kanonisch: nur der ST sieht das Kennzeichen und kann es
   assert.equal((await db(p, "wiki_pages")).find(x => x.title === "Prinz").kanonisch, true); assert.doesNotMatch(await p.locator("article .eyebrow").first().innerText(), /nicht kanonisch/i);
   const q = await openApp("player", "wiki"); await q.locator(".list button", { hasText: "Prinz" }).click(); assert.doesNotMatch(await q.locator(".wiki-grid").innerText(), /nicht kanonisch|kanonisch bestätigen/i); return p;
 });
+T("U355", "Wiki", "Dokumente an Wiki-Seiten: Verknüpfen und Lösen am Eintrag, Anzeige als Block „Dokumente“, im Bereich Dokumente als Marke „Wiki: Titel“ mit Sprung zurück", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(400);
+  await p.evaluate(() => { const id = crypto.randomUUID(); window.__db.documents.push({ id, title: "Porträt Prinz", description: "", storage_path: "x/" + id + ".png", file_name: "p.png", content_type: "image/png", size_bytes: 1, draft: false, uploader_id: "11111111-1111-1111-1111-111111111111", created_at: new Date().toISOString() }); });
+  await nav(p, "Dokumente", 500); await nav(p, "Wiki", 700); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(500);
+  await p.locator("[data-doclinks=wiki]").getByLabel("Dokument verknüpfen").selectOption({ label: "Porträt Prinz" }); await p.locator("[data-doclinks=wiki]").getByRole("button", { name: "Verknüpfen", exact: true }).click(); await waitToast(p, /Verknüpft\./); await p.waitForTimeout(400);
+  const l = (await db(p, "document_links"))[0]; assert.equal(l.scope, "wiki"); assert.equal(l.node_key, (await db(p, "wiki_pages")).find(x => x.title === "Prinz").id);
+  assert.match(await p.locator("article [data-doclinks=wiki]").innerText(), /Porträt Prinz/);
+  await nav(p, "Dokumente", 700); const chip = p.locator(".doc", { hasText: "Porträt Prinz" }).locator("[data-doc-links] .chip"); assert.match(await chip.innerText(), /Wiki: Prinz/);
+  await chip.locator(".linkbtn").first().click(); await p.waitForTimeout(900); assert.match(await p.locator("article h2").innerText(), /Prinz/);
+  await p.getByRole("button", { name: "Verknüpfung lösen: Porträt Prinz" }).click(); await waitToast(p, /Verknüpfung gelöst/); assert.equal((await db(p, "document_links")).length, 0); return p;
+});
 T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
   assert.match(await p.locator("[data-backlinks]").innerText(), /Keine andere Seite verweist hierher/); assert.equal(await p.locator("[data-toc]").count(), 0, "ohne Überschriften keine Gliederung");

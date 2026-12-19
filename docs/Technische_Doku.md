@@ -124,7 +124,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 
 ### 4.5 Dokumente
 - Privater Bucket `documents`, Pfad `<uploader-uuid>/<zufall>-<bereinigter-name>`. Erlaubt: PDF, PNG, JPEG, WEBP, GIF, TXT, Markdown, höchstens 20 MB (Bucket-Limit und Prüfung im Browser). `documents` führt Titel, Beschreibung, Pfad, Größe, `draft` und Uploader. Öffnen über signierte URL (1 Stunde), Bildvorschau ebenso.
-- **Verknüpfungen mit Karten:** Tabelle `document_links` (`scope` `player` oder `st`, `node_key` = Knoten-ID der Spielerkarte bzw. Notion-ID des NPC, `label` = Name zum Zeitpunkt des Verknüpfens). Sprung von der Karte: `go("docs", { focus: <Dokument-ID> })`. Sprung vom Dokument: `go("map", { focus: <Knoten-ID> })` bzw. `go("st", { tab: "map", focus: <Notion-ID> })`. `docs.js` zeigt `st`-Verknüpfungen nur dem ST (zusätzlich zu RLS). Fehlt die Tabelle noch, bleibt die Liste leer.
+- **Verknüpfungen mit Karten:** Tabelle `document_links` (`scope` `player`, `st` oder `wiki` (seit 1.53.0), `node_key` = Knoten-ID der Spielerkarte, Notion-ID des NPC bzw. ID der Wiki-Seite, `label` = Name zum Zeitpunkt des Verknüpfens). Sprung von der Karte: `go("docs", { focus: <Dokument-ID> })`. Sprung vom Dokument: `go("map", { focus: <Knoten-ID> })` bzw. `go("st", { tab: "map", focus: <Notion-ID> })`. `docs.js` zeigt `st`-Verknüpfungen nur dem ST (zusätzlich zu RLS). Fehlt die Tabelle noch, bleibt die Liste leer.
 - **Bild drehen (seit 1.32.0):** Für JPEG, PNG und WEBP (`ROTATABLE` in `docs.js`) zeigt das Formular eine Vorschau mit „Drehen ↻“ (`data-rotate`, je Klick 90 Grad). `rotated(file)` zeichnet das Bild beim Hochladen gedreht auf ein Canvas und erzeugt eine neue Datei mit gleichem Namen und Typ. GIF bleibt ungedreht (Animation ginge verloren). Browser U339.
 
 ### 4.6 Sonstiges
@@ -186,7 +186,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `wiki_categories` | `name`, `sort`, `st_only`, `created_by` |
 | `wiki_pages` | `category_id`, `title`, `tags`, `body`, `created_by` (unveränderlich), `updated_by`, `st_only` (Seite nur für den ST, seit 1.10.0), `kanonisch` (seit 1.51.0, Standard `false`; nur der ST ändert es, Trigger `wiki_pages_guard_visibility`; die Oberfläche zeigt das Kennzeichen „nicht kanonisch“ nur dem ST, die Spalte selbst ist für Mitglieder per API lesbar) |
 | `documents` | Metadaten zu Dateien im Bucket, `draft` |
-| `document_links` | `document_id` (Cascade), `scope` (`player`, `st`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
+| `document_links` | `document_id` (Cascade), `scope` (`player`, `st`, `wiki`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
 | `player_map_nodes` | `label` (eindeutig ohne Groß/Klein), `type`, `tags`, `description`, `is_pc`, `character_id` |
 | `wiki_page_versions` | frühere Stände einer Wiki-Seite (seit 1.15.0): `page_id` (Cascade), `title`, `body`, `tags`, `saved_at`, `saved_by`. Schreibt nur der Trigger `wiki_pages_keep_version` (bei Änderung von Titel, Text oder Tags, höchstens 30 je Seite) |
 | `player_map_edges` | `from_node`, `to_node`, `label`, `direction` (directed, mutual, undirected), `description` |
@@ -222,6 +222,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120500_scenes_chronicle_v1_8.sql` | `scenes.chronicle_id` (Fremdschlüssel auf `chronicles`, `on delete set null`) und Index, Rechte unverändert |
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
+| `20261219220000_wiki_dokumente_v1_53.sql` | Scope `wiki` in `document_links`, drei Policies neu, Trigger `wiki_pages_links_cleanup` |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
 | `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
 | `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
@@ -251,7 +252,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `wiki_categories` | Mitglieder (`st_only` nur ST) | Mitglieder legen an (nicht `st_only`); umbenennen und löschen nur ST |
 | `wiki_pages` | je Kategorie sichtbar; mit `st_only` nur ST | in sichtbaren Kategorien anlegen und ändern; `st_only` setzen und ändern nur ST (Trigger `wiki_pages_guard_visibility`); löschen Ersteller und ST |
 | `documents` | Mitglieder (Entwürfe nur ST) | anlegen Mitglieder (Entwurf nur ST); Titel und Beschreibung ändern Uploader (nur eigene, veröffentlichte) und ST; Entwurf/Freigabe ST; löschen Uploader und ST. Das Spalten-GRANT erlaubt UPDATE nur auf `title`, `description`, `draft` |
-| `document_links` | `player`: Mitglieder, `st`: ST (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
+| `document_links` | `player`: Mitglieder, `st`: ST, `wiki`: Mitglieder, soweit sie die Wiki-Seite lesen dürfen (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
 | `dice_rolls` | alle Mitglieder | anlegen: nur eigene (`user_id` = Konto), `character_id` nur eigener Charakter oder ST; Trigger rechnet das Ergebnis nach; ändern: niemand; löschen: ST |
 | `dice_requests` | alle Mitglieder | anlegen und löschen: ST |
 | `session_rsvps` | alle Mitglieder | eigene Antwort anlegen, ändern, löschen; der ST löscht zusätzlich fremde |
@@ -451,3 +452,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung, Kartenfix, ST als Administrator.
 - **17.12.2026 (Version 1.31.0):** Edge Function `spielerkarte-export` und Migration `20261217200000_spielerkarte_export_grants_v1_31` für den regelmäßigen Abzug der Spielerkarte ins Brain (Abschnitt 4.16).
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
+- **19.12.2026 (Version 1.53.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.

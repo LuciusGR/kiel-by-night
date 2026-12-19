@@ -9,7 +9,7 @@ const TYPES = { pdf: "application/pdf", md: "text/markdown", txt: "text/plain", 
 const safeName = n => n.normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(-80) || "datei";
 
 registerView("docs", async m => {
-  let docs = [], editing = null, links = [], pLabels = new Map();
+  let docs = [], editing = null, links = [], pLabels = new Map(), wTitles = new Map();
   m.append(head("Dokumente", "Handouts, Karten, Bilder und Recherchen. Alle laden hoch, gelöscht wird nur, was man selbst hochgeladen hat."));
 
   const f = h("input", { type: "file", id: "up-file", accept: Object.values(TYPES).join(",") });
@@ -70,9 +70,10 @@ registerView("docs", async m => {
     if (error) { toast(errMsg(error), true); return; }
     docs = data;
     // Verknüpfungen mit Knoten der Karten (Spielerkarte für alle, Storytellerkarte nur ST); fehlen sie noch, bleibt die Liste leer
-    const [lk, pn] = await Promise.all([sb.from("document_links").select("*"), sb.from("player_map_nodes").select("id, label")]);
-    links = lk.error ? [] : lk.data.filter(l => l.scope === "player" || S.isST);
+    const [lk, pn, wp] = await Promise.all([sb.from("document_links").select("*"), sb.from("player_map_nodes").select("id, label"), sb.from("wiki_pages").select("id, title")]);
+    links = lk.error ? [] : lk.data.filter(l => l.scope !== "st" || S.isST);
     pLabels = new Map((pn.error ? [] : pn.data).map(x => [x.id, x.label]));
+    wTitles = new Map((wp.error ? [] : wp.data).map(x => [x.id, x.title]));
     // Vorschaubilder: signierte URLs (1 h), nur für Bilder
     const imgs = docs.filter(x => x.content_type.startsWith("image/")).map(x => x.storage_path);
     if (imgs.length) {
@@ -109,9 +110,9 @@ registerView("docs", async m => {
     const mine = links.filter(l => l.document_id === x.id);
     if (!mine.length) return null;
     return h("div", { class: "chips", "data-doc-links": "1" }, ...mine.map(l => {
-      const st = l.scope === "st", name = (st ? l.label : pLabels.get(l.node_key)) || l.label || "Knoten";
+      const st = l.scope === "st", wk = l.scope === "wiki", name = (st ? l.label : wk ? wTitles.get(l.node_key) : pLabels.get(l.node_key)) || l.label || "Knoten";
       return h("span", { class: "chip", style: "cursor:default" },
-        h("button", { class: "linkbtn", type: "button", title: st ? "Auf der Storytellerkarte zeigen" : "Auf der Spielerkarte zeigen", onclick: () => st ? go("st", { tab: "map", focus: l.node_key }) : go("map", { focus: l.node_key }) }, (st ? "ST: " : "") + name),
+        h("button", { class: "linkbtn", type: "button", title: st ? "Auf der Storytellerkarte zeigen" : wk ? "Wiki-Seite öffnen" : "Auf der Spielerkarte zeigen", onclick: () => st ? go("st", { tab: "map", focus: l.node_key }) : wk ? go("wiki", { page: l.node_key }) : go("map", { focus: l.node_key }) }, (st ? "ST: " : wk ? "Wiki: " : "") + name),
         h("button", { class: "linkbtn", type: "button", style: "margin-left:6px", "aria-label": "Verknüpfung lösen: " + name, onclick: async () => { await guard(sb.from("document_links").delete().eq("id", l.id), "Verknüpfung gelöst."); await load(); draw(); } }, "×"));
     }));
   }
