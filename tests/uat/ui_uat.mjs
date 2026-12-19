@@ -34,6 +34,8 @@ const live = [];
 
 async function openApp(role, hash = "start", o = {}) {
   const page = await browser.newPage({ viewport: o.viewport || { width: 1280, height: 900 }, colorScheme: o.scheme || "light", acceptDownloads: false, hasTouch: !!o.touch });
+  // Das Würfel-Overlay fängt seit 1.44.0 Klicks ab und bleibt bis zum nächsten Klick stehen. Tests, die nur würfeln, laufen deshalb mit „Bewegung reduzieren“ (keine Animation); nur o.motion zeigt sie (U341).
+  if (!o.motion) await page.emulateMedia({ reducedMotion: "reduce" });
   page.errors = []; page.logs = [];
   page.on("pageerror", e => page.errors.push("pageerror: " + e.message));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.errors.push("console: " + m.text().slice(0, 160)); });
@@ -1566,13 +1568,17 @@ T("U340", "Charaktere", "Würfeln: Disziplin als dritter Pool-Bestandteil (Attri
   await p.fill("#dice-mod", "1"); assert.match(await pool(), /Pool 6 /, "mit Modifikator");
   await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 6); return p;
 });
-T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln (ohne Klicks abzufangen), bleibt ohne Timer stehen und verschwindet erst bei erneutem Klick; Ergebnis steht sofort im Bogen", async () => {
-  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
+T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln, bleibt ohne Timer stehen und verschwindet erst bei erneutem Klick; dieser Klick löst auf der Maske darunter nichts aus; Ergebnis steht sofort im Bogen", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT, motion: true }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
   const dice = p.locator('[data-sec="Würfeln"]'); await dice.locator(".btn.primary").click();
   const cv = p.locator("[data-dice-anim]"); await cv.waitFor({ timeout: 3000 }); assert.equal(await cv.count(), 1);
-  assert.equal(await cv.evaluate(el => getComputedStyle(el).pointerEvents), "none"); assert.equal(await cv.getAttribute("aria-hidden"), "true");
+  assert.equal(await cv.evaluate(el => getComputedStyle(el).pointerEvents), "auto"); assert.equal(await cv.getAttribute("aria-hidden"), "true");
   assert.ok(await dice.locator(".die").count() > 0, "Ergebnis steht sofort im Bogen"); assert.ok(await dice.locator("[data-dice-verdict]").innerText());
-  await dice.locator(".btn.primary").click(); assert.equal(await cv.count(), 1, "ein neuer Wurf ersetzt die laufende Animation");
+  const rolls = async () => (await db(p, "dice_rolls")).length, before = await rolls();
+  await p.waitForTimeout(600); const b = await dice.locator(".btn.primary").boundingBox();
+  await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(500); // Klick genau auf den Würfeln-Knopf unter dem Overlay
+  await cv.waitFor({ state: "detached", timeout: 3000 }); assert.equal(await rolls(), before, "der Klick zum Schließen würfelt nicht neu");
+  await dice.locator(".btn.primary").click(); await cv.waitFor({ timeout: 3000 }); assert.equal(await cv.count(), 1);
   await p.waitForTimeout(5000); assert.equal(await cv.count(), 1, "kein Timer: Overlay steht weiter"); await p.mouse.click(5, 5); await cv.waitFor({ state: "detached", timeout: 3000 }); return p;
 });
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
