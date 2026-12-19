@@ -113,7 +113,7 @@ async function mapPng(cy, withLegend) {
 
 // Marker vor dem Namen für vorgemerkte Änderungen: neu, geändert, zum Löschen
 const PEND = { new: "＋ ", edit: "✎ ", delete: "✕ " };
-const PEND_TEXT = { new: "Neu, noch nicht in Notion (vorgemerkt).", edit: "Änderungen vorgemerkt, noch nicht in Notion.", delete: "Zum Löschen in Notion vorgemerkt (wird dort archiviert)." };
+const PEND_TEXT = { new: "Neu, noch nicht im Brain (vorgemerkt).", edit: "Änderungen vorgemerkt, noch nicht im Brain.", delete: "Zum Löschen im Brain vorgemerkt (wird dort archiviert)." };
 const NODE_SIZE = 44; // A4: alle Knoten gleich groß
 
 function cyStyle() {
@@ -147,7 +147,7 @@ function cyStyle() {
    load(): Promise<{nodes:Map<id,{label,type,sect?,tags?,description?,pc?,dead?,cat?,alt?}>, edges:Map<id,{from,to,label,direction,description}>, positions:{[id]:[x,y]}}>
    savePositions(list:[[id,x,y]]): Promise
    watch?(onChange): unsubscribe       // Realtime
-   reloadLabel?: string                // z. B. "Aus Notion neu laden"
+   reloadLabel?: string                // z. B. "Aus dem Brain neu laden"
    reload?(): Promise                  // erzwungenes Neuladen der Quelle
    addNode, updateNode, deleteNode(id), addEdge, updateEdge, deleteEdge(id)   // nur wenn editable
    freeLayout?: boolean                                                        // Knoten auch in der Ansicht verschiebbar

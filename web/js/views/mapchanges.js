@@ -62,8 +62,8 @@ export function changesPanel({ onChange, onApplied }) {
   function draw() {
     const n = rows.length;
     root.replaceChildren(
-      h("h3", {}, "Änderungen für Notion" + (n ? " (" + n + ")" : "")),
-      h("p", { class: "muted" }, "Hier sammelt sich, was du auf der Karte geändert hast. Notion bleibt unberührt, bis du den Stapel übergibst: „Stapel kopieren“, hier im Chat einfügen, ich übernehme ihn in Notion. Danach „Als übernommen markieren“."),
+      h("h3", {}, "Änderungen fürs Brain" + (n ? " (" + n + ")" : "")),
+      h("p", { class: "muted" }, "Hier sammelt sich, was du auf der Karte geändert hast. Das Brain bleibt unberührt, bis du den Stapel übergibst: „Stapel kopieren“, hier im Chat einfügen, ich übernehme ihn in Notion. Danach „Als übernommen markieren“."),
       n ? h("div", { class: "conn", "data-changes-list": "1" }, ...rows.map(item)) : h("p", { class: "muted", "data-changes-empty": "1" }, "Keine offenen Änderungen. Im Modus „Bearbeitung“ vorgemerkte Änderungen erscheinen hier."),
       n ? h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", "data-act": "copy", onclick: async () => {
@@ -75,7 +75,7 @@ export function changesPanel({ onChange, onApplied }) {
         confirmBtn("Als übernommen markieren", () => run(async () => {
           ok(await sb.from(T).update({ status: "applied", applied_at: new Date().toISOString() }).in("id", rows.map(r => r.id)));
           await onApplied();
-        }, "Als übernommen markiert, Karte aus Notion neu geladen.")),
+        }, "Als übernommen markiert, Karte aus dem Brain neu geladen.")),
         confirmBtn("Alle verwerfen", () => run(async () => { ok(await sb.from(T).delete().eq("status", "pending")); }, "Alle Vormerkungen verworfen."))) : null,
       applied.length ? h("details", { "data-changes-applied": "1" }, h("summary", { class: "muted", style: "cursor:pointer" }, "Zuletzt übernommen (" + applied.length + ")"),
         h("div", { class: "conn", style: "margin-top:8px" }, ...applied.map(c => h("div", { class: "c" }, h("span", {}, describe(c).title), " ", h("span", { class: "muted" }, fmtDateTime(c.applied_at)), " ",

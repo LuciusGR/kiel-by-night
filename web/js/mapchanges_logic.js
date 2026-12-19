@@ -132,18 +132,19 @@ export function describe(c) {
   return { title, lines };
 }
 
-// ---------- Stapel für Notion ----------
+// ---------- Stapel fürs Brain (Format-Kennung bleibt kbn-notion-batch/1, die Schlüssel sind die früheren Notion-Eigenschaften) ----------
 const ORDER = ["npc_create", "npc_update", "rel_create", "rel_update", "rel_delete", "npc_delete"];
 export const BATCH_FORMAT = "kbn-notion-batch/1";
 export const BATCH_NOTES = [
-  "Schlüssel in setze und vorher sind die Namen der Notion-Eigenschaften. Nur die Eigenschaften in setze ändern, alle anderen unberührt lassen.",
-  "Ein leerer Text oder eine leere Liste in setze bedeutet: Eigenschaft in Notion leeren.",
-  "Vor jeder Änderung die Seite lesen und mit vorher vergleichen. Weicht der Notion-Stand ab, diesen Schritt nicht ausführen und melden (Konflikt).",
+  "Ziel ist das Brain-Repo LuciusGR/vtm-brain: NPCs in wiki/figuren/<slug>.md (Frontmatter und Text), Beziehungen als Zeilen der Tabellen „Von | Typ | Nach | Notiz“ in wiki/beziehungen/*.md. Zuerst CLAUDE.md des Brain-Repos lesen (Abschnitt „Brain als Quelle der ST-Karte“). Datenquellen und Notion-Seiten-IDs sind veraltet; maßgeblich ist die notion_id im Frontmatter der Figur.",
+  "Schlüssel in setze und vorher heißen wie die früheren Notion-Eigenschaften: Name = map_name, Map-Label = map_label, Map-Tags = map_tags (Liste), Wesen = wesen, Sekte, Clan = clan, Status = status, Kategorie = kategorie_chronik, Generation/Rang = generation_rang, Fraktion = fraktion, Notizen = Fließtext der Seite. Nur die Eigenschaften in setze ändern, alle anderen unberührt lassen.",
+  "Ein leerer Text oder eine leere Liste in setze bedeutet: Feld leeren.",
+  "Vor jeder Änderung die Seite lesen und mit vorher vergleichen. Weicht der Stand im Brain ab, diesen Schritt nicht ausführen und melden (Konflikt).",
   "Reihenfolge einhalten (Feld schritte). Eine Referenz \"ref:<id>\" in Von (NPC) oder Nach (NPC) ist die Seite, die der Schritt mit dieser id (npc_create) angelegt hat.",
-  "Von (NPC) und Nach (NPC) sind Seiten-IDs der Datenquelle NPCs. Ist die Liste leer (Ort, Organisation), nur Von und Nach als Text setzen und die Relation Ort oder Organisation nur auf Wunsch füllen.",
-  "Sekte und Clan mit den Notion-Werten schreiben (Unabhaengig ohne Umlaut). Unbekannte Auswahlwerte nicht neu anlegen, sondern melden.",
-  "Archivieren heißt: Seite in den Papierkorb legen (nicht endgültig löschen). Beim Archivieren eines NPC zuvor dessen Beziehungen prüfen und melden.",
-  "Nach der Ausführung je Schritt berichten: ok, Konflikt oder Fehler. Danach in der Website „Als übernommen markieren“.",
+  "Von (NPC) und Nach (NPC) sind die notion_id der Figuren (im Frontmatter); in der Tabelle steht der Slug als [[Link]]. Ist die Liste leer (Ort, Organisation), nur Von und Nach als Text oder als [[Link]] auf die Seite setzen.",
+  "Sekte und Clan mit den bisherigen Schreibweisen schreiben (Unabhaengig ohne Umlaut). Unbekannte Auswahlwerte nicht neu erfinden, sondern melden.",
+  "Archivieren heißt: Seite nach _archiv/ verschieben (nicht endgültig löschen), Index und Verweise nachziehen. Beim Archivieren eines NPC zuvor dessen Beziehungen prüfen und melden. Neue Figuren bekommen eine notion_id der Form brain-<slug>.",
+  "Nach der Ausführung je Schritt berichten: ok, Konflikt oder Fehler. Brain-Änderung committen und auf main bringen (der Workflow Brain-Cache aktualisiert die Website), danach in der Website „Als übernommen markieren“.",
 ];
 export function buildBatch(changes, nowIso) {
   const open = [...changes].filter(c => c.status === "pending");
@@ -151,4 +152,4 @@ export function buildBatch(changes, nowIso) {
     .map((c, i) => ({ nr: i + 1, id: c.id, aktion: c.kind, seite: c.target || null, bezeichnung: c.target_label || "", setze: c.payload || {}, vorher: c.before || {}, notiz: c.note || undefined }));
   return { format: BATCH_FORMAT, erzeugt: nowIso, datenquellen: DS, hinweise: BATCH_NOTES, schritte: steps };
 }
-export const batchText = batch => "Bitte diese Änderungen in Notion übernehmen (Datenbanken NPCs und Beziehungen der Chronik Kiel by Night). Vorgehen steht unter hinweise.\n\n```json\n" + JSON.stringify(batch, null, 1) + "\n```\n";
+export const batchText = batch => "Bitte diese Änderungen im Brain übernehmen (Repo LuciusGR/vtm-brain, Seiten der Chronik Kiel by Night). Vorgehen steht unter hinweise.\n\n```json\n" + JSON.stringify(batch, null, 1) + "\n```\n";

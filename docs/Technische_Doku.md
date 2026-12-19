@@ -1,12 +1,12 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 18.12.2026 · gilt für Website-Version 1.32.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.33.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
 ## 1. Überblick
 
-Chronik-Website für die VTM-V5-Chronik „Kiel by Night“. Es gibt zwei Rollen: **Storyteller (ST)** und **Spieler**. Die Seite ist statisch (kein Build-Schritt) und läuft auf GitHub Pages. Login, Daten, Dateien und Realtime liefert Supabase. Die NPCs und Beziehungen der Chronik liegen in Notion und werden nur für den ST über eine Edge Function gelesen.
+Chronik-Website für die VTM-V5-Chronik „Kiel by Night“. Es gibt zwei Rollen: **Storyteller (ST)** und **Spieler**. Die Seite ist statisch (kein Build-Schritt) und läuft auf GitHub Pages. Login, Daten, Dateien und Realtime liefert Supabase. Die NPCs und Beziehungen der Chronik liegen seit 1.33.0 im Brain-Repo (`LuciusGR/vtm-brain`), werden per Workflow in die Tabelle `brain_cache` geschoben und nur für den ST über die Edge Function `brain-proxy` gelesen. Notion wird nicht mehr verwendet; die Abschnitte unten, die Notion nennen, beschreiben den Stand bis 1.32.0 (Verlauf), maßgeblich ist Abschnitt 7a.
 
 ```mermaid
 flowchart LR
@@ -265,7 +265,14 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 
 Wichtig: Die Spalte `role` ist per Spalten-GRANT änderbar. Der Trigger `profiles_guard` lässt Änderungen nur dem ST zu (nicht an der eigenen Rolle). Ohne ihn könnte ein Spieler sich selbst zum ST machen. Der Trigger greift nicht im SQL-Editor und bei `service_role` (`auth.uid()` ist leer).
 
-## 7. Edge Function `notion-proxy`
+## 7a. Brain statt Notion (seit 1.33.0)
+
+- **Datenfluss:** Brain-Seiten (`wiki/figuren`, Tabellen in `wiki/beziehungen`) → `tools/brain-to-cache.mjs` → `tools/brain-push.mjs` → Edge Function `brain-import` (Header `x-export-token`, Secret `EXPORT_TOKEN`) → Tabelle `brain_cache` (id 1, `payload` `{ npcs, rels }`, `fetched_at`) → Edge Function `brain-proxy` (nur ST, `refresh` wird ignoriert) → Browser. `scene-import` liest `brain_cache` für die NPC-Verknüpfung.
+- **Stabile Schlüssel:** `npcs[].id` ist die frühere Notion-Seiten-ID (`notion_id` im Frontmatter der Figur); Kartenpositionen (`map_positions`), `scene_npcs.notion_id` und `document_links.node_key` bleiben gültig. Kanten-IDs sind Hashes aus Enden, Richtung und Notiz (`brain-e-…`); ändert sich eine Kante, ändert sich ihre ID.
+- **Änderungen auf der ST-Karte** gehen weiter über `st_map_changes` und den Stapel, der aber im Brain umgesetzt wird (`docs/Brain_Batch_v2.md`).
+- **Betrieb:** GitHub-Secrets im Brain-Repo `SUPABASE_URL`, `EXPORT_TOKEN` (gleiches Secret wie Spielerkarte-Sync); Supabase-Secret `EXPORT_TOKEN`. Kein Notion-Token mehr nötig.
+
+## 7. Edge Function `notion-proxy` (bis 1.32.0, entfernt)
 
 Datei `supabase/functions/notion-proxy/index.ts`, `verify_jwt = false` (Gateway prüft nicht, die Function prüft selbst).
 
