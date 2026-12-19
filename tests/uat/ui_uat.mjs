@@ -1566,6 +1566,15 @@ T("U340", "Charaktere", "Würfeln: Disziplin als dritter Pool-Bestandteil (Attri
   await p.fill("#dice-mod", "1"); assert.match(await pool(), /Pool 6 /, "mit Modifikator");
   await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 6); return p;
 });
+T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln (ohne Klicks abzufangen), verschwindet von selbst; Ergebnis steht sofort im Bogen", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
+  const dice = p.locator('[data-sec="Würfeln"]'); await dice.locator(".btn.primary").click();
+  const cv = p.locator("[data-dice-anim]"); await cv.waitFor({ timeout: 3000 }); assert.equal(await cv.count(), 1);
+  assert.equal(await cv.evaluate(el => getComputedStyle(el).pointerEvents), "none"); assert.equal(await cv.getAttribute("aria-hidden"), "true");
+  assert.ok(await dice.locator(".die").count() > 0, "Ergebnis steht sofort im Bogen"); assert.ok(await dice.locator("[data-dice-verdict]").innerText());
+  await dice.locator(".btn.primary").click(); assert.equal(await cv.count(), 1, "ein neuer Wurf ersetzt die laufende Animation");
+  await cv.waitFor({ state: "detached", timeout: 8000 }); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);
