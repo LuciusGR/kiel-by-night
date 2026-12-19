@@ -198,7 +198,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `dice_rolls` | Würfelprotokoll (seit 1.30.0): `user_id`, `character_id` (set null), `who`, `kind` (`pool`, `reroll`, `rouse`), `label`, `pool`, `hunger`, `normal_dice`, `hunger_dice` (int[]), `difficulty`, `successes`, `win`, `critical`, `messy`, `bestial`, `request_id` (set null). Trigger `dice_rolls_check` prüft Werte (1 bis 10, Zahl passt zu Pool und Hunger) und berechnet die Ergebnisfelder neu |
 | `dice_requests` | vom ST angeforderte Würfe: `created_by`, `character_id` (null = alle, Cascade), `label`, `difficulty`. „Offen“ ist eine Anforderung, solange kein `dice_rolls` mit ihrer `request_id` vorliegt (bei „alle“: je Person); keine Statusspalte |
 | `session_rsvps` | Zu- und Absagen (seit 1.32.0): Schlüssel `session_number` + `user_id`, `status` (`yes`, `maybe`, `no`), `note` (bis 200 Zeichen), `updated_at`. Löschen der Session löscht die Antworten |
-| `notion_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb) und `fetched_at` |
+| `brain_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb: `npcs`, `rels`) und `fetched_at`; ersetzt seit 1.33.0 `notion_cache` (mit 1.35.0 gelöscht) |
 | `st_map_changes` | Puffer für Änderungen an der ST-Karte (nur ST): `kind` (`npc_create`, `npc_update`, `npc_delete`, `rel_create`, `rel_update`, `rel_delete`), `target` (Notion-Seiten-ID, bei `*_create` leer, per Prüfung erzwungen), `target_label`, `payload` (Notion-Eigenschaften, nur der Unterschied), `before` (Stand davor), `status` (`pending`, `applied`), `note`, `created_by`, `applied_at`. Index `(status, created_at)` |
 
 **Funktionen** (alle `security definer` mit festem `search_path`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
@@ -259,7 +259,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `chapters` | Mitglieder, soweit die Chronik sichtbar ist | ST |
 | `session_info` | Mitglieder, soweit die Chronik sichtbar ist (ohne Chronik: alle) | ST |
 | `scenes`, `scene_npcs` | ST | ST |
-| `notion_cache` | ST | ST direkt, die Edge Function über `service_role` |
+| `brain_cache` | ST (nur lesen) | ST liest direkt; geschrieben nur von `brain-import` über `service_role` |
 | `st_map_changes` | ST | ST |
 | Storage `documents` | eigener Ordner, ST alles, Mitglieder: Dateien zu freigegebenen Dokumenten | hochladen: eigener Ordner (ST jeder Ordner); löschen: eigener Ordner und ST |
 

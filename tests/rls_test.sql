@@ -80,7 +80,7 @@ select pg_temp.expect_denied($q$insert into storage.objects (bucket_id, name) va
 insert into public.player_map_nodes (label, type) values ('Prinz Aniq', 'Kindred');
 insert into public.map_positions (scope, node_key, x, y) values ('player', 'abc', 1, 2);
 select pg_temp.expect_denied($q$insert into public.map_positions (scope, node_key, x, y) values ('st', 'abc', 1, 2)$q$);
-select pg_temp.eq((select count(*) from public.notion_cache), 0, 'P1 sieht keinen Notion-Cache');
+select pg_temp.eq((select count(*) from public.brain_cache), 0, 'P1 sieht keinen Brain-Cache');
 commit;
 
 -- ================= Storyteller =================
@@ -99,9 +99,9 @@ insert into public.documents (title, storage_path, draft) values ('Annales Isarn
 insert into storage.objects (bucket_id, name) values ('documents', '11111111-1111-1111-1111-111111111111/annales.pdf');
 insert into public.map_positions (scope, node_key, x, y) values ('st', 'npc1', 5, 5);
 reset role;
-insert into public.notion_cache (id, payload) values (1, '{"npcs":[],"rels":[]}');  -- wie service_role
+insert into public.brain_cache (id, payload) values (1, '{"npcs":[],"rels":[]}');  -- wie service_role
 set local role authenticated;
-select pg_temp.eq((select count(*) from public.notion_cache), 1, 'ST liest Notion-Cache');
+select pg_temp.eq((select count(*) from public.brain_cache), 1, 'ST liest Brain-Cache');
 -- Kategorie mit Seiten nicht löschbar
 select pg_temp.expect_denied($q$delete from public.wiki_categories where name = 'Personen'$q$);
 commit;

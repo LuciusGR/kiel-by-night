@@ -86,7 +86,7 @@ begin
   -- ---------- A: anonym ----------
   perform pg_temp.q('R01', 'anon liest characters', null, 'anon', 'select count(*) from public.characters', 'err');
   perform pg_temp.q('R02', 'anon liest profiles', null, 'anon', 'select count(*) from public.profiles', 'err');
-  perform pg_temp.q('R03', 'anon liest notion_cache', null, 'anon', 'select count(*) from public.notion_cache', 'err');
+  perform pg_temp.q('R03', 'anon liest brain_cache', null, 'anon', 'select count(*) from public.brain_cache', 'err');
   perform pg_temp.q('R04', 'anon legt Wiki-Kategorie an', null, 'anon', $x$insert into public.wiki_categories(name) values ('x')$x$, 'err');
   perform pg_temp.q('R05', 'ping() gibt es nicht mehr (anon)', null, 'anon', 'select count(*) from (select public.ping() as v) s where v is not null', 'err');
   perform pg_temp.q('R06', 'anon darf is_st() nicht', null, 'anon', 'select count(*) from (select public.is_st() as v) s where v is not null', 'err');
@@ -103,7 +103,7 @@ begin
   perform pg_temp.q('R15', 'ohne Profil: documents', nop, 'authenticated', 'select count(*) from public.documents', 'n=0');
   perform pg_temp.q('R16', 'ohne Profil: player_map_nodes', nop, 'authenticated', 'select count(*) from public.player_map_nodes', 'n=0');
   perform pg_temp.q('R17', 'ohne Profil: map_positions', nop, 'authenticated', 'select count(*) from public.map_positions', 'n=0');
-  perform pg_temp.q('R18', 'ohne Profil: notion_cache', nop, 'authenticated', 'select count(*) from public.notion_cache', 'n=0');
+  perform pg_temp.q('R18', 'ohne Profil: brain_cache', nop, 'authenticated', 'select count(*) from public.brain_cache', 'n=0');
   perform pg_temp.q('R19', 'ohne Profil: private_notes', nop, 'authenticated', 'select count(*) from public.private_notes', 'n=0');
   perform pg_temp.q('R20', 'ohne Profil: session_notes', nop, 'authenticated', 'select count(*) from public.session_notes', 'n=0');
   perform pg_temp.q('R21', 'ohne Profil: storage.objects', nop, 'authenticated', $x$select count(*) from storage.objects where bucket_id = 'documents'$x$, 'n=0');
@@ -195,14 +195,14 @@ begin
   perform pg_temp.q('R123', 'Spieler: ST-Position ändern', p1, 'authenticated', $x$update public.map_positions set x = 5 where scope = 'st'$x$, 'rows=0');
   perform pg_temp.q('R124', 'Spieler: ST-Position löschen', p1, 'authenticated', $x$delete from public.map_positions where scope = 'st'$x$, 'rows=0');
   perform pg_temp.q('R125', 'Spieler: ungültiger Scope', p1, 'authenticated', $x$insert into public.map_positions(scope,node_key,x,y) values ('x','z',1,1)$x$, 'err');
-  perform pg_temp.q('R130', 'Spieler: notion_cache lesen', p1, 'authenticated', 'select count(*) from public.notion_cache', 'n=0');
-  perform pg_temp.q('R131', 'Spieler: notion_cache schreiben', p1, 'authenticated', $x$insert into public.notion_cache(id,payload) values (1,'{}')$x$, 'err');
+  perform pg_temp.q('R130', 'Spieler: brain_cache lesen', p1, 'authenticated', 'select count(*) from public.brain_cache', 'n=0');
+  perform pg_temp.q('R131', 'Spieler: brain_cache schreiben', p1, 'authenticated', $x$insert into public.brain_cache(id,payload) values (1,'{}')$x$, 'err');
   perform pg_temp.q('R135', 'Spieler: is_st() ist false', p1, 'authenticated', 'select count(*) from (select 1 where public.is_st()) s', 'n=0');
   perform pg_temp.q('R136', 'Spieler: is_member() ist true', p1, 'authenticated', 'select count(*) from (select 1 where public.is_member()) s', 'n=1');
   perform pg_temp.q('R137', 'Spieler: ping() gibt es nicht mehr', p1, 'authenticated', 'select count(*) from (select public.ping() as v) s where v is not null', 'err');
   perform pg_temp.q('R126', 'Spieler: Rolle eines anderen auf st setzen', p1, 'authenticated', format($x$update public.profiles set role = 'st' where id = %L$x$, p2), 'rows=0');
-  perform pg_temp.q('R127', 'Spieler: notion_cache ändern', p1, 'authenticated', $x$update public.notion_cache set payload = '{}'$x$, 'rows=0|err');
-  perform pg_temp.q('R128', 'Spieler: notion_cache löschen', p1, 'authenticated', 'delete from public.notion_cache', 'rows=0|err');
+  perform pg_temp.q('R127', 'Spieler: brain_cache ändern', p1, 'authenticated', $x$update public.brain_cache set payload = '{}'$x$, 'rows=0|err');
+  perform pg_temp.q('R128', 'Spieler: brain_cache löschen', p1, 'authenticated', 'delete from public.brain_cache', 'rows=0|err');
   perform pg_temp.q('R129', 'Spieler: Session-Notiz im Namen eines anderen als Spieler anlegen', p1, 'authenticated', format($x$insert into public.session_notes(session_number, author_id, body) values (1, %L, 'x')$x$, p2), 'err');
   perform pg_temp.q('R132', 'Spieler: eigenes Profil löschen', p1, 'authenticated', format('delete from public.profiles where id = %L', p1), 'rows=0');
   perform pg_temp.q('R133', 'Spieler: private Notiz im Namen eines anderen anlegen', p1, 'authenticated', format($x$insert into public.private_notes(owner_id, title) values (%L, 'x')$x$, p2), 'err');
@@ -238,10 +238,10 @@ begin
   perform pg_temp.q('R171', 'ST: schreibt ST-Position', st, 'authenticated', $x$insert into public.map_positions(scope,node_key,x,y) values ('st','uat-s2',1,1)$x$, 'rows=1');
   perform pg_temp.q('R172', 'ST: ändert ST-Position', st, 'authenticated', $x$update public.map_positions set x = 9 where scope = 'st' and node_key = 'uat-s2'$x$, 'rows=1');
   perform pg_temp.q('R173', 'ST: löscht ST-Position', st, 'authenticated', $x$delete from public.map_positions where scope = 'st' and node_key = 'uat-s2'$x$, 'rows=1');
-  perform pg_temp.q('R175', 'ST: liest notion_cache', st, 'authenticated', 'select count(*) from public.notion_cache', 'n=0|n=1');
-  perform pg_temp.q('R176', 'ST: schreibt notion_cache', st, 'authenticated', $x$insert into public.notion_cache(id,payload) values (1,'{}')$x$, 'rows=1');
-  perform pg_temp.q('R177', 'ST: ändert notion_cache', st, 'authenticated', $x$update public.notion_cache set payload = '{}'$x$, 'rows=1');
-  perform pg_temp.q('R178', 'ST: löscht notion_cache', st, 'authenticated', 'delete from public.notion_cache', 'rows=1');
+  perform pg_temp.q('R175', 'ST: liest brain_cache', st, 'authenticated', 'select count(*) from public.brain_cache', 'n=0|n=1');
+  perform pg_temp.q('R176', 'ST: schreibt brain_cache', st, 'authenticated', $x$insert into public.brain_cache(id,payload) values (1,'{}')$x$, 'err');
+  perform pg_temp.q('R177', 'ST: ändert brain_cache', st, 'authenticated', $x$update public.brain_cache set payload = '{}'$x$, 'rows=0|err');
+  perform pg_temp.q('R178', 'ST: löscht brain_cache', st, 'authenticated', 'delete from public.brain_cache', 'rows=0|err');
   perform pg_temp.q('R179', 'ST: is_st() ist true', st, 'authenticated', 'select count(*) from (select 1 where public.is_st()) s', 'n=1');
   perform pg_temp.q('R180', 'ST: Rolle eines Spielers ändern', st, 'authenticated', format($x$update public.profiles set role = 'st' where id = %L$x$, p2), 'rows=1');
   perform pg_temp.q('R181', 'ST: Rolle wieder zurücksetzen', st, 'authenticated', format($x$update public.profiles set role = 'player' where id = %L$x$, p2), 'rows=1');
@@ -351,7 +351,7 @@ begin
   perform pg_temp.q('R337', 'Spieler: Seite nach Freigabe sichtbar', p1, 'authenticated', $x$select count(*) from public.wiki_pages where title = 'UAT hidden'$x$, 'n=1');
 
   -- ---------- E: Konfiguration der Datenbank ----------
-  perform pg_temp.q('R190', 'service_role darf notion_cache schreiben', null, 'postgres', $x$select count(*) from (select 1 where has_table_privilege('service_role','public.notion_cache','INSERT') and has_table_privilege('service_role','public.notion_cache','UPDATE')) s$x$, 'n=1');
+  perform pg_temp.q('R190', 'service_role darf brain_cache schreiben', null, 'postgres', $x$select count(*) from (select 1 where has_table_privilege('service_role','public.brain_cache','INSERT') and has_table_privilege('service_role','public.brain_cache','UPDATE')) s$x$, 'n=1');
   -- ---------- v1.15: Schutz der Spielercharakter-Knoten, Wiki-Verlauf ----------
   execute 'reset role';
   insert into public.player_map_nodes(label, is_pc) values ('UAT PC', true);
@@ -380,7 +380,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=80');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=76');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
