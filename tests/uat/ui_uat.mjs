@@ -1356,7 +1356,7 @@ T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Wü
 });
 T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kacheln mit Punkten, XP-Verlauf rechnet XP mit und zurück, Sprungmarken, Clan-Vorschläge", async () => {
   const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  assert.deepEqual(await p.locator(".sheet-nav .chip").allInnerTexts(), ["Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen", "Würfeln"]); assert.equal(await p.locator("#f-clan").getAttribute("list"), "clan-list"); assert.ok(await p.locator("#clan-list option").count() >= 13);
+  assert.deepEqual(await p.locator(".sheet-nav .chip").allInnerTexts(), ["Würfeln", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"]); assert.equal(await p.locator("#f-clan").getAttribute("list"), "clan-list"); assert.ok(await p.locator("#clan-list option").count() >= 13);
   assert.deepEqual((await p.locator('[data-sec="Vorteile"] h4').allTextContents()), ["Vorteile", "Hintergründe", "Nachteile"]);
   await p.getByRole("button", { name: "Hintergrund hinzufügen" }).click(); await p.fill("#merit-0", "Ressourcen"); await p.locator('[data-kind="Hintergrund"] .merit .dots button').nth(2).click(); assert.equal(await p.locator('#meritn-0').isVisible(), false, "Freitext ist standardmäßig eingeklappt"); await p.locator('[data-kind="Hintergrund"] .merit-note > summary').click(); await p.fill("#meritn-0", "Vermögen aus Reederei, V5 Core S. 175"); await p.locator('[data-kind="Hintergrund"] .merit .dots button').nth(3).click(); assert.ok(await p.locator('#meritn-0').isVisible()); await p.waitForTimeout(1200);
   assert.deepEqual((await db(p, "characters"))[0].sheet.merits, [{ name: "Ressourcen", kind: "Hintergrund", dots: 4, note: "Vermögen aus Reederei, V5 Core S. 175" }]); assert.match(await p.locator('[data-kind="Hintergrund"] h4').textContent(), /Hintergründe · 4/); assert.equal(await p.locator('[data-kind="Vorteil"] .merit').count(), 0); assert.equal(await p.locator('[data-kind="Nachteil"] .merit').count(), 0);
@@ -1566,14 +1566,14 @@ T("U340", "Charaktere", "Würfeln: Disziplin als dritter Pool-Bestandteil (Attri
   await p.fill("#dice-mod", "1"); assert.match(await pool(), /Pool 6 /, "mit Modifikator");
   await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 6); return p;
 });
-T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln (ohne Klicks abzufangen), verschwindet von selbst; Ergebnis steht sofort im Bogen", async () => {
+T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln (ohne Klicks abzufangen), bleibt ohne Timer stehen und verschwindet erst bei erneutem Klick; Ergebnis steht sofort im Bogen", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
   const dice = p.locator('[data-sec="Würfeln"]'); await dice.locator(".btn.primary").click();
   const cv = p.locator("[data-dice-anim]"); await cv.waitFor({ timeout: 3000 }); assert.equal(await cv.count(), 1);
   assert.equal(await cv.evaluate(el => getComputedStyle(el).pointerEvents), "none"); assert.equal(await cv.getAttribute("aria-hidden"), "true");
   assert.ok(await dice.locator(".die").count() > 0, "Ergebnis steht sofort im Bogen"); assert.ok(await dice.locator("[data-dice-verdict]").innerText());
   await dice.locator(".btn.primary").click(); assert.equal(await cv.count(), 1, "ein neuer Wurf ersetzt die laufende Animation");
-  await cv.waitFor({ state: "detached", timeout: 8000 }); return p;
+  await p.waitForTimeout(5000); assert.equal(await cv.count(), 1, "kein Timer: Overlay steht weiter"); await p.mouse.click(5, 5); await cv.waitFor({ state: "detached", timeout: 3000 }); return p;
 });
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
@@ -2040,6 +2040,16 @@ T("U323", "Würfelprotokoll", "ST fordert einen Wurf an (für alle oder einen Ch
   await p.getByRole("button", { name: "Zurücknehmen" }).click(); await p.waitForTimeout(400); assert.equal((await db(p, "dice_requests")).length, 0);
   await p.getByRole("button", { name: "Protokoll leeren" }).click(); await p.locator("[data-ask] .btn", { hasText: "Abbrechen" }).click(); assert.equal((await db(p, "dice_rolls")).length, 1, "Abbrechen behält");
   await p.getByRole("button", { name: "Protokoll leeren" }).click(); await p.locator("[data-ask] .btn.danger").click(); await p.waitForTimeout(500); assert.equal((await db(p, "dice_rolls")).length, 0); assert.match(await p.locator("[data-dice-log]").innerText(), /Noch kein Wurf/); return p;
+});
+T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnellleiste und Bogen); ST würfelt mit Attribut, Fertigkeit und Disziplin für einen NPC (Werte von Hand) und für einen Charakter (Werte und Hunger aus dem Bogen)", async () => {
+  let p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
+  const ys = await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return [y('[data-sec="Würfeln"]'), y('[data-sec="Attribute"]')]; }); assert.ok(ys[0] < ys[1], "Würfeln liegt über den Attributen");
+  p = await openApp("st", "dice"); const cx = p.locator("[data-cx-dice]"); assert.equal(await cx.count(), 1);
+  await cx.locator("#cx-name").fill("Aniq"); await p.selectOption("#cx-attr", "Strength"); await cx.locator("#cx-va").fill("4"); await p.selectOption("#cx-skill", "Brawl"); await cx.locator("#cx-vb").fill("2"); await cx.locator("#cx-disc").fill("Potence"); await cx.locator("#cx-vd").fill("1"); await cx.locator("#cx-diff").fill("3");
+  assert.match(await cx.locator("[data-cx-pool]").innerText(), /Pool 7 · davon 0 Hunger/); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
+  let r = (await db(p, "dice_rolls"))[0]; assert.equal(r.who, "Aniq"); assert.equal(r.pool, 7); assert.equal(r.difficulty, 3); assert.equal(r.label, "Strength + Brawl + Potence"); assert.equal(r.character_id, null);
+  await p.selectOption("#cx-who", { index: 1 }); await p.waitForTimeout(100); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
+  r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 

@@ -4,6 +4,7 @@ import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
 import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
 import { rollPool, evaluate, verdictText } from "../dice.js";
 import { rollAnimation } from "../dice_anim.js";
+import { ATTR, SKILLS, normSheet } from "./characters.js"; // Zyklus ist gewollt: nur Zugriff zur Laufzeit, nie beim Laden
 
 const LIMIT = 100;
 
@@ -90,8 +91,44 @@ function stTools(after) {
     h("h4", { class: "eyebrow", style: "margin:0" }, "Wurf anfordern"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who), h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Worauf"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
       h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern")),
-    h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "NPC-Wurf"),
+    h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Einfacher Wurf (nur Pool und Schwierigkeit)"),
     h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "npc-label" }, "Wer"), nl), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-pool" }, "Pool"), np),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-hunger" }, "Hunger"), nh), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-diff" }, "Schwierigkeit"), nd),
-      h("button", { class: "btn", type: "button", onclick: npc }, "Würfeln")));
+      h("button", { class: "btn", type: "button", onclick: npc }, "Würfeln")),
+    complexRoll(after));
+}
+
+// Wurf mit Attribut, Fertigkeit und Disziplin für NPC (Werte von Hand) oder einen Charakter (Werte und Hunger aus dem Bogen, änderbar).
+// Pool = Attribut + Fertigkeit + Disziplin + Modifikator, wie am Charakterbogen. Läuft ohne Datenbankänderung über postRoll().
+function complexRoll(after) {
+  const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
+  const num = (id, v, min, max) => h("input", { id, type: "number", min, max, value: v, style: "max-width:70px" });
+  const who = h("select", { id: "cx-who", "aria-label": "Wer" }, h("option", { value: "" }, "NPC (Werte von Hand)"), ...S.chars.map(c => h("option", { value: c.id }, c.name)));
+  const name = h("input", { id: "cx-name", type: "text", maxlength: 80, placeholder: "Name des NPC" });
+  const a = h("select", { id: "cx-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n)));
+  const b = h("select", { id: "cx-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"), ...skills.map(n => h("option", { value: n }, n)));
+  const d = h("input", { id: "cx-disc", type: "text", maxlength: 40, placeholder: "z. B. Potence", "aria-label": "Disziplin" });
+  const va = num("cx-va", 3, 0, 5), vb = num("cx-vb", 0, 0, 5), vd = num("cx-vd", 0, 0, 5), mod = num("cx-mod", 0, -10, 10), hun = num("cx-hunger", 0, 0, 5), diff = num("cx-diff", "", 0, 20);
+  diff.placeholder = "offen";
+  const poolEl = h("span", { class: "mono", "data-cx-pool": "1" });
+  const sheet = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
+  const pool = () => Math.max(1, (Number(va.value) || 0) + (b.value ? Number(vb.value) || 0 : 0) + (d.value.trim() ? Number(vd.value) || 0 : 0) + (Math.floor(Number(mod.value)) || 0));
+  const paint = () => { const p = pool(); poolEl.textContent = "Pool " + p + " · davon " + Math.min(Math.max(0, Math.floor(Number(hun.value)) || 0), p) + " Hunger-Würfel"; };
+  const fill = () => { // Werte aus dem Bogen übernehmen (bleiben änderbar)
+    const s = sheet(); name.disabled = !!s; if (!s) { paint(); return; }
+    va.value = s.attr[a.value] || 0; vb.value = b.value ? (s.skills[b.value] || {}).v || 0 : 0; hun.value = Math.min(5, s.hunger || 0);
+    const ds = s.disc.find(x => x.name && x.name.toLowerCase() === d.value.trim().toLowerCase()); if (ds) vd.value = ds.lvl || 0; paint(); };
+  who.addEventListener("change", fill); for (const el of [a, b, d]) el.addEventListener("input", fill); for (const el of [va, vb, vd, mod, hun]) el.addEventListener("input", paint);
+  paint();
+  const go1 = async () => {
+    const p = pool(), hunger = Math.max(0, Math.min(5, Math.floor(Number(hun.value)) || 0, p)), difficulty = Math.max(0, Math.floor(Number(diff.value)) || 0), c = S.chars.find(x => x.id === who.value);
+    const label = [a.value, b.value, d.value.trim()].filter(Boolean).join(" + ");
+    await postRoll({ roll: rollPool(p, hunger), kind: "pool", who: c ? c.name : name.value.trim() || "NPC (Storyteller)", characterId: c ? c.id : null, label, difficulty }); await after();
+  };
+  const f = (l, id, el, st) => h("div", { class: "field", style: st || "" }, h("label", { for: id }, l), el);
+  return h("div", { class: "stack", "data-cx-dice": "1", style: "gap:8px" }, h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Wurf mit Attribut, Fertigkeit und Disziplin"),
+    h("div", { class: "row", style: "align-items:flex-end" }, f("Wer", "cx-who", who), f("Name (NPC)", "cx-name", name)),
+    h("div", { class: "row", style: "align-items:flex-end" }, f("Attribut", "cx-attr", a), f("Wert", "cx-va", va, "flex:0 1 70px"), f("Fertigkeit", "cx-skill", b), f("Wert", "cx-vb", vb, "flex:0 1 70px"), f("Disziplin", "cx-disc", d), f("Wert", "cx-vd", vd, "flex:0 1 70px")),
+    h("div", { class: "row", style: "align-items:flex-end" }, f("Modifikator", "cx-mod", mod, "flex:0 1 90px"), f("Hunger", "cx-hunger", hun, "flex:0 1 90px"), f("Schwierigkeit", "cx-diff", diff, "flex:0 1 90px"),
+      h("button", { class: "btn primary", type: "button", onclick: go1 }, "Probe werfen"), poolEl));
 }
