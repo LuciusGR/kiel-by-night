@@ -3,8 +3,8 @@
 // Abprall an den Bildschirmrändern (mit Drehimpuls und kleinem Hüpfer), Stöße zwischen den Würfeln. Am Ende liegt die Fläche
 // oben, die der tatsächliche Wurf zeigt. Zahlen gibt es nicht, nur Symbole:
 // matte Würfel nach dem Vorbild der echten V5-Würfel: normal schwarz mit roten, Hunger rot mit schwarzen Symbolen
-// (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn wie die normale Zehn, Hunger-Eins Totenschädel). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
-// geklickt oder getippt wird (kein Timer); dieser Klick geht normal weiter. Bei „Bewegung reduzieren“ entfällt die Animation.
+// (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn wie die normale Zehn, Hunger-Eins Totenschädel). Das Overlay bleibt stehen, bis erneut
+// geklickt oder getippt wird (kein Timer); dieser Klick wird abgefangen und löst darunter nichts aus. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
 import { evaluate, verdictText, isOpenResult } from "./dice.js";
 import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
@@ -109,7 +109,7 @@ export function rollAnimation(roll, opts = {}) {
   const size = Math.max(34, Math.min(96, Math.sqrt(W * H * 0.2 / n) * 0.66)), S = size * 0.58, rad = S * 1.05;
   const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.setAttribute("aria-hidden", "true"); cv.setAttribute("data-dice-anim", "1");
-  cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:9000;pointer-events:none;transition:opacity .25s";
+  cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:9000;pointer-events:auto;touch-action:none;transition:opacity .25s";
   document.body.append(cv);
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
   const cx = W / 2, cy = H / 2, from = Math.random() * Math.PI * 2;
@@ -123,10 +123,15 @@ export function rollAnimation(roll, opts = {}) {
   }
   const banner = bannerFor(roll, opts.difficulty || 0, opts.kind), detail = detailFor(roll, opts.difficulty || 0, opts.kind);
   let t = 0, last = performance.now(), raf = 0, doneAt = null, dead = false;
-  const finish = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); document.removeEventListener("pointerdown", dismiss, true); document.removeEventListener("keydown", dismiss, true); if (current && current.cv === cv) current = null; };
-  // Ausblenden erst bei erneutem Klick, Tipp oder Taste (kein Timer). Das Ereignis läuft weiter, ein Klick auf „Würfeln“ würfelt also neu.
+  const finish = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); document.removeEventListener("keydown", onKey, true); if (current && current.cv === cv) current = null; };
+  // Ausblenden erst bei erneutem Klick oder Tipp auf das Overlay (kein Timer). Das Overlay fängt die ganze Geste ab (Drücken, Loslassen,
+  // Klick, Touch), darunter wird nichts ausgelöst. Es bleibt während des Ausblendens noch kurz stehen, damit kein später Klick durchfällt.
   function dismiss() { if (dead) return; cv.style.opacity = "0"; setTimeout(finish, 250); }
-  setTimeout(() => { if (!dead) { document.addEventListener("pointerdown", dismiss, true); document.addEventListener("keydown", dismiss, true); } }, 400);
+  const swallow = e => { e.preventDefault(); e.stopPropagation(); };
+  for (const ev of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "touchmove", "contextmenu", "dblclick"]) cv.addEventListener(ev, swallow, { passive: false });
+  cv.addEventListener("click", e => { swallow(e); dismiss(); });
+  const onKey = e => { if (e.key === "Escape") { swallow(e); dismiss(); } };
+  document.addEventListener("keydown", onKey, true);
   current = { cv, stop: finish };
   const hop = (d, k) => { d.vh = Math.max(d.vh, 1.2 + Math.min(2.2, k / 900)); };
   function step(dt) {
