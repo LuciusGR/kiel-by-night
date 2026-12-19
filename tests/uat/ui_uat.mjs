@@ -2101,6 +2101,21 @@ T("U347", "Charaktere", "Schnellleiste zeigt Willpower und Health als Kästchen 
   await d.locator("summary").click(); assert.equal(await d.evaluate(e => e.open), false, "eingeklappt");
   await q.getByRole("button", { name: "Hunger +1" }).click(); await p.waitForTimeout(200); assert.equal(await p.locator("details.dice-panel").evaluate(e => e.open), false, "bleibt nach dem Neuzeichnen zu"); return p;
 });
+T("U349", "Charaktere", "Schnellleiste: Sind alle Kästchen schwer, sind die Schadensknöpfe gesperrt, es gibt kein weiteres Rückgängig und einen Hinweis (Health und Willpower)", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const q = p.locator("[data-quickbar]");
+  for (const [stat, n] of [["Health", 5], ["Willpower", 4]]) {
+    const btn = q.getByRole("button", { name: stat + " schwerer Schaden" });
+    for (let i = 0; i < n && await btn.isEnabled(); i++) { await btn.click(); await p.waitForTimeout(120); }
+    assert.equal(await q.getByRole("button", { name: stat + " schwerer Schaden" }).isDisabled(), true, stat + ": gesperrt");
+    assert.equal(await q.locator('[data-quick-boxes="' + stat + '"] .s2').count(), await q.locator('[data-quick-boxes="' + stat + '"] span').count(), stat + ": alle schwer");
+  }
+  assert.equal(await q.getByRole("button", { name: "Health oberflächlicher Schaden" }).isDisabled(), true); assert.equal(await q.getByRole("button", { name: "Willpower ausgeben (oberflächlich)" }).isDisabled(), true);
+  assert.match(await q.locator("[data-quick-full]").innerText(), /weiterer Schaden ist nicht möglich/);
+  const undo = q.locator("[data-quick-undo]"); await undo.click(); await p.waitForTimeout(150);
+  assert.equal(await q.locator('[data-quick-boxes="Willpower"] .s2').count(), 1, "ein Rückgängig nimmt genau einen echten Schritt zurück (keine Leerschritte)");
+  assert.equal(await q.getByRole("button", { name: "Willpower schwerer Schaden" }).isEnabled(), true); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });

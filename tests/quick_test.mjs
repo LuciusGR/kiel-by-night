@@ -1,6 +1,6 @@
 // Schnellleiste am Bogen (web/js/quick_logic.js). Aufruf: node tests/quick_test.mjs
 import assert from "node:assert/strict";
-import { damage, heal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/js/quick_logic.js";
+import { canDamage, damage, heal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/js/quick_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
@@ -43,5 +43,9 @@ T("Rückgängig stellt Hunger, Health und Willpower wieder her, ohne geteilte Li
 });
 T("Kurztext zählt freie Kästchen", () => {
   assert.equal(summary({ hunger: 2, health: [2, 1], wp: [1] }, 7, 5), "Hunger 2 · Willpower 4/5 · Health 5/7");
+});
+T("Schaden ist gesperrt, sobald alle Kästchen schwer sind", () => {
+  assert.equal(canDamage([2, 2, 1], 3), true); assert.equal(canDamage([2, 2, 2], 3), false); assert.equal(canDamage([], 0), false);
+  assert.deepEqual(damage([2, 2, 2], 3, "sup").track, [2, 2, 2]);
 });
 console.log(n + " Tests bestanden");

@@ -21,7 +21,10 @@ export function damage(track, len, kind) {
   return { track: build(c), full: c.agg >= len };
 }
 
-// Ein oberflächliches Kästchen heilen (Willpower zurück, Health heilen). Schweres bleibt.
+// Weiterer Schaden möglich? Nein, sobald jedes Kästchen schwer ist (Tod bzw. Torpor, V5 Grundregelwerk S. 223).
+export function canDamage(track, len) { return len > 0 && counts(track, len).agg < len; }
+
+// Ein oberflächliches Kästchen heilen (Willpower und Health heilen). Schweres bleibt.
 export function heal(track, len) {
   const c = counts(track, len); if (c.sup > 0) c.sup--;
   return build(c);
