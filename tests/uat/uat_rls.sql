@@ -116,7 +116,7 @@ begin
   perform pg_temp.q('R28', 'ohne Profil: Upload in eigenen Ordner', nop, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, nop::text || '/x.pdf'), 'err');
 
   -- ---------- C: Spieler 1 ----------
-  perform pg_temp.q('R30', 'Spieler: sieht alle Bögen', p1, 'authenticated', 'select count(*) from public.characters', 'n=' || nchars);
+  perform pg_temp.q('R30', 'Spieler: sieht keinen Bogen ohne zugeordnete Person (seit 1.48.0)', p1, 'authenticated', 'select count(*) from public.characters', 'n=' || (select count(*) from public.characters where owner_id is not null));
   perform pg_temp.q('R31', 'Spieler: eigenen Bogen ändern', p1, 'authenticated', format($x$update public.characters set sheet = '{"hunger":3}' where id = %L$x$, ch1), 'rows=1');
   perform pg_temp.q('R32', 'Spieler: fremden Bogen ändern', p1, 'authenticated', format($x$update public.characters set sheet = '{"hunger":9}' where id = %L$x$, ch2), 'rows=0');
   perform pg_temp.q('R33', 'Spieler: fremden Bogen übernehmen', p1, 'authenticated', format('update public.characters set owner_id = %L where id = %L', p1, ch2), 'rows=0');
@@ -443,7 +443,10 @@ begin
   perform pg_temp.q('R439', 'Besitzerin löscht ihren eigenen Entwurf', p2, 'authenticated', $x$delete from public.characters where name = 'UAT Entwurf P2'$x$, 'rows=1');
   perform pg_temp.q('R440', 'Spieler löscht keinen freigegebenen Charakter', p1, 'authenticated', $x$delete from public.characters where name = 'UAT Entwurf P1'$x$, 'rows=0');
   perform pg_temp.q('R441', 'Storyteller legt weiter freigegebene Charaktere direkt an (Standard approved, sichtbar)', st, 'authenticated', $x$insert into public.characters(name, clan) values ('UAT ST direkt', 'Toreador')$x$, 'rows=1');
-  perform pg_temp.q('R442', 'ST-Charakter ist freigegeben und sichtbar', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT ST direkt' and status = 'approved' and visible$x$, 'n=1');
+  perform pg_temp.q('R442', 'ST-Charakter ohne Besitzer ist freigegeben und sichtbar, aber nur für den Storyteller lesbar (seit 1.48.0)', st, 'authenticated', $x$select count(*) from public.characters where name = 'UAT ST direkt' and status = 'approved' and visible$x$, 'n=1');
+  perform pg_temp.q('R442a', 'Ohne zugeordnete Person sieht kein Spieler den Charakter', p2, 'authenticated', $x$select count(*) from public.characters where name = 'UAT ST direkt'$x$, 'n=0');
+  perform pg_temp.q('R442b', 'Ohne zugeordnete Person: auch der Spieler, der ihn früher gesehen hätte, sieht ihn nicht', p1, 'authenticated', $x$select count(*) from public.characters where owner_id is null$x$, 'n=0');
+  perform pg_temp.q('R442c', 'Storyteller sieht Charaktere ohne Besitzer', st, 'authenticated', $x$select count(*) from public.characters where owner_id is null$x$, 'n=' || (select count(*) from public.characters where owner_id is null));
   perform pg_temp.q('R443', 'Bestehende Charaktere bleiben freigegeben und sichtbar', null, 'postgres', $x$select count(*) from public.characters where clan in ('Tremere', 'Ventrue', 'Malkavian') and status = 'approved' and visible$x$, 'n=3');
   perform pg_temp.q('R444', 'Ungültiger Status wird abgelehnt', st, 'authenticated', $x$update public.characters set status = 'geheim' where name = 'UAT ST direkt'$x$, 'err');
   perform pg_temp.q('R445', 'anon liest keine Charaktere', null, 'anon', $x$select count(*) from public.characters$x$, 'err');
