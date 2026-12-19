@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.53.0 – 19.12.2026
+- **Suche fest oben angepinnt.** Das Suchfeld sitzt jetzt in der Kopfzeile, außerhalb der Reiterleiste, und ist auf jeder Seite sofort anwählbar (Handy: füllt den Platz neben dem Namen). Eingabe plus Enter öffnet die Suche mit dem Begriff. Der Reiter „Suche“ entfällt. Nur Oberfläche, keine Datenbankänderung. Browser-Tests U04, U05, U267 angepasst.
+
 ## 1.52.0 – 19.12.2026
 - **Verbindungsmodus für Spielerkarte und ST-Karte.** In der Bearbeitung gibt es den Schalter „Verbinden“. Ist er an, wählt der erste Tipp auf einen Knoten den Ausgangspunkt (hervorgehoben), der zweite Tipp auf einen anderen Knoten öffnet das Formular „Neue Verbindung“ mit Von und Nach vorbelegt, dort Beschriftung, Richtung und Details ergänzen und speichern. Derselbe Knoten nochmal antippen bricht ab; der Modus bleibt an, bis er ausgeschaltet oder zur Ansicht gewechselt wird. Gilt für beide Karten (gemeinsamer Kartencode), auf der ST-Karte wird die Verbindung wie bisher vorgemerkt. Browser-Test U353. Keine Datenbankänderung.
 
