@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 19.12.2026 · gilt für Website-Version 1.39.0
+Stand: 19.12.2026 · gilt für Website-Version 1.53.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -221,7 +221,7 @@ In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: 
   - Die Anordnung kannst du ziehen („Neu anordnen“ ordnet alles neu). Sie bleibt gespeichert. **„Cluster-Anordnung“** (neben „Neu anordnen“) stellt die gespeicherte Gruppen-Anordnung wieder her: Figuren nach ihren Beziehungen in zwölf Gruppen, jede Gruppe eng beisammen, dazwischen Abstand, Figuren ohne Verbindung in einem Streifen unten. Wer in Notion neu dazukommt, wird neben seine Nachbarn gesetzt. Die Anordnung wird dabei dauerhaft gespeichert und ersetzt die bisherige.
 - **Private Spielernotizen:** zeigt die privaten Notizen jedes Spielers. Aufklappen, „Bearbeiten“, dann ändern oder löschen. Die Person sieht die Änderung.
 - **Gruppe, Sicherung:** „Sicherung herunterladen“ lädt alle Inhalte als eine JSON-Datei (ohne die hochgeladenen Dateien). Sie enthält auch private Notizen, also sicher aufbewahren.
-- **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
+- **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Je Spieler wählst du die **Spielerart**: **Basic** (sieht alle Sessions, Standard) oder **Optional** (sieht eine Session nur, wenn du sie dort hinzufügst; ohne Hinzufügen erscheint die Person auch nicht unter „offen“ bei den Zu- und Absagen). Optionale Spieler fügst du in der aufgeklappten Session unter „Optionale Spieler in dieser Session“ per Häkchen hinzu oder nimmst sie wieder heraus. Optionale Spieler legen keine neuen Sessions an. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
 - **XP-Übersicht (seit 1.32.0):** Im Reiter Gruppe steht je Charakter XP gesamt, ausgegeben und frei (rot, wenn mehr ausgegeben als erhalten), die letzten drei XP-Einträge und wie viele Änderungen am Bogen es in den letzten 14 Tagen gab. Der Name öffnet den Bogen.
 
 ### Szenenkarten
@@ -265,7 +265,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Dokumente | hochladen, eigene umbenennen und löschen, mit Elementen der Spielerkarte verknüpfen | alles, Entwürfe, freigeben, umbenennen, zusätzlich mit Elementen der Storytellerkarte verknüpfen |
 | Chroniken, Kapitel, Zusammenfassungen | lesen (Entwürfe nicht) | alles anlegen, ändern, löschen |
 | Szenenkarten | kein Zugriff | alles |
-| Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen und Rollen ändern, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
+| Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen, Rollen und Spielerart (Basic/Optional) ändern, optionale Spieler zu Sessions hinzufügen, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
 | Würfelprotokoll | alle Würfe lesen, eigene Würfe eintragen (über den Bogen), angeforderte Würfe sehen | zusätzlich für NPCs und fremde Charaktere würfeln, Würfe anfordern und zurücknehmen, Protokoll leeren |
 | Zu- und Absagen | alle Antworten lesen, eigene geben, ändern, zurücknehmen | zusätzlich fremde Antworten löschen |
 | Suche | alles, was man sehen darf | zusätzlich Szenenkarten und private Notizen der Spieler |

@@ -378,9 +378,9 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=5');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=6');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=76');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=79');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -521,6 +521,24 @@ begin
   perform pg_temp.q('R510', 'Spieler: löscht fremde Antwort nicht', p1, 'authenticated', format($x$delete from public.session_rsvps where user_id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R511', 'Spieler: nimmt eigene Antwort zurück', p1, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
   perform pg_temp.q('R512', 'ST: löscht eine Antwort', st, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
+
+  -- v1.53: Spieler Basic und Optional
+  perform pg_temp.q('R520', 'ST: stuft Spieler 2 als optional ein', st, 'authenticated', format($x$update public.profiles set player_kind = 'optional' where id = %L$x$, p2), 'rows=1');
+  perform pg_temp.q('R521', 'Optional: sieht die Session nicht', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
+  perform pg_temp.q('R522', 'Basic: sieht die Session', p1, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+  perform pg_temp.q('R523', 'Optional: sagt nicht zu, solange nicht hinzugefügt', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'yes')$x$, 'err');
+  perform pg_temp.q('R524', 'Optional: fügt sich nicht selbst hinzu', p2, 'authenticated', format($x$insert into public.session_attendees(session_number, user_id) values (9501, %L)$x$, p2), 'err');
+  perform pg_temp.q('R525', 'Basic: fügt niemanden hinzu', p1, 'authenticated', format($x$insert into public.session_attendees(session_number, user_id) values (9501, %L)$x$, p2), 'err');
+  perform pg_temp.q('R526', 'ST: fügt Spieler 2 zur Session hinzu', st, 'authenticated', format($x$insert into public.session_attendees(session_number, user_id) values (9501, %L)$x$, p2), 'rows=1');
+  perform pg_temp.q('R527', 'Optional: sieht die Session nach dem Hinzufügen', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+  perform pg_temp.q('R528', 'Optional: sagt zu, wenn hinzugefügt', p2, 'authenticated', $x$insert into public.session_rsvps(session_number, status) values (9501, 'yes')$x$, 'rows=1');
+  perform pg_temp.q('R529', 'Optional: ändert die eigene Art nicht', p2, 'authenticated', format($x$update public.profiles set player_kind = 'basic' where id = %L$x$, p2), 'err');
+  perform pg_temp.q('R530', 'Basic: ändert die Art eines anderen nicht', p1, 'authenticated', format($x$update public.profiles set player_kind = 'basic' where id = %L$x$, p2), 'rows=0');
+  perform pg_temp.q('R531', 'Optional: legt keine Session an', p2, 'authenticated', $x$insert into public.sessions(number, title) values (9502, 'UAT optional')$x$, 'err');
+  perform pg_temp.q('R532', 'Optional: Zusagen anderer unsichtbar ohne Session', p2, 'authenticated', $x$select count(*) from public.session_attendees where session_number = 9501$x$, 'n=1');
+  perform pg_temp.q('R533', 'ST: nimmt Spieler 2 wieder heraus', st, 'authenticated', format($x$delete from public.session_attendees where user_id = %L$x$, p2), 'rows=1');
+  perform pg_temp.q('R534', 'Optional: sieht die Session nicht mehr', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
+  perform pg_temp.q('R535', 'Optional: sieht keine Zusagen der Session mehr', p2, 'authenticated', $x$select count(*) from public.session_rsvps where session_number = 9501$x$, 'n=0');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))

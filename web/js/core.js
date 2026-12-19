@@ -27,11 +27,12 @@ export const S = {
 
 // ---------- gemeinsame Daten ----------
 export async function loadProfiles() {
-  const { data, error } = await sb.from("profiles").select("id, display_name, role");
+  const { data, error } = await sb.from("profiles").select("id, display_name, role, player_kind");
   if (error) throw error;
   S.profiles = new Map(data.map(p => [p.id, p]));
   const me = S.profiles.get(S.user.id);
   S.isST = !!me && me.role === "st";
+  S.isOptional = !!me && me.role !== "st" && me.player_kind === "optional"; // sieht nur Sessions, zu denen der ST sie hinzugefügt hat
 }
 export async function loadChars() {
   const { data, error } = await sb.from("characters").select("*").order("sort").order("name");

@@ -2181,6 +2181,20 @@ T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet 
   assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
   await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false); return p;
 });
+T("U354", "Storyteller", "Spielerart: Basic oder Optional je Mitglied (Gruppe); optionale Spieler zählen beim Termin nur, wenn der ST sie in der Session hinzufügt; Spieler sehen die Auswahl nicht", async () => {
+  const d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), BEA = "33333333-3333-3333-3333-333333333333";
+  const p = await openApp("st", "start"); await p.evaluate(([d, id]) => { window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }); window.__db.profiles.push({ id, display_name: "Bea", role: "player" }); }, [d, BEA]);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator('[data-kind="' + BEA + '"]').inputValue(), "basic", "Standard ist Basic"); assert.equal(await p.locator('[data-kind="' + STID + '"]').isDisabled(), true, "ST hat keine Spielerart");
+  await p.locator('[data-kind="' + BEA + '"]').selectOption("optional"); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  assert.equal((await db(p, "profiles")).find(x => x.id === BEA).player_kind, "optional");
+  await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/2", "Bea ohne Hinzufügen nicht gezählt");
+  await nav(p, "Sessions"); await p.waitForTimeout(600); const cb = p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]'); assert.equal(await p.locator('[data-attendee="' + P1ID + '"]').count(), 0, "nur optionale Spieler stehen zur Wahl");
+  await cb.check(); await waitToast(p, /Bea hinzugefügt/); assert.deepEqual((await db(p, "session_attendees")).map(a => a.session_number + ":" + a.user_id), ["2:" + BEA]);
+  await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/3", "mit Hinzufügen gezählt");
+  await nav(p, "Sessions"); await p.waitForTimeout(600); await p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]').uncheck(); await waitToast(p, /Bea herausgenommen/); assert.equal((await db(p, "session_attendees")).length, 0);
+  const q = await openApp("player", "sessions"); await q.waitForTimeout(500); assert.equal(await q.locator("[data-attendees]").count(), 0, "Spieler sehen die Auswahl nicht"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });

@@ -33,7 +33,7 @@ const RSVP_LABEL = { yes: "kommt", maybe: "vielleicht", no: "kommt nicht" };
 function rsvpBox(next) {
   const box = h("div", { class: "rsvp stack", "data-rsvp": String(next.number) });
   async function draw() {
-    const { data, error } = await sb.from("session_rsvps").select("*").eq("session_number", next.number);
+    const [{ data, error }, att] = await Promise.all([sb.from("session_rsvps").select("*").eq("session_number", next.number), sb.from("session_attendees").select("user_id").eq("session_number", next.number)]);
     if (error) { box.replaceChildren(h("p", { class: "muted", style: "margin:0" }, "Zu- und Absagen sind noch nicht eingerichtet.")); return; }
     const mine = data.find(r => r.user_id === S.user.id);
     const note = h("input", { type: "text", id: "rsvp-note", maxlength: 200, placeholder: "Anmerkung, z. B. komme später", "aria-label": "Anmerkung zu deiner Antwort", value: mine ? mine.note : "", style: "max-width:320px" });
@@ -44,7 +44,8 @@ function rsvpBox(next) {
     };
     note.addEventListener("change", () => { if (mine) save(mine.status); });
     if (!S.isST) desires.addEventListener("change", () => { if (mine) save(mine.status); });
-    const by = new Map(data.map(r => [r.user_id, r])), people = [...S.profiles.keys()];
+    const by = new Map(data.map(r => [r.user_id, r])), added = new Set((att.error ? [] : att.data).map(a => a.user_id)),
+      people = [...S.profiles.values()].filter(p => p.role === "st" || p.player_kind !== "optional" || added.has(p.id)).map(p => p.id); // optionale Spieler zählen nur, wenn hinzugefügt
     const open = people.filter(id => !by.has(id));
     const count = k => data.filter(r => r.status === k).length;
     box.replaceChildren(

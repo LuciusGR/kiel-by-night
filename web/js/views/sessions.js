@@ -11,7 +11,7 @@ registerView("sessions", async m => {
   const jump = cur != null;
   let auto = true; // solange niemand etwas auf- oder zuklappt, ist die neueste Session offen
   let fresh = null; // frisch angelegte Session: Titel/Datum gleich zum Ausfüllen offen
-  let notes = [], meta = {}, editing = null, info = {}, chrons = [], chaps = [], badgePainters = [];
+  let notes = [], meta = {}, editing = null, info = {}, chrons = [], chaps = [], badgePainters = [], attendees = [];
   const openNotes = new Set(); // aufgeklappte Abschnitte (Notiz-IDs)
   resetNpcCache();
   const me = S.user.id;
@@ -24,19 +24,20 @@ registerView("sessions", async m => {
   const bMine = h("button", { type: "button", onclick: () => { mine = true; draw(); } }, "Nur meine");
   const tg = h("div", { class: "toggle", role: "group", "aria-label": "Ansicht" }, bAll, bMine);
   m.append(head("Sessions", "Eine Zeile je Session zum Aufklappen. Jede Person schreibt ihren eigenen Abschnitt, alle können mitlesen.", tg,
-    h("button", { class: "btn primary", type: "button", onclick: () => newSession() }, "Neue Session"),
+    S.isOptional ? null : h("button", { class: "btn primary", type: "button", onclick: () => newSession() }, "Neue Session"),
     h("button", { class: "btn", type: "button", onclick: () => newNote() }, "Neue Notiz")), box);
 
   async function load() {
-    const [n, s, i, c, k] = await Promise.all([
+    const [n, s, i, c, k, at] = await Promise.all([
       sb.from("session_notes").select("*").order("created_at"),
       sb.from("sessions").select("*"),
-      sb.from("session_info").select("*"), sb.from("chronicles").select("*"), sb.from("chapters").select("*"),
+      sb.from("session_info").select("*"), sb.from("chronicles").select("*"), sb.from("chapters").select("*"), sb.from("session_attendees").select("*"),
     ]);
     if (n.error || s.error) { toast("Sessions konnten nicht geladen werden.", true); return; }
     notes = n.data; meta = {}; for (const x of s.data) meta[x.number] = x;
     // Chroniken sind neu: fehlen die Tabellen noch, funktionieren die Notizen trotzdem
     info = {}; for (const x of (i.error ? [] : i.data)) info[x.session_number] = x;
+    attendees = at.error ? [] : at.data;
     chrons = c.error ? [] : c.data; chaps = k.error ? [] : k.data;
   }
   const sessionsList = () => { const set = new Set(notes.map(n => n.session_number)); Object.keys(meta).forEach(k => set.add(Number(k))); Object.keys(info).forEach(k => set.add(Number(k))); return [...set].sort((a, b) => b - a); };
@@ -125,6 +126,22 @@ registerView("sessions", async m => {
     return det;
   }
 
+  // Optionale Spieler je Session hinzufügen oder herausnehmen (nur ST, Tabelle session_attendees seit 1.53.0)
+  function attendeeBlock(num) {
+    const optional = [...S.profiles.values()].filter(p => p.role !== "st" && p.player_kind === "optional");
+    if (!optional.length) return null;
+    const has = id => attendees.some(a => a.session_number === num && a.user_id === id);
+    return h("div", { class: "panel stack", "data-attendees": String(num), style: "margin-top:16px" },
+      h("h4", { style: "margin:0" }, "Optionale Spieler in dieser Session"),
+      h("p", { class: "muted", style: "margin:0" }, "Optionale Spieler sehen die Session nur, wenn du sie hier hinzufügst. Basic-Spieler sehen jede Session."),
+      ...optional.map(p => h("label", { class: "row", style: "gap:8px;align-items:center" },
+        h("input", { type: "checkbox", checked: has(p.id) ? true : null, "data-attendee": p.id, onchange: async ev => {
+          const on = ev.target.checked;
+          await guard(on ? sb.from("session_attendees").insert({ session_number: num, user_id: p.id }) : sb.from("session_attendees").delete().eq("session_number", num).eq("user_id", p.id), on ? personName(p.id) + " hinzugefügt." : personName(p.id) + " herausgenommen.");
+          await load(); draw();
+        } }), personName(p.id))));
+  }
+
   // Inhalt einer aufgeklappten Session
   function sessionBody(num) {
     const art = h("div", { class: "article" }, h("span", { class: "eyebrow" }, "Session"), h("h2", {}, "Session " + num), metaEditor(num), infoBlock(num));
@@ -135,7 +152,7 @@ registerView("sessions", async m => {
     if (editing && !editing.id) art.append(noteEditor(editing));
     else if (!editing) art.append(h("div", { style: "margin-top:14px" }, h("button", { class: "btn", type: "button", onclick: () => { editing = { id: null, session_number: num, body: "" }; draw(); } },
       drafts.has(draftKey("note", "new", num)) ? "Entwurf fortsetzen" : these.some(x => x.author_id === me) ? "Weiteren Abschnitt schreiben" : "Eigenen Abschnitt schreiben")));
-    return [art, S.isST ? h("div", { style: "margin-top:16px" }, sceneBlock(num)) : null, S.isST ? deleteBlock(num) : null];
+    return [art, S.isST ? attendeeBlock(num) : null, S.isST ? h("div", { style: "margin-top:16px" }, sceneBlock(num)) : null, S.isST ? deleteBlock(num) : null];
   }
 
   // Nur ST: Session samt Notizen und Zusatzangaben löschen, Szenenkarten wandern in den Vorrat
@@ -213,7 +230,7 @@ registerView("sessions", async m => {
   const liveHint = h("div", { class: "notice live-hint", "aria-live": "polite", hidden: true }, "Es gibt neue Änderungen von anderen. ",
     h("button", { class: "btn small", type: "button", onclick: async () => { liveHint.hidden = true; await load(); draw(); } }, "Jetzt laden"));
   box.before(liveHint);
-  watchTables("kbn-sessions", ["session_notes", "sessions", "session_info"], async () => {
+  watchTables("kbn-sessions", ["session_notes", "sessions", "session_info", "session_attendees"], async () => {
     const before = sig(); await load(); if (sig() === before) return;
     const a = document.activeElement, busy = editing || (a && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
     if (busy) liveHint.hidden = false; else draw();
