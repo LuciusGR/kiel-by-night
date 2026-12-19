@@ -212,7 +212,7 @@ async function viewSheet(m, id) {
   const conflictBox = h("div", {});
   const stateEl = h("span", { class: "save-state", role: "status" }, "");
   const title = h("h2", {}, c.name || "Unbenannt");
-  const wrap = h("div", {}), quickWrap = h("div", {}), diceWrap = h("div", { style: "margin-top:18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
+  const wrap = h("div", {}), quickWrap = h("div", {}), diceWrap = h("div", { style: "margin:0 0 18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
   // Zwei Modi: Ansicht (Standard, alles gesperrt) und Bearbeitung. Wer den Bogen nicht ändern darf, sieht nur die Ansicht.
   let mode = "view";
   const isEdit = () => editable && mode === "edit";
@@ -240,7 +240,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, quickWrap, wrap, diceWrap);
+    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, diceWrap, quickWrap, wrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".
@@ -460,7 +460,7 @@ function historyPanel(s) {
 }
 
 // Sprungmarken zu den Abschnitten des Bogens (am Handy ist der Bogen lang)
-const SECTIONS = ["Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen", "Würfeln"];
+const SECTIONS = ["Würfeln", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"];
 function sectionNav(root) {
   return h("nav", { class: "sheet-nav no-swipe", "aria-label": "Abschnitte des Bogens" }, ...SECTIONS.map(n => h("button", { class: "chip", type: "button", onclick: () => {
     const el = root.querySelector('[data-sec="' + n + '"]'); if (el) el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
