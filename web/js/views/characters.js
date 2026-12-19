@@ -1,7 +1,7 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
-import { postRoll, openRequests } from "./dicelog.js";
+import { postRoll, openRequests, ruleLink, loadRuleLinks } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
@@ -470,6 +470,7 @@ function sectionNav(root) {
 // Würfeln: Pool aus Attribut + Fertigkeit + Disziplin (Fertigkeit und Disziplin je optional) + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
 // apply (nur wer den Bogen ändern darf): Rouse und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein.
 function dicePanel(s, c, apply) {
+  loadRuleLinks();
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const a = h("select", { id: "dice-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n + " (" + (s.attr[n] || 0) + ")")));
   const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"),
@@ -497,6 +498,7 @@ function dicePanel(s, c, apply) {
     out.replaceChildren(
       h("div", { class: "dice-row" }, ...dice(roll.normal, "normal", marked), ...dice(roll.hunger, "hunger")),
       h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
+      ruleLink(r),
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,
       !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
@@ -509,6 +511,6 @@ function dicePanel(s, c, apply) {
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
         const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
-        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail)); paintPool(); } }, "Rouse Check"), poolEl),
+        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check"), poolEl),
     out, h("p", { class: "muted", style: "font-size:.86rem" }, "Jeder Wurf steht im ", h("button", { class: "linkbtn", type: "button", onclick: () => go("dice") }, "Würfelprotokoll"), " und ist für die ganze Gruppe sichtbar." + (apply ? " Rouse Check und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein (Rückgängig in der Schnellleiste)." : "")));
 }

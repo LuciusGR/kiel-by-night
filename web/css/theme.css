@@ -338,9 +338,10 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .xprow:last-child{border-bottom:0}
 .dice-row{display:flex;flex-wrap:wrap;gap:6px}
 .die{display:inline-grid;place-items:center;width:34px;height:34px;border:1.5px solid var(--line2);border-radius:6px;font-family:var(--f-mono);background:var(--raised);opacity:.55}
-.die.hit{opacity:1;border-color:var(--ink);font-weight:500}
+.die.hit{opacity:1;border-color:var(--ok);font-weight:600}
 .die.ten{background:var(--ink);color:var(--paper)}
-.die.hunger{border-color:var(--blood);color:var(--blood)}
+.die.hunger{border-color:var(--blood);color:var(--blood);opacity:1}
+.die.hunger.hit{background:var(--blood);color:var(--paper)}
 .die.hunger.ten{background:var(--blood);color:var(--paper)}
 .die.hunger.one{background:var(--blood-soft);opacity:1;border-style:dashed}
 .roll-bestial{border-color:var(--blood)}.roll-messy{border-left:4px solid var(--blood)}.roll-crit{border-left:4px solid var(--brass)}.roll-fail{opacity:.92}

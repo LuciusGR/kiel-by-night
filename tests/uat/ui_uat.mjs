@@ -2065,6 +2065,25 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
   await p.selectOption("#cx-who", { index: 1 }); await p.waitForTimeout(100); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
   r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
+T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
+  const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
+  const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
+  const ok = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--ok)"; document.body.append(e); return getComputedStyle(e).color; })), blood = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--blood)"; document.body.append(e); return getComputedStyle(e).color; }));
+  assert.equal((await css("normal hit")).b, ok, "Erfolg grün"); assert.notEqual((await css("normal")).b, ok, "Fehlschlag nicht grün");
+  assert.equal((await css("hunger")).b, blood, "Hunger rot umrandet"); assert.equal((await css("hunger")).o, "1"); assert.notEqual((await css("hunger")).bg, blood, "Fehlschlag nicht gefüllt");
+  assert.equal((await css("hunger hit")).b, blood); assert.equal((await css("hunger hit")).bg, blood, "Erfolg rot gefüllt"); return p;
+});
+T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Rouse Check steht ein Link zur passenden Regelseite im Wiki; er öffnet die Seite", async () => {
+  const p = await openApp("player", "dice"); const ids = await p.evaluate(() => { const T = ["Regel: Erfolg, Critical und Messy Critical", "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", "Regel: Würfelergebnisse und Konsequenzen"]; const cat = window.__db.wiki_pages[0].category_id; return T.map(title => { const id = crypto.randomUUID(); window.__db.wiki_pages.push({ id, category_id: cat, title, tags: [], body: "x", created_by: null, updated_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return id; }); });
+  await nav(p, "Übersicht"); await nav(p, "Würfel");
+  await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
+  await p.waitForTimeout(900);
+  assert.equal(await p.locator("[data-rule-link]").count(), 3);
+  assert.equal(await p.locator('[data-roll-flag="messy"] [data-rule-link]').innerText(), "Regel: Erfolg, Critical und Messy Critical");
+  assert.equal(await p.locator('[data-roll-flag="bestial"] [data-rule-link]').innerText(), "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure");
+  assert.equal(await p.locator('[data-roll-flag="win"] [data-rule-link]').innerText(), "Regel: Würfelergebnisse und Konsequenzen");
+  await p.locator('[data-roll-flag="messy"] [data-rule-link]').click(); await p.waitForTimeout(500); assert.match(await p.evaluate(() => location.hash), new RegExp("wiki.*" + ids[0])); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
