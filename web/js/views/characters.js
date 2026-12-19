@@ -75,16 +75,15 @@ function pendingCard(c) {
   if (!(mine && st === "draft")) return card;
   return h("div", { class: "pc-wrap" }, card, h("button", { class: "btn small danger", type: "button", "data-delete-draft": c.id, onclick: async () => { if (await deleteDraft(c)) go("chars", null, { replace: true }); } }, "Entwurf löschen"));
 }
-// Storyteller: ein Charakter erscheint in der Liste oder bleibt dort ausgeblendet (Spalte visible)
-function visibilityToggle(c, wrap) {
+// Storyteller: ein Charakter erscheint in der Liste oder bleibt dort ausgeblendet (Spalte visible).
+// Der Schalter steht seit 1.47.0 im Bereich Storyteller, Gruppe, neben dem zugeordneten Charakter.
+export function visibilityToggle(c) {
   const box = h("input", { type: "checkbox", id: "vis-" + c.id, "data-vis": c.id, checked: isHidden(c) ? null : true, style: "width:auto" });
   box.addEventListener("change", async () => {
     box.disabled = true;
     try {
       await guard(sb.from("characters").update({ visible: box.checked }).eq("id", c.id), box.checked ? "„" + c.name + "“ ist in der Liste sichtbar." : "„" + c.name + "“ ist für die Spieler ausgeblendet.");
-      c.visible = box.checked; wrap.classList.toggle("is-hidden", !box.checked);
-      const badge = wrap.querySelector("[data-hidden-badge]"); if (badge && box.checked) badge.remove();
-      if (!box.checked && !badge) wrap.querySelector(".eyebrow").append(" ", h("span", { class: "badge st", "data-hidden-badge": "1" }, "ausgeblendet"));
+      c.visible = box.checked;
     } catch (_) { box.checked = !box.checked; }
     box.disabled = false;
   });
@@ -104,11 +103,10 @@ registerView("chars", async m => {
   if (review.length) m.append(h("section", { class: "stack", "data-section": "review", style: "margin-bottom:22px" }, h("h3", {}, "Zur Prüfung eingereicht ", h("span", { class: "badge st" }, String(review.length))), h("div", { class: "cards" }, ...review.map(pendingCard))));
   if (mine.length) m.append(h("section", { class: "stack", "data-section": "mine", style: "margin-bottom:22px" }, h("h3", {}, "Meine Charaktere in Arbeit"), h("div", { class: "cards" }, ...mine.map(pendingCard))));
   const cards = h("div", { class: "cards" });
-  for (const c of S.chars) {
-    if (!S.isST) { cards.append(pcCard(c)); continue; }
-    const wrap = h("div", { class: "pc-wrap" + (isHidden(c) ? " is-hidden" : "") }, pcCard(c)); wrap.append(visibilityToggle(c, wrap)); cards.append(wrap);
-  }
-  if (!S.chars.length) cards.append(h("div", { class: "empty" }, "Noch keine freigegebenen Charaktere."));
+  // Ohne zugeordnete Person steht ein Charakter in keiner Liste (seit 1.47.0); der Storyteller findet ihn unter Storyteller, Gruppe.
+  const listed = S.chars.filter(c => c.owner_id);
+  for (const c of listed) cards.append(h("div", { class: "pc-wrap" + (S.isST && isHidden(c) ? " is-hidden" : "") }, pcCard(c)));
+  if (!listed.length) cards.append(h("div", { class: "empty" }, "Noch keine freigegebenen Charaktere."));
   if (mine.length || review.length) m.append(h("h3", {}, "Freigegebene Charaktere"));
   m.append(cards);
 });
