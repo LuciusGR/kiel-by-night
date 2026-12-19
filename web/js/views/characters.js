@@ -467,15 +467,16 @@ function sectionNav(root) {
   } }, n)));
 }
 
-// Würfeln: Pool aus Attribut + Fertigkeit oder Disziplin + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
+// Würfeln: Pool aus Attribut + Fertigkeit + Disziplin (Fertigkeit und Disziplin je optional) + Modifikator, Hunger-Würfel aus dem Bogen. Ändert den Bogen nicht.
 // apply (nur wer den Bogen ändern darf): Rouse und Willenskraft-Neuwurf tragen Hunger und Willpower in den Bogen ein.
 function dicePanel(s, c, apply) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const a = h("select", { id: "dice-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n + " (" + (s.attr[n] || 0) + ")")));
-  const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit oder Disziplin" }, h("option", { value: "" }, "— ohne —"),
+  const b = h("select", { id: "dice-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"),
     h("optgroup", { label: "Fertigkeiten" }, ...skills.map(n => h("option", { value: "s:" + n }, n + " (" + (s.skills[n].v || 0) + ")"))),
-    s.disc.length ? h("optgroup", { label: "Disziplinen" }, ...s.disc.filter(d => d.name).map(d => h("option", { value: "d:" + d.name }, d.name + " (" + (d.lvl || 0) + ")"))) : null,
     h("optgroup", { label: "Zweites Attribut" }, ...attrs.map(n => h("option", { value: "a:" + n }, n + " (" + (s.attr[n] || 0) + ")"))));
+  const discs = s.disc.filter(d => d.name);
+  const dsel = h("select", { id: "dice-disc", "aria-label": "Disziplin" }, h("option", { value: "" }, "— ohne —"), ...discs.map(d => h("option", { value: d.name }, d.name + " (" + (d.lvl || 0) + ")")));
   const mod = h("input", { type: "number", id: "dice-mod", value: 0, min: -10, max: 10, style: "max-width:90px" }), diff = h("input", { type: "number", id: "dice-diff", value: "", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
   const reqSel = h("select", { id: "dice-req", "aria-label": "Anforderung des Storytellers" }, h("option", { value: "" }, "— frei würfeln —")), reqs = new Map();
   openRequests(c.id).then(list => { for (const r of list) { reqs.set(r.id, r); reqSel.append(h("option", { value: r.id }, r.label + (r.difficulty ? " (Schwierigkeit " + r.difficulty + ")" : ""))); } if (list.length) reqWrap.hidden = false; }).catch(() => {});
@@ -483,10 +484,11 @@ function dicePanel(s, c, apply) {
   reqSel.addEventListener("change", () => { const r = reqs.get(reqSel.value); if (r && r.difficulty) diff.value = r.difficulty; });
   const meta = () => { const r = reqs.get(reqSel.value); return { who: c.name || "", characterId: c.id, requestId: r ? r.id : null, label: r ? r.label : "", difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }; };
   const poolEl = h("span", { class: "mono", "data-dice-pool": "1" }), out = h("div", { class: "stack", "aria-live": "polite", "data-dice-out": "1" });
-  const second = () => { const v = b.value; if (!v) return 0; const n = v.slice(2); return v[0] === "s" ? (s.skills[n].v || 0) : v[0] === "a" ? (s.attr[n] || 0) : ((s.disc.find(d => d.name === n) || {}).lvl || 0); };
-  const pool = () => Math.max(1, (s.attr[a.value] || 0) + second() + (Math.floor(Number(mod.value)) || 0));
+  const second = () => { const v = b.value; if (!v) return 0; const n = v.slice(2); return v[0] === "s" ? (s.skills[n].v || 0) : (s.attr[n] || 0); };
+  const third = () => dsel.value ? ((discs.find(d => d.name === dsel.value) || {}).lvl || 0) : 0;
+  const pool = () => Math.max(1, (s.attr[a.value] || 0) + second() + third() + (Math.floor(Number(mod.value)) || 0));
   const paintPool = () => { const p = pool(); poolEl.textContent = "Pool " + p + " · davon " + Math.min(s.hunger, p) + " Hunger-Würfel"; };
-  for (const el of [a, b, mod]) el.addEventListener("input", paintPool);
+  for (const el of [a, b, dsel, mod]) el.addEventListener("input", paintPool);
   let last = null, usedWp = false;
   const dice = (vals, cls, marked) => vals.map((v, i) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + (marked && marked.includes(i) ? " re" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v)));
   function show(roll, marked) {
@@ -501,8 +503,9 @@ function dicePanel(s, c, apply) {
   }
   paintPool();
   return h("div", { class: "panel stack no-print", "data-sec": "Würfeln" }, h("h4", { class: "eyebrow", style: "margin:0" }, "Würfeln"),
-    h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit oder Disziplin"), b),
+    h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit"), b), h("div", { class: "field" }, h("label", { for: "dice-disc" }, "Disziplin"), dsel),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
+    h("p", { class: "muted", style: "font-size:.86rem;margin:0" }, "Fertigkeit und Disziplin sind je optional. Die meisten Disziplin-Kräfte würfeln Attribut + Disziplin; Attribut + Fertigkeit + Disziplin gilt, wenn eine Kraft ihren Wert auf einen Wurf addiert (z. B. Potence: Prowess, Celerity: Fleetness; V5 S. 253, 264). Der Bonus aus Blood Potency (halbe BP) kommt über den Modifikator dazu."),
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
         const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
