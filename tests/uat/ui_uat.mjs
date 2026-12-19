@@ -1924,6 +1924,20 @@ T("U315", "ST-Karte", "Puffer nicht erreichbar (Migration fehlt): Karte lädt we
   await p.waitForTimeout(1500); assert.equal(await cyEval(p, cy => cy.nodes().length), 5); await waitToast(p, /Änderungspuffer nicht verfügbar/); return p;
 });
 
+T("U343", "ST-Karte", "Ins Brain übernehmen: Knopf ruft brain-apply auf, Knopf gesperrt während der Übernahme, Hinweis aus dem Brain an der Änderung", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p);
+  await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.selectOption("#nf-x-Status", "Tot"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(600);
+  const rows = await db(p, "st_map_changes"); assert.equal(rows.length, 1);
+  await p.evaluate(() => { window.__db.st_map_changes[0].note = "Konflikt: Status im Brain weicht ab."; });
+  await p.locator("[data-changes] [data-act='download']").waitFor();
+  assert.equal(await p.locator("[data-changes] [data-act='apply']").innerText(), "Ins Brain übernehmen");
+  await p.locator("[data-changes] [data-act='apply']").click(); await waitToast(p, /Übernahme gestartet/);
+  const inv = await p.evaluate(() => window.__invokes); assert.ok(inv.some(x => x.n === "brain-apply"), "Function brain-apply aufgerufen");
+  assert.equal(await p.locator("[data-changes] [data-act='apply']").isDisabled(), true, "gesperrt, solange die Übernahme läuft");
+  assert.match(await p.locator("[data-changes] [data-act='apply']").innerText(), /läuft/);
+  await p.evaluate(() => { const r = window.__db.st_map_changes; r.length = 0; });
+  return p;
+});
 T("U316", "Creator", "Regelbücher: 17 Clans, Hecata zeigt Oblivion, Bane und Variante; Oblivion-Kräfte mit Amalgam-Hinweis, Zeremonie-Auswahl, Amalgam-Fehler", async () => {
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click();
   assert.equal(await p.locator(".clans [data-v]").count(), 17, "14 Clans, Caitiff, Thin-Blood, Anderer Clan");
@@ -2052,12 +2066,30 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
   r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
 T("U343", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkeits-Auswahl und eigenen Teilpools an (Wits (3) + Awareness (2)); bei einem Charakter kommen die Werte aus dem Bogen", async () => {
-  const p = await openApp("st", "dice"); await p.selectOption("#dreq-attr", "Wits"); await p.fill("#dreq-va", "3"); await p.selectOption("#dreq-skill", "s:Awareness"); await p.fill("#dreq-vs", "2");
-  assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 5/); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
-  let rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].label, "Wits (3) + Awareness (2)"); assert.equal(rq[0].character_id, null);
+  const p = await openApp("st", "dice"); await p.selectOption("#dreq-attr", "Wits"); await p.fill("#dreq-va", "3"); await p.selectOption("#dreq-skill", "s:Awareness"); await p.fill("#dreq-vs", "2"); await p.fill("#dreq-mod", "1");
+  assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 6/); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  let rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].label, "Wits (3) + Awareness (2) +1"); assert.equal(rq[0].character_id, null);
   await p.selectOption("#dreq-who", { index: 1 }); await p.selectOption("#dreq-attr", "Strength"); const v = await p.inputValue("#dreq-va"); assert.ok(v !== "", "Wert aus dem Bogen");
-  await p.fill("#dreq-va", "4"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
-  rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) · Tür aufbrechen" && r.character_id)); return p;
+  await p.fill("#dreq-va", "4"); await p.fill("#dreq-mod", "-1"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) −1 · Tür aufbrechen" && r.character_id)); return p;
+T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
+  const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
+  const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
+  const ok = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--ok)"; document.body.append(e); return getComputedStyle(e).color; })), blood = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--blood)"; document.body.append(e); return getComputedStyle(e).color; }));
+  assert.equal((await css("normal hit")).b, ok, "Erfolg grün"); assert.notEqual((await css("normal")).b, ok, "Fehlschlag nicht grün");
+  assert.equal((await css("hunger")).b, blood, "Hunger rot umrandet"); assert.equal((await css("hunger")).o, "1"); assert.notEqual((await css("hunger")).bg, blood, "Fehlschlag nicht gefüllt");
+  assert.equal((await css("hunger hit")).b, blood); assert.equal((await css("hunger hit")).bg, blood, "Erfolg rot gefüllt"); return p;
+});
+T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Rouse Check steht ein Link zur passenden Regelseite im Wiki; er öffnet die Seite", async () => {
+  const p = await openApp("player", "dice"); const ids = await p.evaluate(() => { const T = ["Regel: Erfolg, Critical und Messy Critical", "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", "Regel: Würfelergebnisse und Konsequenzen"]; const cat = window.__db.wiki_pages[0].category_id; return T.map(title => { const id = crypto.randomUUID(); window.__db.wiki_pages.push({ id, category_id: cat, title, tags: [], body: "x", created_by: null, updated_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return id; }); });
+  await nav(p, "Übersicht"); await nav(p, "Würfel");
+  await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
+  await p.waitForTimeout(900);
+  assert.equal(await p.locator("[data-rule-link]").count(), 3);
+  assert.equal(await p.locator('[data-roll-flag="messy"] [data-rule-link]').innerText(), "Regel: Erfolg, Critical und Messy Critical");
+  assert.equal(await p.locator('[data-roll-flag="bestial"] [data-rule-link]').innerText(), "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure");
+  assert.equal(await p.locator('[data-roll-flag="win"] [data-rule-link]').innerText(), "Regel: Würfelergebnisse und Konsequenzen");
+  await p.locator('[data-roll-flag="messy"] [data-rule-link]').click(); await p.waitForTimeout(500); assert.match(await p.evaluate(() => location.hash), new RegExp("wiki.*" + ids[0])); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 

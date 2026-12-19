@@ -24,4 +24,18 @@ T("Einblendung folgt dem tatsächlichen Wurf", () => {
   assert.deepEqual(bannerFor({ normal: [], hunger: [5] }, 0, "rouse"), { text: "Rouse misslungen", tone: "fail" });
 });
 T("ohne Browser passiert nichts", () => { rollAnimation({ normal: [7], hunger: [] }); });
+import { FACES, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/js/dice_geo.js";
+T("D10-Geometrie: zehn ebene Flächen, Normalen zeigen nach außen", () => {
+  assert.equal(FACES.length, 10);
+  for (const f of FACES) { assert.ok(dot(f.n, f.c) > 0); for (const p of f.verts) assert.ok(Math.abs(dot(sub(p, f.c), f.n)) < 1e-9, "eben"); }
+});
+T("Endlage: Fläche des Wurfwerts zeigt zum Betrachter, Spitze oben", () => {
+  for (let v = 1; v <= 10; v++) { const m = qmat(faceUpQuat(v)), n = mvec(m, FACES[v - 1].n), u = mvec(m, FACES[v - 1].u);
+    assert.ok(Math.abs(n[2] - 1) < 1e-9 && Math.abs(u[1] + 1) < 1e-9, "Wert " + v); }
+});
+T("Drehung: Quaternionen bleiben normiert, Überblendung trifft das Ziel", () => {
+  let q = qrand(); for (let i = 0; i < 500; i++) q = qstep(q, [3, -2, 5], 0.016);
+  assert.ok(Math.abs(Math.hypot(...q) - 1) < 1e-9);
+  const a = qrand(), b = faceUpQuat(7), e = slerp(a, b, 1); assert.ok(Math.abs(Math.abs(a.reduce((s, x, i) => s + x * b[i], 0)) - Math.abs(e.reduce((s, x, i) => s + x * b[i], 0))) < 1 && Math.abs(Math.abs(e.reduce((s, x, i) => s + x * b[i], 0)) - 1) < 1e-9);
+});
 console.log(`\nDICE-ANIM total=${n} pass=${n} fail=0`);

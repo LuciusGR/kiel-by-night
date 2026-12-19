@@ -29,6 +29,23 @@ export async function openRequests(characterId) {
 const KIND = { pool: "", reroll: " (Willenskraft-Neuwurf)", rouse: " (Rouse Check)" };
 const die = (v, cls) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v));
 
+// Regelseiten im Wiki zu den Urteilen (Titel in der Datenbank; fehlt eine Seite, erscheint kein Link)
+const RULE = { win: "Regel: Würfelergebnisse und Konsequenzen", crit: "Regel: Erfolg, Critical und Messy Critical", fail: "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", rouse: "Regel: Rouse Check", will: "Regel: Willenskraft" };
+const ruleIds = new Map();
+export function ruleTitle(r) {
+  if (r.kind === "rouse") return RULE.rouse;
+  if (r.bestial) return RULE.fail; if (r.messy || r.critical) return RULE.crit; return r.win ? RULE.win : RULE.fail;
+}
+export async function loadRuleLinks() {
+  if (ruleIds.size) return;
+  try { const { data } = await sb.from("wiki_pages").select("id, title").in("title", Object.values(RULE)); for (const p of data || []) ruleIds.set(p.title, p.id); } catch (_) { /* ohne Seiten kein Link */ }
+}
+// Link zur passenden Regelseite im Wiki, wenn sie bekannt ist (loadRuleLinks() vorher aufrufen)
+export function ruleLink(r) {
+  const title = ruleTitle(r), id = ruleIds.get(title);
+  return id ? h("div", {}, h("button", { class: "linkbtn", type: "button", "data-rule-link": "1", title: "Regelseite im Wiki öffnen", onclick: () => go("wiki", { page: id }) }, title)) : null;
+}
+
 export function rollCard(r) {
   const flag = r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail";
   const head1 = h("div", { class: "row", style: "align-items:baseline;justify-content:space-between;gap:6px 14px" },
@@ -39,7 +56,8 @@ export function rollCard(r) {
     h("div", { class: "muted", style: "font-size:.9rem" }, (r.label ? r.label + " · " : "") + (r.kind === "rouse" ? "Rouse Check" : "Pool " + r.pool + " · Hunger " + r.hunger) + (KIND[r.kind] && r.kind !== "rouse" ? KIND[r.kind] : "") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : "")),
     h("div", { class: "dice-row" }, ...r.normal_dice.map(v => die(v, "normal")), ...r.hunger_dice.map(v => die(v, "hunger"))),
     h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Rouse Check bestanden" : "Rouse Check misslungen") : verdictText(r)),
-      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")));
+      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")),
+    ruleLink(r));
 }
 
 registerView("dice", async m => {
@@ -50,6 +68,7 @@ registerView("dice", async m => {
   m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
 
   async function draw() {
+    await loadRuleLinks();
     const [rl, rq] = await Promise.all([sb.from("dice_rolls").select("*").order("created_at", { ascending: false }).limit(LIMIT), sb.from("dice_requests").select("*").order("created_at", { ascending: false })]);
     if (rl.error) { logBox.replaceChildren(h("div", { class: "notice bad" }, "Das Würfelprotokoll konnte nicht geladen werden: " + errMsg(rl.error))); return; }
     const rolls = rl.data || [], reqs = rq.data || [];
@@ -81,19 +100,21 @@ function stTools(after) {
   const ra = h("select", { id: "dreq-attr", "aria-label": "Attribut" }, h("option", { value: "" }, "— ohne —"), ...attrs.map(n => h("option", { value: n }, n)));
   const rs = h("select", { id: "dreq-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"), h("optgroup", { label: "Fertigkeiten" }, ...skills.map(n => h("option", { value: "s:" + n }, n))), h("optgroup", { label: "Zweites Attribut" }, ...attrs.map(n => h("option", { value: "a:" + n }, n))));
   const rva = h("input", { id: "dreq-va", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" }), rvs = h("input", { id: "dreq-vs", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" });
+  const rmod = h("input", { id: "dreq-mod", type: "number", min: -10, max: 10, value: 0, style: "max-width:70px" });
   const label = h("input", { id: "dreq-label", type: "text", maxlength: 80, placeholder: "optional, z. B. Wahrnehmung" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
   const poolHint = h("span", { class: "mono", "data-dreq-pool": "1" });
   const sheetOf = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
-  const paintReq = () => { const t = (Number(rva.value) || 0) * (ra.value ? 1 : 0) + (Number(rvs.value) || 0) * (rs.value ? 1 : 0); poolHint.textContent = ra.value || rs.value ? "Pool " + t : ""; };
+  const modVal = () => Math.max(-10, Math.min(10, Math.floor(Number(rmod.value)) || 0));
+  const paintReq = () => { const t = Math.max(1, (Number(rva.value) || 0) * (ra.value ? 1 : 0) + (Number(rvs.value) || 0) * (rs.value ? 1 : 0) + modVal()); poolHint.textContent = ra.value || rs.value ? "Pool " + t : ""; };
   const prefill = () => { const sh = sheetOf(); if (sh) { rva.value = ra.value ? sh.attr[ra.value] || 0 : ""; const v = rs.value; rvs.value = !v ? "" : v[0] === "s" ? (sh.skills[v.slice(2)] || {}).v || 0 : sh.attr[v.slice(2)] || 0; } else { if (!ra.value) rva.value = ""; if (!rs.value) rvs.value = ""; } paintReq(); };
-  for (const el of [who, ra, rs]) el.addEventListener("change", prefill); for (const el of [rva, rvs]) el.addEventListener("input", paintReq);
+  for (const el of [who, ra, rs]) el.addEventListener("change", prefill); for (const el of [rva, rvs, rmod]) el.addEventListener("input", paintReq);
   const part = (name, v) => name + (v !== "" && v != null ? " (" + Math.max(0, Math.floor(Number(v)) || 0) + ")" : "");
   const send = async () => {
     const parts = [ra.value ? part(ra.value, rva.value) : null, rs.value ? part(rs.value.slice(2), rvs.value) : null].filter(Boolean);
-    const text = label.value.trim(), lab = (parts.join(" + ") + (parts.length && text ? " · " : "") + text).slice(0, 120);
+    const text = label.value.trim(), mv = modVal(), base = parts.join(" + ") + (parts.length && mv ? " " + (mv > 0 ? "+" : "−") + Math.abs(mv) : ""), lab = (base + (parts.length && text ? " · " : "") + text).slice(0, 120);
     if (!lab) { toast("Bitte Attribut oder Fertigkeit wählen oder eintragen, worauf gewürfelt werden soll.", true); return; }
     await guard(sb.from("dice_requests").insert({ character_id: who.value || null, label: lab, difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }), "Wurf angefordert.");
-    label.value = ""; diff.value = ""; ra.value = ""; rs.value = ""; rva.value = ""; rvs.value = ""; paintReq(); await after();
+    label.value = ""; diff.value = ""; ra.value = ""; rs.value = ""; rva.value = ""; rvs.value = ""; rmod.value = 0; paintReq(); await after();
   };
   const nl = h("input", { id: "npc-label", type: "text", maxlength: 80, placeholder: "z. B. Aniq" }), np = h("input", { id: "npc-pool", type: "number", min: 1, max: 30, value: 5, style: "max-width:90px" }), nh = h("input", { id: "npc-hunger", type: "number", min: 0, max: 5, value: 0, style: "max-width:90px" }), nd = h("input", { id: "npc-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
   const npc = async () => {
@@ -105,6 +126,7 @@ function stTools(after) {
     h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who),
       h("div", { class: "field" }, h("label", { for: "dreq-attr" }, "Attribut"), ra), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-va" }, "Wert"), rva),
       h("div", { class: "field" }, h("label", { for: "dreq-skill" }, "Fertigkeit"), rs), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-vs" }, "Wert"), rvs),
+      h("div", { class: "field", style: "flex:0 1 80px" }, h("label", { for: "dreq-mod" }, "Modifikator"), rmod),
       h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Zusatztext"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
       h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern"), poolHint),
     h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Einfacher Wurf (nur Pool und Schwierigkeit)"),
