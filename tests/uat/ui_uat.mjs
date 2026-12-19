@@ -16,6 +16,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
 // ---------- Fake-Supabase mit Spionen ----------
 let fake = fs.readFileSync(BR + "/fake-supabase.js", "utf8");
 const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht gefunden: " + a.slice(0, 40)); fake = fake.replace(a, b); };
+// Seit 1.47.0 steht ein Charakter ohne zugeordnete Person in keiner Liste: Johana und Damien gehören im Test dem Storyteller
+rep('owner_id: null, name: "Johana Talschmidt"', 'owner_id: ST, name: "Johana Talschmidt"');
+rep('owner_id: null, name: "Steven', 'owner_id: ST, name: "Steven');
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
@@ -225,7 +228,7 @@ T("U24", "Übersicht", "Leerer Verlauf ohne Daten zeigt freundlichen Hinweis", a
 // =====================================================================
 T("U30", "Charaktere", "Liste zeigt alle Bögen mit Clan und Spielername", async () => {
   const p = await openApp("player", "chars"); const t = await p.locator(".cards").textContent();
-  assert.match(t, /Tremere · Anna/i); assert.match(t, /Ventrue · ohne Spieler/i); return p;
+  assert.match(t, /Tremere · Anna/i); assert.match(t, /Ventrue · Roland/i); return p;
 });
 T("U31", "Charaktere", "Spieler: eigener Bogen startet in Ansicht (gesperrt), Umschalten auf Bearbeitung entsperrt; fremder Bogen hat keinen Schalter", async () => {
   const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
@@ -1267,7 +1270,7 @@ T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler z
 T("U270", "Storyteller", "Gruppe: Anzeigename und Rolle ändern, eigene Rolle gesperrt, Profil für ein neues Konto anlegen (User-ID wird geprüft); Spieler haben keinen Zugriff", async () => {
   const p = await openApp("st", "st/group"); const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
   assert.equal(await p.locator("[data-profile]").count(), 2); assert.equal(await p.locator(`[data-profile="${ST}"] select`).isDisabled(), true, "eigene Rolle gesperrt");
-  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input").fill("Anja"); await row.locator("select").selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
+  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input[type=text]").first().fill("Anja"); await row.locator("select").selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   let pr = (await db(p, "profiles")).find(x => x.id === P1); assert.equal(pr.display_name, "Anja"); assert.equal(pr.role, "st");
   await p.locator(`[data-profile="${ST}"]`).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Nichts geändert\./);
   await p.locator("[data-admin=newprofile] summary").click(); await p.fill("#np-uid", "keine-uid"); await p.fill("#np-name", "Damien"); await p.getByRole("button", { name: "Profil anlegen" }).click(); await waitToast(p, /User-ID hat nicht die Form/);
