@@ -5,14 +5,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "spielerkarte-restore": load("spielerkarte-restore") };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
 
 async function scenario(id, fn, name, opts, run) {
   const calls = [], writes = [];
-  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false, tables: {}, failTable: null, storageMissing: false }, opts);
+  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false, tables: {}, failTable: null, storageMissing: false, gh: 204 }, opts);
   const env = Object.assign({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "svc", ALLOWED_ORIGIN: "https://luciusgr.github.io", EXPORT_TOKEN: TOKEN }, o.env);
   for (const k of Object.keys(env)) if (env[k] === null) delete env[k];
   let handler;
@@ -35,13 +35,14 @@ async function scenario(id, fn, name, opts, run) {
       writes.push(JSON.parse(init.body));
       return o.upsertFail ? J(500, { message: "write failed", code: "42501" }) : new Response(null, { status: 201 });
     }
+    if (url.startsWith("https://api.github.com/")) { writes.push({ method, table: "github", url, headers: Object.fromEntries(hdr), body: init.body ? JSON.parse(init.body) : null }); return o.gh === 204 ? new Response(null, { status: 204 }) : J(o.gh, { message: "Bad credentials" }); }
     const sm = url.match(/\/storage\/v1\/object\/(?:authenticated\/)?documents\/(.+)$/);
     if (sm) {
       if (method === "GET") return o.storageMissing ? J(404, { message: "not found" }) : new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
       writes.push({ method, table: "storage", url, body: decodeURIComponent(sm[1]) });
       return J(200, { Key: "documents/" + sm[1] });
     }
-    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents)/);
+    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes)/);
     if (tm) {
       const tb = tm[1];
       if (method === "GET") return J(200, o.tables[tb] || []);
@@ -167,6 +168,50 @@ await scenario("F60", "spielerkarte-restore", "replace: Verknüpfungen der Spiel
 await scenario("F61", "spielerkarte-restore", "Verknüpfung mit unbekanntem Dokument oder Pfad mit ..: 400, nichts geschrieben", {}, async ({ call, writes }) => {
   for (const data of [{ document_links: [{ ...DOCS.document_links[0], document_id: D2 }] }, { documents: [{ ...DOCS.documents[0], storage_path: "../x" }] }]) { assert.equal((await call(rstD({ apply: true }, data))).status, 400); }
   assert.equal(writes.length, 0);
+});
+
+// ---- brain-changes (Website <-> Brain-Workflow) ----
+const C1 = "cccccccc-cccc-4ccc-8ccc-cccccccccccc", C2 = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const PEND = [{ id: C1, kind: "npc_update", target: "a1", target_label: "Aniq", payload: { Status: "Tot" }, before: { Status: "Aktiv" }, created_at: "2026-12-19T10:00:00Z" }];
+const bc = (tok, body) => body === undefined ? { method: "GET", headers: tok ? { "x-export-token": tok } : {} } : { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { "x-export-token": tok } : {}) }, body: JSON.stringify(body) };
+await scenario("F70", "brain-changes", "Ohne oder mit falschem Token: 401, nichts gelesen; Token fehlt in der Umgebung: 503", {}, async ({ call, calls }) => {
+  assert.equal((await call(bc(null))).status, 401); assert.equal((await call(bc("x".repeat(40)))).status, 401); assert.equal(calls.length, 0);
+});
+await scenario("F71", "brain-changes", "Token nicht gesetzt: 503", { env: { EXPORT_TOKEN: null } }, async ({ call }) => { assert.equal((await call(bc(TOKEN))).status, 503); });
+await scenario("F72", "brain-changes", "GET: offene Vormerkungen (nur pending) im Format kbn-brain-changes/1, schreibt nichts", { tables: { st_map_changes: PEND } }, async ({ call, calls, writes }) => {
+  const r = await call(bc(TOKEN)); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.format, "kbn-brain-changes/1"); assert.equal(j.changes[0].id, C1);
+  assert.ok(calls.some(c => c.includes("status=eq.pending"))); assert.equal(writes.length, 0);
+});
+await scenario("F73", "brain-changes", "POST: ok setzt applied (nur pending), Konflikt und Fehler setzen nur den Hinweis", {}, async ({ call, writes }) => {
+  const r = await call(bc(TOKEN, { results: [{ id: C1, status: "ok", note: "x" }, { id: C2, status: "konflikt", note: "Clan weicht ab" }] })); const j = await js(r);
+  assert.equal(r.status, 200); assert.deepEqual(j.applied, [C1]); assert.deepEqual(j.open, [C2]);
+  const w = writes.filter(x => x.table === "st_map_changes"); assert.equal(w.length, 2); assert.equal(w[0].method, "PATCH");
+  assert.equal(w[0].body.status, "applied"); assert.ok(w[0].body.applied_at); assert.equal(w[1].body.status, undefined); assert.equal(w[1].body.note, "Konflikt: Clan weicht ab");
+  assert.ok(w.every(x => x.url.includes("status=eq.pending")), "nur offene Zeilen");
+});
+await scenario("F74", "brain-changes", "POST mit ungültiger Nutzlast: 400, nichts geschrieben", {}, async ({ call, writes }) => {
+  for (const b of [{}, { results: "x" }, { results: [{ id: "keine-uuid", status: "ok" }] }, { results: [{ id: C1, status: "geloescht" }] }]) assert.equal((await call(bc(TOKEN, b))).status, 400);
+  assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN }, body: "{kaputt" })).status, 400); assert.equal(writes.length, 0);
+  assert.equal((await call({ method: "DELETE", headers: { "x-export-token": TOKEN } })).status, 405);
+});
+await scenario("F75", "brain-changes", "Schreibfehler: 500, Antwort ohne Token", { failTable: "st_map_changes" }, async ({ call }) => { const r = await call(bc(TOKEN, { results: [{ id: C1, status: "ok" }] })); const tx = await r.text(); assert.equal(r.status, 500); assert.ok(!tx.includes(TOKEN)); });
+
+// ---- brain-apply (Knopf) ----
+const ENV_GH = { BRAIN_DISPATCH_TOKEN: "g".repeat(40) };
+await scenario("F76", "brain-apply", "Ohne Anmeldung, ungültiges JWT oder Spieler: 401/403, GitHub wird nicht aufgerufen", { env: ENV_GH }, async ({ call, writes }) => {
+  assert.equal((await call(post(null, {}))).status, 401); assert.equal((await call(post("muell", {}))).status, 401); assert.equal((await call(post("good-player", {}))).status, 403);
+  assert.equal((await call({ method: "GET" })).status, 405); assert.equal(writes.length, 0);
+});
+await scenario("F77", "brain-apply", "ST: startet den Workflow brain-apply.yml auf main im Brain-Repo mit Bearer-Token", { env: ENV_GH }, async ({ call, writes }) => {
+  const r = await call(post("good-st", {})); assert.equal(r.status, 200); assert.equal((await js(r)).started, true);
+  const g = writes.find(w => w.table === "github"); assert.equal(g.method, "POST"); assert.equal(g.url, "https://api.github.com/repos/LuciusGR/vtm-brain/actions/workflows/brain-apply.yml/dispatches");
+  assert.equal(g.headers.authorization, "Bearer " + ENV_GH.BRAIN_DISPATCH_TOKEN); assert.deepEqual(g.body, { ref: "main" });
+});
+await scenario("F78", "brain-apply", "Token fehlt: 503 mit Hinweis; GitHub lehnt ab: 502 ohne Token in der Antwort", {}, async ({ call, writes }) => {
+  const r = await call(post("good-st", {})); assert.equal(r.status, 503); assert.equal((await js(r)).error, "dispatch_token_missing"); assert.equal(writes.length, 0);
+});
+await scenario("F79", "brain-apply", "GitHub antwortet 401: 502, Token steht nicht in der Antwort", { env: ENV_GH, gh: 401 }, async ({ call }) => {
+  const r = await call(post("good-st", {})); const tx = await r.text(); assert.equal(r.status, 502); assert.match(tx, /dispatch_failed/); assert.ok(!tx.includes(ENV_GH.BRAIN_DISPATCH_TOKEN));
 });
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);

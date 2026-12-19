@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.37.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.38.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -270,7 +270,7 @@ Wichtig: Die Spalte `role` ist per Spalten-GRANT änderbar. Der Trigger `profile
 
 - **Datenfluss:** Brain-Seiten (`wiki/figuren`, Tabellen in `wiki/beziehungen`) → `tools/brain-to-cache.mjs` → `tools/brain-push.mjs` → Edge Function `brain-import` (Header `x-export-token`, Secret `EXPORT_TOKEN`) → Tabelle `brain_cache` (id 1, `payload` `{ npcs, rels }`, `fetched_at`) → Edge Function `brain-proxy` (nur ST, `refresh` wird ignoriert) → Browser. `scene-import` liest `brain_cache` für die NPC-Verknüpfung.
 - **Stabile Schlüssel:** `npcs[].id` ist die frühere Notion-Seiten-ID (`notion_id` im Frontmatter der Figur); Kartenpositionen (`map_positions`), `scene_npcs.notion_id` und `document_links.node_key` bleiben gültig. Kanten-IDs sind Hashes aus Enden, Richtung und Notiz (`brain-e-…`); ändert sich eine Kante, ändert sich ihre ID.
-- **Änderungen auf der ST-Karte** gehen weiter über `st_map_changes` und den Stapel, der aber im Brain umgesetzt wird (`docs/Brain_Batch_v2.md`).
+- **Änderungen auf der ST-Karte** gehen über `st_map_changes` und werden seit 1.38.0 automatisch im Brain umgesetzt (Abschnitt 4.17). Der Stapel zum Kopieren bleibt als Notlösung (`docs/Brain_Batch_v3.md`).
 - **Betrieb:** GitHub-Secrets im Brain-Repo `SUPABASE_URL`, `EXPORT_TOKEN` (gleiches Secret wie Spielerkarte-Sync); Supabase-Secret `EXPORT_TOKEN`. Kein Notion-Token mehr nötig.
 
 - **Spielerkarte sichern und wiederherstellen (seit 1.34.0):** `spielerkarte-export` (GET, Token) liefert `kbn-spielerkarte/2` mit allen Spalten und den Positionen (`scope = 'player'`). Der Brain-Workflow „Spielerkarte-Sync“ legt daraus `wiki/beziehungen/spielerkarte-daten.json` an. `spielerkarte-restore` (POST, Token) nimmt diese Datei entgegen: Body `{ apply, replace, data }`; ohne `apply` nur Zusammenfassung, mit `replace` werden zusätzlich Knoten und Kanten gelöscht, die nicht in der Datei stehen (Kanten und Positionen der gelöschten Knoten gehen mit). Aufruf im Brain: `node tools/spielerkarte-restore.mjs [--apply] [--replace] [--file ...]`. Seit dem Zusatz in 1.34.0 gehören auch die verknüpften Dokumente der Spielerkarte dazu (`document_links` mit scope `player`, Dokumentzeilen, Dateien als Base64; je Datei höchstens 3 MB, gesamt 12 MB). Grenzen: Datei höchstens 17 MB, 1000 Knoten, 5000 Kanten; nicht enthalten sind Verknüpfungen der ST-Karte und Dokumente ohne Verknüpfung zur Spielerkarte.
@@ -343,6 +343,14 @@ Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“
 ### 4.16 Spielerkarte-Export fürs Brain (`spielerkarte-export`, seit 1.31.0)
 
 Edge Function `supabase/functions/spielerkarte-export/index.ts`. `GET` mit Header `x-export-token` (Secret `EXPORT_TOKEN`, Vergleich in konstanter Zeit, mindestens 32 Zeichen, JWT-Prüfung aus) liefert `{ format: "kbn-spielerkarte/1", nodes, edges }` aus `player_map_nodes` und `player_map_edges`. Rechte: Migration `20261217200000_spielerkarte_export_grants_v1_31` (SELECT für `service_role`, sonst nichts). Abnehmer ist `tools/spielerkarte-sync.mjs` samt Workflow im Repo `vtm-brain` (alle 6 Stunden, GitHub-Secrets `SUPABASE_URL` und `SPIELERKARTE_EXPORT_TOKEN`). Einrichten: Secret `EXPORT_TOKEN` in Supabase setzen, denselben Wert als GitHub-Secret hinterlegen.
+
+### 4.17 Automatische Übernahme ins Brain (`brain-apply`, `brain-changes`, seit 1.38.0)
+
+- **Ablauf:** Knopf „Ins Brain übernehmen“ (`mapchanges.js`, `startApply()`) → Edge Function `brain-apply` (JWT, nur ST; `POST https://api.github.com/repos/LuciusGR/vtm-brain/actions/workflows/brain-apply.yml/dispatches`, `ref: main`, Bearer `BRAIN_DISPATCH_TOKEN`) → Workflow „Brain-Übernahme“ im Brain-Repo: `tools/brain-apply.mjs fetch` (GET `brain-changes`) → `tools/apply-batch.mjs` → Commit auf `main` → `tools/brain-push.mjs --push` (Cache) → `tools/brain-apply.mjs ack` (POST `brain-changes`). Die Website fragt danach alle 4 s (höchstens 30 Mal) `st_map_changes` ab und lädt die Karte neu, sobald Vormerkungen übernommen sind.
+- **`brain-changes`:** Token `EXPORT_TOKEN` (Header `x-export-token`, wie `brain-import`). `GET` liefert `{ format: "kbn-brain-changes/1", changes }` (nur `status = pending`). `POST { results: [{ id, status: "ok"|"konflikt"|"fehler", note }] }`: `ok` setzt `applied` und `applied_at`, die anderen schreiben nur `note` („Konflikt: …“, „Fehler: …“); jeweils nur auf Zeilen, die noch `pending` sind. Rechte: Migration `20261219150000_brain_changes_v1_38` (SELECT, UPDATE für `service_role`).
+- **`brain-apply`:** Secrets `BRAIN_DISPATCH_TOKEN` (Pflicht, sonst 503 mit Hinweis), optional `BRAIN_REPO`, `BRAIN_WORKFLOW`, `BRAIN_REF`. GitHub-Fehler kommen als 502 ohne Token in der Antwort.
+- **Reihenfolge im Workflow:** Der Cache geht vor der Rückmeldung an die Website, damit die Karte nach „übernommen“ schon den neuen Stand liest. Schlägt Push oder Cache fehl, bleibt der Lauf rot und die Vormerkungen bleiben offen (ein erneuter Lauf meldet bereits angelegte Figuren als Konflikt).
+- **Grenzen:** Eine Kante kennt im Brain nur die Spalte Notiz; Beschriftung und Beschreibung stehen dort zusammen. Eine reine Beschriftungsänderung bei vorhandener Notiz wird als Konflikt gemeldet. Die Kantenkennungen sind Hashes über Enden, Richtung und Notiz; nach jeder Änderung einer Kante ändert sich ihre Kennung (der Cache liefert sie neu).
 
 ### 4.15 ST-Karte bearbeiten über den Puffer (`st_map_changes`)
 
@@ -434,3 +442,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.10.2026 (Version 1.4):** „Auf Spielerkarte“ überträgt keinen Typ mehr (`ensurePlayerNode()`). Kartensuche in `map.js`: `searchIds()` liefert alle Treffer (Label, Alias), `applySearch()` markiert sie, `resultsView()` zeigt je Treffer ein `<details>`, offen nur bei genau einem Treffer. Zustand `resultsOn`, endet beim Antippen eines Knotens. UAT-Skripte liegen jetzt in `tests/uat`.
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung, Kartenfix, ST als Administrator.
 - **17.12.2026 (Version 1.31.0):** Edge Function `spielerkarte-export` und Migration `20261217200000_spielerkarte_export_grants_v1_31` für den regelmäßigen Abzug der Spielerkarte ins Brain (Abschnitt 4.16).
+- **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
