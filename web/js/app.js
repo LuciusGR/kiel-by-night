@@ -103,6 +103,7 @@ function renderWho() {
   } }, "Menü");
   who.replaceChildren(toggle, h("div", { class: "who-items", id: "who-items" },
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
+    h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
     themeBtn, fontPicker(),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
     h("button", { class: "hbtn", type: "button", onclick: async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));

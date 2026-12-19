@@ -23,6 +23,7 @@ function run(name, script, env = {}) {
 for (const f of fs.readdirSync(OUT)) if (/^ui_results\.\d+\.json$/.test(f)) fs.rmSync(OUT + "/" + f);
 
 const jobs = [
+  run("version", "../version_test.mjs"),
   run("rls", "run_rls.mjs"),
   run("function", "fn_uat.mjs"),
   ...Array.from({ length: N }, (_, i) => run(`ui ${i + 1}/${N}`, "ui_uat.mjs", { SHARD: `${i}/${N}` })),
