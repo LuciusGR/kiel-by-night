@@ -1581,6 +1581,15 @@ T("U341", "Charaktere", "Würfelanimation: Vollbild-Overlay beim Würfeln, bleib
   await dice.locator(".btn.primary").click(); await cv.waitFor({ timeout: 3000 }); assert.equal(await cv.count(), 1);
   await p.waitForTimeout(5000); assert.equal(await cv.count(), 1, "kein Timer: Overlay steht weiter"); await p.mouse.click(5, 5); await cv.waitFor({ state: "detached", timeout: 3000 }); return p;
 });
+T("U348", "Charaktere", "Würfelanimation: auf dem Touchgerät schließt ein Tipp das Overlay und löst darunter nichts aus (kein Neuwurf)", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT, motion: true, touch: true, viewport: { width: 412, height: 800 } }); await p.locator(".pc", { hasText: "Lukas" }).tap(); await p.waitForTimeout(300);
+  const dice = p.locator('[data-sec="Würfeln"]'); await dice.locator(".btn.primary").tap();
+  const cv = p.locator("[data-dice-anim]"); await cv.waitFor({ timeout: 3000 }); await p.waitForTimeout(600);
+  const rolls = async () => (await db(p, "dice_rolls")).length, before = await rolls();
+  const b = await dice.locator(".btn.primary").boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); // Tipp genau auf den Würfeln-Knopf unter dem Overlay
+  await cv.waitFor({ state: "detached", timeout: 3000 }); await p.waitForTimeout(400); assert.equal(await rolls(), before, "der Tipp zum Schließen würfelt nicht neu"); assert.equal(await cv.count(), 0);
+  await dice.locator(".btn.primary").tap(); await cv.waitFor({ timeout: 3000 }); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);

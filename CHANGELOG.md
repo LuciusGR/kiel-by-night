@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.44.1 – 19.12.2026
+- **Hotfix: Würfel-Overlay lässt sich auf dem Handy wieder schließen.** In 1.44.0 unterdrückte `preventDefault` auf Touch-Ereignissen den Klick, sodass das Overlay auf Android nicht mehr schloss. Jetzt schließt das Loslassen (`pointerup`/`touchend`), der folgende Klick wird von der noch sichtbaren Fläche geschluckt. Browser-Test U348 (Touch-Emulation). Keine Datenbankänderung.
+
 ## 1.44.0 – 19.12.2026
 - **Würfel-Overlay schluckt den Klick zum Schließen.** Der Klick oder Tipp, der die Würfelanimation schließt, löst auf der Maske darunter nichts mehr aus (vorher ging er durch und konnte z. B. „Würfeln“ oder ein Kästchen im Bogen auslösen). Das Overlay fängt die ganze Geste ab (Drücken, Loslassen, Touch, Klick), bleibt beim Ausblenden noch 0,25 s stehen, damit kein später Klick durchfällt, und sperrt das Scrollen darunter, solange es steht. Schließen per Klick, Tipp oder Escape; nach dem Schließen würfelt ein weiterer Klick auf „Würfeln“ normal. Browser-Test U341 erweitert (Klick genau auf den Würfeln-Knopf unter dem Overlay würfelt nicht neu). Keine Datenbankänderung.
 
