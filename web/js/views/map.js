@@ -137,6 +137,7 @@ function cyStyle() {
     { selector: "node[pend = 'delete']", style: { "opacity": .4 } },
     { selector: "edge[?pend]", style: { "line-style": "dashed" } },
     { selector: "edge[pend = 'delete']", style: { "line-style": "dotted", "opacity": .4 } },
+    { selector: "node.link-src", style: { "underlay-color": sea, "underlay-opacity": .45, "underlay-padding": 9 } },
     { selector: ".hide", style: { "display": "none" } },
   ];
 }
@@ -199,8 +200,25 @@ export function MapView(root, src) {
   const bView = h("button", { type: "button", onclick: () => setMode("view") }, "Ansicht"), bEdit = h("button", { type: "button", onclick: () => setMode("edit") }, "Bearbeitung");
   const addNodeBtn = h("button", { class: "btn primary", type: "button", onclick: () => { editing = { kind: "node" }; drawPanel(); } }, "Person/Ort hinzufügen");
   const addEdgeBtn = h("button", { class: "btn", type: "button", onclick: () => { editing = { kind: "edge" }; drawPanel(); } }, "Verbindung hinzufügen");
+  // Verbindungsmodus: zwei Knoten nacheinander antippen, dann öffnet sich das Formular der neuen Verbindung (Von und Nach vorbelegt)
+  let linkOn = false, linkFrom = null;
+  const linkBtn = h("button", { class: "btn", type: "button", "aria-pressed": "false", onclick: () => setLink(!linkOn) }, "Verbinden");
+  function setLink(on) {
+    linkOn = on; linkFrom = null;
+    linkBtn.setAttribute("aria-pressed", String(on)); linkBtn.classList.toggle("primary", on);
+    if (cy) { cy.nodes().removeClass("link-src"); cy.container().style.cursor = on ? "crosshair" : ""; }
+    status.textContent = on ? "Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen." : (status.dataset.base || "");
+  }
+  function linkTap(id) {
+    if (!linkFrom) { linkFrom = id; cy.getElementById(id).addClass("link-src"); status.textContent = "Von: " + nodeLabel(id) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)."; return; }
+    if (linkFrom === id) { linkFrom = null; cy.nodes().removeClass("link-src"); status.textContent = "Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen."; return; }
+    const from = linkFrom; linkFrom = null; cy.nodes().removeClass("link-src");
+    sel = null; resultsOn = false; highlight();
+    editing = { kind: "edge", data: { from, to: id } }; drawPanel();
+    status.textContent = "Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen.";
+  }
   const relayoutBtn = h("button", { class: "btn", type: "button", onclick: () => relayout(true, true) }, "Neu anordnen");
-  if (src.editable) actions.append(h("div", { class: "toggle", role: "group", "aria-label": "Modus" }, bView, bEdit), addNodeBtn, addEdgeBtn);
+  if (src.editable) actions.append(h("div", { class: "toggle", role: "group", "aria-label": "Modus" }, bView, bEdit), addNodeBtn, addEdgeBtn, linkBtn);
   // Feste Anordnungen (src.presetLayouts), z. B. die Cluster-Anordnung der Storytellerkarte: ein Knopf je Anordnung
   const presetBtns = (src.presetLayouts || []).map(p => h("button", { class: "btn", type: "button", title: p.title || "", onclick: () => applyPreset(p) }, p.label));
   actions.append(relayoutBtn, ...presetBtns);
@@ -218,11 +236,11 @@ export function MapView(root, src) {
     const e = mode === "edit";
     bView.setAttribute("aria-pressed", String(!e)); bEdit.setAttribute("aria-pressed", String(e));
     const free = e || !!src.freeLayout; // freeLayout: Verschieben und Neu anordnen auch in der Ansicht (ST-Karte, Positionen sind keine Inhalte)
-    for (const b of [addNodeBtn, addEdgeBtn]) b.style.display = e ? "" : "none";
+    for (const b of [addNodeBtn, addEdgeBtn, linkBtn]) b.style.display = e ? "" : "none";
     for (const b of [relayoutBtn, ...presetBtns]) b.style.display = free ? "" : "none";
     if (cy) cy.autoungrabify(!free);
   }
-  function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; flushPositions(); } paintMode(); drawPanel(); }
+  function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; setLink(false); flushPositions(); } paintMode(); drawPanel(); }
   paintMode();
   if (src.reload) actions.append(h("button", { class: "btn", type: "button", onclick: async () => { await src.reload(); await refresh(); } }, src.reloadLabel || "Neu laden"));
   // Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
@@ -300,7 +318,7 @@ export function MapView(root, src) {
       const placed = cy.nodes().filter(n => !!positions[n.id()]).length;
       if (placed < cy.nodes().length * 0.6) relayout(false, true);      // Erstanordnung wird gespeichert
       else { const fresh = placeMissing(); cy.fit(undefined, 30); capZoom(); if (fresh.length) queuePos(fresh); }
-      cy.on("tap", "node", ev => { sel = { kind: "node", id: ev.target.id() }; editing = null; resultsOn = false; highlight(); drawPanel(); });
+      cy.on("tap", "node", ev => { if (linkOn && mode === "edit") { linkTap(ev.target.id()); return; } sel = { kind: "node", id: ev.target.id() }; editing = null; resultsOn = false; highlight(); drawPanel(); });
       cy.on("tap", "edge", ev => { sel = { kind: "edge", id: ev.target.id() }; editing = null; resultsOn = false; highlight(); drawPanel(); });
       cy.on("tap", ev => { if (ev.target === cy) { sel = null; resultsOn = false; highlight(); drawPanel(); } });
       cy.on("dragfree", "node", ev => { const n = ev.target; queuePos([[n.id(), n.position("x"), n.position("y")]]); });
@@ -324,7 +342,8 @@ export function MapView(root, src) {
     }
     if (sel && cy.getElementById(sel.id).empty()) sel = null;
     applyFilter(); highlight(); drawChips(); drawPanel();
-    status.textContent = (src.statusText ? src.statusText() + " · " : "") + nodes.size + " Knoten · " + edges.size + " Verbindungen";
+    status.dataset.base = (src.statusText ? src.statusText() + " · " : "") + nodes.size + " Knoten · " + edges.size + " Verbindungen";
+    if (!linkOn) status.textContent = status.dataset.base;
   }
   function placeMissing() {
     const c = cy.extent(), out = [];

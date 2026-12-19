@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.51.0 – 19.12.2026
+- **Verbindungsmodus für Spielerkarte und ST-Karte.** In der Bearbeitung gibt es den Schalter „Verbinden“. Ist er an, wählt der erste Tipp auf einen Knoten den Ausgangspunkt (hervorgehoben), der zweite Tipp auf einen anderen Knoten öffnet das Formular „Neue Verbindung“ mit Von und Nach vorbelegt, dort Beschriftung, Richtung und Details ergänzen und speichern. Derselbe Knoten nochmal antippen bricht ab; der Modus bleibt an, bis er ausgeschaltet oder zur Ansicht gewechselt wird. Gilt für beide Karten (gemeinsamer Kartencode), auf der ST-Karte wird die Verbindung wie bisher vorgemerkt. Browser-Test U353. Keine Datenbankänderung.
+
 ## 1.50.1 – 19.12.2026
 - **Wiki am PC breiter.** Die Eintragsliste wächst mit dem Fenster (260 bis 520 px statt fest 260), die Kategorienspalte ebenfalls (200 bis 300 px), und der Text des Eintrags füllt die restliche Breite statt bei 68 Zeichen zu enden (ab 1001 px). Schmale Ansicht unverändert. Nur CSS, keine Datenbankänderung.
 
