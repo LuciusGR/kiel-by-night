@@ -1554,6 +1554,18 @@ T("U336", "Charaktere", "Ziele am Bogen: hinzufügen (Pflichttext), abhaken mit 
   await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   await p.locator('[data-sec="Ziele"]').getByRole("button", { name: "Ziel entfernen" }).first().click(); await p.waitForTimeout(1400); assert.equal((await db(p, "characters"))[0].sheet.goals.length, 1); return p;
 });
+T("U340", "Charaktere", "Würfeln: Disziplin als dritter Pool-Bestandteil (Attribut + Fertigkeit + Disziplin, Fertigkeit und Disziplin je optional)", async () => {
+  const p = await openApp("player", "chars"); await p.evaluate(() => { const c = window.__db.characters[0]; c.sheet = { ...c.sheet, hunger: 1, attr: { ...c.sheet.attr, Charisma: 3 }, skills: { ...c.sheet.skills, Persuasion: { v: 2, spec: "" } }, disc: [{ name: "Presence", lvl: 2, powers: "" }] }; });
+  await nav(p, "Übersicht"); await nav(p, "Charaktere"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300);
+  const dice = p.locator('[data-sec="Würfeln"]'), pool = () => dice.locator("[data-dice-pool]").innerText();
+  await p.selectOption("#dice-attr", "Charisma"); await p.fill("#dice-mod", "0");
+  assert.match(await pool(), /Pool 3 /, "nur Attribut");
+  await p.selectOption("#dice-skill", "s:Persuasion"); assert.match(await pool(), /Pool 5 /, "Attribut + Fertigkeit");
+  await p.selectOption("#dice-disc", "Presence"); assert.match(await pool(), /Pool 7 · davon 1 Hunger/, "Attribut + Fertigkeit + Disziplin");
+  await p.selectOption("#dice-skill", ""); assert.match(await pool(), /Pool 5 /, "Attribut + Disziplin");
+  await p.fill("#dice-mod", "1"); assert.match(await pool(), /Pool 6 /, "mit Modifikator");
+  await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 6); return p;
+});
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
   const p = await openApp("st", "chars"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);
