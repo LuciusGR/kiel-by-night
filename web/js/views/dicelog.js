@@ -2,7 +2,7 @@
 // Messy/Bestial). Der ST kann Würfe anfordern und selbst für NPCs würfeln. Das Ergebnis berechnet die Datenbank (Trigger) nach.
 import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
 import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
-import { rollPool, evaluate, verdictText } from "../dice.js";
+import { rollPool, evaluate, verdictText, isOpenResult } from "../dice.js";
 import { rollAnimation } from "../dice_anim.js";
 import { ATTR, SKILLS, normSheet } from "./characters.js"; // Zyklus ist gewollt: nur Zugriff zur Laufzeit, nie beim Laden
 
@@ -56,7 +56,7 @@ export function rollCard(r) {
     h("div", { class: "muted", style: "font-size:.9rem" }, (r.label ? r.label + " · " : "") + (r.kind === "rouse" ? "Rouse Check" : "Pool " + r.pool + " · Hunger " + r.hunger) + (KIND[r.kind] && r.kind !== "rouse" ? KIND[r.kind] : "") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : "")),
     h("div", { class: "dice-row" }, ...r.normal_dice.map(v => die(v, "normal")), ...r.hunger_dice.map(v => die(v, "hunger"))),
     h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Rouse Check bestanden" : "Rouse Check misslungen") : verdictText(r)),
-      r.kind === "rouse" ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")),
+      r.kind === "rouse" || isOpenResult(r) ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")),
     ruleLink(r));
 }
 

@@ -1,6 +1,6 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
-import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../dice.js";
+import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.js";
 import { postRoll, openRequests, ruleLink, loadRuleLinks } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
@@ -494,10 +494,10 @@ function dicePanel(s, c, apply) {
   const dice = (vals, cls, marked) => vals.map((v, i) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + (marked && marked.includes(i) ? " re" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v)));
   function show(roll, marked) {
     const d = Math.max(0, Math.floor(Number(diff.value)) || 0), r = evaluate(roll, d);
-    const verdict = verdictText(r);
+    const verdict = verdictText(r, d);
     out.replaceChildren(
       h("div", { class: "dice-row" }, ...dice(roll.normal, "normal", marked), ...dice(roll.hunger, "hunger")),
-      h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
+      h("div", {}, h("strong", { "data-dice-verdict": "1" }, verdict), (isOpenResult(r, d) ? "" : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")) + (d ? " gegen Schwierigkeit " + d + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "")),
       ruleLink(r),
       r.messy ? h("p", { class: "muted" }, "Eine Hunger-Zehn ist Teil des kritischen Erfolgs: Das Tier bestimmt, wie der Erfolg aussieht.") : null,
       r.bestial ? h("p", { class: "muted" }, "Fehlschlag mit einer Hunger-Eins: Das Tier bricht durch (Compulsion).") : null,

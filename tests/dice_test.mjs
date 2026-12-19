@@ -1,10 +1,16 @@
 // Würfelregeln nach V5 (web/js/dice.js). Aufruf: node tests/dice_test.mjs
 import assert from "node:assert/strict";
-import { rollPool, evaluate, rerollWillpower, d10 } from "../web/js/dice.js";
+import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../web/js/dice.js";
 
 const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
+T("Urteil ohne Schwierigkeit meldet kein Erfolg oder Fehlschlag, nur die Erfolge; Kritisch, Messy und Bestial bleiben", () => {
+  const v = (roll, d) => verdictText(evaluate(roll, d), d);
+  assert.equal(v({ normal: [7, 8, 2], hunger: [] }, 0), "2 Erfolge"); assert.equal(v({ normal: [7], hunger: [] }, 0), "1 Erfolg"); assert.equal(v({ normal: [2, 3], hunger: [4] }, 0), "Keine Erfolge");
+  assert.equal(v({ normal: [7, 8, 2], hunger: [] }, 2), "Erfolg"); assert.equal(v({ normal: [7, 2], hunger: [] }, 3), "Fehlschlag"); assert.equal(v({ normal: [2, 3], hunger: [4] }, 2), "Totaler Fehlschlag");
+  assert.equal(v({ normal: [10, 10], hunger: [] }, 0), "Kritischer Erfolg"); assert.equal(v({ normal: [10], hunger: [10] }, 0), "Messy Critical"); assert.equal(v({ normal: [2], hunger: [1] }, 0), "Bestialischer Fehlschlag");
+});
 T("Pool: Hunger-Würfel ersetzen normale, nie mehr als der Pool", () => {
   let r = rollPool(5, 2, seq([7])); assert.equal(r.normal.length, 3); assert.equal(r.hunger.length, 2);
   r = rollPool(2, 4, seq([7])); assert.equal(r.normal.length, 0); assert.equal(r.hunger.length, 2);
