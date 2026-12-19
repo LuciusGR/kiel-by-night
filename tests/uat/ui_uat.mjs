@@ -2079,6 +2079,19 @@ T("U346", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkei
   await p.fill("#dreq-va", "4"); await p.fill("#dreq-mod", "-1"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
   rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) −1 · Tür aufbrechen" && r.character_id)); return p;
 });
+T("U347", "Charaktere", "Schnellleiste zeigt Willpower und Health als Kästchen (oberflächlich = Querstrich, schwer = gefüllt); der Würfelbereich im Bogen lässt sich ein- und ausklappen", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const q = p.locator("[data-quickbar]"), hb = q.locator('[data-quick-boxes="Health"] span');
+  assert.equal(await hb.count(), 4, "vier Health-Kästchen"); assert.equal(await q.locator('[data-quick-boxes="Willpower"] span').count(), 2);
+  await q.getByRole("button", { name: "Health oberflächlicher Schaden" }).click(); await p.waitForTimeout(200);
+  await q.getByRole("button", { name: "Health schwerer Schaden" }).click(); await p.waitForTimeout(200);
+  const cls = await q.locator('[data-quick-boxes="Health"] span').evaluateAll(a => a.map(e => e.className)); assert.equal(cls.filter(c => c === "s2").length >= 1, true, "schwer"); assert.equal(cls.filter(c => c === "s1").length >= 1 || cls.filter(c => c === "s2").length >= 2, true);
+  const bg = c => q.locator('[data-quick-boxes="Health"] .' + c).first().evaluate(e => getComputedStyle(e).backgroundColor);
+  assert.notEqual(await bg("s2"), await bg("s1"), "schwere Kästchen sind gefüllt, oberflächliche nicht");
+  const d = p.locator("details.dice-panel"); assert.equal(await d.evaluate(e => e.open), true, "offen als Standard");
+  await d.locator("summary").click(); assert.equal(await d.evaluate(e => e.open), false, "eingeklappt");
+  await q.getByRole("button", { name: "Hunger +1" }).click(); await p.waitForTimeout(200); assert.equal(await p.locator("details.dice-panel").evaluate(e => e.open), false, "bleibt nach dem Neuzeichnen zu"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
