@@ -159,9 +159,15 @@ export function bindDraft(key, fields) {
 // Liegt ein Detailbereich unter der Liste oder Karte (einspaltig), dorthin scrollen, damit die Auswahl sichtbar wird.
 export function revealOnNarrow(el, maxWidth, block = "start") {
   try {
-    if (!el || !matchMedia("(max-width:" + maxWidth + "px)").matches) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() => el.scrollIntoView({ block, behavior: calm ? "auto" : "smooth" }));
+    if (!el) return;
+    const narrow = matchMedia("(max-width:" + maxWidth + "px)").matches;
+    // Sofort springen (kein weiches Scrollen): Der Inhalt wird gleichzeitig ersetzt, ein weicher Lauf endet sonst in der Mitte.
+    requestAnimationFrame(() => {
+      if (!el.isConnected) return;
+      // Breit: nur scrollen, wenn der Anfang oberhalb der sichtbaren Fläche liegt (z. B. Link tief in einem langen Eintrag)
+      const top = document.querySelector("header.top"), hh = top ? top.getBoundingClientRect().height : 0;
+      if (narrow || el.getBoundingClientRect().top < hh) el.scrollIntoView({ block, behavior: "auto" });
+    });
   } catch (_) {}
 }
 

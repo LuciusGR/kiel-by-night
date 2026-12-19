@@ -148,5 +148,5 @@ registerView("docs", async m => {
   draw();
   // Sprung von der Karte: Dokument anzeigen und hervorheben
   const f2 = S.arg && S.arg.focus; const el = f2 && m.querySelector('[data-doc="' + f2 + '"]');
-  if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: "center" }); el.style.outline = "2px solid var(--sea)"; }
+  if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: "start" }); el.style.outline = "2px solid var(--sea)"; }
 });
