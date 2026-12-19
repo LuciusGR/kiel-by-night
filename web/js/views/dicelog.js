@@ -38,8 +38,7 @@ export function ruleTitle(r) {
 }
 export async function loadRuleLinks() {
   if (ruleIds.size) return;
-  const { data } = await sb.from("wiki_pages").select("id, title").in("title", Object.values(RULE)).catch(() => ({ data: null }));
-  for (const p of data || []) ruleIds.set(p.title, p.id);
+  try { const { data } = await sb.from("wiki_pages").select("id, title").in("title", Object.values(RULE)); for (const p of data || []) ruleIds.set(p.title, p.id); } catch (_) { /* ohne Seiten kein Link */ }
 }
 // Link zur passenden Regelseite im Wiki, wenn sie bekannt ist (loadRuleLinks() vorher aufrufen)
 export function ruleLink(r) {

@@ -2,8 +2,8 @@
 // dice_geo.js): Die Symbole sitzen auf den Flächen und rollen mit. Physik: hoher Anfangsschwung vom Rand, Rollreibung,
 // Abprall an den Bildschirmrändern (mit Drehimpuls und kleinem Hüpfer), Stöße zwischen den Würfeln. Am Ende liegt die Fläche
 // oben, die der tatsächliche Wurf zeigt. Zahlen gibt es nicht, nur Symbole:
-// schwarze normale Würfel (Fehlschlag leer, Erfolg Ankh, Zehn Ankh im goldenen Ring), rote Hunger-Würfel
-// (Eins = Bestie, Erfolg Ankh, Zehn Ankh im Ring mit Zacken = Messy). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
+// matte Würfel nach dem Vorbild der echten V5-Würfel: normal schwarz mit roten, Hunger rot mit schwarzen Symbolen
+// (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn Ankh mit Dolch = Messy, Hunger-Eins Totenschädel). Das Overlay fängt keine Klicks ab und bleibt stehen, bis erneut
 // geklickt oder getippt wird (kein Timer); dieser Klick geht normal weiter. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
 import { evaluate, verdictText } from "./dice.js";
@@ -25,45 +25,72 @@ export function bannerFor(roll, difficulty = 0, kind = "pool") {
 }
 
 const TONE = { win: "#f1ead8", fail: "#a8a8b0", crit: "#e3bd62", messy: "#ff6a5a", bestial: "#ff3b30" };
+// Vorlage sind die echten V5-Würfel: matt, deckend, die Symbole eingraviert. Hunger: rot mit schwarzen Symbolen, normal: schwarz mit roten.
 const COL = {
-  normal: { rgb: [44, 44, 54], edge: "#6b6b78", ink: "#ece6d4", gold: "#e3bd62" },
-  hunger: { rgb: [150, 22, 30], edge: "#e0564b", ink: "#ffe3dc", gold: "#ffd0a0" },
+  normal: { rgb: [26, 26, 31], lift: 16, ink: "#c4271c", hl: "rgba(255,255,255,.10)" },
+  hunger: { rgb: [158, 22, 30], lift: 22, ink: "#140909", hl: "rgba(255,200,190,.16)" },
 };
 const LIGHT = norm([-0.35, -0.5, 0.8]);
 
-function drawSymbol(ctx, sym, s, c) {
-  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = c.ink; ctx.fillStyle = c.ink; ctx.lineWidth = Math.max(2, s * 0.07);
+// Symbole (eigene Zeichnung, s = Größe in Pixeln bei frontaler Ansicht): Ankh = Erfolg, Ankh mit Sternen = Kritisch (normal),
+// Ankh mit Dolch = Kritisch (Hunger, Messy), Totenschädel = Hunger-Eins (Bestie), leer = Fehlschlag.
+function ankh(ctx, s) {
+  ctx.lineWidth = s * 0.085; ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.11, s * 0.15, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-s * 0.19, -s * 0.0); ctx.lineTo(s * 0.19, -s * 0.0); ctx.moveTo(0, -s * 0.05); ctx.lineTo(0, s * 0.36); ctx.stroke();
+}
+function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+function dagger(ctx, s) {
+  ctx.save(); ctx.translate(-s * 0.2, s * 0.02); ctx.rotate(-0.28);
+  ctx.beginPath(); ctx.moveTo(0, -s * 0.46); ctx.lineTo(s * 0.05, -s * 0.12); ctx.lineTo(s * 0.05, s * 0.06); ctx.lineTo(-s * 0.05, s * 0.06); ctx.lineTo(-s * 0.05, -s * 0.12); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(-s * 0.13, s * 0.08); ctx.lineTo(s * 0.13, s * 0.08); ctx.moveTo(0, s * 0.08); ctx.lineTo(0, s * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, s * 0.33, s * 0.035, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function skull(ctx, s, hole) {
+  ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.1); ctx.bezierCurveTo(-s * 0.34, -s * 0.1, -s * 0.26, -s * 0.36, 0, -s * 0.36); ctx.bezierCurveTo(s * 0.26, -s * 0.36, s * 0.34, -s * 0.1, s * 0.2, s * 0.1);
+  ctx.lineTo(s * 0.13, s * 0.2); ctx.lineTo(s * 0.12, s * 0.34); ctx.lineTo(-s * 0.12, s * 0.34); ctx.lineTo(-s * 0.13, s * 0.2); ctx.closePath(); ctx.fill();
+  if (!hole) return; ctx.fillStyle = hole;
+  ctx.beginPath(); ctx.ellipse(-s * 0.1, -s * 0.04, s * 0.07, s * 0.085, 0, 0, Math.PI * 2); ctx.ellipse(s * 0.1, -s * 0.04, s * 0.07, s * 0.085, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, s * 0.05); ctx.lineTo(-s * 0.04, s * 0.15); ctx.lineTo(s * 0.04, s * 0.15); ctx.closePath(); ctx.fill();
+  ctx.lineWidth = s * 0.02; ctx.strokeStyle = hole; ctx.beginPath(); for (const x of [-0.06, 0, 0.06]) { ctx.moveTo(s * x, s * 0.24); ctx.lineTo(s * x, s * 0.34); } ctx.stroke();
+}
+function drawSymbol(ctx, sym, s, ink, hole) {
   if (sym === "blank") return;
-  if (sym === "beast") { // Kopf mit Hörnern und zwei Augen
-    ctx.beginPath(); ctx.arc(0, s * 0.08, s * 0.2, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-s * 0.16, -s * 0.04); ctx.quadraticCurveTo(-s * 0.3, -s * 0.12, -s * 0.26, -s * 0.32); ctx.moveTo(s * 0.16, -s * 0.04); ctx.quadraticCurveTo(s * 0.3, -s * 0.12, s * 0.26, -s * 0.32); ctx.stroke();
-    ctx.beginPath(); ctx.arc(-s * 0.08, s * 0.06, s * 0.035, 0, Math.PI * 2); ctx.arc(s * 0.08, s * 0.06, s * 0.035, 0, Math.PI * 2); ctx.fill(); return;
-  }
-  const crit = sym === "crit" || sym === "messy";
-  if (crit) { ctx.strokeStyle = c.gold; ctx.beginPath(); ctx.arc(0, 0, s * 0.37, 0, Math.PI * 2); ctx.stroke(); }
-  if (sym === "messy") { ctx.strokeStyle = c.gold; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.4, Math.sin(a) * s * 0.4); ctx.lineTo(Math.cos(a) * s * 0.47, Math.sin(a) * s * 0.47); ctx.stroke(); } }
-  ctx.strokeStyle = c.ink; // Ankh
-  ctx.beginPath(); ctx.ellipse(0, -s * 0.16, s * 0.1, s * 0.13, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, -s * 0.03); ctx.lineTo(0, s * 0.28); ctx.moveTo(-s * 0.16, s * 0.05); ctx.lineTo(s * 0.16, s * 0.05); ctx.stroke();
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = ink; ctx.fillStyle = ink;
+  if (sym === "beast") { skull(ctx, s, hole); return; }
+  ankh(ctx, s);
+  if (sym === "crit") { star(ctx, -s * 0.24, s * 0.18, s * 0.08); star(ctx, s * 0.24, s * 0.18, s * 0.08); }
+  if (sym === "messy") dagger(ctx, s);
 }
 
+const mix = (rgb, k, add = 0) => "rgb(" + rgb.map(x => Math.max(0, Math.min(255, Math.round(x * k + add)))).join(",") + ")";
+const shrink = (pts, k) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
+const poly = (ctx, pts) => { ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
 
-// Würfel zeichnen: Flächen nach hinten abgewandt weglassen (konvexer Körper, die sichtbaren überdecken sich nicht), Fläche nach Licht
-// einfärben, das Symbol der Fläche mit der Flächenlage verzerrt aufsetzen. d: x, y (Mitte), q (Lage), h (Hüpfhöhe), S (Pixel je Modelleinheit).
+// Würfel zeichnen: Flächen nach hinten abgewandt weglassen (konvexer Körper, die sichtbaren überdecken sich nicht). Jede Fläche:
+// dunkler, abgerundeter Rand (Kante), darauf die matte Fläche mit Licht und leichtem Verlauf, darauf das eingravierte Symbol.
+// d: x, y (Mitte), q (Lage), h (Hüpfhöhe).
 function drawDie(ctx, d, S) {
   const c = COL[d.kind], m = qmat(d.q), sc = S * (1 + d.h * 0.32);
   const P = p => { const w = mvec(m, p), k = 1 / (1 - 0.1 * w[2]); return [d.x + w[0] * sc * k, d.y + w[1] * sc * k, w[2]]; };
   ctx.save(); ctx.lineJoin = "round";
-  ctx.fillStyle = "rgba(0,0,0," + (0.32 - Math.min(0.2, d.h * 0.12)) + ")"; ctx.beginPath(); ctx.ellipse(d.x + S * (0.18 + d.h * 0.35), d.y + S * (0.28 + d.h * 0.45), sc * 0.95, sc * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  const sx = d.x + S * (0.2 + d.h * 0.35), sy = d.y + S * (0.3 + d.h * 0.45), sr = sc * 1.05, g = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 1.15); // weicher Schatten
+  const sa = 0.5 - Math.min(0.25, d.h * 0.15); g.addColorStop(0, "rgba(0,0,0," + sa + ")"); g.addColorStop(0.65, "rgba(0,0,0," + sa * 0.55 + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, sy, sr * 1.15, sr * 0.95, 0, 0, Math.PI * 2); ctx.fill();
   for (let i = 0; i < FACES.length; i++) {
     const f = FACES[i], n = mvec(m, f.n); if (n[2] <= 0.02) continue;
-    const pts = f.verts.map(P), lam = Math.max(0, dot(n, LIGHT)), sh = 0.5 + 0.85 * lam;
-    ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-    ctx.fillStyle = "rgb(" + c.rgb.map(x => Math.min(255, Math.round(x * sh))).join(",") + ")"; ctx.fill();
-    ctx.strokeStyle = c.edge; ctx.lineWidth = Math.max(1.2, S * 0.05); ctx.stroke();
-    const ctr = P(f.c), u = mvec(m, f.u), v = mvec(m, f.v), k = 1 / (1 - 0.1 * ctr[2]); // lokale x-Achse = v (rechts), y-Achse = −u (unten), Einheit = 1 Pixel bei frontaler Ansicht
-    ctx.save(); ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.clip(); ctx.transform(v[0] * k, v[1] * k, -u[0] * k, -u[1] * k, ctr[0], ctr[1]); ctx.globalAlpha = Math.min(1, 0.35 + n[2] * 0.9);
-    drawSymbol(ctx, symbolFor(d.kind, i + 1), sc * 1.15, c); ctx.restore();
+    const pts = f.verts.map(P), lam = Math.max(0, dot(n, LIGHT)), k = 0.5 + 0.75 * lam, add = c.lift * lam, face = mix(c.rgb, k, add);
+    poly(ctx, pts); ctx.fillStyle = mix(c.rgb, k * 0.55); ctx.fill(); // Kante
+    ctx.lineWidth = S * 0.11; ctx.strokeStyle = mix(c.rgb, k * 0.72, add * 0.6); ctx.stroke();
+    const inner = shrink(pts, 0.9); poly(ctx, inner); // matte Fläche, Verlauf in Lichtrichtung
+    const cx0 = inner.reduce((a, p) => a + p[0], 0) / 4, cy0 = inner.reduce((a, p) => a + p[1], 0) / 4, lx = LIGHT[0] * S * 0.7, ly = LIGHT[1] * S * 0.7, gr = ctx.createLinearGradient(cx0 + lx, cy0 + ly, cx0 - lx, cy0 - ly);
+    gr.addColorStop(0, mix(c.rgb, k * 1.1, add * 1.15)); gr.addColorStop(1, mix(c.rgb, k * 0.88, add * 0.7)); ctx.fillStyle = gr; ctx.fill();
+    ctx.lineWidth = Math.max(1, S * 0.03); ctx.strokeStyle = "rgba(255,255,255," + (0.07 * lam) + ")"; ctx.stroke(); // Kantenlicht
+    const sym = symbolFor(d.kind, i + 1); if (sym === "blank") continue;
+    const ctr = P(f.c), u = mvec(m, f.u), v = mvec(m, f.v), kk = 1 / (1 - 0.1 * ctr[2]); // lokale x-Achse = v (rechts), y-Achse = −u (unten), Einheit = 1 Pixel bei frontaler Ansicht
+    ctx.save(); poly(ctx, shrink(pts, 0.86)); ctx.clip(); ctx.transform(v[0] * kk, v[1] * kk, -u[0] * kk, -u[1] * kk, ctr[0], ctr[1]);
+    ctx.globalAlpha = Math.min(1, 0.4 + n[2] * 0.9); const size = sc * 1.2;
+    ctx.save(); ctx.translate(0.8, 1); drawSymbol(ctx, sym, size, c.hl, null); ctx.restore(); // Gravur: heller Rand unten rechts
+    drawSymbol(ctx, sym, size, c.ink, face); ctx.restore();
   }
   ctx.restore();
 }
