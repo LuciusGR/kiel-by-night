@@ -461,7 +461,7 @@ const foldClosed = new Set();
 const FOLD_LABEL = { Kopf: "Kopf und Basisdaten", XP: "XP", Ziele: "Ziele und Vorhaben" };
 function fold(el, name) {
   el.removeAttribute("data-sec");
-  const d = h("details", { class: "sec-fold", "data-sec": name, open: foldClosed.has(name) ? null : true, ontoggle: e => { if (e.target !== d) return; if (d.open) foldClosed.delete(name); else foldClosed.add(name); } },
+  const d = h("details", { class: "sec-fold", "data-sec": name, "data-goals": el.getAttribute("data-goals"), open: foldClosed.has(name) ? null : true, ontoggle: e => { if (e.target !== d) return; if (d.open) foldClosed.delete(name); else foldClosed.add(name); } },
     h("summary", { class: "eyebrow", style: "cursor:pointer" }, FOLD_LABEL[name] || name), el);
   return d;
 }
