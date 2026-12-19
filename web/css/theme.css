@@ -462,3 +462,8 @@ body.map-lock{overflow:hidden}
 /* Dokumente: Vorschau vor dem Hochladen (1.32.0) */
 .up-preview-wrap{width:120px;height:120px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--raised);overflow:hidden}
 .up-preview{max-width:110px;max-height:110px;transition:transform .15s}
+
+/* Aufklappbare Blöcke des Charakterbogens (1.45.0) */
+.sec-fold{margin-bottom:14px}
+.sec-fold>summary{padding:6px 2px;margin-bottom:6px}
+.sec-fold>.panel>h4:first-child,.sec-fold>.quickbar h4{display:none}

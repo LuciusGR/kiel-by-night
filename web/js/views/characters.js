@@ -320,7 +320,7 @@ async function viewSheet(m, id) {
       wpFull || hpFull ? h("p", { class: "muted", role: "status", "data-quick-full": "1", style: "font-size:.84rem;margin:0" }, (wpFull && hpFull ? "Willpower und Health" : wpFull ? "Willpower" : "Health") + ": alle Kästchen sind schwer beschädigt, weiterer Schaden ist nicht möglich.") : null,
       h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
   }
-  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? quickBar() : ""); };
+  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
   const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
@@ -452,7 +452,18 @@ function sheetUI(data, s, ed, save, redraw) {
         set(() => { const gained = xpKind.value === "gained"; if (gained) s.xpTotal += n; else s.xpSpent += n; s.xplog.push({ d: new Date().toISOString().slice(0, 10), t: xpText2.value.trim(), n: gained ? n : -n }); }); } }, "Eintragen")) : null));
   out.append(historyPanel(s));
   out.append(h("div", { class: "grid3", "data-sec": "Notizen" }, area("Touchstones & Convictions", "touchstones"), area("Weitere Vorteile & Nachteile (Freitext)", "advantages", "Backgrounds, Merits, Flaws"), area("Notizen", "notes")));
+  for (const el of [...out.children]) { const n = el.dataset && el.dataset.sec; if (n && el.tagName !== "DETAILS") { const next = el.nextSibling; out.insertBefore(fold(el, n), next); } }   // jeder Block aufklappbar
   return out;
+}
+
+// Aufklappbare Blöcke des Bogens (seit 1.45.0). Der Zustand bleibt pro Block beim Neuzeichnen und beim Wechsel des Bogens erhalten.
+const foldClosed = new Set();
+const FOLD_LABEL = { Kopf: "Kopf und Basisdaten", XP: "XP", Ziele: "Ziele und Vorhaben" };
+function fold(el, name) {
+  el.removeAttribute("data-sec");
+  const d = h("details", { class: "sec-fold", "data-sec": name, open: foldClosed.has(name) ? null : true, ontoggle: e => { if (e.target !== d) return; if (d.open) foldClosed.delete(name); else foldClosed.add(name); } },
+    h("summary", { class: "eyebrow", style: "cursor:pointer" }, FOLD_LABEL[name] || name), el);
+  return d;
 }
 
 // Änderungsprotokoll: wer hat wann steigerbare Werte geändert (Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity, XP). Neueste oben.
@@ -467,10 +478,11 @@ function historyPanel(s) {
 }
 
 // Sprungmarken zu den Abschnitten des Bogens (am Handy ist der Bogen lang)
-const SECTIONS = ["Würfeln", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"];
+const SECTIONS = ["Würfeln", "Schnellleiste", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"];
 function sectionNav(root) {
   return h("nav", { class: "sheet-nav no-swipe", "aria-label": "Abschnitte des Bogens" }, ...SECTIONS.map(n => h("button", { class: "chip", type: "button", onclick: () => {
-    const el = root.querySelector('[data-sec="' + n + '"]'); if (el) el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const el = root.querySelector('[data-sec="' + n + '"]'); if (el && el.tagName === "DETAILS") el.open = true;   // Sprung öffnet den Block
+    if (el) el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   } }, n)));
 }
 

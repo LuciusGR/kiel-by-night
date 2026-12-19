@@ -2116,6 +2116,17 @@ T("U349", "Charaktere", "Schnellleiste: Sind alle Kästchen schwer, sind die Sch
   assert.equal(await q.locator('[data-quick-boxes="Willpower"] .s2').count(), 1, "ein Rückgängig nimmt genau einen echten Schritt zurück (keine Leerschritte)");
   assert.equal(await q.getByRole("button", { name: "Willpower schwerer Schaden" }).isEnabled(), true); return p;
 });
+T("U350", "Charaktere", "Alle Blöcke des Bogens sind aufklappbar; der Zustand bleibt beim Neuzeichnen; die Sprungleiste öffnet den Zielblock", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const names = ["Schnellleiste", "Kopf", "Attribute", "Fertigkeiten", "Zustand", "Disziplinen", "Vorteile", "XP", "Notizen"];
+  for (const n of names) assert.equal(await p.locator('details[data-sec="' + n + '"] > summary').count(), 1, n + ": aufklappbar");
+  const d = p.locator('details[data-sec="Attribute"]'); assert.equal(await d.evaluate(e => e.open), true, "Standard offen");
+  await d.locator("> summary").click(); assert.equal(await d.evaluate(e => e.open), false, "zu");
+  await p.locator("[data-quickbar]").getByRole("button", { name: "Hunger +1" }).click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('details[data-sec="Attribute"]').evaluate(e => e.open), false, "bleibt nach dem Neuzeichnen zu");
+  await p.locator("nav.sheet-nav").getByRole("button", { name: "Attribute" }).click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('details[data-sec="Attribute"]').evaluate(e => e.open), true, "Sprung öffnet den Block"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
