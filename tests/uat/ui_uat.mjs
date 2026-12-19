@@ -2051,6 +2051,14 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
   await p.selectOption("#cx-who", { index: 1 }); await p.waitForTimeout(100); await cx.getByRole("button", { name: "Probe werfen" }).click(); await p.waitForTimeout(500);
   r = (await db(p, "dice_rolls")).find(x => /Lukas/.test(x.who)); assert.ok(r, "Wurf für den Charakter"); assert.match(r.who, /Lukas/); assert.ok(r.character_id); return p;
 });
+T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
+  const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
+  const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
+  const ok = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--ok)"; document.body.append(e); return getComputedStyle(e).color; })), blood = (await p.evaluate(() => { const e = document.createElement("i"); e.style.color = "var(--blood)"; document.body.append(e); return getComputedStyle(e).color; }));
+  assert.equal((await css("normal hit")).b, ok, "Erfolg grün"); assert.notEqual((await css("normal")).b, ok, "Fehlschlag nicht grün");
+  assert.equal((await css("hunger")).b, blood, "Hunger rot umrandet"); assert.equal((await css("hunger")).o, "1"); assert.notEqual((await css("hunger")).bg, blood, "Fehlschlag nicht gefüllt");
+  assert.equal((await css("hunger hit")).b, blood); assert.equal((await css("hunger hit")).bg, blood, "Erfolg rot gefüllt"); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
