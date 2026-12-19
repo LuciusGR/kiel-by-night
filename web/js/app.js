@@ -21,7 +21,7 @@ import "./views/play.js";
 import "./views/dicelog.js";
 import { ST_VIEWS } from "./views/sttabs.js";
 
-const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["chronicles", "Chroniken"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"], ["search", "Suche"], ["manual", "Anleitung"]];
+const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["chronicles", "Chroniken"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"], ["manual", "Anleitung"]];
 const VALID = new Set(["start", "chars", "chronicles", "sessions", "scenes", "map", "wiki", "docs", "dice", "search", "manual", "private", "st", "play", "create"]);
 
 // Supabase Auth braucht eine E-Mail als Kennung. Die Gruppe meldet sich mit einem Benutzernamen an, intern wird
@@ -38,6 +38,9 @@ function renderNav() {
   const nav = document.getElementById("nav");
   nav.replaceChildren();
   closeWhoMenu();
+  // Suche sitzt fest in der Kopfzeile, außerhalb der Reiterleiste (1.53.0)
+  const ts = document.getElementById("top-search"), tq = document.getElementById("top-search-q");
+  if (ts) { ts.hidden = !S.user; if (S.user && S.view === "search" && tq && document.activeElement !== tq) tq.value = (S.arg && S.arg.q) || ""; }
   if (!S.user) { document.title = "Kiel by Night"; return; }
   const items = [...NAV];
   if (!S.isST) items.push(["private", "Privat"]);
@@ -213,6 +216,8 @@ async function enterInner(user) {
   const setTopH = () => document.documentElement.style.setProperty("--top-h", Math.round(top.getBoundingClientRect().height) + "px");
   setTopH(); try { new ResizeObserver(setTopH).observe(top); } catch (_) {}
   const nav = document.getElementById("nav");
+  const tsForm = document.getElementById("top-search"), tsIn = document.getElementById("top-search-q");
+  tsForm.addEventListener("submit", e => { e.preventDefault(); const q = tsIn.value.trim(); go("search", q ? { q } : null); tsIn.blur(); });
   nav.addEventListener("scroll", navFade, { passive: true }); window.addEventListener("resize", navFade);
   mountSwipe(nav);
   console.info("Kiel by Night v" + APP_VERSION);
