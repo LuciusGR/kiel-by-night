@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.44.2 – 19.12.2026
+- **Schnellleiste: Schaden bei vollem Tracker gesperrt.** Sind alle Kästchen von Willpower oder Health schwer, sind die Schadensknöpfe gesperrt und ein Hinweis steht darunter (V5 Grundregelwerk S. 123-130, 223). Bisher legte jeder weitere Klick einen Eintrag im Rückgängig-Verlauf an, ohne dass sich etwas änderte, sodass man oft zurückgehen musste, bevor sich die Kästchen bewegten. Auch der Willenskraft-Neuwurf trägt dann keinen Punkt mehr ein. Oberflächlicher Schaden bei vollem Tracker wandelt weiter ein oberflächliches Kästchen in ein schweres. Neu `canDamage()` in `quick_logic.js`, Tests `quick_test.mjs`, U349. Keine Datenbankänderung. Der Willpower-Knopf „Zurück“ heißt jetzt „Heilen“ (wie bei Health).
+
 ## 1.44.1 – 19.12.2026
 - **Hotfix: Würfel-Overlay lässt sich auf dem Handy wieder schließen.** In 1.44.0 unterdrückte `preventDefault` auf Touch-Ereignissen den Klick, sodass das Overlay auf Android nicht mehr schloss. Jetzt schließt das Loslassen (`pointerup`/`touchend`), der folgende Klick wird von der noch sichtbaren Fläche geschluckt. Browser-Test U348 (Touch-Emulation). Keine Datenbankänderung.
 

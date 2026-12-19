@@ -7,7 +7,7 @@ import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
 import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
 import { download } from "../export.js";
-import { damage, heal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
+import { damage, heal, canDamage, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -282,7 +282,7 @@ async function viewSheet(m, id) {
   const act = (label, fn) => { undo.push({ label, snap: snapshot(sheet) }); if (undo.length > 20) undo.shift(); fn(); save(); drawSheet(); };
   const apply = editable ? {
     rouse: v => { const r = rouseHunger(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; }); return r; },
-    spendWp: () => act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }),
+    spendWp: () => { if (canDamage(sheet.wp, wmaxOf())) act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }); },
   } : null;
   const wmaxOf = () => (sheet.attr.Composure || 0) + (sheet.attr.Resolve || 0), hmaxOf = () => (sheet.attr.Stamina || 0) + 3;
   function quickBar() {
@@ -293,6 +293,9 @@ async function viewSheet(m, id) {
       const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · bestanden, Hunger bleibt " + r.hunger : " · misslungen, Hunger jetzt " + r.hunger); drawSheet();
     };
     const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
+    // Schaden nur, solange ein Kästchen nicht schwer ist; sonst Knopf gesperrt und kein Eintrag im Rückgängig-Verlauf
+    const wpFull = !canDamage(sheet.wp, wmaxOf()), hpFull = !canDamage(sheet.health, hmaxOf());
+    const dmg = (label, aria, full, actLabel, fn) => h("button", { class: "btn small", type: "button", "aria-label": aria, disabled: full ? true : null, title: full ? "Alle Kästchen sind schwer beschädigt" : null, onclick: step(actLabel, fn) }, label);
     // Kästchen wie in der Übersicht: oberflächlich = Querstrich, schwer = gefüllt mit Kreuz (V5 Grundregelwerk S. 123-130)
     const trk = (arr, len, label) => h("span", { class: "boxes", role: "img", "data-quick-boxes": label, "aria-label": label + ": " + trackText(arr, len) }, ...Array.from({ length: len }, (_, i) => h("span", { class: (arr[i] | 0) ? "s" + (arr[i] | 0) : "" })));
     const last = undo[undo.length - 1];
@@ -304,16 +307,17 @@ async function viewSheet(m, id) {
           b("+1", "Hunger +1", step("Hunger +1", () => { sheet.hunger = clampHunger(sheet.hunger + 1); })),
           b("Rouse", "Rouse Check würfeln und Hunger eintragen", doRouse, " primary")),
         h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"), trk(sheet.wp, wmaxOf(), "Willpower"),
-          b("ausgeben", "Willpower ausgeben (oberflächlich)", step("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; })),
-          b("schwer", "Willpower schwerer Schaden", step("Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; })),
-          b("zurück", "Willpower 1 zurück", step("Willpower zurück", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
+          dmg("ausgeben", "Willpower ausgeben (oberflächlich)", wpFull, "Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }),
+          dmg("schwer", "Willpower schwerer Schaden", wpFull, "Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; }),
+          b("heilen", "Willpower 1 oberflächlich heilen", step("Willpower geheilt", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
         h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"), trk(sheet.health, hmaxOf(), "Health"),
-          b("oberfl.", "Health oberflächlicher Schaden", step("Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; })),
-          b("schwer", "Health schwerer Schaden", step("Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; })),
+          dmg("oberfl.", "Health oberflächlicher Schaden", hpFull, "Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; }),
+          dmg("schwer", "Health schwerer Schaden", hpFull, "Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; }),
           b("heilen", "Health 1 oberflächlich heilen", step("Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); })))),
       h("div", { class: "row", style: "align-items:center" },
         h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
         h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
+      wpFull || hpFull ? h("p", { class: "muted", role: "status", "data-quick-full": "1", style: "font-size:.84rem;margin:0" }, (wpFull && hpFull ? "Willpower und Health" : wpFull ? "Willpower" : "Health") + ": alle Kästchen sind schwer beschädigt, weiterer Schaden ist nicht möglich.") : null,
       h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
   }
   const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? quickBar() : ""); };
