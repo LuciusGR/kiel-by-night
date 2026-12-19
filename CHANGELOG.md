@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.34.2 – 19.12.2026
+- **Migration der Brain-Cache-Tabelle nachgetragen.** `brain_cache` (Quelle der ST-Karte seit 1.33.0) wurde am 16.12. über den Supabase-Connector angelegt und hatte keine Datei im Repo; eine frische Datenbank (oder der Rechte-Test) hätte die Tabelle nicht gekannt. Neue Datei `20261216200000_brain_cache_v1_30.sql`, idempotent, bildet die Produktion nach (RLS, Policy `brain_cache_select_st`, Rechte). Keine Änderung an der Produktion. Die Sicherung `notion_cache_bak_20261216` und die Zwischentabelle `brain_stage` gehören nicht dazu (einmalig, nicht im Repo).
+
 ## 1.34.1 – 19.12.2026
 - **Würfeln: Disziplin als dritter Bestandteil des Pools.** Im Abschnitt Würfeln gibt es jetzt getrennte Auswahlen für Fertigkeit und Disziplin (beide optional). Pool = Attribut + Fertigkeit + Disziplin + Modifikator, also auch Attribut + Disziplin ohne Fertigkeit und alle drei zusammen. Vorher war nur eines von beiden wählbar. „Zweites Attribut“ steht weiter in der Fertigkeitsauswahl. Hinweistext zur Regel: Meist würfeln Disziplin-Kräfte Attribut + Disziplin; alle drei Bestandteile gelten, wo eine Kraft ihren Wert auf einen Wurf addiert (Celerity Fleetness S. 253, Potence Prowess S. 264). Browser-Test U340. Keine Datenbankänderung.
 
