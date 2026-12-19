@@ -1924,6 +1924,20 @@ T("U315", "ST-Karte", "Puffer nicht erreichbar (Migration fehlt): Karte lädt we
   await p.waitForTimeout(1500); assert.equal(await cyEval(p, cy => cy.nodes().length), 5); await waitToast(p, /Änderungspuffer nicht verfügbar/); return p;
 });
 
+T("U343", "ST-Karte", "Ins Brain übernehmen: Knopf ruft brain-apply auf, Knopf gesperrt während der Übernahme, Hinweis aus dem Brain an der Änderung", async () => {
+  const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p);
+  await stTap(p, "Aniq"); await mp(p).getByRole("button", { name: "Bearbeiten", exact: true }).click(); await p.selectOption("#nf-x-Status", "Tot"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(600);
+  const rows = await db(p, "st_map_changes"); assert.equal(rows.length, 1);
+  await p.evaluate(() => { window.__db.st_map_changes[0].note = "Konflikt: Status im Brain weicht ab."; });
+  await p.locator("[data-changes] [data-act='download']").waitFor();
+  assert.equal(await p.locator("[data-changes] [data-act='apply']").innerText(), "Ins Brain übernehmen");
+  await p.locator("[data-changes] [data-act='apply']").click(); await waitToast(p, /Übernahme gestartet/);
+  const inv = await p.evaluate(() => window.__invokes); assert.ok(inv.some(x => x.n === "brain-apply"), "Function brain-apply aufgerufen");
+  assert.equal(await p.locator("[data-changes] [data-act='apply']").isDisabled(), true, "gesperrt, solange die Übernahme läuft");
+  assert.match(await p.locator("[data-changes] [data-act='apply']").innerText(), /läuft/);
+  await p.evaluate(() => { const r = window.__db.st_map_changes; r.length = 0; });
+  return p;
+});
 T("U316", "Creator", "Regelbücher: 17 Clans, Hecata zeigt Oblivion, Bane und Variante; Oblivion-Kräfte mit Amalgam-Hinweis, Zeremonie-Auswahl, Amalgam-Fehler", async () => {
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click();
   assert.equal(await p.locator(".clans [data-v]").count(), 17, "14 Clans, Caitiff, Thin-Blood, Anderer Clan");
