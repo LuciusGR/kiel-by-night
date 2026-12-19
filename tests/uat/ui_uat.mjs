@@ -2181,6 +2181,14 @@ T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet 
   assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
   await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false); return p;
 });
+T("U370", "Charaktere", "Schnellleiste: „heilen“ nimmt oberflächlichen, „schwer heilen“ schweren Schaden weg; ohne passenden Schaden sind die Knöpfe gesperrt", async () => {
+  const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
+  const q = p.locator("[data-quickbar]"), n = (cls) => q.locator('[data-quick-boxes="Health"] .' + cls).count();
+  const hs = q.getByRole("button", { name: "Health 1 oberflächlich heilen" }), ha = q.getByRole("button", { name: "Health 1 schweren Schaden heilen" });
+  assert.equal(await n("s1"), 1); assert.equal(await n("s2"), 1); assert.equal(await ha.isEnabled(), true);
+  await ha.click(); await p.waitForTimeout(150); assert.equal(await n("s2"), 0, "schwer geheilt"); assert.equal(await n("s1"), 1, "oberflächlich bleibt"); assert.equal(await ha.isDisabled(), true, "nichts Schweres mehr");
+  await hs.click(); await p.waitForTimeout(150); assert.equal(await n("s1"), 0); assert.equal(await hs.isDisabled(), true, "nichts Oberflächliches mehr"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
