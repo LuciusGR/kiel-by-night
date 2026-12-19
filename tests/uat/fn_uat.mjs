@@ -12,7 +12,7 @@ let seq = 0;
 
 async function scenario(id, fn, name, opts, run) {
   const calls = [], writes = [];
-  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false, tables: {}, failTable: null }, opts);
+  const o = Object.assign({ env: {}, cache: null, isStError: false, upsertFail: false, tables: {}, failTable: null, storageMissing: false }, opts);
   const env = Object.assign({ SUPABASE_URL: URL_, SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "svc", ALLOWED_ORIGIN: "https://luciusgr.github.io", EXPORT_TOKEN: TOKEN }, o.env);
   for (const k of Object.keys(env)) if (env[k] === null) delete env[k];
   let handler;
@@ -35,7 +35,13 @@ async function scenario(id, fn, name, opts, run) {
       writes.push(JSON.parse(init.body));
       return o.upsertFail ? J(500, { message: "write failed", code: "42501" }) : new Response(null, { status: 201 });
     }
-    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters)/);
+    const sm = url.match(/\/storage\/v1\/object\/(?:authenticated\/)?documents\/(.+)$/);
+    if (sm) {
+      if (method === "GET") return o.storageMissing ? J(404, { message: "not found" }) : new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
+      writes.push({ method, table: "storage", url, body: decodeURIComponent(sm[1]) });
+      return J(200, { Key: "documents/" + sm[1] });
+    }
+    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents)/);
     if (tm) {
       const tb = tm[1];
       if (method === "GET") return J(200, o.tables[tb] || []);
@@ -92,6 +98,7 @@ await scenario("F29", "brain-import", "Zu große Nutzlast: 413", {}, async ({ ca
 await scenario("F30", "brain-import", "Schreibfehler der Datenbank: 500", { upsertFail: true }, async ({ call }) => { assert.equal((await call(imp(TOKEN, GOOD))).status, 500); });
 await scenario("F31", "brain-import", "Das Token taucht in keiner Antwort auf", {}, async ({ call }) => { for (const t of [TOKEN, "x".repeat(40)]) assert.ok(!(await (await call(imp(t, GOOD))).text()).includes(TOKEN)); });
 
+const L1 = "66666666-6666-4666-8666-666666666666", D1 = "77777777-7777-4777-8777-777777777777", D2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const N1 = "11111111-1111-4111-8111-111111111111", N2 = "22222222-2222-4222-8222-222222222222", E1 = "33333333-3333-4333-8333-333333333333", U1 = "44444444-4444-4444-8444-444444444444";
 // ---- spielerkarte-export (Vollabzug) ----
 const exp = tok => ({ method: "GET", headers: tok ? { "x-export-token": tok } : {} });
@@ -101,6 +108,13 @@ await scenario("F41", "spielerkarte-export", "Vollabzug: Format /2, Knoten, Kant
   assert.equal(j.nodes.length, 1); assert.equal(j.positions[0].x, 1); assert.equal(writes.length, 0);
   assert.ok(calls.some(c => c.includes("map_positions") && c.includes("scope=eq.player")), calls.join(","));
   assert.ok(calls.find(c => c.includes("player_map_nodes")).includes("character_id") && calls.find(c => c.includes("player_map_nodes")).includes("created_at"));
+});
+await scenario("F43", "spielerkarte-export", "Verknüpfte Dokumente: Verknüpfungen (nur scope player), Dokumentzeile und Datei als Base64", { tables: { player_map_nodes: [], player_map_edges: [], map_positions: [], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Aniq" }], documents: [{ id: D1, title: "Bild", storage_path: "u/bild.jpg", size_bytes: 3, file_name: "bild.jpg", content_type: "image/jpeg", draft: false }] } }, async ({ call, calls }) => {
+  const j = await js(await call(exp(TOKEN))); assert.equal(j.document_links.length, 1); assert.equal(j.documents[0].file_b64, "AQID"); assert.ok(!j.documents[0].file_skipped);
+  assert.ok(calls.some(c => c.includes("document_links") && c.includes("scope=eq.player")), calls.join(","));
+});
+await scenario("F44", "spielerkarte-export", "Zu große oder fehlende Datei: Eintrag bleibt, ohne Inhalt, mit file_skipped", { storageMissing: true, tables: { player_map_nodes: [], player_map_edges: [], map_positions: [], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "x" }], documents: [{ id: D1, title: "Bild", storage_path: "u/bild.jpg", size_bytes: 3, file_name: "b", content_type: "image/jpeg", draft: false }, { id: D2, title: "Groß", storage_path: "u/gross.pdf", size_bytes: 9_000_000, file_name: "g", content_type: "application/pdf", draft: false }] } }, async ({ call }) => {
+  const j = await js(await call(exp(TOKEN))); assert.equal(j.documents.length, 2); assert.ok(j.documents.every(x => x.file_b64 === null && x.file_skipped));
 });
 await scenario("F42", "spielerkarte-export", "Der Abzug schreibt nichts und lehnt POST ab", {}, async ({ call }) => { assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN } })).status, 405); });
 
@@ -135,6 +149,25 @@ await scenario("F55", "spielerkarte-restore", "Falsches Format, doppelte Namen, 
   assert.equal(writes.length, 0);
 });
 await scenario("F56", "spielerkarte-restore", "Schreibfehler: 500 mit Schritt, Antwort ohne Token", { failTable: "player_map_edges" }, async ({ call }) => { const r = await call(rst(TOKEN, { apply: true })); const tx = await r.text(); assert.equal(r.status, 500); assert.match(tx, /Kanten schreiben/); assert.ok(!tx.includes(TOKEN)); });
+
+const DOCS = { documents: [{ id: D1, title: "Bild", description: "", storage_path: "u/bild.jpg", file_name: "bild.jpg", content_type: "image/jpeg", size_bytes: 3, draft: false, uploader_id: U1, created_at: "2026-12-01T10:00:00Z", file_b64: "AQID" }], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Aniq", created_by: U1, created_at: "2026-12-01T10:00:00Z" }] };
+const rstD = (over = {}, data = {}) => rst(TOKEN, { data: { ...FILE, ...DOCS, ...data }, ...over });
+await scenario("F57", "spielerkarte-restore", "Mit Dokumenten: Datei hochgeladen, Dokumentzeile und Verknüpfung geschrieben; fehlendes Konto -> ST-Konto als Ersatz", { tables: { profiles: [{ id: "99999999-9999-4999-8999-999999999999", role: "st" }] } }, async ({ call, writes }) => {
+  const j = await js(await call(rstD({ apply: true }))); assert.equal(j.applied, true); assert.equal(j.documents.in_file, 1);
+  assert.ok(writes.some(w => w.table === "storage" && w.body === "u/bild.jpg"));
+  const doc = writes.find(w => w.table === "documents").body; assert.equal(doc.id, D1); assert.equal(doc.uploader_id, "99999999-9999-4999-8999-999999999999");
+  const lk = writes.find(w => w.table === "document_links").body[0]; assert.equal(lk.scope, "player"); assert.equal(lk.node_key, N1);
+});
+await scenario("F58", "spielerkarte-restore", "Trockenlauf mit Dokumenten schreibt nichts", {}, async ({ call, writes }) => { const j = await js(await call(rstD({ apply: false }))); assert.equal(j.applied, false); assert.equal(j.documents.links_in_file, 1); assert.equal(writes.length, 0); });
+await scenario("F59", "spielerkarte-restore", "Kopie ohne Dokumentfelder (alt): Dokumente und Verknüpfungen bleiben unberührt, auch mit replace", { tables: { document_links: [{ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }] } }, async ({ call, writes }) => { await call(rst(TOKEN, { apply: true, replace: true })); assert.ok(!writes.some(w => ["documents", "document_links", "storage"].includes(w.table))); });
+await scenario("F60", "spielerkarte-restore", "replace: Verknüpfungen der Spielerkarte, die nicht in der Datei stehen, werden gelöscht; Dokumente nie", { tables: { profiles: [{ id: U1, role: "st" }], document_links: [{ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }, { id: L1 }] } }, async ({ call, writes }) => {
+  await call(rstD({ apply: true, replace: true })); const del = writes.filter(w => w.method === "DELETE" && w.table === "document_links"); assert.equal(del.length, 1, JSON.stringify(writes.map(w => w.method + w.table))); assert.ok(del[0].url.includes("bbbbbbbb")); assert.ok(!del[0].url.includes(L1));
+  assert.ok(!writes.some(w => w.method === "DELETE" && w.table === "documents"));
+});
+await scenario("F61", "spielerkarte-restore", "Verknüpfung mit unbekanntem Dokument oder Pfad mit ..: 400, nichts geschrieben", {}, async ({ call, writes }) => {
+  for (const data of [{ document_links: [{ ...DOCS.document_links[0], document_id: D2 }] }, { documents: [{ ...DOCS.documents[0], storage_path: "../x" }] }]) { assert.equal((await call(rstD({ apply: true }, data))).status, 400); }
+  assert.equal(writes.length, 0);
+});
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);
 console.log(`\nSUMMARY total=${results.length} pass=${results.filter(r => r.status === "PASS").length} fail=${results.filter(r => r.status === "FAIL").length}`);
