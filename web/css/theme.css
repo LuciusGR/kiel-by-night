@@ -163,11 +163,12 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .conn .c{border-left:2px solid var(--line2);padding-left:8px}
 
 /* Wiki */
-.wiki-grid{display:grid;grid-template-columns:220px 260px minmax(0,1fr);gap:18px;align-items:start}
+.wiki-grid{display:grid;grid-template-columns:clamp(200px,13vw,300px) clamp(260px,24vw,520px) minmax(0,1fr);gap:18px;align-items:start}
 @media (max-width:1000px){.wiki-grid{grid-template-columns:minmax(0,1fr)}}
 .cat-list button{display:flex;justify-content:space-between}
 .article{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;min-width:0}
 .article .body{max-width:68ch;margin-top:14px}
+@media (min-width:1001px){.article .body{max-width:none}}
 .wlink{color:var(--sea);text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
 .wlink.missing{color:var(--muted);text-decoration:dotted underline;cursor:default}
 
