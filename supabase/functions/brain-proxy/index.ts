@@ -1,6 +1,8 @@
-// Kiel by Night · brain-proxy v1.0 (löst notion-proxy ab)
+// Kiel by Night · brain-proxy v1.1 (löst notion-proxy ab; v1.1: Teil „rules“ für die Regelkarte)
 // Liefert NPCs und Beziehungen der ST-Karte aus public.brain_cache (Quelle: Brain-Repo, Seiten wiki/figuren und wiki/beziehungen).
 // Antwortet nur dem ST-Konto. Gleiche Antwort wie früher notion-proxy: { npcs, rels, fetched_at, source: "brain" }.
+// Body `{ part: "rules" }` liefert stattdessen die V5-Regelseiten der Regelkarte im Spielabend: { rules, fetched_at, source: "brain" }.
+// Die Regelseiten sind nicht Teil der Standardantwort, damit die ST-Karte nicht mit ~1 MB Regeltext belastet wird.
 // `refresh` wird angenommen und ignoriert: Es gibt nichts nachzuladen, das Brain schiebt per brain-import selbst nach.
 //
 // Aufruf aus dem Browser: supabase.functions.invoke("brain-proxy", { body: { refresh: false } })
@@ -40,5 +42,12 @@ Deno.serve(async (req) => {
   const { data, error } = await admin.from("brain_cache").select("payload, fetched_at").eq("id", 1).maybeSingle();
   if (error) return json(500, { error: "cache_failed", message: error.message });
   if (!data) return json(404, { error: "brain_empty", message: "Das Brain hat noch keine Daten geliefert (brain_cache leer). Workflow „Brain-Cache“ im Brain-Repo starten." });
-  return json(200, { ...data.payload, fetched_at: data.fetched_at, source: "brain" });
+  let part = "";
+  try { part = String((await req.json())?.part ?? ""); } catch (_) { /* Body ist optional */ }
+  const { rules, ...rest } = data.payload ?? {};
+  if (part === "rules") {
+    if (!Array.isArray(rules) || rules.length === 0) return json(404, { error: "rules_empty", message: "Das Brain hat noch keine Regelseiten geliefert. Workflow „Brain-Cache“ im Brain-Repo starten (Schema 1.7.0 oder neuer)." });
+    return json(200, { rules, fetched_at: data.fetched_at, source: "brain" });
+  }
+  return json(200, { ...rest, fetched_at: data.fetched_at, source: "brain" });
 });

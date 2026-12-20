@@ -69,6 +69,7 @@ const post = (tok, body) => ({ method: "POST", headers: { "Content-Type": "appli
 const imp = (tok, body) => ({ method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { "x-export-token": tok } : {}) }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const js = r => r.json();
 const CACHE = { payload: { npcs: [{ id: "a1", name: "Aniq" }], rels: [] }, fetched_at: "2026-12-19T10:00:00Z" };
+const RULES = [{ slug: "grundregeln-proben", titel: "Grundregeln: Proben", kategorie: "regeln", quellen: ["V5 Grundregelwerk S. 120"], text: "Würfelpool aus Attribut und Fertigkeit." }];
 const GOOD = { npcs: [{ id: "a1", name: "Aniq" }], rels: [{ id: "e1", vonIds: ["a1"], nachIds: [] }] };
 
 // ---- brain-proxy ----
@@ -84,6 +85,11 @@ await scenario("F06", "brain-proxy", "ST: liefert npcs/rels, fetched_at, source=
   const r = await call(post("good-st", { refresh: false })); const j = await js(r);
   assert.equal(r.status, 200); assert.equal(j.source, "brain"); assert.equal(j.fetched_at, CACHE.fetched_at); assert.equal(j.npcs[0].id, "a1"); assert.deepEqual(j.rels, []);
 });
+const CACHE_R = { payload: { ...CACHE.payload, rules: RULES }, fetched_at: CACHE.fetched_at };
+await scenario("F12", "brain-proxy", "Standardantwort enthält keine Regelseiten (ST-Karte bleibt klein)", { cache: CACHE_R }, async ({ call }) => { const j = await js(await call(post("good-st", {}))); assert.equal(j.rules, undefined); assert.equal(j.npcs.length, 1); });
+await scenario("F13", "brain-proxy", "part=rules: ST bekommt nur rules, fetched_at, source", { cache: CACHE_R }, async ({ call }) => { const r = await call(post("good-st", { part: "rules" })); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.rules[0].slug, "grundregeln-proben"); assert.equal(j.npcs, undefined); assert.equal(j.source, "brain"); });
+await scenario("F14", "brain-proxy", "part=rules ohne Regelseiten im Cache: 404 rules_empty", { cache: CACHE }, async ({ call }) => { const r = await call(post("good-st", { part: "rules" })); assert.equal(r.status, 404); assert.equal((await js(r)).error, "rules_empty"); });
+await scenario("F15", "brain-proxy", "part=rules als Spieler: 403, Cache wird nicht gelesen", { cache: CACHE_R }, async ({ call, calls }) => { assert.equal((await call(post("good-player", { part: "rules" }))).status, 403); assert.ok(!calls.some(c => c.includes("brain_cache"))); });
 await scenario("F07", "brain-proxy", "refresh=true liest nur und schreibt nichts", { cache: CACHE }, async ({ call, writes }) => { assert.equal((await call(post("good-st", { refresh: true }))).status, 200); assert.equal(writes.length, 0); });
 await scenario("F08", "brain-proxy", "Leerer Cache: 404 brain_empty mit Hinweis", {}, async ({ call }) => { const r = await call(post("good-st", {})); assert.equal(r.status, 404); assert.equal((await js(r)).error, "brain_empty"); });
 await scenario("F09", "brain-proxy", "Rollenprüfung schlägt technisch fehl: 500, kein Cache-Zugriff", { isStError: true, cache: CACHE }, async ({ call, calls }) => { const r = await call(post("good-st", {})); assert.equal(r.status, 500); assert.equal((await js(r)).error, "role_check_failed"); assert.ok(!calls.some(c => c.includes("brain_cache"))); });
@@ -103,7 +109,18 @@ await scenario("F25", "brain-import", "Kein JSON: 400", {}, async ({ call, write
 await scenario("F26", "brain-import", "Leere Figurenliste wird abgelehnt (schützt den Cache vor Leerlauf)", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: [], rels: [] }))).status, 400); assert.equal(writes.length, 0); });
 await scenario("F27", "brain-import", "Figur ohne id: 400", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: [{ name: "x" }], rels: [] }))).status, 400); assert.equal(writes.length, 0); });
 await scenario("F28", "brain-import", "Kante ohne vonIds: 400", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: GOOD.npcs, rels: [{ id: "e" }] }))).status, 400); assert.equal(writes.length, 0); });
-await scenario("F29", "brain-import", "Zu große Nutzlast: 413", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: GOOD.npcs, rels: [], pad: "x".repeat(2_100_000) }))).status, 413); assert.equal(writes.length, 0); });
+await scenario("F29", "brain-import", "Zu große Nutzlast: 413", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { npcs: GOOD.npcs, rels: [], pad: "x".repeat(4_100_000) }))).status, 413); assert.equal(writes.length, 0); });
+await scenario("F32", "brain-import", "Mit rules: 200, rules im Upsert und in der Antwort gezählt", {}, async ({ call, writes }) => {
+  const r = await call(imp(TOKEN, { ...GOOD, rules: RULES })); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.rules, 1);
+  assert.equal(writes[0].payload.rules[0].slug, "grundregeln-proben");
+});
+await scenario("F33", "brain-import", "Ohne rules bleiben die gespeicherten Regelseiten erhalten", { cache: { payload: { npcs: [], rels: [], rules: RULES }, fetched_at: "2026-12-19T10:00:00Z" } }, async ({ call, writes }) => {
+  assert.equal((await call(imp(TOKEN, GOOD))).status, 200); assert.equal(writes[0].payload.rules.length, 1);
+});
+await scenario("F34", "brain-import", "Regelseite ohne text oder quellen, rules keine Liste: 400, nichts geschrieben", {}, async ({ call, writes }) => {
+  assert.equal((await call(imp(TOKEN, { ...GOOD, rules: [{ slug: "x", titel: "x", quellen: [] }] }))).status, 400);
+  assert.equal((await call(imp(TOKEN, { ...GOOD, rules: "x" }))).status, 400); assert.equal(writes.length, 0);
+});
 await scenario("F30", "brain-import", "Schreibfehler der Datenbank: 500", { upsertFail: true }, async ({ call }) => { assert.equal((await call(imp(TOKEN, GOOD))).status, 500); });
 await scenario("F31", "brain-import", "Das Token taucht in keiner Antwort auf", {}, async ({ call }) => { for (const t of [TOKEN, "x".repeat(40)]) assert.ok(!(await (await call(imp(t, GOOD))).text()).includes(TOKEN)); });
 

@@ -50,7 +50,7 @@ rep("    rpc: async (name, args) => {\n", "    rpc: async (name, args) => {\n" +
 "      }"].join("\n") + "\n");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
-  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); if (n === 'account-admin') return window.__ACCT ? window.__ACCT(o.body) : { data: null, error: { context: { json: async () => ({ message: 'nicht erreichbar' }) } } }; const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
+  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); if (n === 'account-admin') return window.__ACCT ? window.__ACCT(o.body) : { data: null, error: { context: { json: async () => ({ message: 'nicht erreichbar' }) } } }; const m = window.__NOTION_MODE || 'ok'; if (o && o.body && o.body.part === 'rules') { if (window.__RULES_MODE === 'error') return { data: null, error: { context: { json: async () => ({ error: 'rules_empty', message: 'Das Brain hat noch keine Regelseiten geliefert.' }) } } }; return { data: { rules: window.__RULES || [], fetched_at: now(), source: 'brain' }, error: null }; } if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
 // Realtime: Abos merken, damit ein Test ein Ereignis auslösen kann (window.__rt.forEach(f => f()))
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
 // restore_backup (seit 1.65.0): Aufrufe merken, Antwort wie die Datenbankfunktion (window.__RESTORE_FAIL setzt einen Fehler)
@@ -2394,6 +2394,32 @@ T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem 
   const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
   const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
   assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
+});
+const RULES_INIT = "window.__RULES = " + JSON.stringify([
+  { slug: "hunger", titel: "Hunger", kategorie: "vampire", quellen: ["V5 Grundregelwerk S. 205"], stand: "2026-12-11", status: "geprüft", text: "## Hunger steigt\nBei jedem **Rouse Check** kann der Hunger steigen, siehe [[frenzy|Frenzy und Furor]].\n\n| Hunger | Wirkung |\n|---|---|\n| 1 | ruhig |\n| 5 | Frenzy droht |" },
+  { slug: "frenzy", titel: "Frenzy und Furor", kategorie: "vampire", quellen: ["V5 Grundregelwerk S. 219"], stand: "2026-12-11", status: "entwurf", text: "Wer provoziert wird, verfällt dem Frenzy. Zurück zu [[hunger]]." },
+  { slug: "willenskraft", titel: "Willenskraft", kategorie: "regeln", quellen: [], stand: "", status: "", text: "Neuwurf kostet 1 Willenskraft." },
+]);
+T("U381", "Spielabend", "Regelkarte 1.67.0: lädt erst beim Suchen, findet nach Titel und Text, zeigt Buch und Seite, Tabelle und Verweise, Zurück; Fehlerhinweis; nur ST", async () => {
+  const p = await openApp("st", "play", { wait: 1000, init: RULES_INIT }); const card = p.locator('[data-play-rules]');
+  assert.equal(await card.count(), 1); assert.equal(await p.evaluate(() => (window.__invokes || []).filter(i => i.o && i.o.body && i.o.body.part === "rules").length), 0, "vor der Suche nichts geladen");
+  await p.locator("#rules-q").fill("hunger"); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => (window.__invokes || []).filter(i => i.o && i.o.body && i.o.body.part === "rules").length), 1, "ein Ladevorgang");
+  const hits = await p.locator("[data-rules-hit]").evaluateAll(l => l.map(e => e.dataset.rulesHit)); assert.equal(hits[0], "hunger"); assert.ok(hits.includes("frenzy"), "Text-Treffer");
+  assert.match(await card.locator('[data-rules-hit="hunger"]').innerText(), /V5 Grundregelwerk S\. 205/);
+  await card.locator('[data-rules-hit="hunger"]').click();
+  assert.match(await card.locator("[data-rules-source]").innerText(), /^Quelle: V5 Grundregelwerk S\. 205$/);
+  assert.equal(await card.locator(".rules-table tbody tr").count(), 2); assert.equal(await card.locator(".rules-table th").count(), 2);
+  await card.locator('[data-rules-link="frenzy"]').click(); assert.equal(await card.locator("[data-rules-page]").getAttribute("data-rules-page"), "frenzy");
+  assert.match(await card.locator("[data-rules-source]").innerText(), /S\. 219 · Entwurf im Brain/);
+  await card.locator("[data-rules-back]").click(); assert.equal(await card.locator("[data-rules-page]").getAttribute("data-rules-page"), "hunger");
+  await card.locator("[data-rules-back]").click(); assert.ok(await card.locator("[data-rules-hit]").count() >= 2, "zurück zur Trefferliste");
+  await card.locator('[data-rules-chip="Willenskraft"]').click(); await p.waitForTimeout(300); assert.equal(await p.locator("#rules-q").inputValue(), "Willenskraft");
+  assert.match(await card.locator('[data-rules-hit="willenskraft"]').innerText(), /Quelle nicht angegeben/);
+  await p.locator("#rules-q").fill("zzzzz"); await p.waitForTimeout(400); assert.equal(await card.locator("[data-rules-none]").count(), 1);
+  const e = await openApp("st", "play", { wait: 800, init: "window.__RULES_MODE = 'error'" }); await e.locator("#rules-q").focus(); await e.waitForTimeout(500);
+  assert.match(await e.locator('[data-play-rules] [role="alert"]').innerText(), /Regeln konnten nicht gelesen werden: Das Brain hat noch keine Regelseiten geliefert/); await e.close();
+  const q = await openApp("player", "play"); assert.equal(await q.locator("[data-play-rules]").count(), 0); await q.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
