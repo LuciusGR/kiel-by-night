@@ -15,11 +15,14 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 // ---------- Fake-Supabase mit Spionen ----------
 let fake = fs.readFileSync(BR + "/fake-supabase.js", "utf8");
+// kleinste gültige PDF-Datei (eine Seite mit Text) für die PDF-Vorschau (U371)
+const MINI_PDF = (() => { const o = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 280]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>", null, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]; const st = "BT /F1 40 Tf 20 120 Td (PDF) Tj ET"; o[3] = `<</Length ${st.length}>>\nstream\n${st}\nendstream`; let b = "%PDF-1.4\n", xr = []; o.forEach((x, i) => { xr.push(b.length); b += `${i + 1} 0 obj\n${x}\nendobj\n`; }); const at = b.length; b += `xref\n0 ${o.length + 1}\n0000000000 65535 f \n` + xr.map(n => String(n).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<</Size ${o.length + 1}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`; return Buffer.from(b, "latin1"); })();
 const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht gefunden: " + a.slice(0, 40)); fake = fake.replace(a, b); };
 // Seit 1.47.0 steht ein Charakter ohne zugeordnete Person in keiner Liste: Johana und Damien gehören im Test dem Storyteller
 rep('owner_id: null, name: "Johana Talschmidt"', 'owner_id: ST, name: "Johana Talschmidt"');
 rep('owner_id: null, name: "Steven', 'owner_id: ST, name: "Steven');
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
+rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
@@ -28,7 +31,7 @@ rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), s
 // Realtime: Abos merken, damit ein Test ein Ereignis auslösen kann (window.__rt.forEach(f => f()))
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
 const cyto = fs.readFileSync(HERE + "/node_modules/cytoscape/dist/cytoscape.min.js", "utf8");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
 const MANUAL_FILE = fs.readFileSync(REPO + "/docs/Benutzerhandbuch.md", "utf8");
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -53,6 +56,7 @@ async function openApp(role, hash = "start", o = {}) {
     if (u.hostname === "kbn.test") {
       const p = u.pathname === "/" ? "/index.html" : u.pathname;
       if (p === "/js/config.js") return route.fulfill({ contentType: "text/javascript", body: `export const SUPABASE_URL="${o.url || "https://x.supabase.co"}";export const SUPABASE_ANON_KEY="k";export const APP_VERSION="uat";` });
+      if (p === "/__test.pdf") return route.fulfill({ contentType: "application/pdf", body: MINI_PDF });
       if (p === "/vendor/supabase-js.js") return route.fulfill({ contentType: "text/javascript", body: fake });
       if (p === "/vendor/cytoscape.min.js") return route.fulfill({ contentType: "text/javascript", body: cyto });
       const f = path.join(WEB, p);
@@ -2213,6 +2217,13 @@ T("U370", "Charaktere", "Schnellleiste: „heilen“ nimmt oberflächlichen, „
   assert.equal(await n("s1"), 1); assert.equal(await n("s2"), 1); assert.equal(await ha.isEnabled(), true);
   await ha.click(); await p.waitForTimeout(150); assert.equal(await n("s2"), 0, "schwer geheilt"); assert.equal(await n("s1"), 1, "oberflächlich bleibt"); assert.equal(await ha.isDisabled(), true, "nichts Schweres mehr");
   await hs.click(); await p.waitForTimeout(150); assert.equal(await n("s1"), 0); assert.equal(await hs.isDisabled(), true, "nichts Oberflächliches mehr"); return p;
+});
+T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Datei auf einer Leinwand mit Inhalt", async () => {
+  const p = await openApp("player", "docs", { wait: 300 });
+  await p.evaluate(() => { for (const n of ["Ein PDF"]) window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".pdf", file_name: n + ".pdf", content_type: "application/pdf", size_bytes: 1, draft: false, uploader_id: "11111111-1111-1111-1111-111111111111", created_at: new Date().toISOString() }); });
+  await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(2500);
+  const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
+  const dark = await c.evaluate(cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; }); assert.ok(dark > 50, "Text gerendert: " + dark); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });

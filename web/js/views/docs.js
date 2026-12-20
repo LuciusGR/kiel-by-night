@@ -75,7 +75,7 @@ registerView("docs", async m => {
     pLabels = new Map((pn.error ? [] : pn.data).map(x => [x.id, x.label]));
     wTitles = new Map((wp.error ? [] : wp.data).map(x => [x.id, x.title]));
     // Vorschaubilder: signierte URLs (1 h), nur für Bilder
-    const imgs = docs.filter(x => x.content_type.startsWith("image/")).map(x => x.storage_path);
+    const imgs = docs.filter(x => x.content_type.startsWith("image/") || x.content_type === "application/pdf").map(x => x.storage_path);
     if (imgs.length) {
       const { data: urls } = await sb.storage.from(BUCKET).createSignedUrls(imgs, 3600);
       const map = new Map((urls || []).map(u => [u.path, u.signedUrl]));
@@ -117,12 +117,36 @@ registerView("docs", async m => {
     }));
   }
 
+  // PDF-Vorschau (seit 1.58.0): erste Seite per pdf.js (lokal unter vendor/pdfjs) auf eine Leinwand; schlägt das fehl, bleibt die Marke „PDF“.
+  let pdfLib = null;
+  async function pdfJs() {
+    if (!pdfLib) { pdfLib = import("../../vendor/pdfjs/pdf.min.mjs"); }
+    const lib = await pdfLib; lib.GlobalWorkerOptions.workerSrc = new URL("../../vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href; return lib;
+  }
+  async function pdfPreview(box, url) {
+    try {
+      const lib = await pdfJs();
+      const pdf = await lib.getDocument({ url }).promise, page = await pdf.getPage(1);
+      const base = page.getViewport({ scale: 1 }), scale = Math.min(2, 480 / base.width), vp = page.getViewport({ scale });
+      const cv = h("canvas", { class: "pdf-preview", "data-pdf-preview": "1", "aria-label": "Vorschau der ersten Seite" });
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      box.replaceChildren(cv); box.classList.add("has-pdf");
+      pdf.destroy();
+    } catch (e) { /* Marke bleibt */ }
+  }
+  const pdfObserver = typeof IntersectionObserver === "function" ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { pdfObserver.unobserve(e.target); pdfPreview(e.target, e.target.dataset.pdfUrl); } }), { rootMargin: "200px" }) : null;
+
   function card(x) {
-    const img = x.content_type.startsWith("image/"), ext = (x.file_name.split(".").pop() || "Datei").toUpperCase();
+    const img = x.content_type.startsWith("image/"), pdf = x.content_type === "application/pdf" && x._thumb, ext = (x.file_name.split(".").pop() || "Datei").toUpperCase();
     const mineOrSt = S.isST || x.uploader_id === S.user.id;
     if (editing === x.id) return editForm(x);
     return h("div", { class: "doc", "data-doc": x.id },
-      h("div", { class: "thumb" }, img && x._thumb ? h("img", { src: x._thumb, alt: x.title, loading: "lazy" }) : h("span", { class: "ext" }, ext)),
+      (() => {
+        const t = h("div", { class: "thumb" }, img && x._thumb ? h("img", { src: x._thumb, alt: x.title, loading: "lazy" }) : h("span", { class: "ext" }, ext));
+        if (pdf) { t.dataset.pdfUrl = x._thumb; if (pdfObserver) pdfObserver.observe(t); else pdfPreview(t, x._thumb); }
+        return t;
+      })(),
       h("div", { class: "meta" }, h("strong", {}, x.title), x.description ? h("span", { class: "muted", style: "font-size:.9rem" }, x.description) : null,
         h("span", { class: "muted", style: "font-size:.82rem" }, fmtDate(x.created_at) + " · " + authorName(x.uploader_id) + (x.size_bytes ? " · " + Math.max(1, Math.round(x.size_bytes / 1024)) + " KB" : "")),
         linkChips(x),

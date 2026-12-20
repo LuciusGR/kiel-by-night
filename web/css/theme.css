@@ -190,6 +190,8 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0}
 .doc .thumb{aspect-ratio:4/3;background:var(--raised);display:grid;place-items:center;border-bottom:1px solid var(--line);overflow:hidden;max-width:100%}
 .doc .thumb img{width:100%;height:100%;object-fit:cover}
+.doc .thumb.has-pdf{background:#fff}
+.doc .thumb .pdf-preview{width:100%;height:100%;object-fit:contain;display:block}
 .doc .thumb .ext{font-family:var(--f-mono);font-size:1.4rem;color:var(--muted)}
 .doc .meta{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .doc .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}

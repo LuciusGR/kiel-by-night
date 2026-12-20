@@ -187,7 +187,7 @@ Handouts, Karten, Bilder, Recherchen.
 
 - **Hochladen:** Datei wählen (PDF, PNG, JPG, WEBP, GIF, TXT, MD; höchstens 20 MB), Titel und Beschreibung eintragen, „Hochladen“.
 - **Bild drehen (seit 1.32.0):** Wählst du ein JPG, PNG oder WEBP, erscheint eine Vorschau mit „Drehen ↻“. Jeder Klick dreht um 90 Grad im Uhrzeigersinn. Hochgeladen wird das gedrehte Bild.
-- **Öffnen:** öffnet die Datei in einem neuen Tab. Bilder zeigen eine Vorschau.
+- **Öffnen:** öffnet die Datei in einem neuen Tab. Bilder zeigen eine Vorschau, PDF-Dateien die erste Seite (seit 1.58.0; bei Lesefehler bleibt die Marke „PDF“).
 - **Bearbeiten:** Titel und Beschreibung lassen sich nach dem Hochladen ändern („Bearbeiten“ auf der Karte, dann „Speichern“). Das darfst du bei eigenen Dokumenten, der ST bei allen. Die Datei selbst bleibt unverändert, dafür neu hochladen.
 - **Verknüpfen mit Karten:** Jedes Dokument kann mit Personen, Orten und anderen Elementen der Spielerkarte verknüpft sein. Die Verknüpfung legst du im Detailfeld des Knotens an (Abschnitt 7). Am Dokument stehen die verknüpften Elemente als Marken. Ein Klick auf eine Marke springt zum Knoten auf der Karte, das „×“ löst die Verknüpfung. Beim Rücksprung vom Knoten wird das Dokument hervorgehoben. Der ST verknüpft zusätzlich Elemente der Storytellerkarte (Marke „ST: Name“, Detailfeld des NPC). Diese Verknüpfungen sehen Spieler nicht.
 - **Verknüpfen mit Wiki-Seiten:** Unter dem Text jeder Wiki-Seite steht der Block „Dokumente“. Dort wählst du ein Dokument und klickst „Verknüpfen“. Bilder (z. B. ein Porträt) erscheinen groß direkt auf der Seite, andere Dokumente als Link zum Bereich Dokumente. Am Dokument steht die Seite als Marke „Wiki: Titel“. Seiten, die nur der ST sieht, zeigen ihre Dokumente auch nur ihm.

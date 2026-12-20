@@ -26,7 +26,7 @@ flowchart LR
 | Supabase-Projekt | Ref `ueiqslwzpjzfpexiwtbb`, Region eu-central-1 (Frankfurt), Free-Plan |
 | Supabase-URL | https://ueiqslwzpjzfpexiwtbb.supabase.co |
 | Edge Function | `/functions/v1/notion-proxy` |
-| Bibliotheken (lokal in `web/vendor/`) | cytoscape 3.33.1 (Script-Tag), @supabase/supabase-js 2.45.4 (ESM-Import in `core.js`, mit esbuild aus dem npm-Paket gebündelt: `esbuild in.js --bundle --format=esm --minify`). Schriften lokal in `web/fonts/` |
+| Bibliotheken (lokal in `web/vendor/`) | cytoscape 3.33.1 (Script-Tag), pdf.js 4.10.38 (Legacy-Build `vendor/pdfjs/`, dynamischer Import in `views/docs.js` für die PDF-Vorschau), @supabase/supabase-js 2.45.4 (ESM-Import in `core.js`, mit esbuild aus dem npm-Paket gebündelt: `esbuild in.js --bundle --format=esm --minify`). Schriften lokal in `web/fonts/` |
 | Schriften | Google Fonts (Alegreya Sans, IBM Plex Mono, Libre Caslon Display) |
 
 ## 2. Repository-Aufbau
