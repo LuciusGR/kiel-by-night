@@ -50,17 +50,17 @@
 :root[data-style="rulebook"] h2{font-size:2.5rem;line-height:1.05}
 :root[data-style="rulebook"] h3{font-size:1.55rem}
 :root[data-style="rulebook"] a,:root[data-style="rulebook"] .linkbtn,:root[data-style="rulebook"] .wlink{text-underline-offset:3px}
-:root[data-style="rulebook"] .eyebrow,:root[data-style="rulebook"] .sheet h4{font-family:var(--f-label);font-weight:600;font-size:.66rem;letter-spacing:.24em;color:var(--sea)}
+:root[data-style="rulebook"] .eyebrow,:root[data-style="rulebook"] .sheet h4{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.24em;color:var(--sea)}
 :root[data-style="rulebook"] .muted{color:var(--muted)}
 
 /* ---------- Kopfband ---------- */
 :root[data-style="rulebook"] .top{border-bottom:2px solid #8f1a2c;background-image:radial-gradient(circle at 1px 1px,rgba(210,171,94,.16) 1px,transparent 1.3px),linear-gradient(100deg,transparent 40%,rgba(210,171,94,.1));background-size:9px 9px,100% 100%}
 :root[data-style="rulebook"] .brand h1{font-style:italic;font-weight:500;font-size:2rem;color:var(--band-ink)}
 :root[data-style="rulebook"] .brand .coords{font-family:var(--f-label);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase}
-:root[data-style="rulebook"] nav.tabs button{font-family:var(--f-label);font-weight:600;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;padding:12px 12px 12px}
+:root[data-style="rulebook"] nav.tabs button{font-family:var(--f-label);font-weight:600;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;padding:12px 12px 12px}
 :root[data-style="rulebook"] nav.tabs button[aria-current="page"]{border-bottom-color:#d1384d}
-:root[data-style="rulebook"] .who-box{font-family:var(--f-label);font-size:.66rem;letter-spacing:.08em}
-:root[data-style="rulebook"] .hbtn{font-family:var(--f-label);font-weight:600;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;border-color:#3a3a42;padding:4px 10px}
+:root[data-style="rulebook"] .who-box{font-family:var(--f-label);font-size:.72rem;letter-spacing:.08em}
+:root[data-style="rulebook"] .hbtn{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;border-color:#3a3a42;padding:4px 10px}
 :root[data-style="rulebook"] .hbtn:hover{border-color:#d1384d}
 
 /* ---------- Seitenkopf mit Ornament ---------- */
@@ -72,17 +72,17 @@
 @media (max-width:600px){:root[data-style="rulebook"] .head,:root[data-style="rulebook"] .head:not(:has(.row > *)){background-image:none;margin-bottom:20px}:root[data-style="rulebook"] .head h2{font-size:2rem}}
 
 /* ---------- Bausteine ---------- */
-:root[data-style="rulebook"] .btn{font-family:var(--f-label);font-weight:600;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;padding:8px 14px;border-color:var(--ink);background:transparent}
+:root[data-style="rulebook"] .btn{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:8px 14px;border-color:var(--ink);background:transparent}
 :root[data-style="rulebook"] .btn:hover{border-color:var(--sea);color:var(--sea)}
 :root[data-style="rulebook"] .btn.primary{background:var(--sea);border-color:var(--sea);color:var(--paper)}
 :root[data-style="rulebook"] .btn.primary:hover{color:var(--paper);filter:brightness(1.08)}
 :root[data-style="rulebook"] .btn.danger{color:var(--bad);border-color:var(--bad)}
-:root[data-style="rulebook"] .btn.small{font-size:.6rem;padding:5px 10px}
-:root[data-style="rulebook"] .field label{font-family:var(--f-label);font-weight:600;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase}
+:root[data-style="rulebook"] .btn.small{font-size:.72rem;padding:5px 10px}
+:root[data-style="rulebook"] .field label{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase}
 :root[data-style="rulebook"] input[type=text],:root[data-style="rulebook"] input[type=search],:root[data-style="rulebook"] input[type=number],:root[data-style="rulebook"] input[type=date],:root[data-style="rulebook"] select,:root[data-style="rulebook"] textarea{font-family:var(--f-body);font-size:1.05rem;border-color:var(--line2);background:var(--raised)}
-:root[data-style="rulebook"] .badge{font-family:var(--f-label);font-weight:600;font-size:.56rem;letter-spacing:.16em;border:1px solid currentColor;background:transparent;border-radius:0;padding:1px 7px}
-:root[data-style="rulebook"] .chip{font-family:var(--f-label);font-weight:600;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;padding:3px 10px}
-:root[data-style="rulebook"] .toggle button{font-family:var(--f-label);font-weight:600;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase}
+:root[data-style="rulebook"] .badge{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.16em;border:1px solid currentColor;background:transparent;border-radius:0;padding:1px 7px}
+:root[data-style="rulebook"] .chip{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;padding:3px 10px}
+:root[data-style="rulebook"] .toggle button{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
 :root[data-style="rulebook"] .toggle button[aria-pressed="true"]{background:var(--sea);color:var(--paper)}
 :root[data-style="rulebook"] .notice{border-left-width:2px;background:var(--surface)}
 :root[data-style="rulebook"] .empty{font-style:italic}
@@ -108,12 +108,12 @@
 :root[data-style="rulebook"] .manual-body h4{font-family:var(--f-label);font-weight:600;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sea)}
 :root[data-style="rulebook"] .manual-body p,:root[data-style="rulebook"] .manual-body li{font-size:1.1rem}
 :root[data-style="rulebook"] .manual-body code{font-size:.82em}
-:root[data-style="rulebook"] .manual-body th{font-family:var(--f-label);font-weight:600;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase}
+:root[data-style="rulebook"] .manual-body th{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
 :root[data-style="rulebook"] .manual-body a{color:var(--sea)}
-:root[data-style="rulebook"] .toc summary{font-family:var(--f-label);font-weight:600;font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sea)}
+:root[data-style="rulebook"] .toc summary{font-family:var(--f-label);font-weight:600;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sea)}
 
 /* ---------- Fußzeile ---------- */
-:root[data-style="rulebook"] .site-foot{font-family:var(--f-label);font-size:.62rem;letter-spacing:.1em;border-top-color:var(--ink)}
+:root[data-style="rulebook"] .site-foot{font-family:var(--f-label);font-size:.72rem;letter-spacing:.1em;border-top-color:var(--ink)}
 
 /* ---------- v1.14: Handy-Kopfzeile ---------- */
 @media (max-width:600px){:root[data-style="rulebook"] .brand h1{font-size:1.6rem}}
