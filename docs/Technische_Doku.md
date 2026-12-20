@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.51.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.55.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -124,7 +124,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 
 ### 4.5 Dokumente
 - Privater Bucket `documents`, Pfad `<uploader-uuid>/<zufall>-<bereinigter-name>`. Erlaubt: PDF, PNG, JPEG, WEBP, GIF, TXT, Markdown, höchstens 20 MB (Bucket-Limit und Prüfung im Browser). `documents` führt Titel, Beschreibung, Pfad, Größe, `draft` und Uploader. Öffnen über signierte URL (1 Stunde), Bildvorschau ebenso.
-- **Verknüpfungen mit Karten:** Tabelle `document_links` (`scope` `player` oder `st`, `node_key` = Knoten-ID der Spielerkarte bzw. Notion-ID des NPC, `label` = Name zum Zeitpunkt des Verknüpfens). Sprung von der Karte: `go("docs", { focus: <Dokument-ID> })`. Sprung vom Dokument: `go("map", { focus: <Knoten-ID> })` bzw. `go("st", { tab: "map", focus: <Notion-ID> })`. `docs.js` zeigt `st`-Verknüpfungen nur dem ST (zusätzlich zu RLS). Fehlt die Tabelle noch, bleibt die Liste leer.
+- **Verknüpfungen mit Karten:** Tabelle `document_links` (`scope` `player`, `st` oder `wiki` (seit 1.54.0), `node_key` = Knoten-ID der Spielerkarte, Notion-ID des NPC bzw. ID der Wiki-Seite, `label` = Name zum Zeitpunkt des Verknüpfens). Sprung von der Karte: `go("docs", { focus: <Dokument-ID> })`. Sprung vom Dokument: `go("map", { focus: <Knoten-ID> })` bzw. `go("st", { tab: "map", focus: <Notion-ID> })`. `docs.js` zeigt `st`-Verknüpfungen nur dem ST (zusätzlich zu RLS). Fehlt die Tabelle noch, bleibt die Liste leer.
 - **Bild drehen (seit 1.32.0):** Für JPEG, PNG und WEBP (`ROTATABLE` in `docs.js`) zeigt das Formular eine Vorschau mit „Drehen ↻“ (`data-rotate`, je Klick 90 Grad). `rotated(file)` zeichnet das Bild beim Hochladen gedreht auf ein Canvas und erzeugt eine neue Datei mit gleichem Namen und Typ. GIF bleibt ungedreht (Animation ginge verloren). Browser U339.
 
 ### 4.6 Sonstiges
@@ -178,7 +178,8 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 
 | Tabelle | Inhalt |
 |---|---|
-| `profiles` | `id` (= Auth-Konto), `display_name`, `role` (`st` oder `player`) |
+| `profiles` | `id` (= Auth-Konto), `display_name`, `role` (`st` oder `player`), `player_kind` (seit 1.55.0: `basic` Standard oder `optional`) |
+| `session_attendees` | Optionale Spieler je Session (seit 1.55.0): Schlüssel `session_number` + `user_id`, löscht sich mit Session und Profil |
 | `characters` | `owner_id`, `name`, `clan`, `sheet` (jsonb), `sort`, seit 1.24.0 `status` (`draft`, `submitted`, `approved`, Standard `approved`), `visible` (Standard `true`), `st_feedback`, `submitted_at`, `creation` (jsonb, Rohdaten des Creators) |
 | `sessions` | `number` (Schlüssel), `title`, `play_date` |
 | `session_notes` | `session_number`, `author_id`, `body` |
@@ -186,7 +187,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `wiki_categories` | `name`, `sort`, `st_only`, `created_by` |
 | `wiki_pages` | `category_id`, `title`, `tags`, `body`, `created_by` (unveränderlich), `updated_by`, `st_only` (Seite nur für den ST, seit 1.10.0), `kanonisch` (seit 1.51.0, Standard `false`; nur der ST ändert es, Trigger `wiki_pages_guard_visibility`; die Oberfläche zeigt das Kennzeichen „nicht kanonisch“ nur dem ST, die Spalte selbst ist für Mitglieder per API lesbar) |
 | `documents` | Metadaten zu Dateien im Bucket, `draft` |
-| `document_links` | `document_id` (Cascade), `scope` (`player`, `st`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
+| `document_links` | `document_id` (Cascade), `scope` (`player`, `st`, `wiki`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
 | `player_map_nodes` | `label` (eindeutig ohne Groß/Klein), `type`, `tags`, `description`, `is_pc`, `character_id` |
 | `wiki_page_versions` | frühere Stände einer Wiki-Seite (seit 1.15.0): `page_id` (Cascade), `title`, `body`, `tags`, `saved_at`, `saved_by`. Schreibt nur der Trigger `wiki_pages_keep_version` (bei Änderung von Titel, Text oder Tags, höchstens 30 je Seite) |
 | `player_map_edges` | `from_node`, `to_node`, `label`, `direction` (directed, mutual, undirected), `description` |
@@ -222,12 +223,14 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120500_scenes_chronicle_v1_8.sql` | `scenes.chronicle_id` (Fremdschlüssel auf `chronicles`, `on delete set null`) und Index, Rechte unverändert |
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
 | `20261023120000_player_map_sect_v1_9.sql` | `player_map_nodes.sect` (Sekte, CHECK auf die fünf Sekten oder leer), Rechte unverändert |
+| `20261219220000_wiki_dokumente_v1_54.sql` | Scope `wiki` in `document_links`, drei Policies neu, Trigger `wiki_pages_links_cleanup` |
 | `20261022120400_document_links_v1_7.sql` | Tabelle `document_links` mit Rechten (nur SELECT, INSERT, DELETE), drei Policies, Trigger `player_node_links_cleanup` |
 | `20261206140000_drop_ping_v1_25.sql` | Entfernt die Funktion `ping()` (ungenutzt seit 1.20.0, gab die Anzahl der Profile preis) |
 | `20261206150000_st_map_changes_v1_26.sql` | Tabelle `st_map_changes` (RLS, eine Policy `st_map_changes_all` nur für den ST, `anon` ohne Rechte, Trigger `touch_updated`). Policies 68 → 69 |
 | `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten (nur Daten; durch `20261213130000` ersetzt) |
 | `20261217120000_dice_log_v1_30.sql` | Tabellen `dice_rolls` und `dice_requests` mit Rechten, 6 Policies, Trigger `dice_rolls_check`, Realtime (nur Schema, keine Daten) |
 | `20261219210000_wiki_export_grants_v1_51.sql` | SELECT auf `wiki_categories` und `wiki_pages` für `service_role` (Edge Function `wiki-export`), Spalte `wiki_pages.kanonisch`, Trigger `wiki_pages_guard_visibility` erweitert, Policies unverändert |
+| `20261219230000_player_kind_v1_55.sql` | Spalte `profiles.player_kind`, Tabelle `session_attendees` (3 Policies), Funktion `session_visible(int)`; Policies von `sessions`, `session_notes`, `session_info`, `session_rsvps` prüfen sie. Policies 76 → 79, Funktionsrechte 5 → 6 |
 | `20261219200000_session_desires_v1_50.sql` | Spalte `desires` in `session_rsvps` (Freitext, höchstens 300 Zeichen, Rechte unverändert) |
 | `20261218060000_session_rsvp_v1_32.sql` | Tabelle `session_rsvps` mit Rechten (SELECT, INSERT, UPDATE, DELETE für `authenticated`, `anon` ohne), 4 Policies. Policies 75 → 79 (nur Schema, keine Daten) |
 | `20261213130000_wiki_themen_v1_29_1.sql` | Wiki-Seiten thematisch neu geordnet: Kategorie „Disziplinen“ (15 Seiten) und „Regeln“ (5 Seiten), ersetzt die Seiten der v1.29-Migration (nur Daten, kein Schema) |
@@ -251,10 +254,12 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `wiki_categories` | Mitglieder (`st_only` nur ST) | Mitglieder legen an (nicht `st_only`); umbenennen und löschen nur ST |
 | `wiki_pages` | je Kategorie sichtbar; mit `st_only` nur ST | in sichtbaren Kategorien anlegen und ändern; `st_only` setzen und ändern nur ST (Trigger `wiki_pages_guard_visibility`); löschen Ersteller und ST |
 | `documents` | Mitglieder (Entwürfe nur ST) | anlegen Mitglieder (Entwurf nur ST); Titel und Beschreibung ändern Uploader (nur eigene, veröffentlichte) und ST; Entwurf/Freigabe ST; löschen Uploader und ST. Das Spalten-GRANT erlaubt UPDATE nur auf `title`, `description`, `draft` |
-| `document_links` | `player`: Mitglieder, `st`: ST (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
+| `document_links` | `player`: Mitglieder, `st`: ST, `wiki`: Mitglieder, soweit sie die Wiki-Seite lesen dürfen (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
 | `dice_rolls` | alle Mitglieder | anlegen: nur eigene (`user_id` = Konto), `character_id` nur eigener Charakter oder ST; Trigger rechnet das Ergebnis nach; ändern: niemand; löschen: ST |
 | `dice_requests` | alle Mitglieder | anlegen und löschen: ST |
-| `session_rsvps` | alle Mitglieder | eigene Antwort anlegen, ändern, löschen; der ST löscht zusätzlich fremde |
+| `session_attendees` | ST; Spieler nur Zeilen sichtbarer Sessions | anlegen und löschen: ST |
+| `sessions`, `session_notes`, `session_info` (seit 1.55.0) | Basic-Spieler und ST alle; **optionale Spieler nur vergangene Sessions (Spieldatum bis heute, Berlin) und geplante mit Eintrag in `session_attendees`** (`session_visible()`); optionale Spieler legen keine Session an | Schreibrechte wie bisher, zusätzlich auf sichtbare Sessions beschränkt |
+| `session_rsvps` | wie Sessions (sichtbare Sessions) | eigene Antwort anlegen, ändern, löschen; der ST löscht zusätzlich fremde |
 | `player_map_*` | Mitglieder | Mitglieder; Knoten mit `is_pc` löscht nur der ST, `is_pc` ändert nur der ST (seit Migration `20261112120000`) |
 | `wiki_page_versions` | wer die Seite sieht | niemand direkt (nur der Trigger) |
 | `map_positions` | `player`: Mitglieder, `st`: ST | wie Lesen |
@@ -266,7 +271,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `st_map_changes` | ST | ST |
 | Storage `documents` | eigener Ordner, ST alles, Mitglieder: Dateien zu freigegebenen Dokumenten | hochladen: eigener Ordner (ST jeder Ordner); löschen: eigener Ordner und ST |
 
-Wichtig: Die Spalte `role` ist per Spalten-GRANT änderbar. Der Trigger `profiles_guard` lässt Änderungen nur dem ST zu (nicht an der eigenen Rolle). Ohne ihn könnte ein Spieler sich selbst zum ST machen. Der Trigger greift nicht im SQL-Editor und bei `service_role` (`auth.uid()` ist leer).
+Wichtig: Die Spalten `role` und `player_kind` sind per Spalten-GRANT änderbar. Der Trigger `profiles_guard` lässt Änderungen nur dem ST zu (`role` nicht an der eigenen Zeile). Ohne ihn könnte ein Spieler sich selbst zum ST machen. Der Trigger greift nicht im SQL-Editor und bei `service_role` (`auth.uid()` ist leer).
 
 ## 7a. Brain statt Notion (seit 1.33.0)
 
@@ -400,6 +405,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## 13. Änderungen an dieser Doku
 
 - **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
+- **19.12.2026 (Version 1.55.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R541, U354.
 - **19.12.2026 (Version 1.50.0):** Desires je Session in `session_rsvps` (Migration `20261219200000`), Eingabe und Anzeige in `rsvpBox()`, Tests R514, R515, U331.
 - **19.12.2026 (Version 1.35.0):** Würfelanimation als Vollbild-Overlay (`dice_anim.js`), Test U341 und `dice_anim_test.mjs`.
 - **19.12.2026 (Version 1.34.1):** Würfeln: Disziplin als dritter, optionaler Pool-Bestandteil (getrennte Auswahlen Fertigkeit und Disziplin), Abschnitt Würfeln im Bogen, Test U340.
@@ -451,3 +457,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung, Kartenfix, ST als Administrator.
 - **17.12.2026 (Version 1.31.0):** Edge Function `spielerkarte-export` und Migration `20261217200000_spielerkarte_export_grants_v1_31` für den regelmäßigen Abzug der Spielerkarte ins Brain (Abschnitt 4.16).
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
+- **19.12.2026 (Version 1.54.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.
