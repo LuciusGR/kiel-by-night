@@ -9,7 +9,13 @@ window.addEventListener("appinstalled", () => { installEvent = null; document.di
 export const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const canInstall = () => !!installEvent;
-export async function install() { if (!installEvent) return false; installEvent.prompt(); const r = await installEvent.userChoice.catch(() => null); installEvent = null; return !!r && r.outcome === "accepted"; }
+// Liefert "accepted", "dismissed" (Dialog geschlossen) oder "error" (Browser hat den Dialog verweigert). Das Ereignis gilt nur einmal.
+export async function install() {
+  const ev = installEvent; if (!ev) return "error";
+  installEvent = null; document.dispatchEvent(new Event("kbn-install-ready"));
+  try { ev.prompt(); const r = await ev.userChoice; return r && r.outcome === "accepted" ? "accepted" : "dismissed"; } catch (_) { return "error"; }
+}
+export const installHelpText = () => isIOS() ? "Safari: Teilen, dann „Zum Home-Bildschirm“." : "Browser-Menü (⋮), dann „App installieren“ oder „Zum Startbildschirm hinzufügen“.";
 
 // Push geht nur mit Service Worker, PushManager und Notification. Auf dem iPhone nur, wenn die Seite zum Home-Bildschirm hinzugefügt ist.
 export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

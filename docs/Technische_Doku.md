@@ -492,3 +492,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **20.12.2026 (Version 1.63.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U378, `doc_filter_test.mjs`.
 - **20.12.2026 (Version 1.68.0):** App-Installation (Manifest, `sw.js`) und Push-Benachrichtigungen: Edge Function `push`, Migration `20261220170000`, `push.js`, Abschnitt 4.16b.
 - **20.12.2026 (Version 1.69.1):** Service Worker mit leerem fetch-Handler (Installierbarkeit Android), Hilfeknopf „App installieren“, „Probe senden“ aus dem Menü entfernt (Abschnitt 4.16b).
+- **20.12.2026 (Version 1.69.2):** Knopf „App installieren“ meldet immer ein Ergebnis (Skriptfehler im Hilfeknopf behoben, `install()` liefert accepted, dismissed oder error).
