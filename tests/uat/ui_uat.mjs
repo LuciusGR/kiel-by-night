@@ -2312,6 +2312,7 @@ T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperr
   assert.deepEqual((await calls()).filter(c => c.action === "create").pop(), { action: "create", username: "anna", password: "geheim123", display_name: "Anna", role: "player", player_kind: "optional" });
   await p.close();
   const q = await openApp("st", "st/group"); assert.equal(await q.locator("[data-admin=newaccount]").count(), 0); assert.equal(await q.locator("[data-acct]").count(), 0); assert.equal(await q.locator("[data-admin=newprofile]").count(), 1, "alter Weg bleibt"); return q;
+});
 T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelprotokoll vor den ST-Formularen; Kartenwerkzeuge in einer Schublade", async () => {
   const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
   const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
