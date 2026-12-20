@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 19.12.2026 · gilt für Website-Version 1.53.0
+Stand: 19.12.2026 · gilt für Website-Version 1.55.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -25,7 +25,7 @@ Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wir
 
 ## 2. Aufbau der Seite
 
-Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel, Suche, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
+Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
 
 **Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
 
@@ -35,7 +35,7 @@ Der Bereich **Anleitung** zeigt dieses Handbuch. Er lädt es bei jedem Öffnen f
 
 ## 2a. Suche
 
-Der Bereich **Suche** durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
+Das **Suchfeld** oben in der Kopfzeile (immer sichtbar, auch am Handy; Begriff eingeben und Enter) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
 
 ## 3. Übersicht
 
@@ -190,6 +190,7 @@ Handouts, Karten, Bilder, Recherchen.
 - **Öffnen:** öffnet die Datei in einem neuen Tab. Bilder zeigen eine Vorschau.
 - **Bearbeiten:** Titel und Beschreibung lassen sich nach dem Hochladen ändern („Bearbeiten“ auf der Karte, dann „Speichern“). Das darfst du bei eigenen Dokumenten, der ST bei allen. Die Datei selbst bleibt unverändert, dafür neu hochladen.
 - **Verknüpfen mit Karten:** Jedes Dokument kann mit Personen, Orten und anderen Elementen der Spielerkarte verknüpft sein. Die Verknüpfung legst du im Detailfeld des Knotens an (Abschnitt 7). Am Dokument stehen die verknüpften Elemente als Marken. Ein Klick auf eine Marke springt zum Knoten auf der Karte, das „×“ löst die Verknüpfung. Beim Rücksprung vom Knoten wird das Dokument hervorgehoben. Der ST verknüpft zusätzlich Elemente der Storytellerkarte (Marke „ST: Name“, Detailfeld des NPC). Diese Verknüpfungen sehen Spieler nicht.
+- **Verknüpfen mit Wiki-Seiten:** Unter dem Text jeder Wiki-Seite steht der Block „Dokumente“. Dort wählst du ein Dokument und klickst „Verknüpfen“. Bilder (z. B. ein Porträt) erscheinen groß direkt auf der Seite, andere Dokumente als Link zum Bereich Dokumente. Am Dokument steht die Seite als Marke „Wiki: Titel“. Seiten, die nur der ST sieht, zeigen ihre Dokumente auch nur ihm.
 - **Löschen:** nur eigene Dokumente (der ST alle). Verknüpfungen des Dokuments verschwinden mit. Löscht jemand einen Knoten der Spielerkarte, verschwinden seine Verknüpfungen ebenfalls.
 - **ST-Entwürfe:** Der ST kann Dokumente „Als ST-Entwurf“ hochladen. Sie sind für Spieler unsichtbar, bis der ST „Freigeben“ klickt.
 

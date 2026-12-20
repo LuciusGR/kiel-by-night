@@ -3,6 +3,7 @@
 import { h, toast, guard, head, fmtDate, fmtDateTime, confirmBtn, splitTags, bindDraft, revealOnNarrow, ask } from "../lib.js";
 import { sb, S, registerView, setRoute, draftKey, authorName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
 import { forgetWikiTitles, formatInto } from "../wikilinks.js";
+import { docLinksBox } from "./doclinks.js";
 import { backlinksOf, headingsOf } from "../wiki_logic.js";
 
 registerView("wiki", async m => {
@@ -76,6 +77,7 @@ registerView("wiki", async m => {
         (p.tags || []).length ? h("div", { class: "chips", style: "margin-top:8px" }, ...p.tags.map(t => h("span", { class: "chip" }, "#" + t))) : null,
         tocBox(p, bodyEl),
         bodyEl,
+        docLinksBox("wiki", p.id, p.title, true, { large: true }),
         backlinkBox(p),
         h("p", { class: "muted", style: "margin-top:16px;font-size:.86rem" }, "Zuletzt geändert " + fmtDate(p.updated_at) + (p.updated_by ? " von " + authorName(p.updated_by) : "")),
         historyBox(p)));

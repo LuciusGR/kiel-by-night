@@ -139,13 +139,13 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   assert.match(t, /kein Profil/); assert.equal(await p.locator("#nav button").count(), 0);
   return p;
 });
-T("U04", "Navigation", "ST sieht 10 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
+T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
   const p = await openApp("st"); const l = await p.locator("#nav button").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Suche", "Anleitung", "Storyteller"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 10 Bereiche plus Privat, aber nicht Storyteller", async () => {
+T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
   const p = await openApp("player"); const l = await p.locator("#nav button").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Suche", "Anleitung", "Privat"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
@@ -450,6 +450,17 @@ T("U353", "Wiki", "Nicht kanonisch: nur der ST sieht das Kennzeichen und kann es
   await p.getByRole("button", { name: "Als kanonisch bestätigen" }).click(); await p.waitForTimeout(600);
   assert.equal((await db(p, "wiki_pages")).find(x => x.title === "Prinz").kanonisch, true); assert.doesNotMatch(await p.locator("article .eyebrow").first().innerText(), /nicht kanonisch/i);
   const q = await openApp("player", "wiki"); await q.locator(".list button", { hasText: "Prinz" }).click(); assert.doesNotMatch(await q.locator(".wiki-grid").innerText(), /nicht kanonisch|kanonisch bestätigen/i); return p;
+});
+T("U355", "Wiki", "Dokumente an Wiki-Seiten: Verknüpfen und Lösen am Eintrag, Anzeige als Block „Dokumente“, im Bereich Dokumente als Marke „Wiki: Titel“ mit Sprung zurück", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(400);
+  await p.evaluate(() => { const id = crypto.randomUUID(); window.__db.documents.push({ id, title: "Porträt Prinz", description: "", storage_path: "x/" + id + ".png", file_name: "p.png", content_type: "image/png", size_bytes: 1, draft: false, uploader_id: "11111111-1111-1111-1111-111111111111", created_at: new Date().toISOString() }); });
+  await nav(p, "Dokumente", 500); await nav(p, "Wiki", 700); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(500);
+  await p.locator("[data-doclinks=wiki]").getByLabel("Dokument verknüpfen").selectOption({ label: "Porträt Prinz" }); await p.locator("[data-doclinks=wiki]").getByRole("button", { name: "Verknüpfen", exact: true }).click(); await waitToast(p, /Verknüpft\./); await p.waitForTimeout(400);
+  const l = (await db(p, "document_links"))[0]; assert.equal(l.scope, "wiki"); assert.equal(l.node_key, (await db(p, "wiki_pages")).find(x => x.title === "Prinz").id);
+  assert.match(await p.locator("article [data-doclinks=wiki]").innerText(), /Porträt Prinz/);
+  await nav(p, "Dokumente", 700); const chip = p.locator(".doc", { hasText: "Porträt Prinz" }).locator("[data-doc-links] .chip"); assert.match(await chip.innerText(), /Wiki: Prinz/);
+  await chip.locator(".linkbtn").first().click(); await p.waitForTimeout(900); assert.match(await p.locator("article h2").innerText(), /Prinz/);
+  await p.getByRole("button", { name: "Verknüpfung lösen: Porträt Prinz" }).click(); await waitToast(p, /Verknüpfung gelöst/); assert.equal((await db(p, "document_links")).length, 0); return p;
 });
 T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
@@ -1245,7 +1256,7 @@ T("U266", "Sessions", "Verweise [[Titel]] in Session-Notizen führen ins Wiki, f
 });
 T("U267", "Suche", "Suche findet über alle Bereiche, gruppiert und mit Hervorhebung; Sprung zum Treffer und zurück zur Trefferliste; Szenen findet nur der Storyteller", async () => {
   const scene = () => window.__db.scenes.push({ id: "sc1", session_number: null, position: 1, title: "Hinterhalt am Kai", place: "Kai", mood: "", goal: "", antagonist: "", outcomes: [], threads: [], body: "", details: "", status: "open" });
-  const p = await openApp("player", "start"); await p.evaluate(scene); await nav(p, "Suche"); await p.fill("#search-q", "prinz"); await p.waitForTimeout(500);
+  const p = await openApp("player", "start"); await p.evaluate(scene); await p.fill("#top-search-q", "prinz"); await p.press("#top-search-q", "Enter"); await p.waitForTimeout(500); assert.equal(await p.locator("#nav button").filter({ hasText: /^Suche$/ }).count(), 0, "Suche steht nicht mehr in der Leiste"); await p.fill("#search-q", "prinz"); await p.waitForTimeout(500);
   const groups = () => p.locator("[data-group]").evaluateAll(e => e.map(x => x.dataset.group));
   assert.deepEqual(await groups(), ["Sessions", "Session-Notizen", "Wiki", "Spielerkarte", "Private Notizen"]); assert.ok(await p.locator("mark").count() >= 3); assert.equal(await hashOf(p), "#search/prinz");
   await p.locator('[data-group="Wiki"] .hit .linkbtn').click(); await p.waitForTimeout(400); assert.match(await hashOf(p), /^#wiki\//); await p.goBack(); await p.waitForTimeout(600);
@@ -1254,7 +1265,7 @@ T("U267", "Suche", "Suche findet über alle Bereiche, gruppiert und mit Hervorhe
   await p.fill("#search-q", "x"); await p.waitForTimeout(400); assert.match(await p.locator("main .empty").innerText(), /Mindestens zwei Zeichen/);
   await p.fill("#search-q", "zzzz"); await p.waitForTimeout(400); assert.match(await p.locator("main .empty").innerText(), /Nichts gefunden/);
   await p.fill("#search-q", "Hinterhalt"); await p.waitForTimeout(400); assert.match(await p.locator("main .empty").innerText(), /Nichts gefunden/, "Spieler findet keine Szenen");
-  const s = await openApp("st", "start"); await s.evaluate(scene); await nav(s, "Suche"); await s.fill("#search-q", "Hinterhalt"); await s.waitForTimeout(500);
+  const s = await openApp("st", "start"); await s.evaluate(scene); await s.fill("#top-search-q", "Hinterhalt"); await s.press("#top-search-q", "Enter"); await s.waitForTimeout(400); await s.fill("#search-q", "Hinterhalt"); await s.waitForTimeout(500);
   assert.deepEqual(await s.locator("[data-group]").evaluateAll(e => e.map(x => x.dataset.group)), ["Szenen"]); await s.locator(".hit .linkbtn").click(); await s.waitForTimeout(400); assert.equal(await hashOf(s), "#scenes"); await s.close(); return p;
 });
 T("U268", "Storyteller", "ST bearbeitet und löscht eine fremde Session-Notiz, der Abschnitt bleibt beim Autor", async () => {
