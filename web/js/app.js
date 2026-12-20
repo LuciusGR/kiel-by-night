@@ -4,6 +4,7 @@ import { sb, S, go, parseHash, loadProfiles, loadChars, setNavRenderer, personNa
 import { SUPABASE_URL, APP_VERSION } from "./config.js";
 import { mountFooter } from "./legal.js";
 import { mountSwipe } from "./swipe.js";
+import { registerSW, pushSupported, pushState, enablePush, disablePush, sendTestPush, pushNeedsInstall, canInstall, install, isStandalone } from "./push.js";
 import "./views/overview.js";
 import "./views/characters.js";
 import "./views/creator.js";
@@ -113,8 +114,29 @@ function renderWho() {
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
     h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
     themeBtn, fontPicker(),
+    appButtons(),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
-    h("button", { class: "hbtn", type: "button", onclick: async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));
+    h("button", { class: "hbtn", type: "button", onclick: async () => { try { if (pushSupported()) await disablePush(); } catch (_) { /* Abmelden hat Vorrang */ } await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));
+}
+// App installieren und Push (seit 1.61.0): erscheint nur, wo der Browser es kann
+function appButtons() {
+  const box = h("span", { class: "app-btns", style: "display:contents" });
+  const paint = async () => {
+    const kids = [];
+    if (!isStandalone() && canInstall()) kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install", onclick: async () => { closeWhoMenu(); await install(); } }, "App installieren"));
+    if (pushSupported()) {
+      const st = await pushState();
+      if (pushNeedsInstall() && st !== "on") kids.push(h("span", { class: "muted", "data-app": "ios-hint" }, "Push am iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen."));
+      else if (st === "denied") kids.push(h("span", { class: "muted", "data-app": "denied" }, "Benachrichtigungen sind im Browser blockiert."));
+      else if (st === "on") kids.push(
+        h("button", { class: "hbtn", type: "button", "data-app": "push-off", onclick: async () => { try { await disablePush(); toast("Benachrichtigungen auf diesem Gerät aus."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: an"),
+        h("button", { class: "hbtn", type: "button", "data-app": "push-test", onclick: async () => { try { const r = await sendTestPush(); toast(r && r.sent ? "Probe gesendet." : "Kein Gerät erreicht.", !(r && r.sent)); } catch (e) { toast(errMsg(e), true); } } }, "Probe senden"));
+      else if (st === "off") kids.push(h("button", { class: "hbtn", type: "button", "data-app": "push-on", onclick: async () => { try { await enablePush(); toast("Benachrichtigungen an."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: aus"));
+    }
+    box.replaceChildren(...kids);
+  };
+  paint(); document.addEventListener("kbn-install-ready", paint);
+  return box;
 }
 document.addEventListener("click", ev => { const who = document.getElementById("who"); if (who && who.classList.contains("open") && !who.contains(ev.target)) closeWhoMenu(); });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeWhoMenu(); });
@@ -197,6 +219,7 @@ async function enterInner(user) {
 
 (async function boot() {
   mountFooter();
+  registerSW();
   if (SUPABASE_URL.includes("DEIN-PROJECT-REF")) {
     document.getElementById("main").replaceChildren(h("div", { class: "notice bad" }, "web/js/config.js ist noch nicht ausgefüllt (Supabase-URL und anon key)."));
     return;

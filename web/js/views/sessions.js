@@ -3,6 +3,7 @@ import { h, toast, guard, head, fmtDate, confirmBtn, drafts, bindDraft, plainLin
 import { sb, S, registerView, setRoute, draftKey, authorName, personName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
 import { richText } from "../wikilinks.js";
 import { sceneBlock, resetNpcCache } from "./scenes.js";
+import { notifySession } from "../push.js";
 
 registerView("sessions", async m => {
   const route = (arg, push) => setRoute(arg, push, "sessions");
@@ -76,12 +77,17 @@ registerView("sessions", async m => {
     const md = meta[num] || {};
     const title = h("input", { type: "text", id: "sess-title", value: md.title || "", placeholder: "Titel der Session" });
     const date = h("input", { type: "date", id: "sess-date", value: md.play_date || "" });
+    const notify = h("input", { type: "checkbox", id: "sess-push", checked: true });
     return h("details", { "data-meta": "1", open: num === fresh ? true : null }, h("summary", { class: "muted", style: "cursor:pointer" }, [md.play_date ? fmtDate(md.play_date) : "Datum offen", md.title || "ohne Titel"].join(" · ") + " — Titel und Datum ändern"),
       h("div", { class: "row", style: "margin-top:8px" },
         h("div", { class: "field" }, h("label", { for: "sess-title" }, "Titel"), title),
         h("div", { class: "field", style: "flex:0 1 170px" }, h("label", { for: "sess-date" }, "Spieldatum"), date),
+        S.isST ? h("label", { class: "muted", style: "align-self:end" }, notify, " Spieler per Push informieren") : null,
         h("button", { class: "btn", type: "button", onclick: async () => {
-          await guard(sb.from("sessions").upsert({ number: num, title: title.value.trim(), play_date: date.value || null, updated_by: me }), "Gespeichert.");
+          const newDate = date.value || null, changed = newDate && newDate !== (md.play_date || null);
+          await guard(sb.from("sessions").upsert({ number: num, title: title.value.trim(), play_date: newDate, updated_by: me }), "Gespeichert.");
+          // Meldung nur, wenn der ST ein neues oder geändertes Datum setzt und das Häkchen gesetzt lässt
+          if (S.isST && notify.checked && changed) { const r = await notifySession(num); toast(r && r.sent ? "Push an " + r.sent + " Gerät(e) gesendet." : r && r.error ? "Push nicht gesendet: " + r.error : "Kein Gerät hat Push angemeldet."); }
           await load(); draw();
         } }, "Speichern")));
   }

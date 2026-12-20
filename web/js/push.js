@@ -1,0 +1,66 @@
+// Kiel by Night · App-Installation und Push-Benachrichtigungen (seit 1.61.0)
+// Service Worker: sw.js im Wurzelordner. Push läuft über die Edge Function `push` (VAPID-Schlüssel dort), Geräte stehen in push_subscriptions.
+import { sb } from "./core.js";
+
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); installEvent = ev; document.dispatchEvent(new Event("kbn-install-ready")); });
+window.addEventListener("appinstalled", () => { installEvent = null; document.dispatchEvent(new Event("kbn-install-ready")); });
+
+export const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const canInstall = () => !!installEvent;
+export async function install() { if (!installEvent) return false; installEvent.prompt(); const r = await installEvent.userChoice.catch(() => null); installEvent = null; return !!r && r.outcome === "accepted"; }
+
+// Push geht nur mit Service Worker, PushManager und Notification. Auf dem iPhone nur, wenn die Seite zum Home-Bildschirm hinzugefügt ist.
+export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+export const pushNeedsInstall = () => isIOS() && !isStandalone();
+
+let regP = null;
+export function registerSW() {
+  if (!("serviceWorker" in navigator)) return null;
+  if (!regP) {
+    regP = navigator.serviceWorker.register("sw.js").catch(() => null);
+    navigator.serviceWorker.addEventListener("message", ev => { if (ev.data && ev.data.type === "goto" && typeof ev.data.hash === "string") location.hash = ev.data.hash; });
+  }
+  return regP;
+}
+
+const b64ToBytes = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const bytesToB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+// "on" (dieses Gerät angemeldet), "off", "denied" (im Browser blockiert), "unsupported"
+export async function pushState() {
+  if (!pushSupported()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await registerSW(); if (!reg) return "unsupported";
+  const sub = await reg.pushManager.getSubscription().catch(() => null);
+  return sub && Notification.permission === "granted" ? "on" : "off";
+}
+
+async function callPush(body) {
+  const { data, error } = await sb.functions.invoke("push", { body });
+  if (error) { let m = error.message; try { const j = await error.context.json(); m = j.message || j.error || m; } catch (_) { /* keep */ } throw new Error(m); }
+  return data;
+}
+
+export async function enablePush() {
+  const reg = await registerSW(); if (!reg) throw new Error("Service Worker nicht verfügbar.");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("Benachrichtigungen sind im Browser nicht erlaubt.");
+  const { key } = await callPush({ action: "key" });
+  if (!key) throw new Error("Der Server hat keinen Push-Schlüssel.");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+  const j = sub.toJSON();
+  const { error } = await sb.rpc("push_subscribe", { p_endpoint: sub.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent });
+  if (error) throw new Error(error.message);
+}
+
+export async function disablePush() {
+  const reg = await registerSW(); const sub = reg && await reg.pushManager.getSubscription();
+  if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); }
+}
+
+export const sendTestPush = () => callPush({ action: "test" });
+// Meldung zu einer Session an alle, die sie sehen dürfen (nur ST). Fehler stören das Speichern nicht.
+export async function notifySession(number) { try { return await callPush({ action: "session", number }); } catch (e) { return { error: e.message }; } }

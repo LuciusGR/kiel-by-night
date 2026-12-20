@@ -378,9 +378,9 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=6');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, push_subscribe)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=7');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=79');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=81');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -557,6 +557,24 @@ begin
   perform pg_temp.q('R539', 'Optional: sieht eine geplante Session nicht', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
   perform pg_temp.q('R540', 'ST: setzt das Spieldatum auf heute', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date where number = 9501$x$, 'rows=1');
   perform pg_temp.q('R541', 'Optional: sieht die Session am Spieltag', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+
+  -- Push (1.61.0)
+  perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R543', 'Optional: meldet ein zweites Gerät an', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep2-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R544', 'Basic: sieht nur das eigene Gerät', p1, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=1');
+  perform pg_temp.q('R545', 'Optional: übernimmt das Gerät von Spieler 1 (gleicher Endpunkt)', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R546', 'Basic: hat nach der Übernahme kein Gerät mehr', p1, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=0');
+  perform pg_temp.q('R547', 'Optional: sieht beide eigenen Geräte', p2, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=2');
+  perform pg_temp.q('R548', 'Optional: legt kein Gerät direkt an (nur über push_subscribe)', p2, 'authenticated', $x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (auth.uid(), 'https://push.example/direkt-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, 'err');
+  perform pg_temp.q('R549', 'Anonym: meldet kein Gerät an', null, 'anon', $x$select count(*) from (select public.push_subscribe('https://push.example/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
+  perform pg_temp.q('R550', 'Konto ohne Profil: meldet kein Gerät an', nop, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
+  perform pg_temp.q('R551', 'ST: sieht Geräte anderer nicht', st, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=0');
+  perform pg_temp.q('R552', 'Spieler: ruft push_recipients nicht auf', p1, 'authenticated', $x$select count(*) from public.push_recipients(9501, null)$x$, 'err');
+  perform pg_temp.q('R553', 'service_role darf push_recipients ausführen', null, 'postgres', $x$select has_function_privilege('service_role', 'public.push_recipients(int,uuid)', 'EXECUTE')::int$x$, 'n=1');
+  perform pg_temp.q('R554', 'Empfänger der Session am Spieltag: beide Geräte von Spieler 2', null, 'postgres', $x$select count(*) from public.push_recipients(9501, null)$x$, 'n=2');
+  perform pg_temp.q('R555', 'Absender wird ausgenommen', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L)$x$, p2), 'n=0');
+  perform pg_temp.q('R556', 'Optional: löscht das eigene Gerät', p2, 'authenticated', $x$delete from public.push_subscriptions where endpoint like '%ep2-%'$x$, 'rows=1');
+  perform pg_temp.q('R557', 'service_role darf Geräte lesen und löschen', null, 'postgres', $x$select (has_table_privilege('service_role','public.push_subscriptions','SELECT') and has_table_privilege('service_role','public.push_subscriptions','DELETE'))::int$x$, 'n=1');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
