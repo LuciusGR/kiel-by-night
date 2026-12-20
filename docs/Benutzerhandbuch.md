@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.59.0
+Stand: 20.12.2026 · gilt für Website-Version 1.61.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -19,15 +19,15 @@ In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
 
-**Seit 1.59.0** stehen Rolle, Name, Version und diese Knöpfe auf allen Bildschirmen hinter dem Knopf **Menü** oben rechts. So bleibt die Kopfzeile flach und der Inhalt hat mehr Platz. Am Handy liegt die Reiterleiste der Bereiche am unteren Rand, der Charakterbogen zeigt dort anfangs nur Würfeln, Schnellleiste und Zustand (die übrigen Blöcke klappst du bei Bedarf auf, die Wahl bleibt). Ein Tipp außerhalb schließt das Menü wieder.
+**Seit 1.59.0** stehen Rolle, Name, Version und diese Knöpfe auf allen Bildschirmen hinter dem Knopf **Menü** oben rechts. So bleibt die Kopfzeile flach und der Inhalt hat mehr Platz. Am Handy liegt die Reiterleiste am unteren Rand mit vier Hauptzielen (Übersicht, Charaktere, Sessions und für Spieler die Spielerkarte, für den ST der Bereich Storyteller) und dem Knopf **Mehr**, hinter dem alle anderen Bereiche liegen (Esc oder ein Tipp daneben schließt das Blatt). Am Desktop stehen alle Reiter oben. Im Charakterbogen bleibt eine Statusleiste mit Hunger, Willpower und Health beim Scrollen sichtbar. Außerdem der Charakterbogen zeigt dort anfangs nur Würfeln, Schnellleiste und Zustand (die übrigen Blöcke klappst du bei Bedarf auf, die Wahl bleibt). Ein Tipp außerhalb schließt das Menü wieder.
 
 Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wird.
 
 ## 2. Aufbau der Seite
 
-Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
+Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel (nur Storyteller; Spieler sehen das Protokoll im Charakterbogen), Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
 
-**Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
+**Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Der Inhalt folgt dabei dem Finger und rastet ein (mit „Bewegung reduzieren“ am Gerät ohne Animation). Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
 
 Der Bereich **Anleitung** zeigt dieses Handbuch. Er lädt es bei jedem Öffnen frisch von GitHub, deshalb steht dort immer die aktuelle Fassung, auch nach Neuerungen der Seite. Links steht die Gliederung (am Handy unter „Inhalt“ eingeklappt), ein Klick springt zum Abschnitt. „Neu laden“ holt den Text noch einmal (GitHub hält eine geänderte Datei bis zu etwa 5 Minuten zurück). Ist GitHub nicht erreichbar, zeigt die Seite die zuletzt geladene Fassung mit Datum.
 

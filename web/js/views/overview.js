@@ -116,7 +116,9 @@ registerView("start", async m => {
   m.append(top, cards, h("div", { style: "height:28px" }), feedHead, feed);
 
   await loadChars();
-  cards.replaceChildren(...(S.chars.length ? S.chars.map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
+  // Handy (UX-Review Ü1): eigener Charakter gleich unter dem nächsten Termin, die übrigen Karten darunter
+  const phone = matchMedia("(max-width:600px)").matches, own = phone && !S.isST ? S.chars.filter(c => c.owner_id === S.user.id) : [];
+  cards.replaceChildren(...(S.chars.length ? S.chars.filter(c => !own.includes(c)).map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
 
   const [wiki, docs, notes, sess, info, scenes] = await Promise.all([
     sb.from("wiki_pages").select("id, title, category_id, updated_at, updated_by").order("updated_at", { ascending: false }).limit(30),
@@ -126,7 +128,7 @@ registerView("start", async m => {
     sb.from("session_info").select("*"),
     S.isST ? sb.from("scenes").select("id, session_number, status") : { data: [] },
   ]);
-  top.replaceChildren(nextBox(sess.data || []), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
+  top.replaceChildren(nextBox(sess.data || []), ...own.map(pcCard), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
 
   // Neu seit dem letzten Besuch: Zeitpunkt des vorigen Besuchs liegt je Konto in diesem Browser (app.js setzt S.lastVisit)
   const since = S.lastVisit ? Date.parse(S.lastVisit) : null;

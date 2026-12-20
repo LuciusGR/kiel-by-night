@@ -3,6 +3,15 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.61.0 – 20.12.2026
+- **Untere Leiste am Handy mit vier Hauptzielen plus „Mehr“ (UX-Review v2, N1).** Spieler: Übersicht, Charaktere, Sessions, Spielerkarte. Storyteller: Übersicht, Charaktere, Sessions, Storyteller. Alle anderen Bereiche (Chroniken, Wiki, Dokumente, Würfel, Anleitung, Privat, beim ST auch Spielerkarte) liegen im „Mehr“-Blatt, das mit Esc oder Tipp außerhalb schließt. Am Desktop bleiben alle Reiter wie bisher, das Wischen zwischen Bereichen geht weiter durch alle Bereiche. Chroniken und Anleitung sind noch eigene Bereiche (kein Zusammenlegen in diesem Schritt).
+- **Übersicht am Handy (Ü1):** Der eigene Charakter steht direkt unter dem nächsten Termin.
+- **Bogen (C2, C3):** Feste Statusleiste mit Hunger, Willpower und Health beim Scrollen; die Schnellleiste ordnet ihre Knöpfe am Handy in ein festes Raster.
+- **Würfelprotokoll am Handy (D1):** Protokoll zuerst, die Formulare des ST hinter „Würfe auslösen“.
+- **Karte am Handy (K2):** Layout, Symbolstil, Brain-Neuladen und Herunterladen hinter einem Knopf „Werkzeuge“.
+- **Reiter „Würfel“ nur noch für den ST (V2).** Spieler würfeln im Bogen und sehen dort den Block „Würfelprotokoll der Gruppe“ (letzte 8 Würfe live, „Ganzes Protokoll“ öffnet den Bereich, der unter `#dice` für alle erreichbar bleibt). Test U375.
+- **Wischen mit Animation:** Beim Wischen folgt der Inhalt dem Finger (mit Widerstand), blendet bei Loslassen in Wischrichtung aus und rastet von der Gegenseite ein; ein zu kurzer Zug springt zurück. Mit „Bewegung reduzieren“ wird nur der Bereich gewechselt. Test U376.
+- Nur Oberfläche, keine Datenbankänderung. Hilfsfunktion `nav()` in den Tests öffnet bei Bedarf „Mehr“, neu U374.
 ## 1.60.1 – 20.12.2026
 - **Merge-Tor repariert.** `npm test` (`run_parallel.mjs`) bewertete bisher nur die Browser-Fälle; Exit-Codes und Ergebnisse von Versionstest, Rechte-Lauf und Function-Lauf wurden verworfen, deshalb endete der Lauf bei PR 50 mit Exit 0 trotz rotem Versionstest. Neu bewertet `tests/uat/gate.mjs` jeden Teillauf (Exit-Code, fehlende Zusammenfassung, `fail > 0`, `ERR`-Zeilen der Migrationen, abgestürzte Browser-Shards) und gibt die Gründe unter „ROT:“ aus. `run_rls.mjs` endet jetzt bei roten Fällen mit Exit 1. Neuer Test `tests/gate_test.mjs` läuft im Standardlauf mit. Keine Änderung an der Website, keine Datenbankänderung.
 
