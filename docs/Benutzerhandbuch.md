@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.59.0
+Stand: 20.12.2026 · gilt für Website-Version 1.61.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -211,6 +211,7 @@ Du siehst und darfst **alles**: alle Bögen, Notizen (auch private und fremde Se
 In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: **Beziehungskarte, Szenen, Spielabend, Private Spielernotizen, Gruppe.**
 
 - **Spielabend:** Für den Abend am Tisch. Oben wählst du die Session. Links steht immer genau eine Szene groß und vollständig (Fäden, Ort, Stimmung, Ziel, Gegenspieler, NPCs mit Motivation, Ausgänge, Ablauf, Details), darüber die Szenen der Session zum Anspringen. „Gespielt, weiter →“, „Übersprungen“ und „Verschoben“ setzen den Status und blättern zur nächsten Szene. Rechts steht die **Coterie**: Hunger, Health, Willpower und Humanity aller Charaktere. Ein Klick auf ein Kästchen ändert den Bogen sofort, die Anzeige frischt sich alle 30 Sekunden auf. Darunter **Meine Notizen**: nur für dich, je Session eine Notiz, mit Entwurfssicherung.
+- **Regelkarte (seit 1.61.0):** Im Spielabend rechts unter der Coterie. Tippe ein Wort ein (zum Beispiel „Frenzy“) oder ein Stichwort darunter an. Bei mehreren Wörtern müssen alle vorkommen. Die Treffer zeigen Titel, Buch und Seite und einen Ausschnitt; ein Klick öffnet die Regelseite mit Tabellen. Blau unterstrichene Wörter in der Seite führen zur verwandten Regel, „← Zurück“ geht einen Schritt zurück. Unter dem Titel steht die Quelle („Quelle: V5 Grundregelwerk S. 205“); Seiten, die im Brain noch Entwurf sind, tragen den Vermerk „Entwurf im Brain, noch nicht geprüft“. Die Seiten stammen aus dem Brain und stehen nur dir zur Verfügung. Beim ersten Suchen dauert das Laden einen Moment. Kommt „Regeln konnten nicht gelesen werden“, hat das Brain sie noch nicht geliefert (bitte Roland als Betreiber den Workflow „Brain-Cache“ im Brain starten lassen).
 - **Gegner im Kampf (seit 1.32.0):** Im Spielabend unter der Coterie trägst du NPCs mit Name und Health ein und markierst Schaden mit „oberfl.“, „schwer“ und „heilen“, wie in der Schnellleiste des Bogens. Ist der Tracker voll mit schwerem Schaden, steht „ausgeschaltet“ da. Die Liste gilt je Session und bleibt in deinem Browser.
 - **Nachtuhr (seit 1.32.0):** Im Spielabend rechts oben. Sie zeigt die Uhrzeit im Spiel und wie lange es noch bis Sonnenaufgang ist. Mit −10 min, +10 min, +30 min und +1 h drehst du die Zeit weiter, beide Zeiten lassen sich auch direkt eintragen. Unter zwei Stunden bis Sonnenaufgang wird die Anzeige hervorgehoben. Der Stand gilt je Session und bleibt in deinem Browser.
 - **Beziehungskarte:** zeigt NPCs und Beziehungen aus Notion. Oben steht „Stand … (Cache)“ oder „(frisch)“. **„Aus Notion neu laden“** holt den aktuellen Stand. Du kannst Knoten auch in der Ansicht verschieben.
@@ -304,6 +305,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
+- **20.12.2026 (Version 1.61.0):** Regelkarte im Spielabend (Abschnitt 10).
 - **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Nachtuhr und Gegner im Kampf im Spielabend (Abschnitt 10). Bogen als Datei herunterladen und laden, Ziele am Bogen (Abschnitt 4). Bild vor dem Hochladen drehen (Abschnitt 9).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).

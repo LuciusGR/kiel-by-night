@@ -389,6 +389,13 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 @media (max-width:600px){.toggle.wrap.st-tabs{grid-template-columns:1fr 1fr}}
 .play-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 @media (max-width:1000px){.play-grid{grid-template-columns:minmax(0,1fr)}}
+.rules-body{max-height:60vh;overflow:auto;padding-right:4px}
+.rules-table{border-collapse:collapse;min-width:100%;font-size:.9rem}
+.rules-table th,.rules-table td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.rules-table th{background:var(--raised)}
+.rules-hit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 2px;color:inherit;cursor:pointer;font:inherit;min-height:44px}
+.rules-hit:hover,.rules-hit:focus-visible{background:var(--raised)}
+.rules-src,.rules-snip{font-size:.84rem}
 .play-char{border-top:1px solid var(--line);padding-top:10px}
 .play-tracks{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin-top:6px}
 .grip{cursor:grab;color:var(--muted);margin-right:8px;user-select:none}

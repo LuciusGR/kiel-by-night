@@ -6,6 +6,7 @@ import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, pers
 import { normSheet } from "./characters.js";
 import { STATUS } from "./scenes.js";
 import { stTabs } from "./sttabs.js";
+import { rulesCard } from "./rulescard.js";
 
 registerView("play", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
@@ -150,7 +151,7 @@ registerView("play", async m => {
   }
   drawFoes();
 
-  side.append(clockBox, coterie, foeBox, noteBox);
+  side.append(clockBox, coterie, rulesCard(), foeBox, noteBox);
   await Promise.all([loadScenes(), loadChars()]);
   cur = Math.max(0, scenes.findIndex(x => x.status === "open"));
   drawScenes(); drawCoterie(); await drawNote();
