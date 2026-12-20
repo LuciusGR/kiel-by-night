@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.58.0 – 20.12.2026
+- **PDF-Vorschau im Bereich Dokumente.** Statt der grauen Marke „PDF“ zeigt die Karte die erste Seite der Datei. Gerendert wird im Browser mit pdf.js 4.10.38 (lokal unter `web/vendor/pdfjs/`, Apache-2.0), erst wenn die Karte in den sichtbaren Bereich kommt. Ist die Datei nicht lesbar, bleibt die Marke „PDF“. Test U371. Keine Datenbankänderung.
+
 ## 1.57.0 – 20.12.2026
 - **Migrationen werden beim Merge automatisch eingespielt.** Der Workflow `migrate.yml` startet bei jedem Push auf `main`, der `supabase/migrations/` ändert (oder von Hand), und spielt alle noch nicht vermerkten Migrationen über die Edge Function `db-migrate` ein (`tools/db-migrate-pending.mjs`: Trockenlauf, dann echt; Vermerk in `kbn_admin.migrations` wie bisher). Einmalig nötig: Repo-Secrets `SUPABASE_URL` und `MIGRATE_TOKEN`. Keine Datenbankänderung, keine Rückfrage des Supabase-Connectors mehr.
 
