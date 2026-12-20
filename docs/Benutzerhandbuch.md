@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.62.0
+Stand: 20.12.2026 · gilt für Website-Version 1.63.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -188,6 +188,7 @@ Handouts, Karten, Bilder, Recherchen.
 - **Hochladen:** Datei wählen (PDF, PNG, JPG, WEBP, GIF, TXT, MD; höchstens 20 MB), Titel und Beschreibung eintragen, „Hochladen“.
 - **Bild drehen (seit 1.32.0):** Wählst du ein JPG, PNG oder WEBP, erscheint eine Vorschau mit „Drehen ↻“. Jeder Klick dreht um 90 Grad im Uhrzeigersinn. Hochgeladen wird das gedrehte Bild.
 - **Öffnen:** öffnet die Datei in einem neuen Tab. Bilder zeigen eine Vorschau, PDF-Dateien die erste Seite (seit 1.58.0; bei Lesefehler bleibt die Marke „PDF“).
+- **Ordner und Tags (seit 1.63.0):** Beim Hochladen kannst du einen Ordner (ein Name, die vorhandenen Ordner werden vorgeschlagen) und Tags (mit Komma getrennt, höchstens 12) eintragen. Über der Liste steht die Filterleiste: ein Klick auf einen Ordner zeigt nur dessen Dokumente („Ohne Ordner“ zeigt die übrigen), ein Klick auf Tags schränkt weiter ein, mehrere Tags gelten zusammen. Auch ein Klick auf Ordner oder Tag an einer Karte setzt den Filter, „Filter zurücksetzen“ löscht ihn. Ordner und Tags ändern darfst du wie den Titel bei eigenen Dokumenten, der ST bei allen.
 - **Bearbeiten:** Titel und Beschreibung lassen sich nach dem Hochladen ändern („Bearbeiten“ auf der Karte, dann „Speichern“). Das darfst du bei eigenen Dokumenten, der ST bei allen. Die Datei selbst bleibt unverändert, dafür neu hochladen.
 - **Verknüpfen mit Karten:** Jedes Dokument kann mit Personen, Orten und anderen Elementen der Spielerkarte verknüpft sein. Die Verknüpfung legst du im Detailfeld des Knotens an (Abschnitt 7). Am Dokument stehen die verknüpften Elemente als Marken. Ein Klick auf eine Marke springt zum Knoten auf der Karte, das „×“ löst die Verknüpfung. Beim Rücksprung vom Knoten wird das Dokument hervorgehoben. Der ST verknüpft zusätzlich Elemente der Storytellerkarte (Marke „ST: Name“, Detailfeld des NPC). Diese Verknüpfungen sehen Spieler nicht.
 - **Verknüpfen mit Wiki-Seiten:** Unter dem Text jeder Wiki-Seite steht der Block „Dokumente“. Dort wählst du ein Dokument und klickst „Verknüpfen“. Bilder (z. B. ein Porträt) erscheinen groß direkt auf der Seite, andere Dokumente als Link zum Bereich Dokumente. Am Dokument steht die Seite als Marke „Wiki: Titel“. Seiten, die nur der ST sieht, zeigen ihre Dokumente auch nur ihm.
@@ -336,6 +337,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **12.11.2026 (Version 1.14.1):** Neue Farben auf beiden Karten: Sterbliche grün, Orte blau, Organisationen violett (Abschnitt 7).
 - **12.11.2026 (Version 1.14.0):** Wischen zwischen den Bereichen am Handy, Kopfzeile am Handy mit „Menü“, Zurück-Taste und eigene Adressen für Einträge, Bereich Suche, Entwürfe für ungespeicherten Text, Verweise in Notizen, größere Tippflächen (Abschnitte 1, 2, 2a, 5, 6, 8). Für den Storyteller: fremde Notizen bearbeiten, Charaktere anlegen, zuordnen und löschen, Tab „Gruppe“ (Abschnitt 10).
 - **25.10.2026 (Version 1.12.1):** Datenschutzerklärung wieder entfernt, nur der Hinweis „Inoffizielles Fan-Projekt“ bleibt in der Fußzeile (Abschnitt 13).
+- **20.12.2026 (Version 1.63.0):** Dokumente nach Ordner und Tags ordnen und filtern (Abschnitt 9).
 - **24.10.2026 (Version 1.12.0):** Schriften und Skripte kommen nicht mehr von Google und jsDelivr (Abschnitt 13).
 - **01.11.2026 (Version 1.13.2):** Stil und Hell/Dunkel stehen in einem Knopf „Theme“, der sechs Darstellungen durchschaltet (Abschnitt 1).
 - **01.11.2026 (Version 1.13.1):** Rulebook ist jetzt voreingestellt, der bisherige Look heißt „Klassisch“ (Abschnitt 1).

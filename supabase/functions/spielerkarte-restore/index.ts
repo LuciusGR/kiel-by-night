@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
       }
       const up = owner(x.uploader_id) ?? stId;
       if (!up) return fail("Dokument " + x.title, { message: "kein Konto für uploader_id und kein ST-Konto als Ersatz" });
-      const r = await sb.from("documents").upsert({ id: x.id, title: x.title, description: x.description, storage_path: x.storage_path, file_name: x.file_name, content_type: x.content_type, size_bytes: Number(x.size_bytes) || 0, draft: x.draft, uploader_id: up, ...(str(x.created_at) ? { created_at: x.created_at } : {}) }, { onConflict: "id" });
+      const r = await sb.from("documents").upsert({ id: x.id, title: x.title, description: x.description, storage_path: x.storage_path, file_name: x.file_name, content_type: x.content_type, size_bytes: Number(x.size_bytes) || 0, draft: x.draft, folder: str(x.folder) ? x.folder.slice(0, 60) : "", tags: Array.isArray(x.tags) ? x.tags.filter((t: unknown) => typeof t === "string").slice(0, 12) : [], uploader_id: up, ...(str(x.created_at) ? { created_at: x.created_at } : {}) }, { onConflict: "id" });
       if (r.error) return fail("Dokument schreiben (" + x.title + ")", r.error);
     }
     if (replace) {

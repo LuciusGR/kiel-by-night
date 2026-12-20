@@ -540,6 +540,11 @@ input[type=checkbox],input[type=radio]{width:24px;height:24px}
   .toggle.wrap.st-tabs button{flex:0 0 auto;white-space:nowrap}
 }
 
+/* ---------- 1.63.0: Dokumente nach Ordner und Tags filtern ---------- */
+.docfilter .chip[aria-pressed="false"]{opacity:1}
+.docfilter .chip.active,.doc .chips .chip[data-folder]{border-color:var(--sea)}
+.docfilter .chip.active{background:var(--sea);color:var(--paper)}
+
 /* ---------- 1.61.0: Leiste am Handy mit vier Hauptzielen plus „Mehr“ (UX-Review v2, N1) ---------- */
 nav.tabs .nav-mehr,.more-sheet{display:none}
 @media (max-width:600px){

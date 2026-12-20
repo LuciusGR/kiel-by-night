@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.62.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.63.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -99,7 +99,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 | `../glyphs.js` | Symbolstile der Karten | `STYLES` (holzschnitt, sigil, spritzer: Umriss, Zierlinien, Symbole je Art), `nodeFaceUri()`, `glyphIcon()`, `frameClip()`, `getStyleId()`/`setStyleId()` (`localStorage` `kbn_symstyle`, Standard `spritzer`) |
 | `storyteller.js` | Storyteller | Beziehungskarte aus Notion (lesend; Änderungen gehen über den Puffer `st_map_changes`, `notionSource()`), private Spielernotizen (`stPrivate()`: lesen, ändern, löschen) und Gruppe (`stGroup()`: Anzeigenamen und Rollen ändern, Profil zu einer User-ID anlegen, Sicherung als JSON (`backup()`, Format `kbn-backup/1`, alle für den ST lesbaren Tabellen, ohne Dateien); `revealDialog()` überträgt einen NPC mit gewählten Angaben (Typ, Sekte, Beschreibung) auf die Spielerkarte; kein Löschen von Profilen, weil `session_notes`, `private_notes` und `documents` per `on delete cascade` mitgingen) |
 | `wiki.js` | Wiki | Kategorien, Tags, Verweise `[[Seitentitel]]`, Adresse `#wiki/<Seiten-ID>` (`openPage()`), Entwürfe, Verlauf aus `wiki_page_versions` (`historyBox()`, ansehen und wiederherstellen; fehlt die Tabelle, bleibt der Block weg). Seit 1.32.0 `tocBox()` (Gliederung ab drei Überschriften) und `backlinkBox()` („Verlinkt von“), Logik in `web/js/wiki_logic.js` (`linkTitles()`, `backlinksOf()`, `headingsOf()`, Test `tests/wiki_test.mjs`) |
-| `docs.js` | Dokumente | Upload und Öffnen über signierte URLs, Titel und Beschreibung nachträglich ändern (`editForm()`), verknüpfte Karten-Elemente als Chips (`linkChips()`), `S.arg.focus` scrollt zu einem Dokument und hebt es hervor |
+| `docs.js` | Dokumente | Upload und Öffnen über signierte URLs, Titel, Beschreibung, Ordner und Tags nachträglich ändern (`editForm()`), Filterleiste nach Ordner und Tags (`drawFilter()`, Logik in `doc_filter.js`), verknüpfte Karten-Elemente als Chips (`linkChips()`), `S.arg.focus` scrollt zu einem Dokument und hebt es hervor |
 | `manual.js` | Anleitung | Zeigt `docs/Benutzerhandbuch.md` live aus GitHub (Abschnitt 4.12). Für alle Rollen |
 
 ### 4.3 Charakterbogen
@@ -220,6 +220,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120100_chronicles_grants_v1_4.sql` | entzieht `anon` und den Zusatzrechten die Default Privileges der neuen Tabellen |
 | `20261022120200_scenes_pool_v1_5.sql` | `scenes.session_number` darf null sein (Szenen-Vorrat) |
 | `20261023130000_wiki_page_visibility_v1_10.sql` | `wiki_pages.st_only`; Lesen, Anlegen und Ändern versteckter Seiten nur ST; Trigger lässt nur den ST `st_only` setzen |
+| `20261220140000_documents_folders_tags_v1_61.sql` | Dokumente: Spalten `folder` (Text, höchstens 60 Zeichen) und `tags` (Liste, höchstens 12), GIN-Index, UPDATE-GRANT auf beide Spalten |
 | `20261022120300_documents_edit_v1_6.sql` | Dokumente: Spalten-GRANT für UPDATE (title, description, draft), Policy `documents_update_own` |
 | `20261022120500_scenes_chronicle_v1_8.sql` | `scenes.chronicle_id` (Fremdschlüssel auf `chronicles`, `on delete set null`) und Index, Rechte unverändert |
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
@@ -462,3 +463,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
 - **19.12.2026 (Version 1.54.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.
 - **20.12.2026 (Version 1.57.0):** Workflow `migrate.yml` und `tools/db-migrate-pending.mjs` spielen offene Migrationen beim Merge nach `main` automatisch ein (Abschnitt 4.11).
+- **20.12.2026 (Version 1.63.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U374, `doc_filter_test.mjs`.

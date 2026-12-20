@@ -2247,6 +2247,29 @@ T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Da
   const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
   const dark = await c.evaluate(cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; }); assert.ok(dark > 50, "Text gerendert: " + dark); return p;
 });
+T("U374", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und Tags filtern (mehrere Tags gelten zusammen), am Dokument nachträglich ändern, Filter zurücksetzen", async () => {
+  const p = await openApp("player", "docs", { wait: 300 });
+  await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });
+  await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(500);
+  const titles = async () => (await p.locator(".docs .doc strong").allTextContents()).sort();
+  assert.deepEqual(await titles(), ["Brief", "Karte Nord", "Karte Süd"], "ohne Filter alle");
+  await p.locator('[data-doc-filter] [data-f="Karten"]').click(); assert.deepEqual(await titles(), ["Karte Nord", "Karte Süd"], "Ordner Karten");
+  await p.locator('[data-doc-filter] [data-t="Nord"]').click(); assert.deepEqual(await titles(), ["Karte Nord"], "Ordner und Tag zusammen");
+  await p.locator("[data-filter-reset]").click(); assert.equal((await titles()).length, 3, "zurückgesetzt");
+  await p.locator('[data-doc-filter] [data-f="none"]').click(); assert.deepEqual(await titles(), ["Brief"], "ohne Ordner");
+  await p.locator('[data-doc-filter] [data-f="all"]').click();
+  // nachträglich ändern
+  await p.locator('.doc:has-text("Brief") button:has-text("Bearbeiten")').click();
+  await p.fill("#doc-folder", "Briefe"); await p.fill("#doc-tags", "Post, Nord , post"); await p.getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(400);
+  const row = await p.evaluate(() => { const r = window.__db.documents.find(x => x.title === "Brief"); return { f: r.folder, t: r.tags }; });
+  assert.equal(row.f, "Briefe"); assert.deepEqual(row.t, ["Post", "Nord"]);
+  assert.equal(await p.locator('[data-doc-filter] [data-f="Briefe"]').count(), 1, "neuer Ordner in der Leiste");
+  // Hochladen mit Ordner und Tags
+  await p.setInputFiles("#up-file", { name: "neu.txt", mimeType: "text/plain", buffer: Buffer.from("hallo") });
+  await p.fill("#up-title", "Neu"); await p.fill("#up-folder", "Briefe"); await p.fill("#up-tags", "Neu, Post"); await p.getByRole("button", { name: "Hochladen" }).click(); await p.waitForTimeout(500);
+  const neu = await p.evaluate(() => { const r = window.__db.documents.find(x => x.title === "Neu"); return r && { f: r.folder, t: r.tags }; });
+  assert.deepEqual(neu, { f: "Briefe", t: ["Neu", "Post"] }); return p;
+});
 T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellleiste und Zustand offen, Wahl bleibt; Reiterleiste unten; Karten mit Willpower; Legende zu; Spielabend mit Coterie vor den Szenen", async () => {
   const p = await openApp("st", "chars", { viewport: PHONE, defaultStyle: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(400);
   const open = n => p.locator('details.sec-fold[data-sec="' + n + '"]').evaluate(e => e.open);
