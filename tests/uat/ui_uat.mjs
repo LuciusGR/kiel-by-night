@@ -1287,8 +1287,8 @@ T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler z
 });
 T("U270", "Storyteller", "Gruppe: Anzeigename und Rolle ändern, eigene Rolle gesperrt, Profil für ein neues Konto anlegen (User-ID wird geprüft); Spieler haben keinen Zugriff", async () => {
   const p = await openApp("st", "st/group"); const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
-  assert.equal(await p.locator("[data-profile]").count(), 2); assert.equal(await p.locator(`[data-profile="${ST}"] select`).isDisabled(), true, "eigene Rolle gesperrt");
-  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input[type=text]").first().fill("Anja"); await row.locator("select").selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
+  assert.equal(await p.locator("[data-profile]").count(), 2); assert.equal(await p.locator(`[data-profile="${ST}"] select[aria-label="Rolle"]`).isDisabled(), true, "eigene Rolle gesperrt");
+  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input[type=text]").first().fill("Anja"); await row.locator('select[aria-label="Rolle"]').selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   let pr = (await db(p, "profiles")).find(x => x.id === P1); assert.equal(pr.display_name, "Anja"); assert.equal(pr.role, "st");
   await p.locator(`[data-profile="${ST}"]`).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Nichts geändert\./);
   await p.locator("[data-admin=newprofile] summary").click(); await p.fill("#np-uid", "keine-uid"); await p.fill("#np-name", "Damien"); await p.getByRole("button", { name: "Profil anlegen" }).click(); await waitToast(p, /User-ID hat nicht die Form/);
