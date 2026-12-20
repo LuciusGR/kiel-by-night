@@ -517,6 +517,17 @@ begin
   perform pg_temp.q('R517', 'Spieler: legt Seite nicht als kanonisch an', p1, 'authenticated', format($x$insert into public.wiki_pages(category_id, title, kanonisch) values (%L, 'UAT k', true)$x$, catpub), 'err');
   perform pg_temp.q('R518', 'Spieler: neue Seite ist nicht kanonisch (Standard)', p1, 'authenticated', format($x$insert into public.wiki_pages(category_id, title) values (%L, 'UAT k2') returning kanonisch$x$, catpub), 'rows=1');
   perform pg_temp.q('R519', 'ST: bestätigt eine Seite als kanonisch', st, 'authenticated', $x$update public.wiki_pages set kanonisch = true where title = 'UAT neu'$x$, 'rows=1');
+  -- v1.53: Dokumente an Wiki-Seiten (scope 'wiki')
+  perform pg_temp.q('R520', 'Spieler: Dokument mit sichtbarer Wiki-Seite verknüpfen', p1, 'authenticated', format($x$insert into public.document_links(document_id, scope, node_key, label) select %L, 'wiki', id::text, 'UAT-wiki' from public.wiki_pages where title = 'UAT hidden'$x$, d_pub), 'rows=1');
+  perform pg_temp.q('R521', 'Spieler: Verknüpfung mit nicht vorhandener Wiki-Seite', p1, 'authenticated', format($x$insert into public.document_links(document_id, scope, node_key, label) values (%L, 'wiki', gen_random_uuid()::text, 'x')$x$, d_pub), 'err');
+  perform pg_temp.q('R522', 'ST: legt versteckte Wiki-Seite an', st, 'authenticated', format($x$insert into public.wiki_pages(category_id, title, st_only) values (%L, 'UAT hidden4', true)$x$, catpub), 'rows=1');
+  perform pg_temp.q('R523', 'ST: verknüpft Dokument mit versteckter Wiki-Seite', st, 'authenticated', format($x$insert into public.document_links(document_id, scope, node_key, label) select %L, 'wiki', id::text, 'UAT-wiki-h' from public.wiki_pages where title = 'UAT hidden4'$x$, d_pub), 'rows=1');
+  perform pg_temp.q('R524', 'Spieler: sieht Verknüpfung der versteckten Seite nicht', p1, 'authenticated', $x$select count(*) from public.document_links where label = 'UAT-wiki-h'$x$, 'n=0');
+  perform pg_temp.q('R525', 'Spieler: sieht Verknüpfung der sichtbaren Seite', p1, 'authenticated', $x$select count(*) from public.document_links where label = 'UAT-wiki'$x$, 'n=1');
+  perform pg_temp.q('R526', 'Spieler: löscht Wiki-Verknüpfung der versteckten Seite nicht', p1, 'authenticated', $x$delete from public.document_links where label = 'UAT-wiki-h'$x$, 'rows=0');
+  perform pg_temp.q('R527', 'Spieler: löst Wiki-Verknüpfung der sichtbaren Seite', p1, 'authenticated', $x$delete from public.document_links where label = 'UAT-wiki'$x$, 'rows=1');
+  perform pg_temp.q('R528', 'ST: Wiki-Seite löschen räumt Verknüpfungen auf', st, 'authenticated', $x$delete from public.wiki_pages where title = 'UAT hidden4'$x$, 'rows=1');
+  perform pg_temp.q('R529', 'Verknüpfungen der gelöschten Wiki-Seite sind weg', st, 'authenticated', $x$select count(*) from public.document_links where label = 'UAT-wiki-h'$x$, 'n=0');
   perform pg_temp.q('R509', 'Spieler: ändert fremde Antwort nicht', p1, 'authenticated', format($x$update public.session_rsvps set status = 'yes' where user_id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R510', 'Spieler: löscht fremde Antwort nicht', p1, 'authenticated', format($x$delete from public.session_rsvps where user_id = %L$x$, p2), 'rows=0');
   perform pg_temp.q('R511', 'Spieler: nimmt eigene Antwort zurück', p1, 'authenticated', $x$delete from public.session_rsvps where session_number = 9501$x$, 'rows=1');
