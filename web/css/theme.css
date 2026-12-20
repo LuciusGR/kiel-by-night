@@ -93,7 +93,8 @@ main{max-width:var(--page-w);margin:0 auto;padding-block:28px 64px;padding-left:
 .btn:disabled{opacity:.5;cursor:default}
 .linkbtn{background:none;border:0;padding:0;color:var(--sea);cursor:pointer;text-align:left}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
-.field label{font-size:.78rem;color:var(--muted);font-weight:500}
+.field label{font-size:.78rem;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.row>.btn{flex:0 0 auto}
 input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{background:var(--raised);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;width:100%;min-width:0}
 textarea{resize:vertical;min-height:120px;line-height:1.5}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
@@ -358,6 +359,7 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .die.hunger.ten{background:var(--blood);color:var(--paper)}
 .die.hunger.one{background:var(--blood-soft);opacity:1;border-style:dashed}
 .roll-bestial{border-color:var(--blood)}.roll-messy{border-left:4px solid var(--blood)}.roll-crit{border-left:4px solid var(--brass)}.roll-fail{opacity:.92}
+.die svg{display:block}.die .hole{fill:var(--raised)}.die.hunger.hit .hole,.die.hunger.ten .hole{fill:var(--blood)}.die.hunger.one .hole{fill:var(--blood-soft)}
 .die.re{outline:2px dotted var(--brass);outline-offset:2px}
 @media (max-width:1100px){.disc.merit{grid-template-columns:minmax(0,1fr) auto}.disc.merit .dots{grid-column:1}}
 
