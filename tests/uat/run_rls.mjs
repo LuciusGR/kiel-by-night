@@ -26,3 +26,4 @@ let msg = "";
 try { await db.exec(u); msg = "KEIN ENDE-EXCEPTION (unerwartet)"; } catch (e) { msg = e.message; }
 console.log(out.join("\n"));
 console.log("\n" + msg);
+process.exit(/UAT total=\d+ pass=\d+ fail=0\b/.test(msg) && !out.some(l => l.startsWith("ERR ")) ? 0 : 1);

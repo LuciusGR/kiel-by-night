@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gateProblems } from "./gate.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out";
 fs.mkdirSync(OUT, { recursive: true });
@@ -24,6 +25,7 @@ for (const f of fs.readdirSync(OUT)) if (/^ui_results\.\d+\.json$/.test(f)) fs.r
 
 const jobs = [
   run("version", "../version_test.mjs"),
+  run("gate", "../gate_test.mjs"),
   run("rls", "run_rls.mjs"),
   run("function", "fn_uat.mjs"),
   ...Array.from({ length: N }, (_, i) => run(`ui ${i + 1}/${N}`, "ui_uat.mjs", { SHARD: `${i}/${N}` })),
@@ -55,4 +57,6 @@ const rls = (byName("rls").out.match(/UAT total=\d+ pass=\d+ fail=\d+/) || ["RLS
 const fn = (byName("function").out.match(/SUMMARY total=\d+ pass=\d+ fail=\d+/) || ["Function: keine Zusammenfassung gefunden"])[0];
 console.log(`\nRechte:   ${rls}\nFunction: ${fn}\nUI:       total=${uiTotal} pass=${uiPass} fail=${uiFail}${uiMissing ? " nicht ausgeführt=" + uiMissing : ""}`);
 console.log(`Gesamtdauer: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-process.exit(uiFail || uiMissing ? 1 : 0);
+const problems = gateProblems({ version: byName("version"), gate: byName("gate"), rls: byName("rls"), fn: byName("function"), ui, uiFail, uiMissing });
+if (problems.length) console.log("\nROT:\n - " + problems.join("\n - "));
+process.exit(problems.length ? 1 : 0);

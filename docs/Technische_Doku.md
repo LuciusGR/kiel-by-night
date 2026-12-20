@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.61.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.63.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -406,6 +406,8 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **20.12.2026 (Version 1.62.0):** Initiative-Reihenfolge im Spielabend (`play.js`, `web/js/initiative_logic.js`, Speicher `kbn-init:<Session>` im Browser des ST, keine Datenbankänderung), Test `tests/initiative_test.mjs`, Browser U374.
+
 - **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
 - **19.12.2026 (Version 1.55.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R541, U354.
 - **19.12.2026 (Version 1.50.0):** Desires je Session in `session_rsvps` (Migration `20261219200000`), Eingabe und Anzeige in `rsvpBox()`, Tests R514, R515, U331.
@@ -461,4 +463,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
 - **19.12.2026 (Version 1.54.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.
 - **20.12.2026 (Version 1.57.0):** Workflow `migrate.yml` und `tools/db-migrate-pending.mjs` spielen offene Migrationen beim Merge nach `main` automatisch ein (Abschnitt 4.11).
-- **20.12.2026 (Version 1.61.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U374, `doc_filter_test.mjs`.
+- **20.12.2026 (Version 1.63.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U374, `doc_filter_test.mjs`.

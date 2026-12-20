@@ -79,7 +79,12 @@ async function openApp(role, hash = "start", o = {}) {
   await page.waitForTimeout(o.wait ?? 700);
   return page;
 }
-const nav = async (page, label, wait = 500) => { await page.locator("#nav button", { hasText: new RegExp("^" + label + "$") }).click(); await page.waitForTimeout(wait); };
+const nav = async (page, label, wait = 500) => {
+  const re = new RegExp("^" + label + "$"), b = page.locator("#nav button", { hasText: re }).first();
+  if (await b.isVisible()) await b.click();
+  else { await page.locator("#nav .nav-mehr").click(); await page.locator("#more-sheet button", { hasText: re }).click(); } // Handy: Bereich liegt hinter „Mehr“
+  await page.waitForTimeout(wait);
+};
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
@@ -146,12 +151,12 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   return p;
 });
 T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
-  const p = await openApp("st"); const l = await p.locator("#nav button").allInnerTexts();
+  const p = await openApp("st"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
-  const p = await openApp("player"); const l = await p.locator("#nav button").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
+T("U05", "Navigation", "Spieler sieht 8 Bereiche (ohne Würfel) plus Privat, aber nicht Storyteller", async () => {
+  const p = await openApp("player"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
@@ -1485,6 +1490,21 @@ T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name P
   await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-foes] [data-foe]").count(), 1, "bleibt nach dem Neuladen");
   await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
 });
+T("U374", "Storyteller", "Spielabend: Initiative-Reihenfolge (V5 S. 300): Wert Composure + Awareness, Gleichstand SC vor SPC, Passen rückt ans Ende, Fertig, nächste Runde, Name Pflicht, bleibt je Session gespeichert", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const b = p.locator("[data-play-init]"), order = async () => b.locator("[data-init]").evaluateAll(l => l.map(x => x.getAttribute("data-init")));
+  const addE = async (n, c, a, sc, v) => { await p.fill("#init-name", n); await p.fill("#init-comp", String(c)); await p.fill("#init-aw", String(a)); await p.locator("#init-sc").setChecked(sc); await p.locator("#init-vamp").setChecked(v); await b.getByRole("button", { name: "Hinzufügen" }).click(); };
+  await b.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
+  await addE("Ghul", 2, 2, false, false); await addE("Sheriff", 3, 3, false, true); await addE("Anna", 2, 2, true, true);
+  assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"], "Wert 6 vor 4; bei Gleichstand SC vor SPC");
+  assert.equal(await b.locator("[data-init='n:sheriff'] [data-init-value]").getAttribute("data-init-value"), "6"); assert.match(await b.locator("[aria-current=step]").innerText(), /Sheriff/);
+  await b.getByRole("button", { name: "Sheriff: passt" }).click(); assert.deepEqual(await order(), ["n:anna", "n:ghul", "n:sheriff"], "Passer ans Ende");
+  await b.getByRole("button", { name: "Anna: hat gehandelt" }).click(); assert.match(await b.locator("[aria-current=step]").innerText(), /Ghul/);
+  await b.getByRole("button", { name: "Ghul: hat gehandelt" }).click(); await b.getByRole("button", { name: "Sheriff: hat gehandelt" }).click(); assert.equal(await b.locator("[aria-current=step]").count(), 0, "Runde durch");
+  await b.getByRole("button", { name: "Nächste Runde" }).click(); assert.equal(await b.locator("[data-init-round]").getAttribute("data-init-round"), "2"); assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"]);
+  await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-init] [data-init]").count(), 3, "bleibt nach dem Neuladen");
+  await p.locator("[data-play-init]").getByRole("button", { name: "Alles zurücksetzen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-init:1")), null); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
@@ -2048,7 +2068,7 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   await p.evaluate(() => { window.__die = 2; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); await p.waitForTimeout(300);
   await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
-  await nav(p, "Würfel"); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+  await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
 });
 T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
@@ -2269,10 +2289,48 @@ T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhal
   const p = await openApp("st", "play", { viewport: PHONE, defaultStyle: true, wait: 1000 });
   const hash0 = await p.evaluate(() => location.hash); await p.keyboard.press("Tab"); assert.equal(await p.evaluate(() => document.activeElement.id), "skip-link", "erster Tab-Stopp");
   await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => document.activeElement.id), "main"); assert.equal(await p.evaluate(() => location.hash), hash0, "Adresse unverändert");
-  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
+  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height).filter(v => v > 0)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
   assert.ok(m.nav >= 47.5, "Reiter " + m.nav); assert.ok(m.pad >= 60, "scroll-padding-bottom " + m.pad); assert.equal(m.tabs, 1, "Unterreiter einzeilig");
   const d = await openApp("st", "play", { wait: 1000 }); const sz = await d.evaluate(() => [...document.querySelectorAll(".boxes button")].map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
   assert.ok(sz.length > 0 && sz.every(v => v >= 24), "Kästchen " + sz.join(",")); await d.close(); return p;
+});
+T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelprotokoll vor den ST-Formularen; Kartenwerkzeuge in einer Schublade", async () => {
+  const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
+  const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
+  await a.locator("#nav .nav-mehr").click(); assert.equal(await a.locator("#more-sheet").isVisible(), true); assert.ok(await a.locator("#more-sheet button", { hasText: "Wiki" }).isVisible());
+  await a.keyboard.press("Escape"); assert.equal(await a.locator("#more-sheet").isVisible(), false, "Esc schließt");
+  await a.locator("#nav .nav-mehr").click(); await a.locator("#more-sheet button", { hasText: "Wiki" }).click(); await a.waitForTimeout(400); assert.equal(await a.evaluate(() => location.hash.startsWith("#wiki")), true);
+  assert.ok(await a.locator("#nav .nav-mehr.active").count(), "Mehr trägt den aktuellen Bereich");
+  await a.goto("https://kbn.test/#chars"); await a.waitForTimeout(500); await a.locator("button.pc").first().click(); await a.waitForTimeout(500);
+  assert.equal(await a.locator("[data-status-strip]").count(), 1, "Statusleiste"); assert.match(await a.locator("[data-status-strip]").innerText(), /hunger/i); await a.close();
+  const b = await openApp("st", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
+  await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
+  const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
+  assert.ok(pos.log < pos.st || pos.st === 0, "Protokoll vor den Formularen " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").evaluate(e => e.open), false);
+  await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
+});
+T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würfel, der Bogen zeigt das Protokoll der Gruppe mit Link auf das ganze Protokoll; der ST behält den Reiter", async () => {
+  const p = await openApp("player", "chars"); assert.equal(await p.locator("#nav button", { hasText: /^Würfel$/ }).count(), 0, "kein Würfel-Reiter für Spieler");
+  await p.locator("button.pc").first().click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator("[data-sheet-rolllog]").count(), 1, "Protokoll im Bogen"); await p.locator("[data-sheet-rolllog] button", { hasText: "Ganzes Protokoll" }).click(); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#dice", "Link öffnet den Bereich");
+  const s = await openApp("st", "start"); assert.equal(await s.locator("#nav button", { hasText: /^Würfel$/ }).count(), 1, "ST behält den Würfel-Reiter"); await s.close(); return p;
+});
+T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem Finger, rastet beim Loslassen ein und wechselt den Bereich; zu kurzer Zug springt zurück; mit 'Bewegung reduzieren' wird nur gewechselt", async () => {
+  const p = await openApp("player", "chars", { viewport: PHONE, touch: true, motion: true, defaultStyle: true }); await p.waitForTimeout(500);
+  const c = await p.context().newCDPSession(p), pt = (x, y) => [{ x, y, id: 1 }], tf = () => p.evaluate(() => document.getElementById("main").style.transform);
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) });
+  for (let i = 1; i <= 3; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(300 - i * 40, 500) });
+  assert.match(await tf(), /translateX\(-/, "folgt dem Finger: " + await tf()); assert.equal(await p.evaluate(() => document.getElementById("main").classList.contains("swiping")), true);
+  await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(60, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(900);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "wechselt zum nächsten Bereich"); assert.equal(await tf(), "", "Transform nach dem Einrasten zurückgesetzt");
+  // zu kurz: springt zurück
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(260, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(250, 500) });
+  await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
+  const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
+  const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
+  assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
@@ -2284,7 +2342,7 @@ T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfo
 });
 T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Rouse Check steht ein Link zur passenden Regelseite im Wiki; er öffnet die Seite", async () => {
   const p = await openApp("player", "dice"); const ids = await p.evaluate(() => { const T = ["Regel: Erfolg, Critical und Messy Critical", "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", "Regel: Würfelergebnisse und Konsequenzen"]; const cat = window.__db.wiki_pages[0].category_id; return T.map(title => { const id = crypto.randomUUID(); window.__db.wiki_pages.push({ id, category_id: cat, title, tags: [], body: "x", created_by: null, updated_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return id; }); });
-  await nav(p, "Übersicht"); await nav(p, "Würfel");
+  await nav(p, "Übersicht"); await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600);
   await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
   await p.waitForTimeout(900);
   assert.equal(await p.locator("[data-rule-link]").count(), 3);
