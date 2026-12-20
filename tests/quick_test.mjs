@@ -1,6 +1,6 @@
 // Schnellleiste am Bogen (web/js/quick_logic.js). Aufruf: node tests/quick_test.mjs
 import assert from "node:assert/strict";
-import { canDamage, damage, heal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/js/quick_logic.js";
+import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/js/quick_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
@@ -47,5 +47,9 @@ T("Kurztext zählt freie Kästchen", () => {
 T("Schaden ist gesperrt, sobald alle Kästchen schwer sind", () => {
   assert.equal(canDamage([2, 2, 1], 3), true); assert.equal(canDamage([2, 2, 2], 3), false); assert.equal(canDamage([], 0), false);
   assert.deepEqual(damage([2, 2, 2], 3, "sup").track, [2, 2, 2]);
+});
+T("Schweres Kästchen heilen: wird frei, oberflächliche bleiben; canHeal prüft beide Arten", () => {
+  assert.deepEqual(healAgg([2, 2, 1, 0], 4), [2, 1, 0, 0]); assert.deepEqual(healAgg([1, 0], 2), [1, 0]);
+  assert.equal(canHeal([2, 0], 2, "agg"), true); assert.equal(canHeal([2, 0], 2, "sup"), false); assert.equal(canHeal([1, 0], 2, "sup"), true); assert.equal(canHeal([], 3, "agg"), false);
 });
 console.log(n + " Tests bestanden");

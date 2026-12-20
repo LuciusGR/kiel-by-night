@@ -7,7 +7,7 @@ import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
 import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
 import { download } from "../export.js";
-import { damage, heal, canDamage, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
+import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -292,6 +292,7 @@ async function viewSheet(m, id) {
     };
     const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
     // Schaden nur, solange ein Kästchen nicht schwer ist; sonst Knopf gesperrt und kein Eintrag im Rückgängig-Verlauf
+    const heal1 = (label, aria, can, actLabel, fn, tip) => h("button", { class: "btn small", type: "button", "aria-label": aria, disabled: can ? null : true, title: can ? tip : "Nichts zu heilen", onclick: step(actLabel, fn) }, label);
     const wpFull = !canDamage(sheet.wp, wmaxOf()), hpFull = !canDamage(sheet.health, hmaxOf());
     const dmg = (label, aria, full, actLabel, fn) => h("button", { class: "btn small", type: "button", "aria-label": aria, disabled: full ? true : null, title: full ? "Alle Kästchen sind schwer beschädigt" : null, onclick: step(actLabel, fn) }, label);
     // Kästchen wie in der Übersicht: oberflächlich = Querstrich, schwer = gefüllt mit Kreuz (V5 Grundregelwerk S. 123-130)
@@ -307,16 +308,18 @@ async function viewSheet(m, id) {
         h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Willpower"), trk(sheet.wp, wmaxOf(), "Willpower"),
           dmg("ausgeben", "Willpower ausgeben (oberflächlich)", wpFull, "Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "sup").track; }),
           dmg("schwer", "Willpower schwerer Schaden", wpFull, "Willpower schwer", () => { sheet.wp = damage(sheet.wp, wmaxOf(), "agg").track; }),
-          b("heilen", "Willpower 1 oberflächlich heilen", step("Willpower geheilt", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }))),
+          heal1("heilen", "Willpower 1 oberflächlich heilen", canHeal(sheet.wp, wmaxOf(), "sup"), "Willpower geheilt", () => { sheet.wp = heal(sheet.wp, wmaxOf()); }, "Ein oberflächliches Kästchen heilen"),
+          heal1("schwer heilen", "Willpower 1 schweren Schaden heilen", canHeal(sheet.wp, wmaxOf(), "agg"), "Willpower schwer geheilt", () => { sheet.wp = healAgg(sheet.wp, wmaxOf()); }, "Ein schweres Kästchen heilen (V5: am Sitzungsende für das Verfolgen der Ambition)")),
         h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Health"), trk(sheet.health, hmaxOf(), "Health"),
           dmg("oberfl.", "Health oberflächlicher Schaden", hpFull, "Health oberflächlich", () => { sheet.health = damage(sheet.health, hmaxOf(), "sup").track; }),
           dmg("schwer", "Health schwerer Schaden", hpFull, "Health schwer", () => { sheet.health = damage(sheet.health, hmaxOf(), "agg").track; }),
-          b("heilen", "Health 1 oberflächlich heilen", step("Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); })))),
+          heal1("heilen", "Health 1 oberflächlich heilen", canHeal(sheet.health, hmaxOf(), "sup"), "Health geheilt", () => { sheet.health = heal(sheet.health, hmaxOf()); }, "Ein oberflächliches Kästchen heilen (Vampir: 1 Rouse Check)"),
+          heal1("schwer heilen", "Health 1 schweren Schaden heilen", canHeal(sheet.health, hmaxOf(), "agg"), "Health schwer geheilt", () => { sheet.health = healAgg(sheet.health, hmaxOf()); }, "Ein schweres Kästchen heilen (Vampir: ein Level je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218)"))),
       h("div", { class: "row", style: "align-items:center" },
         h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
         h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
       wpFull || hpFull ? h("p", { class: "muted", role: "status", "data-quick-full": "1", style: "font-size:.84rem;margin:0" }, (wpFull && hpFull ? "Willpower und Health" : wpFull ? "Willpower" : "Health") + ": alle Kästchen sind schwer beschädigt, weiterer Schaden ist nicht möglich.") : null,
-      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer."));
+      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer. „Heilen“ nimmt ein oberflächliches Kästchen weg, „schwer heilen“ ein schweres (Vampire: ein Level je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; die Rouse Checks würfelst du selbst)."));
   }
   const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
   const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
