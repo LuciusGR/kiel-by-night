@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.59.0
+Stand: 20.12.2026 · gilt für Website-Version 1.61.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -222,7 +222,7 @@ In der Kopfleiste steht nur noch **Storyteller**. Dahinter liegen fünf Reiter: 
   - Die Anordnung kannst du ziehen („Neu anordnen“ ordnet alles neu). Sie bleibt gespeichert. **„Cluster-Anordnung“** (neben „Neu anordnen“) stellt die gespeicherte Gruppen-Anordnung wieder her: Figuren nach ihren Beziehungen in zwölf Gruppen, jede Gruppe eng beisammen, dazwischen Abstand, Figuren ohne Verbindung in einem Streifen unten. Wer in Notion neu dazukommt, wird neben seine Nachbarn gesetzt. Die Anordnung wird dabei dauerhaft gespeichert und ersetzt die bisherige.
 - **Private Spielernotizen:** zeigt die privaten Notizen jedes Spielers. Aufklappen, „Bearbeiten“, dann ändern oder löschen. Die Person sieht die Änderung.
 - **Gruppe, Sicherung:** „Sicherung herunterladen“ lädt alle Inhalte als eine JSON-Datei (ohne die hochgeladenen Dateien). Sie enthält auch private Notizen, also sicher aufbewahren.
-- **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Je Spieler wählst du die **Spielerart**: **Basic** (sieht alle Sessions, Standard) oder **Optional** (sieht eine **geplante** Session, also eine mit Spieldatum nach heute oder ohne Datum, nur, wenn du sie dort hinzufügst; Sessions bis zum Spieltag sieht jeder; ohne Hinzufügen erscheint die Person auch nicht unter „offen“ bei den Zu- und Absagen). Optionale Spieler fügst du in der aufgeklappten Session unter „Optionale Spieler in dieser Session“ per Häkchen hinzu oder nimmst sie wieder heraus. Optionale Spieler legen keine neuen Sessions an. Darunter legst du das **Profil für ein neues Konto** an (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
+- **Gruppe:** Liste aller Mitglieder mit Anzeigename, Rolle und Charakter. Du änderst Anzeigenamen und Rollen („Speichern“ je Zeile). Die eigene Rolle ist gesperrt, damit du dich nicht aussperrst. Je Spieler wählst du die **Spielerart**: **Basic** (sieht alle Sessions, Standard) oder **Optional** (sieht eine **geplante** Session, also eine mit Spieldatum nach heute oder ohne Datum, nur, wenn du sie dort hinzufügst; Sessions bis zum Spieltag sieht jeder; ohne Hinzufügen erscheint die Person auch nicht unter „offen“ bei den Zu- und Absagen). Optionale Spieler fügst du in der aufgeklappten Session unter „Optionale Spieler in dieser Session“ per Häkchen hinzu oder nimmst sie wieder heraus. Optionale Spieler legen keine neuen Sessions an. In der Zeile jeder Person siehst du den Benutzernamen des Kontos. Dort setzt du ein **neues Passwort** und **sperrst** oder **entsperrst** das Konto (ein gesperrtes Konto kann sich nicht anmelden, seine Inhalte bleiben; das eigene Konto lässt sich nicht sperren). Unter „Konto anlegen“ erstellst du ein neues Konto mit Benutzername, Anzeigename, Startpasswort, Rolle und Spielerart. Darunter bleibt der alte Weg: das **Profil für ein im Dashboard angelegtes Konto** (User-ID, Anzeigename, Rolle). Profile löschen geht hier bewusst nicht, weil damit alle Notizen und Dokumente der Person verschwinden.
 - **XP-Übersicht (seit 1.32.0):** Im Reiter Gruppe steht je Charakter XP gesamt, ausgegeben und frei (rot, wenn mehr ausgegeben als erhalten), die letzten drei XP-Einträge und wie viele Änderungen am Bogen es in den letzten 14 Tagen gab. Der Name öffnet den Bogen.
 
 ### Szenenkarten
@@ -251,7 +251,7 @@ Du musst Szenen nicht vorab einer Session zuordnen. Der Reiter **Szenen** im Sto
 - Auf der **Beziehungskarte** zeigt „Kommt vor in“ auch Szenen aus dem Vorrat (Vorrat · Titel).
 
 ### Konten und Spieler verwalten
-Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard an (Benutzername + `@kbn.invalid`, Passwort, „Auto Confirm User“). Das kann die Seite aus Sicherheitsgründen nicht. Alles Weitere geht in der Seite: das Profil im Storyteller-Bereich unter „Gruppe“ (mit der User-ID aus dem Dashboard), den Charakter im Bogen unter „Verwaltung“. Jeder Spieler ändert sein Passwort selbst.
+Der ST legt das Konto im Storyteller-Bereich unter „Gruppe“ → „Konto anlegen“ an und gibt der Person Benutzername und Startpasswort weiter. Den Charakter ordnet er im Bogen unter „Verwaltung“ zu. Jede Person ändert ihr Passwort selbst; vergessene Passwörter setzt der ST in „Gruppe“ neu.
 
 ## 11. Wer darf was
 
@@ -266,7 +266,7 @@ Das Konto selbst (Benutzername und Passwort) legt der ST im Supabase-Dashboard a
 | Dokumente | hochladen, eigene umbenennen und löschen, mit Elementen der Spielerkarte verknüpfen | alles, Entwürfe, freigeben, umbenennen, zusätzlich mit Elementen der Storytellerkarte verknüpfen |
 | Chroniken, Kapitel, Zusammenfassungen | lesen (Entwürfe nicht) | alles anlegen, ändern, löschen |
 | Szenenkarten | kein Zugriff | alles |
-| Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen, Rollen und Spielerart (Basic/Optional) ändern, optionale Spieler zu Sessions hinzufügen, Profile anlegen (Storyteller-Bereich, „Gruppe“) |
+| Profile, Rollen | eigenen Anzeigenamen, eigenes Passwort | Anzeigenamen, Rollen und Spielerart (Basic/Optional) ändern, optionale Spieler zu Sessions hinzufügen, Konten anlegen, sperren und Passwörter setzen (Storyteller-Bereich, „Gruppe“) |
 | Würfelprotokoll | alle Würfe lesen, eigene Würfe eintragen (über den Bogen), angeforderte Würfe sehen | zusätzlich für NPCs und fremde Charaktere würfeln, Würfe anfordern und zurücknehmen, Protokoll leeren |
 | Zu- und Absagen | alle Antworten lesen, eigene geben, ändern, zurücknehmen | zusätzlich fremde Antworten löschen |
 | Suche | alles, was man sehen darf | zusätzlich Szenenkarten und private Notizen der Spieler |
@@ -304,6 +304,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
+- **20.12.2026 (Version 1.61.0):** Konten anlegen, sperren und Passwörter zurücksetzen durch den ST (Abschnitt „Gruppe“).
 - **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Nachtuhr und Gegner im Kampf im Spielabend (Abschnitt 10). Bogen als Datei herunterladen und laden, Ziele am Bogen (Abschnitt 4). Bild vor dem Hochladen drehen (Abschnitt 9).
 
 - **17.12.2026 (Version 1.30.0):** Gemeinsames Würfelprotokoll, Bereich Würfel, angeforderte Würfe (Abschnitt 4a).

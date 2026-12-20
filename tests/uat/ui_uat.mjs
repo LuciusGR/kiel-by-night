@@ -27,7 +27,7 @@ rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (wind
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
-  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
+  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); if (n === 'account-admin') return window.__ACCT ? window.__ACCT(o.body) : { data: null, error: { context: { json: async () => ({ message: 'nicht erreichbar' }) } } }; const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
 // Realtime: Abos merken, damit ein Test ein Ereignis auslösen kann (window.__rt.forEach(f => f()))
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
 const cyto = fs.readFileSync(HERE + "/node_modules/cytoscape/dist/cytoscape.min.js", "utf8");
@@ -2250,6 +2250,25 @@ T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhal
   assert.ok(m.nav >= 47.5, "Reiter " + m.nav); assert.ok(m.pad >= 60, "scroll-padding-bottom " + m.pad); assert.equal(m.tabs, 1, "Unterreiter einzeilig");
   const d = await openApp("st", "play", { wait: 1000 }); const sz = await d.evaluate(() => [...document.querySelectorAll(".boxes button")].map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
   assert.ok(sz.length > 0 && sz.every(v => v >= 24), "Kästchen " + sz.join(",")); await d.close(); return p;
+});
+T("U374", "Storyteller", "Kontoverwaltung 1.61.0: Konten mit Benutzername, Sperren und Entsperren (nicht das eigene), Passwort setzen, neues Konto anlegen mit Prüfung; ohne erreichbare Function bleibt der alte Weg", async () => {
+  const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
+  const init = `window.__calls = []; window.__banned = false; window.__ACCT = async b => { window.__calls.push(b); if (b.action === "list") return { data: { users: [{ id: "${ST}", username: "roland", banned: false }, { id: "${P1}", username: "lukas", banned: window.__banned }] }, error: null }; if (b.action === "ban") window.__banned = true; if (b.action === "unban") window.__banned = false; if (b.action === "create" && b.username === "doppelt") return { data: null, error: { context: { json: async () => ({ message: "Diesen Benutzernamen gibt es schon." }) } } }; return { data: { ok: true }, error: null }; };`;
+  const p = await openApp("st", "st/group", { init });
+  const calls = () => p.evaluate(() => window.__calls);
+  const mine = p.locator(`[data-acct="${ST}"]`), row = p.locator(`[data-acct="${P1}"]`);
+  assert.match(await mine.locator("label").innerText(), /roland/); assert.equal(await mine.getByRole("button", { name: "Sperren" }).count(), 0, "eigenes Konto nicht sperrbar");
+  await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /mindestens 8 Zeichen/);
+  await row.locator("input[type=password]").fill("geheim123"); await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /Passwort gesetzt\./);
+  assert.deepEqual((await calls()).find(c => c.action === "set_password"), { action: "set_password", id: P1, password: "geheim123" });
+  await row.getByRole("button", { name: "Sperren" }).click(); await row.getByRole("button", { name: "Ja, sperren" }).click(); await waitToast(p, /Konto gesperrt\./);
+  assert.match(await p.locator(`[data-acct="${P1}"] label`).innerText(), /gesperrt/); await p.locator(`[data-acct="${P1}"]`).getByRole("button", { name: "Entsperren" }).click(); await waitToast(p, /Konto entsperrt\./);
+  await p.fill("#na-user", "A!"); await p.fill("#na-name", "Anna"); await p.fill("#na-pw", "geheim123"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Benutzername: 3 bis 32/);
+  await p.fill("#na-user", "doppelt"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /gibt es schon/);
+  await p.fill("#na-user", " Anna "); await p.selectOption("#na-kind", "optional"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Konto angelegt\. Benutzername: anna/);
+  assert.deepEqual((await calls()).filter(c => c.action === "create").pop(), { action: "create", username: "anna", password: "geheim123", display_name: "Anna", role: "player", player_kind: "optional" });
+  await p.close();
+  const q = await openApp("st", "st/group"); assert.equal(await q.locator("[data-admin=newaccount]").count(), 0); assert.equal(await q.locator("[data-acct]").count(), 0); assert.equal(await q.locator("[data-admin=newprofile]").count(), 1, "alter Weg bleibt"); return q;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
