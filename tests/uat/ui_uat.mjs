@@ -2359,7 +2359,7 @@ T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperr
   await p.close();
   const q = await openApp("st", "st/group"); assert.equal(await q.locator("[data-admin=newaccount]").count(), 0); assert.equal(await q.locator("[data-acct]").count(), 0); assert.equal(await q.locator("[data-admin=newprofile]").count(), 1, "alter Weg bleibt"); return q;
 });
-T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelprotokoll vor den ST-Formularen; Kartenwerkzeuge in einer Schublade", async () => {
+T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelaktionen des ST oberhalb des Protokolls; Kartenwerkzeuge in einer Schublade", async () => {
   const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
   const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
   await a.locator("#nav .nav-mehr").click(); assert.equal(await a.locator("#more-sheet").isVisible(), true); assert.ok(await a.locator("#more-sheet button", { hasText: "Wiki" }).isVisible());
@@ -2371,7 +2371,7 @@ T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (S
   const b = await openApp("st", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
   await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
   const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
-  assert.ok(pos.log < pos.st || pos.st === 0, "Protokoll vor den Formularen " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").evaluate(e => e.open), false);
+  assert.ok(pos.st > 0 && pos.st < pos.log, "Würfelaktionen oben, Protokoll darunter " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").count(), 0);
   await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
 });
 T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würfel, der Bogen zeigt das Protokoll der Gruppe mit Link auf das ganze Protokoll; der ST behält den Reiter", async () => {
