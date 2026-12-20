@@ -231,7 +231,7 @@ export function MapView(root, src) {
     if (cy) cy.style(cyStyle());
     drawChips();
   });
-  actions.append(h("label", { class: "symstyle" }, "Symbolstil ", styleSel));
+  const symLabel = h("label", { class: "symstyle" }, "Symbolstil ", styleSel); actions.append(symLabel);
   function paintMode() {
     if (!src.editable) return;
     const e = mode === "edit";
@@ -243,7 +243,8 @@ export function MapView(root, src) {
   }
   function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; setLink(false); flushPositions(); } paintMode(); drawPanel(); }
   paintMode();
-  if (src.reload) actions.append(h("button", { class: "btn", type: "button", onclick: async () => { await src.reload(); await refresh(); } }, src.reloadLabel || "Neu laden"));
+  let reloadBtn = null;
+  if (src.reload) { reloadBtn = h("button", { class: "btn", type: "button", onclick: async () => { await src.reload(); await refresh(); } }, src.reloadLabel || "Neu laden"); actions.append(reloadBtn); }
   // Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
   const exportMenu = h("details", { class: "export-menu" }, h("summary", { class: "btn", "aria-label": "Karte herunterladen" }, "Herunterladen"),
     h("div", { class: "row", style: "margin-top:6px" },
@@ -260,6 +261,12 @@ export function MapView(root, src) {
         exportMenu.open = false;
       } }, label))));
   actions.append(exportMenu, status);
+  // Handy (UX-Review K2): Layout, Symbolstil, Brain und Herunterladen hinter einem Knopf „Werkzeuge“, die Karte beginnt früher
+  if (matchMedia("(max-width:600px)").matches) {
+    const more = h("details", { class: "map-more", style: "flex:1 1 100%" }, h("summary", { class: "btn" }, "Werkzeuge"),
+      h("div", { class: "row", style: "margin-top:8px" }, relayoutBtn, ...presetBtns, symLabel, ...(reloadBtn ? [reloadBtn] : []), exportMenu));
+    actions.insertBefore(more, status);
+  }
 
   const onTheme = () => { if (cy) cy.style(cyStyle()); drawChips(); };
   themeListeners.add(onTheme);

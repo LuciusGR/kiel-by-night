@@ -29,3 +29,7 @@ verify_jwt = false
 [functions.spielerkarte-restore]
 # false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Token (Secret EXPORT_TOKEN).
 verify_jwt = false
+
+[functions.account-admin]
+# false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf per auth.getUser() + is_st().
+verify_jwt = false
