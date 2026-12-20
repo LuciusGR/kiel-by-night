@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.68.1
+Stand: 20.12.2026 · gilt für Website-Version 1.69.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -25,11 +25,11 @@ Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wir
 
 ## 2. Aufbau der Seite
 
-Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel (nur Storyteller; Spieler sehen das Protokoll im Charakterbogen), Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
+Oben stehen die Bereiche: **Übersicht, Charaktere, Sessions, Spielerkarte, Wiki, Dokumente, Würfel (nur Storyteller; Spieler sehen das Protokoll im Charakterbogen)** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
 
 **Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Der Inhalt folgt dabei dem Finger und rastet ein (mit „Bewegung reduzieren“ am Gerät ohne Animation). Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
 
-Der Bereich **Anleitung** zeigt dieses Handbuch. Er lädt es bei jedem Öffnen frisch von GitHub, deshalb steht dort immer die aktuelle Fassung, auch nach Neuerungen der Seite. Links steht die Gliederung (am Handy unter „Inhalt“ eingeklappt), ein Klick springt zum Abschnitt. „Neu laden“ holt den Text noch einmal (GitHub hält eine geänderte Datei bis zu etwa 5 Minuten zurück). Ist GitHub nicht erreichbar, zeigt die Seite die zuletzt geladene Fassung mit Datum.
+Die **Chroniken** erreichst du über den Knopf „Chroniken“ oben in den Sessions (dort bringt „Zu den Sessions“ zurück). Die **Anleitung** steht im Konto-Menü („Menü“, oben rechts) und zeigt dieses Handbuch. Er lädt es bei jedem Öffnen frisch von GitHub, deshalb steht dort immer die aktuelle Fassung, auch nach Neuerungen der Seite. Links steht die Gliederung (am Handy unter „Inhalt“ eingeklappt), ein Klick springt zum Abschnitt. „Neu laden“ holt den Text noch einmal (GitHub hält eine geänderte Datei bis zu etwa 5 Minuten zurück). Ist GitHub nicht erreichbar, zeigt die Seite die zuletzt geladene Fassung mit Datum.
 
 **Zurück-Taste und Adressen:** Die Zurück-Taste des Browsers führt zum vorigen Bereich oder Eintrag. Ein geöffneter Bogen, eine Wiki-Seite, eine Session, eine Chronik und eine Suche haben eine eigene Adresse (zum Beispiel `…/#sessions/12`). Nach einem Neuladen (F5) stehst du wieder dort, und du kannst die Adresse als Lesezeichen speichern oder der Gruppe schicken. Wer nicht angemeldet ist, landet nach der Anmeldung auf dem Eintrag.
 
@@ -368,3 +368,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.10.2026 (Version 1.4):** Suche auf den Karten zeigt alle Treffer als aufklappbare Liste (Abschnitt 7). „Auf Spielerkarte“ überträgt keinen Typ mehr (Abschnitt 10).
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung für Bögen und Spielerkarte, ST als Administrator.
 - **20.12.2026 (Version 1.68.0):** Neuer Abschnitt 2b: App installieren und Push-Benachrichtigungen; Session-Datum mit Push-Häkchen (Abschnitt 5).
+- **20.12.2026 (Version 1.69.0):** Chroniken über die Sessions erreichbar, Anleitung im Konto-Menü (Abschnitt 2).

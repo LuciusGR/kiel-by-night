@@ -43,7 +43,7 @@ function drawList(root, data, refresh) {
   let adding = false;
   const body = h("div", { class: "stack" });
   const addBtn = S.isST ? h("button", { class: "btn primary", type: "button", onclick: () => { adding = !adding; paint(); } }, "Neue Chronik") : null;
-  root.replaceChildren(head("Chroniken", "Geschichten, die ihr gemeinsam erzählt. Jede Chronik hat Kapitel, Sessions und eine Zeitleiste.", addBtn), body);
+  root.replaceChildren(head("Chroniken", "Geschichten, die ihr gemeinsam erzählt. Jede Chronik hat Kapitel, Sessions und eine Zeitleiste.", h("button", { class: "btn", type: "button", "data-to-sessions": "1", onclick: () => go("sessions") }, "Zu den Sessions"), addBtn), body);
 
   function form() {
     const title = h("input", { type: "text", id: "ch-title", placeholder: "Titel der Chronik" });
@@ -97,7 +97,7 @@ function drawDetail(root, id, data, refresh) {
   const body = h("div", { class: "stack" });
 
   const editBtn = S.isST ? [h("button", { class: "btn", type: "button", onclick: () => { editing = !editing; paint(); } }, "Chronik bearbeiten"), h("button", { class: "btn", type: "button", onclick: () => { managing = !managing; paint(); } }, "Kapitel verwalten")] : [];
-  root.replaceChildren(h("p", {}, h("button", { class: "linkbtn", type: "button", onclick: () => go("chronicles") }, "← Alle Chroniken")), head(c.title, c.description, ...editBtn), body);
+  root.replaceChildren(h("p", {}, h("button", { class: "linkbtn", type: "button", onclick: () => go("chronicles") }, "← Alle Chroniken"), " · ", h("button", { class: "linkbtn", type: "button", onclick: () => go("sessions") }, "Sessions")), head(c.title, c.description, ...editBtn), body);
 
   function sessionCard(s) {
     const i = infoOf(s);
