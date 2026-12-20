@@ -30,6 +30,13 @@ export function heal(track, len) {
   return build(c);
 }
 
+// Ein schweres Kästchen heilen (V5: ein Level Aggravated je Nacht, bei Vampiren nach 3 Rouse Checks, Health; Willpower: 1 Punkt für das Verfolgen der Ambition). Das Kästchen wird frei.
+export function healAgg(track, len) {
+  const c = counts(track, len); if (c.agg > 0) c.agg--;
+  return build(c);
+}
+export const canHeal = (track, len, kind) => { const c = counts(track, len); return kind === "agg" ? c.agg > 0 : c.sup > 0; };
+
 export const clampHunger = n => Math.max(0, Math.min(5, Math.floor(Number(n)) || 0));
 
 // Rouse Check: 6+ = Hunger bleibt, sonst +1. Bei Hunger 5 kein freiwilliger Rouse (blocked), Hunger steigt nie über 5.

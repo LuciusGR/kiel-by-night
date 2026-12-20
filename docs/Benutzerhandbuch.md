@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 19.12.2026 · gilt für Website-Version 1.56.0
+Stand: 19.12.2026 · gilt für Website-Version 1.57.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -75,7 +75,7 @@ Bedienung im Bearbeitungsmodus:
 
 **Schnellleiste (seit 1.32.0):** Über dem Bogen steht für dich (eigener Bogen) und den ST eine Leiste für den Spieltisch, auch im Modus Ansicht:
 - **Hunger −1 / +1** und **Rouse**: Rouse würfelt einen Würfel, der Wurf steht im Würfelprotokoll. Ab 6 bleibt Hunger, sonst steigt er um 1 und steht sofort im Bogen. Bei Hunger 5 würfelt die Leiste nicht, sondern erinnert: kein freiwilliger Rouse, ein erzwungener führt zum Hunger-Frenzy-Test, Schwierigkeit 4.
-- **Willpower:** „ausgeben“ markiert ein Kästchen oberflächlich, „schwer“ ein Kästchen schwer, „heilen“ nimmt ein oberflächliches weg.
+- **Willpower:** „ausgeben“ markiert ein Kästchen oberflächlich, „schwer“ ein Kästchen schwer, „heilen“ nimmt ein oberflächliches weg, „schwer heilen“ ein schweres (seit 1.54.0; Health: Vampire ein Level je Nacht nach 3 Rouse Checks, Willpower: Ambition, siehe V5 Grundregelwerk S. 218).
 - **Health:** „oberfl.“, „schwer“, „heilen“ (ein oberflächliches weg). Ein Tipp ist ein Kästchen: Oberflächlichen Schaden halbierst du vorher selbst. Ist der Tracker voll, wird ein oberflächliches Kästchen schwer.
 - **Rückgängig** nimmt die letzte Aktion zurück, der Knopf nennt sie. Ein Rouse-Wurf bleibt im Würfelprotokoll stehen.
 - Oben rechts steht der Zustand als Kurztext, z. B. „Hunger 2 · Willpower 4/5 · Health 6/7“.

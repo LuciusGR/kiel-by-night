@@ -3,8 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.56.0 – 20.12.2026
+## 1.57.0 – 20.12.2026
 - **Migrationen werden beim Merge automatisch eingespielt.** Der Workflow `migrate.yml` startet bei jedem Push auf `main`, der `supabase/migrations/` ändert (oder von Hand), und spielt alle noch nicht vermerkten Migrationen über die Edge Function `db-migrate` ein (`tools/db-migrate-pending.mjs`: Trockenlauf, dann echt; Vermerk in `kbn_admin.migrations` wie bisher). Einmalig nötig: Repo-Secrets `SUPABASE_URL` und `MIGRATE_TOKEN`. Keine Datenbankänderung, keine Rückfrage des Supabase-Connectors mehr.
+
+## 1.56.0 – 19.12.2026
+- **Schnellleiste: schweren Schaden heilen.** Neu „schwer heilen“ bei Health und Willpower: nimmt ein schweres Kästchen weg (Health: Vampire heilen ein Level Aggravated je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; Willpower: 1 Punkt für das Verfolgen der Ambition am Sitzungsende). „Heilen“ nimmt wie bisher nur oberflächlichen Schaden weg; es tat bei rein schwerem Schaden nichts und hängte trotzdem einen Schritt ans Rückgängig. Beide Knöpfe sind gesperrt, wenn es nichts zu heilen gibt. Die Rouse Checks würfelst du selbst. Neu `healAgg()` und `canHeal()` in `quick_logic.js`, Tests `quick_test.mjs` (11), U370. Keine Datenbankänderung.
+
 
 ## 1.55.1 – 19.12.2026
 - **Korrektur zum angepinnten Suchfeld.** Im Rulebook-Stil überschrieb die allgemeine Feldfarbe das Suchfeld der Kopfzeile (helle Schrift auf hellem Grund, Kontrast 1,21:1); die Regel ist jetzt spezifischer. Das Feld ist 28 px hoch, damit die Kopfzeile nicht wächst (U246), und die Koordinaten neben dem Titel entfallen bis 1400 px Breite, damit die Zeile nicht umbricht. Nur CSS. Browser-Tests U155a, U250a und U246 wieder grün.
