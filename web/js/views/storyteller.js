@@ -1,5 +1,5 @@
 // Kiel by Night · Storyteller-Bereich: ST-Karte aus Notion (über Edge Function notion-proxy) + private Spielernotizen
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, ask } from "../lib.js";
 import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.js";
 import { normSheet, visibilityToggle, ownerSelect } from "./characters.js";
 import { richText } from "../wikilinks.js";
@@ -127,9 +127,10 @@ async function stGroup(root) {
           } }, "Profil anlegen")),
         h("p", { class: "muted" }, "Profile löschen geht hier bewusst nicht: Mit einem Profil verschwinden alle Notizen und Dokumente der Person."))),
       h("div", { class: "panel stack", "data-admin": "backup", style: "margin-top:14px" }, h("h3", {}, "Sicherung"),
-        h("p", { class: "muted" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren."),
+        h("p", { class: "muted" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren. Zurückspielen geht im Block „Sicherung wiederherstellen“ darunter."),
         h("div", {}, h("button", { class: "btn", type: "button", onclick: backup }, "Sicherung herunterladen"))));
     root.insertBefore(xpOverview(), root.querySelector('[data-admin="backup"]'));
+    root.append(restoreBox());
   }
   await draw();
 }
@@ -156,7 +157,7 @@ function xpOverview() {
   return box;
 }
 
-// Sicherung: alles, was der ST lesen darf, als eine JSON-Datei (kein Wiederherstellen in der Seite)
+// Sicherung: alles, was der ST lesen darf, als eine JSON-Datei. Zurückspielen: restoreBox() (seit 1.61.0)
 const BACKUP_TABLES = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
   "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees"];
 async function backup() {
@@ -164,6 +165,58 @@ async function backup() {
   for (const t of BACKUP_TABLES) { const { data, error } = await sb.from(t).select("*"); if (error) out.missing.push(t); else out.tables[t] = data; }
   download("kiel-by-night_sicherung_" + stamp() + ".json", JSON.stringify(out, null, 1), "application/json");
   toast(out.missing.length ? "Sicherung geladen, ohne: " + out.missing.join(", ") : "Sicherung heruntergeladen (" + Object.values(out.tables).reduce((a, r) => a + r.length, 0) + " Einträge).", !!out.missing.length);
+}
+
+// Sicherung wiederherstellen (seit 1.61.0): Datei wählen, Trockenlauf (Standard) mit Vorschau, erst dann einspielen.
+// Die Datenbankfunktion restore_backup() führt auch den Trockenlauf wirklich aus und rollt ihn zurück, die Vorschau
+// zeigt also nur, was auch gelingt. Nur Einfügen und Überschreiben, nichts wird gelöscht. Konten (profiles) und Dateien sind nie dabei.
+export function backupPreview(data) {
+  // Aus der Antwort von restore_backup() eine Tabellenzeile je Tabelle bauen (rein, ohne Netz)
+  const rows = Object.entries((data && data.tables) || {}).map(([t, r]) => ({ t, inFile: r.in_file, nw: r.new, chg: r.changed, same: r.same, ex: r.examples || [] }));
+  return { rows, newTotal: rows.reduce((a, r) => a + r.nw, 0), changedTotal: rows.reduce((a, r) => a + r.chg, 0), skipped: (data && data.skipped) || [] };
+}
+function restoreBox() {
+  const out = h("div", { class: "stack", "data-restore": "out" });
+  const file = h("input", { type: "file", id: "restore-file", accept: ".json,application/json" });
+  let backupData = null;
+  async function run(apply) {
+    const { data, error } = await sb.rpc("restore_backup", { p_data: backupData, p_apply: apply });
+    if (error) { out.replaceChildren(h("div", { class: "notice bad", "data-restore": "error" }, (apply ? "Nichts wurde geändert. " : "") + "Fehler: " + ((error && error.message) || "unbekannter Fehler"))); return null; }
+    return data;
+  }
+  function show(data) {
+    const pv = backupPreview(data);
+    const body = pv.rows.filter(r => r.inFile > 0);
+    out.replaceChildren(
+      h("p", { "data-restore": "summary" }, `Trockenlauf: ${pv.newTotal} Einträge wären neu, ${pv.changedTotal} würden überschrieben. Es wurde nichts geändert.`),
+      body.length ? h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, ...["Tabelle", "in Datei", "neu", "überschrieben", "unverändert", "Beispiele"].map(t => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, ...body.map(r => h("tr", { "data-restore-row": r.t },
+          h("td", { class: "mono" }, r.t), h("td", { class: "mono" }, String(r.inFile)), h("td", { class: "mono" }, String(r.nw)), h("td", { class: "mono" }, String(r.chg)), h("td", { class: "mono" }, String(r.same)),
+          h("td", {}, r.ex.map(e => e.art + ": " + e.name).join(" · ") + (r.nw + r.chg > r.ex.length ? " …" : ""))))))) : h("p", { class: "muted" }, "Die Datei enthält keine Einträge."),
+      h("p", { class: "muted", style: "font-size:.84rem;margin:0" }, "Gelöscht wird nichts: Einträge, die nur im Stand der Seite stehen, bleiben. „Überschrieben“ heißt: gleicher Schlüssel, anderer Inhalt; der Stand der Seite wird durch den der Datei ersetzt."
+        + (pv.skipped.length ? " In der Datei fehlen: " + pv.skipped.join(", ") + "." : "")),
+      pv.newTotal + pv.changedTotal ? h("div", {}, h("button", { class: "btn danger", type: "button", "data-restore": "apply", onclick: async () => {
+        if (!await ask("Sicherung jetzt einspielen?", `${pv.newTotal} neue Einträge werden angelegt, ${pv.changedTotal} bestehende überschrieben. Das lässt sich nicht rückgängig machen. Lade vorher eine frische Sicherung herunter, wenn du den jetzigen Stand behalten willst.`, "Jetzt einspielen")) return;
+        const r = await run(true); if (!r) return;
+        const p2 = backupPreview(r);
+        out.replaceChildren(h("div", { class: "notice", "data-restore": "done" }, `Wiederhergestellt: ${p2.newTotal} neu, ${p2.changedTotal} überschrieben.`));
+        toast("Sicherung eingespielt."); file.value = ""; backupData = null;
+      } }, "Jetzt einspielen")) : h("p", { class: "muted" }, "Der Stand der Seite entspricht schon der Datei. Nichts zu tun."));
+  }
+  file.addEventListener("change", async () => {
+    out.replaceChildren(); backupData = null;
+    const f = file.files && file.files[0]; if (!f) return;
+    let d;
+    try { d = JSON.parse(await f.text()); } catch { out.replaceChildren(h("div", { class: "notice bad" }, "Die Datei ist kein gültiges JSON.")); return; }
+    if (!d || d.format !== "kbn-backup/1" || !d.tables || typeof d.tables !== "object") { out.replaceChildren(h("div", { class: "notice bad" }, "Das ist keine Sicherung dieser Seite (Format kbn-backup/1 erwartet).")); return; }
+    backupData = d;
+    out.replaceChildren(h("p", { class: "muted" }, "Trockenlauf läuft …"));
+    const r = await run(false); if (r) show(r);
+  });
+  return h("div", { class: "panel stack", "data-admin": "restore", style: "margin-top:14px" }, h("h3", {}, "Sicherung wiederherstellen"),
+    h("p", { class: "muted" }, "Wähle eine Sicherungsdatei (Format kbn-backup/1). Zuerst gibt es einen Trockenlauf: Er prüft alles wirklich durch und zeigt, was neu wäre und was überschrieben würde, ändert aber nichts. Erst der Knopf darunter spielt ein. Konten und Rollen (Profile) und hochgeladene Dateien werden nie aus der Datei verändert."),
+    h("div", { class: "field" }, h("label", { for: "restore-file" }, "Sicherungsdatei"), file), out);
 }
 
 // ---------- Notion → Graph ----------

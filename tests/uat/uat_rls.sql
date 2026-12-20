@@ -558,6 +558,20 @@ begin
   perform pg_temp.q('R540', 'ST: setzt das Spieldatum auf heute', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date where number = 9501$x$, 'rows=1');
   perform pg_temp.q('R541', 'Optional: sieht die Session am Spieltag', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
 
+  -- v1.61: Sicherung wiederherstellen (restore_backup)
+  perform pg_temp.q('R542', 'Spieler: darf keine Sicherung wiederherstellen', p1, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{}}'::jsonb, false)->>'applied')::boolean::int$x$, 'err');
+  perform pg_temp.q('R543', 'anon: kein Zugriff auf restore_backup', null, 'anon', $x$select 1 from (select public.restore_backup('{"format":"kbn-backup/1","tables":{}}'::jsonb, false)) z$x$, 'err');
+  perform pg_temp.q('R544', 'ST: Trockenlauf meldet 1 neue Wiki-Kategorie', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, false)->'tables'->'wiki_categories'->>'new')::int$x$, 'n=1');
+  perform pg_temp.q('R545', 'ST: Trockenlauf hat nichts geschrieben', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Sicherung'$x$, 'n=0');
+  perform pg_temp.q('R546', 'ST: falsches Format wird abgelehnt', st, 'authenticated', $x$select (public.restore_backup('{"format":"anders"}'::jsonb, true))::text::int$x$, 'err');
+  perform pg_temp.q('R547', 'ST: Einspielen legt die Kategorie an', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, true)->'tables'->'wiki_categories'->>'new')::int$x$, 'n=1');
+  perform pg_temp.q('R548', 'ST: Kategorie ist danach da', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Sicherung'$x$, 'n=1');
+  perform pg_temp.q('R549', 'ST: zweiter Lauf zeigt keine Änderung mehr', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, false)->'tables'->'wiki_categories'->>'same')::int$x$, 'n=1');
+  perform pg_temp.q('R550', 'ST: Fehler (unbekannter Autor) rollt alles zurück', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd","name":"UAT Rollback","st_only":false}],"session_notes":[{"id":"efefefef-efef-4fef-8fef-efefefefefef","session_number":1,"author_id":"33333333-3333-3333-3333-333333333333","body":"x"}]}}'::jsonb, true))::text::int$x$, 'err');
+  perform pg_temp.q('R551', 'ST: nach dem Fehler fehlt die zweite Kategorie', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Rollback'$x$, 'n=0');
+  perform pg_temp.q('R552', 'ST: profiles in der Datei ändern keine Rolle', st, 'authenticated', format($x$select (public.restore_backup(%L::jsonb, true)->'skipped')::text::int$x$, '{"format":"kbn-backup/1","tables":{"profiles":[{"id":"' || p1 || '","display_name":"X","role":"st"}]}}'), 'n=0|err');
+  perform pg_temp.q('R553', 'Spieler 1 ist weiter Spieler', st, 'authenticated', format($x$select count(*) from public.profiles where id = %L and role = 'st'$x$, p1), 'n=0');
+
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
   into rep from pg_temp.res;

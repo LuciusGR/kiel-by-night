@@ -30,6 +30,8 @@ rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), s
   "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
 // Realtime: Abos merken, damit ein Test ein Ereignis auslösen kann (window.__rt.forEach(f => f()))
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
+// restore_backup (seit 1.61.0): Aufrufe merken, Antwort wie die Datenbankfunktion (window.__RESTORE_FAIL setzt einen Fehler)
+rep('if (name === "return_character") {', 'if (name === "restore_backup") { (window.__rpcs = window.__rpcs || []).push({ name, apply: args.p_apply, format: args.p_data && args.p_data.format }); if (window.__RESTORE_FAIL) return { data: null, error: { message: window.__RESTORE_FAIL } }; return { data: { applied: args.p_apply, tables: { wiki_pages: { in_file: 3, new: 1, changed: 1, same: 1, examples: [{ art: "neu", name: "Seite A" }, { art: "geändert", name: "Seite B" }] }, sessions: { in_file: 0, new: 0, changed: 0, same: 0, examples: [] } }, skipped: ["scenes"] }, error: null }; } if (name === "return_character") {');
 const cyto = fs.readFileSync(HERE + "/node_modules/cytoscape/dist/cytoscape.min.js", "utf8");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
 const MANUAL_FILE = fs.readFileSync(REPO + "/docs/Benutzerhandbuch.md", "utf8");
@@ -2250,6 +2252,25 @@ T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhal
   assert.ok(m.nav >= 47.5, "Reiter " + m.nav); assert.ok(m.pad >= 60, "scroll-padding-bottom " + m.pad); assert.equal(m.tabs, 1, "Unterreiter einzeilig");
   const d = await openApp("st", "play", { wait: 1000 }); const sz = await d.evaluate(() => [...document.querySelectorAll(".boxes button")].map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
   assert.ok(sz.length > 0 && sz.every(v => v >= 24), "Kästchen " + sz.join(",")); await d.close(); return p;
+});
+T("U374", "Storyteller", "Sicherung wiederherstellen: Datei wählen löst nur den Trockenlauf aus, die Vorschau zeigt neu/überschrieben mit Beispielen, erst „Jetzt einspielen“ (mit Rückfrage) schreibt; falsche Datei und Fehler werden gemeldet; Spieler sehen den Block nicht", async () => {
+  const p = await openApp("st", "st/group");
+  const good = { name: "s.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "kbn-backup/1", created_at: "2026-12-01T00:00:00Z", tables: { wiki_pages: [] } })) };
+  await p.setInputFiles("#restore-file", { name: "x.json", mimeType: "application/json", buffer: Buffer.from("kein json") }); await p.waitForTimeout(300); assert.match(await p.locator('[data-admin="restore"]').innerText(), /kein gültiges JSON/);
+  await p.setInputFiles("#restore-file", { name: "y.json", mimeType: "application/json", buffer: Buffer.from('{"format":"anders","tables":{}}') }); await p.waitForTimeout(300); assert.match(await p.locator('[data-admin="restore"]').innerText(), /keine Sicherung dieser Seite/);
+  assert.equal((await p.evaluate(() => window.__rpcs || [])).length, 0, "falsche Dateien erreichen die Datenbank nicht");
+  await p.setInputFiles("#restore-file", good); await p.locator('[data-restore="summary"]').waitFor();
+  assert.deepEqual(await p.evaluate(() => window.__rpcs), [{ name: "restore_backup", apply: false, format: "kbn-backup/1" }], "nur Trockenlauf");
+  assert.match(await p.locator('[data-restore="summary"]').innerText(), /1 Einträge wären neu, 1 würden überschrieben\. Es wurde nichts geändert/);
+  const row = p.locator('[data-restore-row="wiki_pages"]'); assert.match(await row.innerText(), /3\s+1\s+1\s+1/); assert.match(await row.innerText(), /neu: Seite A · geändert: Seite B/); assert.equal(await p.locator('[data-restore-row="sessions"]').count(), 0, "leere Tabellen ausgeblendet"); assert.match(await p.locator('[data-admin="restore"]').innerText(), /fehlen: scenes/);
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Abbrechen" }).click(); await p.waitForTimeout(200); assert.equal((await p.evaluate(() => window.__rpcs)).length, 1, "Abbrechen schreibt nicht");
+  await p.evaluate(() => { window.__RESTORE_FAIL = "insert or update on table \"session_notes\" violates foreign key (Tabelle session_notes)"; });
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Jetzt einspielen" }).click(); await p.locator('[data-restore="error"]').waitFor(); assert.match(await p.locator('[data-restore="error"]').innerText(), /Nichts wurde geändert\. Fehler: .*session_notes/);
+  await p.evaluate(() => { window.__RESTORE_FAIL = null; }); await p.setInputFiles("#restore-file", good); await p.locator('[data-restore="summary"]').waitFor();
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Jetzt einspielen" }).click(); await p.locator('[data-restore="done"]').waitFor();
+  assert.match(await p.locator('[data-restore="done"]').innerText(), /Wiederhergestellt: 1 neu, 1 überschrieben/);
+  assert.deepEqual((await p.evaluate(() => window.__rpcs)).map(r => r.apply), [false, true, false, true]);
+  const q = await openApp("player", "start"); await q.evaluate(() => { location.hash = "#st/group"; }); await q.waitForTimeout(500); assert.equal(await q.locator("#restore-file").count(), 0); await q.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
