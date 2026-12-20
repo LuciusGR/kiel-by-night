@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
   const docIds = [...new Set((l.data ?? []).map((x: any) => x.document_id))];
   let documents: any[] = [];
   if (docIds.length) {
-    const d = await sb.from("documents").select("id,title,description,storage_path,file_name,content_type,size_bytes,draft,uploader_id,created_at").in("id", docIds).order("id");
+    const d = await sb.from("documents").select("id,title,description,storage_path,file_name,content_type,size_bytes,draft,folder,tags,uploader_id,created_at").in("id", docIds).order("id");
     if (d.error) return json(500, { ok: false, error: d.error.message });
     let total = 0;
     for (const doc of d.data ?? []) {
