@@ -39,8 +39,8 @@ Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klap
 
 ## 2b. App und Benachrichtigungen (seit 1.68.0)
 
-- **App installieren:** Am Handy und in Chrome oder Edge am Computer bietet das Menü „App installieren“ an. Am iPhone: in Safari Teilen, dann „Zum Home-Bildschirm“. Danach öffnet sich die Seite wie eine App ohne Browserleiste.
-- **Benachrichtigungen:** Im Menü „Benachrichtigungen: aus“ antippen und erlauben. Das gilt nur für dieses Gerät. „Probe senden“ prüft, ob es ankommt; „Benachrichtigungen: an“ schaltet sie wieder ab. Am iPhone geht das erst, nachdem die Seite zum Home-Bildschirm hinzugefügt wurde. Wurde die Erlaubnis im Browser abgelehnt, muss sie dort in den Seiteneinstellungen wieder erlaubt werden. Beim Abmelden wird das Gerät abgemeldet.
+- **App installieren:** Am Handy und in Chrome oder Edge am Computer bietet das Menü „App installieren“ an; erscheint der Dialog nicht, zeigt der Knopf den Weg über das Browser-Menü (⋮, „App installieren“). Am iPhone: in Safari Teilen, dann „Zum Home-Bildschirm“. Danach öffnet sich die Seite wie eine App ohne Browserleiste.
+- **Benachrichtigungen:** Im Menü „Benachrichtigungen: aus“ antippen und erlauben. Das gilt nur für dieses Gerät. „Benachrichtigungen: an“ schaltet sie wieder ab. Am iPhone geht das erst, nachdem die Seite zum Home-Bildschirm hinzugefügt wurde. Wurde die Erlaubnis im Browser abgelehnt, muss sie dort in den Seiteneinstellungen wieder erlaubt werden. Beim Abmelden wird das Gerät abgemeldet.
 - **Wann kommt eine Meldung:** Wenn der Storyteller bei einer Session ein neues oder geändertes Spieldatum speichert und „Spieler per Push informieren“ angehakt lässt. Ihr seht die Meldung nur, wenn ihr die Session sehen dürft (optionale Spieler nur, wenn der ST sie hinzugefügt hat). Tippen führt zu den Sessions.
 
 ## 3. Übersicht

@@ -33,4 +33,5 @@ const ev = (extra = {}) => { const p = []; return Object.assign({ waitUntil: x =
   const { h, opened } = boot([{ url: "https://anders.example/", focus() {} }, win]); const e = ev({ notification: { close() {}, data: { url: "#sessions" } } });
   h.notificationclick(e); await e.done(); assert.equal(foc, 1); assert.deepEqual(nav, ["https://luciusgr.github.io/kiel-by-night/#sessions"]); assert.equal(opened.length, 0);
 }
-console.log("push_sw_test: 4 Gruppen bestanden");
+{ const { h } = boot(); assert.equal(typeof h.fetch, "function", "fetch-Handler vorhanden (Installierbarkeit Android)"); let responded = false; h.fetch({ respondWith() { responded = true; } }); assert.equal(responded, false, "kein respondWith"); }
+console.log("push_sw_test: 5 Gruppen bestanden");
