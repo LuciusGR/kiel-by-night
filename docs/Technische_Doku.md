@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.67.1 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.68.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -244,6 +244,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten (nur Daten; durch `20261213130000` ersetzt) |
 | `20261217120000_dice_log_v1_30.sql` | Tabellen `dice_rolls` und `dice_requests` mit Rechten, 6 Policies, Trigger `dice_rolls_check`, Realtime (nur Schema, keine Daten) |
 | `20261219210000_wiki_export_grants_v1_51.sql` | SELECT auf `wiki_categories` und `wiki_pages` für `service_role` (Edge Function `wiki-export`), Spalte `wiki_pages.kanonisch`, Trigger `wiki_pages_guard_visibility` erweitert, Policies unverändert |
+| `20261220170000_push_v1_68.sql` | Tabelle `push_subscriptions` (Geräte für Push; Policies: nur eigene lesen und löschen, Anlegen nur über `push_subscribe`), Funktion `push_subscribe` (authenticated, übernimmt ein Gerät von einem anderen Konto), Funktion `push_recipients(n, except_user)` (nur `service_role`), Rechte für `service_role` auf `push_subscriptions` (SELECT, DELETE) und `sessions` (SELECT); jetzt 81 Policies |
 | `20261219230000_player_kind_v1_55.sql` | Spalte `profiles.player_kind`, Tabelle `session_attendees` (3 Policies), Funktion `session_visible(int)`; Policies von `sessions`, `session_notes`, `session_info`, `session_rsvps` prüfen sie. Policies 76 → 79, Funktionsrechte 5 → 6 |
 | `20261219200000_session_desires_v1_50.sql` | Spalte `desires` in `session_rsvps` (Freitext, höchstens 300 Zeichen, Rechte unverändert) |
 | `20261218060000_session_rsvp_v1_32.sql` | Tabelle `session_rsvps` mit Rechten (SELECT, INSERT, UPDATE, DELETE für `authenticated`, `anon` ohne), 4 Policies. Policies 75 → 79 (nur Schema, keine Daten) |
@@ -387,6 +388,16 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 - **Stapel:** `buildBatch()` ordnet `npc_create`, `npc_update`, `rel_create`, `rel_update`, `rel_delete`, `npc_delete` und fügt `hinweise` bei. „Stapel kopieren“ schreibt Text mit JSON-Block in die Zwischenablage (Rückfall: Datei). „Als übernommen markieren“ setzt `status = 'applied'` und `applied_at`, danach lädt die Karte Notion frisch (`reload()`); „wieder öffnen“ stellt `pending` her.
 - **Ohne Migration:** `loadChanges()` scheitert, die Karte zeigt „Änderungspuffer nicht verfügbar“ und bleibt lesbar.
 
+### 4.16b App und Push (seit 1.68.0)
+
+- **Installierbar:** `web/manifest.webmanifest` (Name, `standalone`, Farben `#0e1a22`, Symbole 192, 512 und maskable unter `web/icons/`), Verweise in `index.html`. `web/sw.js` ist der Service Worker (nur `push` und `notificationclick`, kein fetch-Handler und kein Cache, damit Updates über die Versionsnummer in den Importen sofort ankommen). Registrierung in `push.js` (`registerSW()`), die Seite läuft auf GitHub Pages im Unterordner, deshalb nur relative Pfade.
+- **Browser-Seite:** `web/js/push.js` (`pushState()`, `enablePush()`, `disablePush()`, `sendTestPush()`, `notifySession()`, Installations-Ereignis), Knöpfe im Konto-Menü (`appButtons()` in `app.js`). Push wird nur angeboten, wo `serviceWorker`, `PushManager` und `Notification` da sind; am iPhone nur im installierten Zustand.
+- **Daten:** `push_subscriptions` (ein Gerät = ein Endpunkt, unique). Angelegt über `push_subscribe()` (security definer, Mitglied nötig); gehört der Endpunkt schon einem anderen Konto, wechselt er den Besitzer. Abmelden löscht das Gerät.
+- **Versand:** Edge Function `push` (JWT-Prüfung am Gateway aus, die Function prüft per `auth.getUser()` und `is_member()`). Aktionen: `key` (öffentlicher VAPID-Schlüssel), `test` (an die eigenen Geräte), `session` (nur ST; Empfänger aus `push_recipients(n, except_user)` nach den Regeln von `session_visible`, ohne den Absender). Versand mit `web-push` 3.6.7, TTL 24 Stunden; 404 und 410 löschen das Gerät. Nutzlast: Titel, kurzer Text, Ziel (`#sessions`), nie Spielinhalte.
+- **Auslöser:** `sessions.js`, Speichern von Titel und Datum: Häkchen „Spieler per Push informieren“ (nur ST, Standard an) und neues oder geändertes Datum.
+- **Einrichten (einmalig, macht der Nutzer):** (1) `node tools/vapid-keys.mjs` ausführen. (2) Supabase → Edge Functions → Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, optional `VAPID_SUBJECT` (`mailto:` oder `https:`; Standard ist die Repo-Adresse). (3) Function `push` deployen (JWT-Prüfung aus, steht in `supabase/config.toml`). (4) Migration läuft beim Merge über `migrate.yml`.
+- **Tests:** R542 bis R557 (Rechte), F90 bis F98 (Function, `web-push` als Attrappe), U382 (Browser, Service Worker im Test blockiert und per Attrappe ersetzt), `tests/push_sw_test.mjs` (Service Worker in Node).
+
 ## 10. Tests
 
 | Test | Aufruf | Prüft |
@@ -479,3 +490,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **20.12.2026 (Version 1.57.0):** Workflow `migrate.yml` und `tools/db-migrate-pending.mjs` spielen offene Migrationen beim Merge nach `main` automatisch ein (Abschnitt 4.11).
 - **20.12.2026 (Version 1.64.0):** Kontoverwaltung für den ST: Edge Function `account-admin`, Migration `20261220150000_account_admin_v1_61`, Oberfläche in „Gruppe“ (Abschnitt 4.1).
 - **20.12.2026 (Version 1.63.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U378, `doc_filter_test.mjs`.
+- **20.12.2026 (Version 1.68.0):** App-Installation (Manifest, `sw.js`) und Push-Benachrichtigungen: Edge Function `push`, Migration `20261220170000`, `push.js`, Abschnitt 4.16b.

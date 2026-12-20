@@ -1,0 +1,16 @@
+{
+  "name": "Kiel by Night",
+  "short_name": "Kiel by Night",
+  "description": "Chronik, Charakterbögen und Sessions für Kiel by Night (VTM V5)",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1a22",
+  "theme_color": "#0e1a22",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

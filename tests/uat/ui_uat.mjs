@@ -66,7 +66,7 @@ const live = [];
 // Konto-Menü (seit 1.59.0 auf allen Breiten): öffnet es, falls es noch zu ist
 async function acct(p) { const t = p.locator(".who-toggle"); if (await t.isVisible() && (await t.getAttribute("aria-expanded")) !== "true") await t.click(); }
 async function openApp(role, hash = "start", o = {}) {
-  const page = await browser.newPage({ viewport: o.viewport || { width: 1280, height: 900 }, colorScheme: o.scheme || "light", acceptDownloads: false, hasTouch: !!o.touch });
+  const page = await browser.newPage({ viewport: o.viewport || { width: 1280, height: 900 }, colorScheme: o.scheme || "light", acceptDownloads: false, hasTouch: !!o.touch, serviceWorkers: "block" });
   // Das Würfel-Overlay fängt seit 1.44.0 Klicks ab und bleibt bis zum nächsten Klick stehen. Tests, die nur würfeln, laufen deshalb mit „Bewegung reduzieren“ (keine Animation); nur o.motion zeigt sie (U341).
   if (!o.motion) await page.emulateMedia({ reducedMotion: "reduce" });
   page.errors = []; page.logs = [];
@@ -2420,6 +2420,19 @@ T("U381", "Spielabend", "Regelkarte 1.67.0: lädt erst beim Suchen, findet nach 
   const e = await openApp("st", "play", { wait: 800, init: "window.__RULES_MODE = 'error'" }); await e.locator("#rules-q").focus(); await e.waitForTimeout(500);
   assert.match(await e.locator('[data-play-rules] [role="alert"]').innerText(), /Regeln konnten nicht gelesen werden: Das Brain hat noch keine Regelseiten geliefert/); await e.close();
   const q = await openApp("player", "play"); assert.equal(await q.locator("[data-play-rules]").count(), 0); await q.close(); return p;
+});
+const FAKE_SW = `Object.defineProperty(navigator, "serviceWorker", { value: { register: async () => ({ pushManager: { getSubscription: async () => null } }), addEventListener() {} } }); Object.defineProperty(Notification, "permission", { get: () => "default" });`;
+T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
+  const p = await openApp("st", "sessions", { defaultStyle: true, wait: 1000, init: FAKE_SW });
+  const man = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { href: l.getAttribute("href"), j: await r.json(), theme: document.querySelector('meta[name="theme-color"]').content, apple: !!document.querySelector('link[rel="apple-touch-icon"]') }; });
+  assert.equal(man.href, "manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
+  for (const i of man.j.icons) assert.ok(fs.existsSync(path.join(WEB, i.src)), "Datei " + i.src); assert.ok(fs.existsSync(path.join(WEB, "icons/apple-touch-icon.png")));
+  assert.ok(fs.existsSync(path.join(WEB, man.j.start_url === "./" ? "index.html" : man.j.start_url)));
+  const sw = await p.evaluate(async () => { const r = await fetch("sw.js"); return { ok: r.ok, t: await r.text() }; }); assert.ok(sw.ok && /addEventListener\("push"/.test(sw.t) && /notificationclick/.test(sw.t));
+  await p.locator(".who-toggle").click(); await p.waitForTimeout(500);
+  assert.ok((await p.locator('[data-app="push-on"], [data-app="denied"], [data-app="push-off"], [data-app="ios-hint"]').count()) >= 1, "Menü zeigt Benachrichtigungen");
+  await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
+  const q = await openApp("player", "sessions", { defaultStyle: true, wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });

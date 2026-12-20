@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
-const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply"), "account-admin": load("account-admin") };
+fs.writeFileSync(OUT + "/web-push-stub.mjs", 'export default { setVapidDetails(s, pub, prv) { globalThis.__push.vapid = { s, pub, prv }; }, async sendNotification(sub, msg, opt) { globalThis.__push.sent.push({ sub, msg, opt }); const f = globalThis.__push.fail && globalThis.__push.fail[sub.endpoint]; if (f) { const e = new Error("push"); e.statusCode = f; throw e; } return { statusCode: 201 }; } };');
+const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js").replace("npm:web-push@3.6.7", "./web-push-stub.mjs")); return f; };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply"), "account-admin": load("account-admin"), "push": load("push") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
@@ -29,6 +30,8 @@ async function scenario(id, fn, name, opts, run) {
       if (tok === "good-player") return J(200, { id: "22222222-2222-2222-2222-222222222222", aud: "authenticated", email: "p@x" });
       return J(401, { msg: "invalid JWT", code: 401 });
     }
+    if (url.startsWith(URL_ + "/rest/v1/rpc/is_member")) return J(200, tok === "good-st" || tok === "good-player");
+    if (url.startsWith(URL_ + "/rest/v1/rpc/push_recipients")) { writes.push({ table: "rpc:push_recipients", body: JSON.parse(init.body) }); return J(200, o.targets || []); }
     if (url.startsWith(URL_ + "/rest/v1/rpc/is_st")) return o.isStError ? J(500, { message: "boom" }) : J(200, tok === "good-st");
     if (url.startsWith(URL_ + "/rest/v1/brain_cache")) {
       if (method === "GET") return J(200, o.cache ? [o.cache] : []);
@@ -50,7 +53,7 @@ async function scenario(id, fn, name, opts, run) {
       if (method === "PUT") return o.updateError ? J(404, { msg: "User not found" }) : J(200, { id: idm[1] });
       if (method === "DELETE") return J(200, {});
     }
-    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes|wiki_categories|wiki_pages)/);
+    const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes|wiki_categories|wiki_pages|sessions|push_subscriptions)/);
     if (tm) {
       const tb = tm[1];
       if (method === "GET") return J(200, o.tables[tb] || []);
@@ -293,6 +296,32 @@ await scenario("F89", "account-admin", "Unbekanntes Konto: 404; unbekannte Aktio
   const r = await call(aa("good-st", { action: "set_password", id: OTHER, password: pw })); assert.equal(r.status, 404); assert.ok(!(await r.text()).includes(pw));
   assert.equal((await call(aa("good-st", { action: "loeschen", id: OTHER }))).status, 400); assert.equal((await call(aa("good-st", "{kaputt"))).status, 400);
 });
+// ---- push ----
+const VAPID = { VAPID_PUBLIC_KEY: "B".repeat(87), VAPID_PRIVATE_KEY: "k".repeat(43) };
+const dev = (id, ep) => ({ id, user_id: "22222222-2222-2222-2222-222222222222", endpoint: "https://push.example/" + ep, p256dh: "p".repeat(30), auth: "a".repeat(16) });
+const withPush = async fn => { globalThis.__push = { sent: [], fail: {} }; await fn(globalThis.__push); };
+await scenario("F90", "push", "Ohne Anmeldung: 401; kein Mitglied wäre 403; GET: 405", { env: VAPID }, async ({ call }) => { assert.equal((await call(post(null, { action: "key" }))).status, 401); assert.equal((await call({ method: "GET" })).status, 405); });
+await scenario("F91", "push", "Ohne VAPID-Secrets: 503 vapid_missing", {}, async ({ call }) => { const r = await call(post("good-player", { action: "key" })); assert.equal(r.status, 503); assert.equal((await js(r)).error, "vapid_missing"); });
+await scenario("F92", "push", "Mitglied holt den öffentlichen Schlüssel (nie den privaten)", { env: VAPID }, async ({ call }) => { const r = await call(post("good-player", { action: "key" })); const tx = await r.text(); assert.equal(r.status, 200); assert.ok(tx.includes(VAPID.VAPID_PUBLIC_KEY)); assert.ok(!tx.includes(VAPID.VAPID_PRIVATE_KEY)); });
+await scenario("F93", "push", "Unbekannte Aktion: 400", { env: VAPID }, async ({ call }) => { assert.equal((await call(post("good-player", { action: "x" }))).status, 400); });
+await scenario("F94", "push", "Spieler darf keine Session-Meldung auslösen: 403, nichts gesendet", { env: VAPID, targets: [dev("d1", "a")] }, async ({ call, writes }) => withPush(async P => {
+  assert.equal((await call(post("good-player", { action: "session", number: 3 }))).status, 403); assert.equal(P.sent.length, 0); assert.ok(!writes.some(w => w.table === "rpc:push_recipients"));
+}));
+await scenario("F95", "push", "ST: Session-Meldung geht an die Empfänger (ohne den Absender), Text mit Titel und Datum", { env: VAPID, tables: { sessions: [{ number: 3, title: "Hafennacht", play_date: "2027-01-09" }] }, targets: [dev("d1", "a"), dev("d2", "b")] }, async ({ call, writes }) => withPush(async P => {
+  const r = await call(post("good-st", { action: "session", number: 3 })); const j = await js(r);
+  assert.equal(r.status, 200); assert.equal(j.sent, 2); assert.equal(P.sent.length, 2);
+  const rc = writes.find(w => w.table === "rpc:push_recipients"); assert.equal(rc.body.n, 3); assert.equal(rc.body.except_user, "11111111-1111-1111-1111-111111111111");
+  const m = JSON.parse(P.sent[0].msg); assert.match(m.title, /Session 3: Hafennacht/); assert.match(m.body, /09\.01\.2027/); assert.equal(m.url, "#sessions"); assert.equal(P.vapid.pub, VAPID.VAPID_PUBLIC_KEY);
+}));
+await scenario("F96", "push", "Abgelaufene Geräte (410) werden gelöscht, andere Fehler nur gezählt", { env: VAPID, tables: { sessions: [{ number: 3, title: "", play_date: null }] }, targets: [dev("d1", "a"), dev("d2", "b"), dev("d3", "c")] }, async ({ call, writes }) => withPush(async P => {
+  P.fail["https://push.example/a"] = 410; P.fail["https://push.example/b"] = 500;
+  const j = await js(await call(post("good-st", { action: "session", number: 3 }))); assert.equal(j.sent, 1); assert.equal(j.failed, 1); assert.equal(j.removed, 1);
+  assert.ok(writes.some(w => w.table === "push_subscriptions"), "Löschaufruf");
+}));
+await scenario("F97", "push", "Ungültige Session-Nummer: 400; unbekannte Session: 404", { env: VAPID }, async ({ call }) => { assert.equal((await call(post("good-st", { action: "session", number: "x" }))).status, 400); assert.equal((await call(post("good-st", { action: "session", number: 7 }))).status, 404); });
+await scenario("F98", "push", "Probe geht nur an die eigenen Geräte", { env: VAPID, tables: { push_subscriptions: [dev("d1", "a")] } }, async ({ call, calls }) => withPush(async P => {
+  const j = await js(await call(post("good-player", { action: "test" }))); assert.equal(j.sent, 1); assert.ok(calls.some(c => c.includes("push_subscriptions") && c.includes("user_id=eq.22222222")), calls.join("\n"));
+}));
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);
 console.log(`\nSUMMARY total=${results.length} pass=${results.filter(r => r.status === "PASS").length} fail=${results.filter(r => r.status === "FAIL").length}`);

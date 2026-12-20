@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 20.12.2026 · gilt für Website-Version 1.67.1
+Stand: 20.12.2026 · gilt für Website-Version 1.68.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -36,6 +36,12 @@ Der Bereich **Anleitung** zeigt dieses Handbuch. Er lädt es bei jedem Öffnen f
 ## 2a. Suche
 
 Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klappt das Suchfeld aus, Begriff eingeben und Enter, Esc klappt es ein) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Die Suche versteht Wortanfänge und Beugung („Haus“ findet auch „Häuser“, „Hafen“ findet „Hafenamt“). Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
+
+## 2b. App und Benachrichtigungen (seit 1.68.0)
+
+- **App installieren:** Am Handy und in Chrome oder Edge am Computer bietet das Menü „App installieren“ an. Am iPhone: in Safari Teilen, dann „Zum Home-Bildschirm“. Danach öffnet sich die Seite wie eine App ohne Browserleiste.
+- **Benachrichtigungen:** Im Menü „Benachrichtigungen: aus“ antippen und erlauben. Das gilt nur für dieses Gerät. „Probe senden“ prüft, ob es ankommt; „Benachrichtigungen: an“ schaltet sie wieder ab. Am iPhone geht das erst, nachdem die Seite zum Home-Bildschirm hinzugefügt wurde. Wurde die Erlaubnis im Browser abgelehnt, muss sie dort in den Seiteneinstellungen wieder erlaubt werden. Beim Abmelden wird das Gerät abgemeldet.
+- **Wann kommt eine Meldung:** Wenn der Storyteller bei einer Session ein neues oder geändertes Spieldatum speichert und „Spieler per Push informieren“ angehakt lässt. Ihr seht die Meldung nur, wenn ihr die Session sehen dürft (optionale Spieler nur, wenn der ST sie hinzugefügt hat). Tippen führt zu den Sessions.
 
 ## 3. Übersicht
 
@@ -113,6 +119,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 
 ## 5. Sessions
 
+- **Push (nur ST):** Beim Speichern von Titel und Spieldatum informiert das Häkchen „Spieler per Push informieren“ (Standard an) alle, die die Session sehen dürfen, wenn das Datum neu oder geändert ist (Abschnitt 2b).
 - Jede Session ist eine **aufklappbare Zeile** in der Liste (neueste oben). Ein Klick auf die Zeile zeigt ihren Inhalt direkt darunter, ein zweiter Klick schließt sie. Es ist immer höchstens eine Session offen, die Liste bleibt also auch bei vielen Sessions kurz. Beim Öffnen der Seite ist die neueste Session aufgeklappt. In der Zeile stehen Titel, Spieldatum, ob eine Zusammenfassung vorliegt und die Zahl der Notizen. **Jede Person schreibt ihren eigenen Abschnitt**, alle können mitlesen. Der eigene Abschnitt steht oben. Öffnest du eine Session, springt die Seite an ihren Anfang.
 - **Abschnitte aufklappen:** In einer geöffneten Session ist jeder Abschnitt eine eigene Zeile mit Autor, Datum und dem Anfang des Textes. Ein Klick klappt den Abschnitt auf, ein zweiter wieder zu. Anfangs sind alle zu, so bleibt auch eine Session mit langen Notizen übersichtlich. „Bearbeiten“ steht im aufgeklappten Abschnitt.
 - **Neue Notiz:** Session-Nummer und Text eingeben, „Speichern“. Mit „Eigenen Abschnitt schreiben“ legst du einen Abschnitt in der geöffneten Session an. Hast du dort schon einen, heißt der Knopf „Weiteren Abschnitt schreiben“.
@@ -360,3 +367,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **22.10.2026 (Version 1.5):** Chroniken, Kapitel, Zusammenfassungen und Szenenkarten (Abschnitte 5, 5a, 10 und 11).
 - **21.10.2026 (Version 1.4):** Suche auf den Karten zeigt alle Treffer als aufklappbare Liste (Abschnitt 7). „Auf Spielerkarte“ überträgt keinen Typ mehr (Abschnitt 10).
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung für Bögen und Spielerkarte, ST als Administrator.
+- **20.12.2026 (Version 1.68.0):** Neuer Abschnitt 2b: App installieren und Push-Benachrichtigungen; Session-Datum mit Push-Häkchen (Abschnitt 5).
