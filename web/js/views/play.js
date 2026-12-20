@@ -151,7 +151,7 @@ registerView("play", async m => {
   }
   drawFoes();
 
-  // ---------- Initiative-Reihenfolge (seit 1.61.0): V5 Grundregelwerk S. 300, Wert = Composure + Awareness, je Session im Browser des ST ----------
+  // ---------- Initiative-Reihenfolge (seit 1.62.0): V5 Grundregelwerk S. 300, Wert = Composure + Awareness, je Session im Browser des ST ----------
   const initKey = "kbn-init:" + num, initBox = h("div", { class: "panel stack", "data-play-init": "1" });
   let ini = (() => { try { const x = JSON.parse(store(initKey)); return x && Array.isArray(x.list) ? { round: x.round | 0 || 1, list: x.list } : { round: 1, list: [] }; } catch (_) { return { round: 1, list: [] }; } })();
   function drawInit() {

@@ -3,8 +3,21 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.61.0 – 20.12.2026
+## 1.62.0 – 20.12.2026
 - **Spielabend: Initiative-Reihenfolge für Konflikte.** Neuer Block „Initiative“ unter der Coterie (nur ST). Nach der alternativen Initiative des V5 Grundregelwerks (S. 300): Wert = Composure + Awareness, kein Wurf, höchster Wert zuerst; bei Gleichstand Spielercharakter vor SPC, Vampir vor Sterblichem, höhere Composure, dann ein beim Anlegen gewürfelter Wert. „Fertig“ markiert, wer gehandelt hat, „am Zug“ zeigt den Nächsten, „Passen“ rückt ans Ende der Runde (spätere Passer vor früheren), „Nächste Runde“ setzt zurück. „Coterie übernehmen“ trägt alle Charaktere mit Composure und Awareness vom Bogen ein, andere Teilnehmer trägst du mit Name und Werten ein. Je Session im Browser des ST gespeichert (`kbn-init:<Session>`). Logik `web/js/initiative_logic.js`, Test `tests/initiative_test.mjs` (6 Fälle), Browser U374. Keine Datenbankänderung. Die Seitenangabe stammt aus dem Brain (Seite „erweiterter-konflikt-koerperlich“, Status Entwurf), nicht gegen das PDF geprüft.
+
+## 1.61.0 – 20.12.2026
+- **Untere Leiste am Handy mit vier Hauptzielen plus „Mehr“ (UX-Review v2, N1).** Spieler: Übersicht, Charaktere, Sessions, Spielerkarte. Storyteller: Übersicht, Charaktere, Sessions, Storyteller. Alle anderen Bereiche (Chroniken, Wiki, Dokumente, Würfel, Anleitung, Privat, beim ST auch Spielerkarte) liegen im „Mehr“-Blatt, das mit Esc oder Tipp außerhalb schließt. Am Desktop bleiben alle Reiter wie bisher, das Wischen zwischen Bereichen geht weiter durch alle Bereiche. Chroniken und Anleitung sind noch eigene Bereiche (kein Zusammenlegen in diesem Schritt).
+- **Übersicht am Handy (Ü1):** Der eigene Charakter steht direkt unter dem nächsten Termin.
+- **Bogen (C2, C3):** Feste Statusleiste mit Hunger, Willpower und Health beim Scrollen; die Schnellleiste ordnet ihre Knöpfe am Handy in ein festes Raster.
+- **Würfelprotokoll am Handy (D1):** Protokoll zuerst, die Formulare des ST hinter „Würfe auslösen“.
+- **Karte am Handy (K2):** Layout, Symbolstil, Brain-Neuladen und Herunterladen hinter einem Knopf „Werkzeuge“.
+- **Reiter „Würfel“ nur noch für den ST (V2).** Spieler würfeln im Bogen und sehen dort den Block „Würfelprotokoll der Gruppe“ (letzte 8 Würfe live, „Ganzes Protokoll“ öffnet den Bereich, der unter `#dice` für alle erreichbar bleibt). Test U375.
+- **Wischen mit Animation:** Beim Wischen folgt der Inhalt dem Finger (mit Widerstand), blendet bei Loslassen in Wischrichtung aus und rastet von der Gegenseite ein; ein zu kurzer Zug springt zurück. Mit „Bewegung reduzieren“ wird nur der Bereich gewechselt. Test U376.
+- Nur Oberfläche, keine Datenbankänderung. Hilfsfunktion `nav()` in den Tests öffnet bei Bedarf „Mehr“, neu U374.
+
+## 1.60.1 – 20.12.2026
+- **Merge-Tor repariert.** `npm test` (`run_parallel.mjs`) bewertete bisher nur die Browser-Fälle; Exit-Codes und Ergebnisse von Versionstest, Rechte-Lauf und Function-Lauf wurden verworfen, deshalb endete der Lauf bei PR 50 mit Exit 0 trotz rotem Versionstest. Neu bewertet `tests/uat/gate.mjs` jeden Teillauf (Exit-Code, fehlende Zusammenfassung, `fail > 0`, `ERR`-Zeilen der Migrationen, abgestürzte Browser-Shards) und gibt die Gründe unter „ROT:“ aus. `run_rls.mjs` endet jetzt bei roten Fällen mit Exit 1. Neuer Test `tests/gate_test.mjs` läuft im Standardlauf mit. Keine Änderung an der Website, keine Datenbankänderung.
 
 ## 1.60.0 – 20.12.2026
 - **Zugänglichkeit nach UX-Review v2.0.0 (N2 bis N6, T1).** Sprunglink „Zum Inhalt“ als erstes Element (WCAG 2.4.1, ohne die Adresse zu ändern). Am Handy bleibt der Fokus über der festen Reiterleiste (`scroll-padding-bottom`, WCAG 2.4.11), die Reiter sind 48 px hoch. Kästchen, Chips, Legendenzeile und Auswahlkästchen sind mindestens 24 px groß (WCAG 2.5.8), das Menü am Desktop 32 px hoch. Beschriftungen, Marken, Reiter und Knöpfe im Rulebook-Stil sind nicht mehr kleiner als 11,5 px. Die Unterreiter des Storyteller-Bereichs stehen am Handy in einer Zeile und lassen sich seitlich schieben. Nur Oberfläche, keine Datenbankänderung. Test U373.
