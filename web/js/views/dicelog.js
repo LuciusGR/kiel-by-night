@@ -60,12 +60,33 @@ export function rollCard(r) {
     ruleLink(r));
 }
 
+// Kurzes Protokoll der Gruppe für den Charakterbogen (UX-Review V2: Spieler haben keinen eigenen Reiter „Würfel“ mehr).
+// Zeigt die letzten Würfe live, „Ganzes Protokoll“ öffnet den Bereich Würfel.
+export function rollLogPanel(limit = 8) {
+  const box = h("div", { class: "stack", "data-sheet-rolllog": "1", "aria-live": "polite" });
+  const panel = h("details", { class: "panel stack no-print roll-log-panel", "data-sec": "Protokoll", open: matchMedia("(max-width:600px)").matches ? null : true },
+    h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfelprotokoll der Gruppe"), box);
+  async function load() {
+    try {
+      await loadRuleLinks();
+      const { data, error } = await sb.from("dice_rolls").select("*").order("created_at", { ascending: false }).limit(limit);
+      if (error) throw error;
+      box.replaceChildren(...((data || []).length ? data.map(rollCard) : [h("div", { class: "muted" }, "Noch kein Wurf. Sobald jemand würfelt, steht er hier für alle.")]),
+        h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => go("dice") }, "Ganzes Protokoll")));
+    } catch (_) { box.replaceChildren(h("div", { class: "muted" }, "Das Würfelprotokoll konnte nicht geladen werden.")); }
+  }
+  load(); watchTables("kbn-sheet-dice", ["dice_rolls"], load);
+  return panel;
+}
+
 registerView("dice", async m => {
   m.append(head("Würfelprotokoll", "Alle Würfe der Gruppe, live. Gewürfelt wird im Charakterbogen (Abschnitt Würfeln)" + (S.isST ? " oder unten für NPCs." : ".")));
   await loadChars().catch(() => {});
   const reqBox = h("div", { class: "stack", "data-dice-requests": "1" }), logBox = h("div", { class: "stack", "data-dice-log": "1", "aria-live": "polite" });
   const stBox = S.isST ? stTools(() => draw()) : null;
-  m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
+  // Handy (UX-Review D1): Protokoll zuerst, die Formulare des Storytellers hinter einer Schublade
+  if (stBox && matchMedia("(max-width:600px)").matches) m.append(reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox, h("details", { class: "st-dice-fold", style: "margin-top:18px" }, h("summary", { class: "btn" }, "Würfe auslösen (Storyteller)"), h("div", { style: "margin-top:10px" }, stBox)));
+  else m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
 
   async function draw() {
     await loadRuleLinks();

@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply") };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply"), "account-admin": load("account-admin") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
@@ -41,6 +41,14 @@ async function scenario(id, fn, name, opts, run) {
       if (method === "GET") return o.storageMissing ? J(404, { message: "not found" }) : new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
       writes.push({ method, table: "storage", url, body: decodeURIComponent(sm[1]) });
       return J(200, { Key: "documents/" + sm[1] });
+    }
+    if (url.startsWith(URL_ + "/auth/v1/admin/users")) {
+      const idm = url.match(/admin\/users\/([0-9a-f-]{36})/), body = init.body ? JSON.parse(init.body) : null;
+      if (method === "GET") return J(200, { users: o.authUsers || [], aud: "authenticated" });
+      writes.push({ method, table: "auth", url, body });
+      if (method === "POST") return o.createError ? J(422, { msg: o.createError, code: "email_exists" }) : J(200, { id: "99999999-9999-4999-8999-999999999999", email: body.email });
+      if (method === "PUT") return o.updateError ? J(404, { msg: "User not found" }) : J(200, { id: idm[1] });
+      if (method === "DELETE") return J(200, {});
     }
     const tm = url.match(/\/rest\/v1\/(player_map_nodes|player_map_edges|map_positions|profiles|characters|document_links|documents|st_map_changes|wiki_categories|wiki_pages)/);
     if (tm) {
@@ -236,6 +244,54 @@ await scenario("F78", "brain-apply", "Token fehlt: 503 mit Hinweis; GitHub lehnt
 });
 await scenario("F79", "brain-apply", "GitHub antwortet 401: 502, Token steht nicht in der Antwort", { env: ENV_GH, gh: 401 }, async ({ call }) => {
   const r = await call(post("good-st", {})); const tx = await r.text(); assert.equal(r.status, 502); assert.match(tx, /dispatch_failed/); assert.ok(!tx.includes(ENV_GH.BRAIN_DISPATCH_TOKEN));
+});
+
+// ---- account-admin ----
+const SELF = "11111111-1111-1111-1111-111111111111", OTHER = "22222222-2222-2222-2222-222222222222";
+const aa = (tok, body) => post(tok, body), pw = "geheim123";
+await scenario("F80", "account-admin", "Ohne Anmeldung, ungültiges JWT oder Spieler: 401/403, keine Konto-Aufrufe", {}, async ({ call, calls }) => {
+  assert.equal((await call(aa(null, { action: "list" }))).status, 401); assert.equal((await call(aa("muell", { action: "list" }))).status, 401); assert.equal((await call(aa("good-player", { action: "list" }))).status, 403);
+  assert.equal((await call({ method: "GET" })).status, 405); assert.ok(!calls.some(c => c.includes("/auth/v1/admin")));
+});
+await scenario("F81", "account-admin", "list: Benutzername aus der Pseudo-Adresse, gesperrt nur bei gültigem banned_until", { authUsers: [{ id: SELF, email: "roland@kbn.invalid", banned_until: null }, { id: OTHER, email: "lukas@kbn.invalid", banned_until: "2999-01-01T00:00:00Z" }, { id: "33333333-3333-4333-8333-333333333333", email: "alt@kbn.invalid", banned_until: "2000-01-01T00:00:00Z" }] }, async ({ call }) => {
+  const j = await js(await call(aa("good-st", { action: "list" }))); assert.deepEqual(j.users.map(u => [u.username, u.banned]), [["roland", false], ["lukas", true], ["alt", false]]);
+});
+await scenario("F82", "account-admin", "create: legt Konto (bestätigt, Adresse @kbn.invalid) und Profil an", {}, async ({ call, writes }) => {
+  const r = await call(aa("good-st", { action: "create", username: " Anna ", password: pw, display_name: "Anna", role: "player", player_kind: "optional" })); const j = await js(r);
+  assert.equal(r.status, 200); assert.equal(j.username, "anna");
+  const u = writes.find(w => w.table === "auth" && w.method === "POST"); assert.equal(u.body.email, "anna@kbn.invalid"); assert.equal(u.body.email_confirm, true);
+  const p = writes.find(w => w.table === "profiles"); assert.deepEqual(p.body, { id: "99999999-9999-4999-8999-999999999999", display_name: "Anna", role: "player", player_kind: "optional" });
+});
+await scenario("F83", "account-admin", "create ST: kein player_kind im Profil", {}, async ({ call, writes }) => {
+  assert.equal((await call(aa("good-st", { action: "create", username: "chef", password: pw, display_name: "Chef", role: "st", player_kind: "optional" }))).status, 200);
+  assert.deepEqual(Object.keys(writes.find(w => w.table === "profiles").body).sort(), ["display_name", "id", "role"]);
+});
+await scenario("F84", "account-admin", "create: ungültiger Benutzername, kurzes Passwort, fehlender Name, falsche Rolle: 400, nichts geschrieben", {}, async ({ call, writes }) => {
+  const ok = { action: "create", username: "anna", password: pw, display_name: "Anna", role: "player" };
+  for (const bad of [{ username: "a!" }, { username: "ab" }, { username: "Anna@x.de" }, { password: "kurz" }, { display_name: " " }, { role: "admin" }]) assert.equal((await call(aa("good-st", { ...ok, ...bad }))).status, 400, JSON.stringify(bad));
+  assert.equal(writes.length, 0);
+});
+await scenario("F85", "account-admin", "create: vergebener Benutzername: 409, kein Profil", { createError: "A user with this email address has already been registered" }, async ({ call, writes }) => {
+  const r = await call(aa("good-st", { action: "create", username: "anna", password: pw, display_name: "Anna", role: "player" })); assert.equal(r.status, 409); assert.equal((await js(r)).error, "username_taken");
+  assert.ok(!writes.some(w => w.table === "profiles"));
+});
+await scenario("F86", "account-admin", "create: scheitert das Profil, wird das Konto wieder gelöscht", { failTable: "profiles" }, async ({ call, writes }) => {
+  const r = await call(aa("good-st", { action: "create", username: "anna", password: pw, display_name: "Anna", role: "player" })); assert.equal(r.status, 500); assert.equal((await js(r)).error, "profile_failed");
+  assert.ok(writes.some(w => w.table === "auth" && w.method === "DELETE" && w.url.includes("99999999-9999-4999-8999-999999999999")));
+});
+await scenario("F87", "account-admin", "set_password: setzt per Admin-API; zu kurz oder ungültige ID: 400", {}, async ({ call, writes }) => {
+  assert.equal((await call(aa("good-st", { action: "set_password", id: OTHER, password: pw }))).status, 200);
+  const w = writes.find(x => x.method === "PUT"); assert.ok(w.url.endsWith(OTHER)); assert.equal(w.body.password, pw);
+  assert.equal((await call(aa("good-st", { action: "set_password", id: OTHER, password: "kurz" }))).status, 400); assert.equal((await call(aa("good-st", { action: "set_password", id: "x", password: pw }))).status, 400);
+});
+await scenario("F88", "account-admin", "ban und unban: ban_duration gesetzt bzw. none; das eigene Konto lässt sich nicht sperren", {}, async ({ call, writes }) => {
+  assert.equal((await call(aa("good-st", { action: "ban", id: SELF }))).status, 400); assert.equal(writes.length, 0);
+  assert.equal((await call(aa("good-st", { action: "ban", id: OTHER }))).status, 200); assert.equal(writes[0].body.ban_duration, "876000h");
+  assert.equal((await call(aa("good-st", { action: "unban", id: OTHER }))).status, 200); assert.equal(writes[1].body.ban_duration, "none");
+});
+await scenario("F89", "account-admin", "Unbekanntes Konto: 404; unbekannte Aktion und kaputtes JSON: 400; Passwort nie in der Antwort", { updateError: true }, async ({ call }) => {
+  const r = await call(aa("good-st", { action: "set_password", id: OTHER, password: pw })); assert.equal(r.status, 404); assert.ok(!(await r.text()).includes(pw));
+  assert.equal((await call(aa("good-st", { action: "loeschen", id: OTHER }))).status, 400); assert.equal((await call(aa("good-st", "{kaputt"))).status, 400);
 });
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);
