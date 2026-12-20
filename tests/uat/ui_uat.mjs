@@ -105,6 +105,8 @@ async function openApp(role, hash = "start", o = {}) {
   return page;
 }
 const nav = async (page, label, wait = 500) => {
+  if (label === "Chroniken") { await nav(page, "Sessions", 300); await page.locator("[data-to-chronicles]").click(); await page.waitForTimeout(wait); return; } // seit 1.69.0 über die Sessions
+  if (label === "Anleitung") { await acct(page); await page.locator("#who-items [data-manual]").click(); await page.waitForTimeout(wait); return; } // seit 1.69.0 im Konto-Menü
   const re = new RegExp("^" + label + "$"), b = page.locator("#nav button", { hasText: re }).first();
   if (await b.isVisible()) await b.click();
   else { await page.locator("#nav .nav-mehr").click(); await page.locator("#more-sheet button", { hasText: re }).click(); } // Handy: Bereich liegt hinter „Mehr“
@@ -175,13 +177,13 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   assert.match(t, /kein Profil/); assert.equal(await p.locator("#nav button").count(), 0);
   return p;
 });
-T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
+T("U04", "Navigation", "ST sieht 7 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
   const p = await openApp("st"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 8 Bereiche (ohne Würfel) plus Privat, aber nicht Storyteller", async () => {
+T("U05", "Navigation", "Spieler sieht 6 Bereiche (ohne Würfel) plus Privat, aber nicht Storyteller", async () => {
   const p = await openApp("player"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Anleitung", "Privat"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
@@ -1080,7 +1082,7 @@ T("U240", "Anleitung", "Tab Anleitung für Spieler und ST: lädt docs/Benutzerha
   let last;
   for (const role of ["player", "st"]) {
     const p = await openApp(role); await nav(p, "Anleitung", 900);
-    assert.equal(await p.locator("#nav [aria-current=page]").innerText(), "Anleitung"); assert.match(await p.locator("main h2").first().innerText(), /Anleitung/);
+    assert.equal(await p.evaluate(() => location.hash), "#manual"); assert.match(await p.locator("main h2").first().innerText(), /Anleitung/);
     assert.deepEqual(p.rawReqs, [RAW_URL]);
     const expected = MANUAL_FILE.split("\n").filter(l => /^## /.test(l)).map(l => l.slice(3).trim());
     assert.deepEqual(await p.locator(".manual-body h3").allInnerTexts(), expected);
@@ -1235,12 +1237,12 @@ T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Kn
 T("U261", "Handy 390 px", "Wischen nach links öffnet den nächsten Reiter, nach rechts den vorigen; am ersten und letzten Reiter passiert nichts, der aktuelle Reiter bleibt in der Leiste sichtbar", async () => {
   const p = await openApp("player", "start", { viewport: PHONE, touch: true });
   await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"]);
-  await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#chronicles", "Chroniken"]);
+  await swipe(p, 300, 80); assert.equal((await curTab(p))[1], "Sessions"); assert.match((await curTab(p))[0], /^#sessions/);
   await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"]);
   await swipe(p, 80, 300); await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#start", "Übersicht"], "am ersten Reiter kein Wechsel");
   await p.evaluate(() => { location.hash = "#private"; }); await p.waitForTimeout(500); await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#private", "Privat"], "am letzten Reiter kein Wechsel");
   assert.ok(await p.evaluate(() => { const n = document.getElementById("nav").getBoundingClientRect(), b = document.querySelector('#nav [aria-current="page"]').getBoundingClientRect(); return b.left >= n.left - 1 && b.right <= n.right + 1; }), "aktueller Reiter sichtbar");
-  await swipe(p, 80, 300); assert.equal((await curTab(p))[1], "Anleitung"); await p.goBack(); await p.waitForTimeout(400); assert.equal((await curTab(p))[1], "Privat", "Wischen steht im Verlauf wie ein Antippen"); return p;
+  await swipe(p, 80, 300); assert.equal((await curTab(p))[1], "Dokumente"); await p.goBack(); await p.waitForTimeout(400); assert.equal((await curTab(p))[1], "Privat", "Wischen steht im Verlauf wie ein Antippen"); return p;
 });
 T("U262", "Handy 390 px", "Kein Wechsel beim Wischen auf der Karte, in einem Eingabefeld, bei kurzer oder senkrechter Bewegung, am Bildschirmrand und bei offenem Dialog", async () => {
   const p = await openApp("player", "map", { viewport: PHONE, touch: true, wait: 1500 });
@@ -2386,11 +2388,11 @@ T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem 
   for (let i = 1; i <= 3; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(300 - i * 40, 500) });
   assert.match(await tf(), /translateX\(-/, "folgt dem Finger: " + await tf()); assert.equal(await p.evaluate(() => document.getElementById("main").classList.contains("swiping")), true);
   await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(60, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(900);
-  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "wechselt zum nächsten Bereich"); assert.equal(await tf(), "", "Transform nach dem Einrasten zurückgesetzt");
+  assert.match(await p.evaluate(() => location.hash), /^#sessions/, "wechselt zum nächsten Bereich"); assert.equal(await tf(), "", "Transform nach dem Einrasten zurückgesetzt");
   // zu kurz: springt zurück
   await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(260, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(250, 500) });
   await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
-  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
+  assert.match(await p.evaluate(() => location.hash), /^#sessions/, "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
   const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
   const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
   assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
@@ -2452,6 +2454,18 @@ T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Ro
   assert.equal(await p.locator('[data-roll-flag="bestial"] [data-rule-link]').innerText(), "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure");
   assert.equal(await p.locator('[data-roll-flag="win"] [data-rule-link]').innerText(), "Regel: Würfelergebnisse und Konsequenzen");
   await p.locator('[data-roll-flag="messy"] [data-rule-link]').click(); await p.waitForTimeout(500); assert.match(await p.evaluate(() => location.hash), new RegExp("wiki.*" + ids[0])); return p;
+});
+T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Reiter Sessions bleibt markiert, Rückweg vorhanden), Anleitung im Konto-Menü statt in der Leiste, Handy-Mehr ohne beide", async () => {
+  const p = await openApp("player", "start");
+  assert.equal(await p.locator("#nav button", { hasText: /^(Chroniken|Anleitung)$/ }).count(), 0, "kein eigener Reiter");
+  await nav(p, "Sessions", 400); await p.locator("[data-to-chronicles]").click(); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash.startsWith("#chronicles")), true); assert.equal((await curTab(p))[1], "Sessions", "Sessions bleibt markiert");
+  assert.match(await p.locator("main h2").first().innerText(), /Chroniken/);
+  await p.locator("[data-to-sessions]").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash.startsWith("#sessions")), true);
+  await acct(p); assert.ok(await p.locator("#who-items [data-manual]").isVisible(), "Anleitung im Menü"); await p.locator("#who-items [data-manual]").click(); await p.waitForTimeout(700);
+  assert.equal(await p.evaluate(() => location.hash), "#manual"); assert.equal(await p.locator("#who-items").isVisible(), false, "Menü schließt");
+  const m = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); await m.locator("#nav .nav-mehr").click();
+  assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); return m;
 });
 // ---------- Ende Würfelprotokoll ----------
 

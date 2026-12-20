@@ -1,6 +1,6 @@
 // Kiel by Night · Session-Notizen: eine Seite pro Session, jede Person schreibt ihren eigenen Abschnitt
 import { h, toast, guard, head, fmtDate, confirmBtn, drafts, bindDraft, plainLinks } from "../lib.js";
-import { sb, S, registerView, setRoute, draftKey, authorName, personName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
+import { sb, S, go, registerView, setRoute, draftKey, authorName, personName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
 import { richText } from "../wikilinks.js";
 import { sceneBlock, resetNpcCache } from "./scenes.js";
 import { notifySession } from "../push.js";
@@ -25,6 +25,7 @@ registerView("sessions", async m => {
   const bMine = h("button", { type: "button", onclick: () => { mine = true; draw(); } }, "Nur meine");
   const tg = h("div", { class: "toggle", role: "group", "aria-label": "Ansicht" }, bAll, bMine);
   m.append(head("Sessions", "Eine Zeile je Session zum Aufklappen. Jede Person schreibt ihren eigenen Abschnitt, alle können mitlesen.", tg,
+    h("button", { class: "btn", type: "button", "data-to-chronicles": "1", onclick: () => go("chronicles") }, "Chroniken"),
     S.isOptional ? null : h("button", { class: "btn primary", type: "button", onclick: () => newSession() }, "Neue Session"),
     h("button", { class: "btn", type: "button", onclick: () => newNote() }, "Neue Notiz")), box);
 

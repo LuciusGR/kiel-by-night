@@ -22,7 +22,7 @@ import "./views/play.js";
 import "./views/dicelog.js";
 import { ST_VIEWS } from "./views/sttabs.js";
 
-const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["chronicles", "Chroniken"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"], ["manual", "Anleitung"]];
+const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"]];
 const VALID = new Set(["start", "chars", "chronicles", "sessions", "scenes", "map", "wiki", "docs", "dice", "search", "manual", "private", "st", "play", "create"]);
 
 // Supabase Auth braucht eine E-Mail als Kennung. Die Gruppe meldet sich mit einem Benutzernamen an, intern wird
@@ -52,7 +52,7 @@ function renderNav() {
   if (!S.isST) items.push(["private", "Privat"]);
   // Handy (bis 600 px): vier Hauptziele je Rolle plus „Mehr“ (Material: 3 bis 5 Ziele, Apple: Überlauf vermeiden). Am Desktop bleiben alle Reiter.
   const PRIMARY = S.isST ? ["start", "chars", "sessions", "st"] : ["start", "chars", "sessions", "map"];
-  const isCur = v => S.view === v || (v === "chars" && S.view === "create");
+  const isCur = v => S.view === v || (v === "chars" && S.view === "create") || (v === "sessions" && S.view === "chronicles"); // Chroniken gehören zu Sessions (1.69.0)
   const more = [];
   for (const [v, l] of items) {
     const prim = PRIMARY.includes(v);
@@ -140,6 +140,7 @@ function renderWho() {
     h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
     themeBtn, fontPicker(),
     appButtons(),
+    h("button", { class: "hbtn", type: "button", "data-manual": "1", onclick: () => { closeWhoMenu(); go("manual"); } }, "Anleitung"),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
     h("button", { class: "hbtn", type: "button", onclick: async () => { try { if (pushSupported()) await disablePush(); } catch (_) { /* Abmelden hat Vorrang */ } await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));
 }

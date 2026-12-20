@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.69.0 – 20.12.2026
+- **Chroniken gehören zu den Sessions, Anleitung im Menü (UX-Review S1, V4).** „Chroniken“ ist kein eigener Reiter mehr: In den Sessions führt der Knopf „Chroniken“ zur Liste, dort bringt „Zu den Sessions“ zurück; der Reiter „Sessions“ bleibt dabei markiert. Die Adresse `#chronicles` und alles darin (Kapitel, Zeitleiste, Anlegen) bleiben unverändert. „Anleitung“ steht im Konto-Menü („Menü“) statt in der Reiterleiste; `#manual` funktioniert weiter. Am Handy hat „Mehr“ dadurch zwei Einträge weniger. Keine Datenbankänderung.
+
 ## 1.68.1 – 20.12.2026
 - **Push: „Probe senden“ scheitert nicht mehr an einer E-Mail-Adresse als Absender.** Stand `VAPID_SUBJECT` als bloße Adresse (ohne `mailto:`) im Secret, warf `web-push` einen Fehler und die Function antwortete ohne CORS-Kopf, der Browser meldete nur „Failed to send a request to the Edge Function“. Die Function setzt `mailto:` jetzt selbst davor, fällt bei Unbrauchbarem auf den Standard zurück und gibt Fehler beim Einrichten als JSON `vapid_invalid` zurück. Keine Datenbankänderung.
 
