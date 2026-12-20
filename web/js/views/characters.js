@@ -1,7 +1,7 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.js";
-import { postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
+import { die, postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
@@ -526,7 +526,7 @@ function dicePanel(s, c, apply) {
   const paintPool = () => { const p = pool(); poolEl.textContent = "Pool " + p + " · davon " + Math.min(s.hunger, p) + " Hunger-Würfel"; };
   for (const el of [a, b, dsel, mod]) el.addEventListener("input", paintPool);
   let last = null, usedWp = false;
-  const dice = (vals, cls, marked) => vals.map((v, i) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + (marked && marked.includes(i) ? " re" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v)));
+  const dice = (vals, cls, marked) => vals.map((v, i) => die(v, cls, marked && marked.includes(i) ? " re" : ""));
   function show(roll, marked) {
     const d = Math.max(0, Math.floor(Number(diff.value)) || 0), r = evaluate(roll, d);
     const verdict = verdictText(r, d);
@@ -546,6 +546,6 @@ function dicePanel(s, c, apply) {
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
         const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
-        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check")),
+        out.replaceChildren(h("div", { class: "dice-row" }, die(v, "hunger")), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check")),
     out);
 }

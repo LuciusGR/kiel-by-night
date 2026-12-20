@@ -1,6 +1,6 @@
 // Symbole und Einblendung der Würfelanimation (web/js/dice_anim.js). Aufruf: node tests/dice_anim_test.mjs
 import assert from "node:assert/strict";
-import { symbolFor, bannerFor, detailFor, rollAnimation } from "../web/js/dice_anim.js";
+import { symbolFor, symbolSvg, dieCaption, bannerFor, detailFor, rollAnimation } from "../web/js/dice_anim.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
@@ -12,6 +12,16 @@ T("Symbole: normal leer, Ankh, Krit; Hunger: Bestie, Ankh, Messy", () => {
   for (const v of [2, 3, 4, 5]) assert.equal(symbolFor("hunger", v), "blank");
   for (const v of [6, 9]) assert.equal(symbolFor("hunger", v), "ankh");
   assert.equal(symbolFor("hunger", 10), "messy");
+});
+T("Protokoll: Symbol-Zeichnung und Beschriftung je Würfel", () => {
+  assert.equal(symbolSvg("blank"), "");
+  for (const k of ["ankh", "crit", "messy", "beast"]) assert.match(symbolSvg(k), /^<svg .*<\/svg>$/);
+  assert.notEqual(symbolSvg("ankh"), symbolSvg("crit"), "Kritisch hat Sterne");
+  assert.equal(dieCaption("normal", 3), "Normaler Würfel: Fehlschlag (leer)");
+  assert.equal(dieCaption("normal", 7), "Normaler Würfel: Erfolg (Ankh)");
+  assert.match(dieCaption("normal", 10), /^Normaler Würfel: Kritischer Erfolg/);
+  assert.match(dieCaption("hunger", 1), /Totenschädel/);
+  assert.match(dieCaption("hunger", 10), /^Hunger-Würfel: Kritischer Erfolg/);
 });
 T("Einblendung folgt dem tatsächlichen Wurf", () => {
   assert.deepEqual(bannerFor({ normal: [7, 2], hunger: [3] }), { text: "1 Erfolg", tone: "win" }, "ohne Schwierigkeit nur die Zahl der Erfolge");

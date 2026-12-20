@@ -17,6 +17,23 @@ export function symbolFor(kind, v) {
   return "blank";
 }
 
+// Kleine SVG-Zeichnung des Symbols für das Protokoll (gleiche Form wie auf dem 3D-Würfel; Farbe = currentColor). Fehlschlag: leer.
+export function symbolSvg(sym) {
+  if (sym === "blank") return "";
+  const ankhPath = '<circle cx="12" cy="6" r="3.9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6.3 12h11.4M12 10.5v12.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
+  const body = sym === "beast"
+    ? '<path d="M6 15C1.8 9 4.2 1.2 12 1.2S22.2 9 18 15l-2.1 3-.3 4.2H8.4L8.1 18Z" fill="currentColor"/><ellipse class="hole" cx="9" cy="10.8" rx="2.1" ry="2.5"/><ellipse class="hole" cx="15" cy="10.8" rx="2.1" ry="2.5"/><path class="hole" d="M12 13.5l-1.2 3h2.4Z"/>'
+    : ankhPath + (sym === "ankh" ? "" : '<path d="M4.8 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6ZM19.2 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6Z" fill="currentColor"/>');
+  return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' + body + "</svg>";
+}
+
+// Beschriftung eines Würfels im Protokoll (Tooltip und Screenreader): was gewürfelt wurde, in Worten.
+export function dieCaption(kind, v) {
+  const sym = symbolFor(kind, v), who = kind === "hunger" ? "Hunger-Würfel" : "Normaler Würfel";
+  const what = sym === "crit" ? "Kritischer Erfolg (Ankh mit Sternen)" : sym === "messy" ? "Kritischer Erfolg, bei zwei Zehnen messy (Ankh mit Sternen)" : sym === "ankh" ? "Erfolg (Ankh)" : sym === "beast" ? "Bestie, bei Fehlschlag bestial (Totenschädel)" : "Fehlschlag (leer)";
+  return who + ": " + what;
+}
+
 // Text und Farbe der Einblendung: nur Erfolg oder Fehlschlag, kritisch, messy, bestial. Rouse Check: bestanden oder misslungen.
 export function bannerFor(roll, difficulty = 0, kind = "pool") {
   if (kind === "rouse") { const ok = (roll.hunger[0] || 0) >= 6; return { text: ok ? "Rouse bestanden" : "Rouse misslungen", tone: ok ? "win" : "fail" }; }

@@ -3,7 +3,7 @@
 import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
 import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
 import { rollPool, evaluate, verdictText, isOpenResult } from "../dice.js";
-import { rollAnimation } from "../dice_anim.js";
+import { rollAnimation, symbolFor, symbolSvg, dieCaption } from "../dice_anim.js";
 import { ATTR, SKILLS, normSheet } from "./characters.js"; // Zyklus ist gewollt: nur Zugriff zur Laufzeit, nie beim Laden
 
 const LIMIT = 100;
@@ -27,7 +27,12 @@ export async function openRequests(characterId) {
 }
 
 const KIND = { pool: "", reroll: " (Willenskraft-Neuwurf)", rouse: " (Rouse Check)" };
-const die = (v, cls) => h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : ""), title: cls === "hunger" ? "Hunger-Würfel" : "normaler Würfel" }, String(v));
+// Ein Würfel im Protokoll: statt der Zahl das gewürfelte Symbol (wie auf dem 3D-Würfel), die Beschriftung nennt es in Worten.
+export const die = (v, cls, extra = "") => {
+  const cap = dieCaption(cls, v), el = h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + extra, title: cap, role: "img", "aria-label": cap, "data-sym": symbolFor(cls, v) });
+  el.innerHTML = symbolSvg(symbolFor(cls, v)); // nur feste Zeichnungen aus dice_anim.js, nie Nutzereingaben
+  return el;
+};
 
 // Regelseiten im Wiki zu den Urteilen (Titel in der Datenbank; fehlt eine Seite, erscheint kein Link)
 const RULE = { win: "Regel: Würfelergebnisse und Konsequenzen", crit: "Regel: Erfolg, Critical und Messy Critical", fail: "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", rouse: "Regel: Rouse Check", will: "Regel: Willenskraft" };
@@ -119,9 +124,9 @@ function stTools(after) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
   const ra = h("select", { id: "dreq-attr", "aria-label": "Attribut" }, h("option", { value: "" }, "— ohne —"), ...attrs.map(n => h("option", { value: n }, n)));
   const rs = h("select", { id: "dreq-skill", "aria-label": "Fertigkeit" }, h("option", { value: "" }, "— ohne —"), h("optgroup", { label: "Fertigkeiten" }, ...skills.map(n => h("option", { value: "s:" + n }, n))), h("optgroup", { label: "Zweites Attribut" }, ...attrs.map(n => h("option", { value: "a:" + n }, n))));
-  const rva = h("input", { id: "dreq-va", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" }), rvs = h("input", { id: "dreq-vs", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:70px" });
-  const rmod = h("input", { id: "dreq-mod", type: "number", min: -10, max: 10, value: 0, style: "max-width:70px" });
-  const label = h("input", { id: "dreq-label", type: "text", maxlength: 80, placeholder: "optional, z. B. Wahrnehmung" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const rva = h("input", { id: "dreq-va", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:100%" }), rvs = h("input", { id: "dreq-vs", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:100%" });
+  const rmod = h("input", { id: "dreq-mod", type: "number", min: -10, max: 10, value: 0, style: "max-width:100%" });
+  const label = h("input", { id: "dreq-label", type: "text", maxlength: 80, placeholder: "optional, z. B. Wahrnehmung" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:100%" });
   const poolHint = h("span", { class: "mono", "data-dreq-pool": "1" });
   const sheetOf = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
   const modVal = () => Math.max(-10, Math.min(10, Math.floor(Number(rmod.value)) || 0));
@@ -136,7 +141,7 @@ function stTools(after) {
     await guard(sb.from("dice_requests").insert({ character_id: who.value || null, label: lab, difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }), "Wurf angefordert.");
     label.value = ""; diff.value = ""; ra.value = ""; rs.value = ""; rva.value = ""; rvs.value = ""; rmod.value = 0; paintReq(); await after();
   };
-  const nl = h("input", { id: "npc-label", type: "text", maxlength: 80, placeholder: "z. B. Aniq" }), np = h("input", { id: "npc-pool", type: "number", min: 1, max: 30, value: 5, style: "max-width:90px" }), nh = h("input", { id: "npc-hunger", type: "number", min: 0, max: 5, value: 0, style: "max-width:90px" }), nd = h("input", { id: "npc-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:90px" });
+  const nl = h("input", { id: "npc-label", type: "text", maxlength: 80, placeholder: "z. B. Aniq" }), np = h("input", { id: "npc-pool", type: "number", min: 1, max: 30, value: 5, style: "max-width:100%" }), nh = h("input", { id: "npc-hunger", type: "number", min: 0, max: 5, value: 0, style: "max-width:100%" }), nd = h("input", { id: "npc-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:100%" });
   const npc = async () => {
     const pool = Math.max(1, Math.min(30, Math.floor(Number(np.value)) || 1)), hunger = Math.max(0, Math.min(5, Math.floor(Number(nh.value)) || 0, pool)), difficulty = Math.max(0, Math.floor(Number(nd.value)) || 0);
     await postRoll({ roll: rollPool(pool, hunger), kind: "pool", who: nl.value.trim() || "NPC (Storyteller)", difficulty }); await after();
@@ -144,14 +149,14 @@ function stTools(after) {
   return h("div", { class: "panel stack", "data-st-dice": "1" }, h("span", { class: "badge st", style: "align-self:flex-start" }, "Nur Storyteller"),
     h("h4", { class: "eyebrow", style: "margin:0" }, "Wurf anfordern"),
     h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "dreq-who" }, "Für"), who),
-      h("div", { class: "field" }, h("label", { for: "dreq-attr" }, "Attribut"), ra), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-va" }, "Wert"), rva),
-      h("div", { class: "field" }, h("label", { for: "dreq-skill" }, "Fertigkeit"), rs), h("div", { class: "field", style: "flex:0 1 70px" }, h("label", { for: "dreq-vs" }, "Wert"), rvs),
-      h("div", { class: "field", style: "flex:0 1 80px" }, h("label", { for: "dreq-mod" }, "Modifikator"), rmod),
-      h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Zusatztext"), label), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
+      h("div", { class: "field" }, h("label", { for: "dreq-attr" }, "Attribut"), ra), h("div", { class: "field", style: "flex:1 1 5rem" }, h("label", { for: "dreq-va" }, "Wert"), rva),
+      h("div", { class: "field" }, h("label", { for: "dreq-skill" }, "Fertigkeit"), rs), h("div", { class: "field", style: "flex:1 1 5rem" }, h("label", { for: "dreq-vs" }, "Wert"), rvs),
+      h("div", { class: "field", style: "flex:1 1 7.5rem" }, h("label", { for: "dreq-mod" }, "Modifikator"), rmod),
+      h("div", { class: "field" }, h("label", { for: "dreq-label" }, "Zusatztext"), label), h("div", { class: "field", style: "flex:1 1 7.5rem" }, h("label", { for: "dreq-diff" }, "Schwierigkeit"), diff),
       h("button", { class: "btn primary", type: "button", onclick: send }, "Anfordern"), poolHint),
     h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Einfacher Wurf (nur Pool und Schwierigkeit)"),
-    h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "npc-label" }, "Wer"), nl), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-pool" }, "Pool"), np),
-      h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-hunger" }, "Hunger"), nh), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "npc-diff" }, "Schwierigkeit"), nd),
+    h("div", { class: "row", style: "align-items:flex-end" }, h("div", { class: "field" }, h("label", { for: "npc-label" }, "Wer"), nl), h("div", { class: "field", style: "flex:1 1 7.5rem" }, h("label", { for: "npc-pool" }, "Pool"), np),
+      h("div", { class: "field", style: "flex:1 1 7.5rem" }, h("label", { for: "npc-hunger" }, "Hunger"), nh), h("div", { class: "field", style: "flex:1 1 7.5rem" }, h("label", { for: "npc-diff" }, "Schwierigkeit"), nd),
       h("button", { class: "btn", type: "button", onclick: npc }, "Würfeln")),
     complexRoll(after));
 }
@@ -160,7 +165,7 @@ function stTools(after) {
 // Pool = Attribut + Fertigkeit + Disziplin + Modifikator, wie am Charakterbogen. Läuft ohne Datenbankänderung über postRoll().
 function complexRoll(after) {
   const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
-  const num = (id, v, min, max) => h("input", { id, type: "number", min, max, value: v, style: "max-width:70px" });
+  const num = (id, v, min, max) => h("input", { id, type: "number", min, max, value: v, style: "max-width:100%" });
   const who = h("select", { id: "cx-who", "aria-label": "Wer" }, h("option", { value: "" }, "NPC (Werte von Hand)"), ...S.chars.map(c => h("option", { value: c.id }, c.name)));
   const name = h("input", { id: "cx-name", type: "text", maxlength: 80, placeholder: "Name des NPC" });
   const a = h("select", { id: "cx-attr", "aria-label": "Attribut" }, ...attrs.map(n => h("option", { value: n }, n)));
@@ -186,7 +191,7 @@ function complexRoll(after) {
   const f = (l, id, el, st) => h("div", { class: "field", style: st || "" }, h("label", { for: id }, l), el);
   return h("div", { class: "stack", "data-cx-dice": "1", style: "gap:8px" }, h("h4", { class: "eyebrow", style: "margin:10px 0 0" }, "Wurf mit Attribut, Fertigkeit und Disziplin"),
     h("div", { class: "row", style: "align-items:flex-end" }, f("Wer", "cx-who", who), f("Name (NPC)", "cx-name", name)),
-    h("div", { class: "row", style: "align-items:flex-end" }, f("Attribut", "cx-attr", a), f("Wert", "cx-va", va, "flex:0 1 70px"), f("Fertigkeit", "cx-skill", b), f("Wert", "cx-vb", vb, "flex:0 1 70px"), f("Disziplin", "cx-disc", d), f("Wert", "cx-vd", vd, "flex:0 1 70px")),
-    h("div", { class: "row", style: "align-items:flex-end" }, f("Modifikator", "cx-mod", mod, "flex:0 1 90px"), f("Hunger", "cx-hunger", hun, "flex:0 1 90px"), f("Schwierigkeit", "cx-diff", diff, "flex:0 1 90px"),
+    h("div", { class: "row", style: "align-items:flex-end" }, f("Attribut", "cx-attr", a), f("Wert", "cx-va", va, "flex:1 1 5rem"), f("Fertigkeit", "cx-skill", b), f("Wert", "cx-vb", vb, "flex:1 1 5rem"), f("Disziplin", "cx-disc", d), f("Wert", "cx-vd", vd, "flex:1 1 5rem")),
+    h("div", { class: "row", style: "align-items:flex-end" }, f("Modifikator", "cx-mod", mod, "flex:1 1 7.5rem"), f("Hunger", "cx-hunger", hun, "flex:1 1 7.5rem"), f("Schwierigkeit", "cx-diff", diff, "flex:1 1 7.5rem"),
       h("button", { class: "btn primary", type: "button", onclick: go1 }, "Probe werfen"), poolEl));
 }

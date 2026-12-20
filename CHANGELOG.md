@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.69.4 – 20.12.2026
+- **Würfelprotokoll zeigt Symbole statt Zahlen.** Im Protokoll, im Charakterbogen und beim Rouse Check steht auf jedem Würfel das gewürfelte Symbol wie auf dem 3D-Würfel (leer = Fehlschlag, Ankh = Erfolg, Ankh mit Sternen = Zehn, Totenschädel = Hunger-Eins). Die Beschriftung (Tooltip und Screenreader) nennt es in Worten, z. B. „Hunger-Würfel: Bestie (Totenschädel)“. Zeichnung und Text kommen aus `dice_anim.js` (`symbolSvg`, `dieCaption`).
+- **Würfel-Reiter, ST-Formulare:** Beschriftungen „Modifikator“, „Hunger“, „Schwierigkeit“ überlappen nicht mehr, „Probe werfen“ wird nicht mehr abgeschnitten (Felder wachsen und umbrechen). Keine Datenbankänderung.
+
 ## 1.69.3 – 20.12.2026
 - **Würfel-Reiter: Aktionen wieder oben.** Die Würfelaktionen und Formulare des Storytellers stehen auch am Handy oberhalb des Protokolls, die Schublade „Würfe auslösen“ entfällt (nimmt UX-Review D1 zurück). Keine Datenbankänderung.
 
