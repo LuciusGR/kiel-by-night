@@ -451,6 +451,17 @@ T("U353", "Wiki", "Nicht kanonisch: nur der ST sieht das Kennzeichen und kann es
   assert.equal((await db(p, "wiki_pages")).find(x => x.title === "Prinz").kanonisch, true); assert.doesNotMatch(await p.locator("article .eyebrow").first().innerText(), /nicht kanonisch/i);
   const q = await openApp("player", "wiki"); await q.locator(".list button", { hasText: "Prinz" }).click(); assert.doesNotMatch(await q.locator(".wiki-grid").innerText(), /nicht kanonisch|kanonisch bestätigen/i); return p;
 });
+T("U355", "Wiki", "Dokumente an Wiki-Seiten: Verknüpfen und Lösen am Eintrag, Anzeige als Block „Dokumente“, im Bereich Dokumente als Marke „Wiki: Titel“ mit Sprung zurück", async () => {
+  const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(400);
+  await p.evaluate(() => { const id = crypto.randomUUID(); window.__db.documents.push({ id, title: "Porträt Prinz", description: "", storage_path: "x/" + id + ".png", file_name: "p.png", content_type: "image/png", size_bytes: 1, draft: false, uploader_id: "11111111-1111-1111-1111-111111111111", created_at: new Date().toISOString() }); });
+  await nav(p, "Dokumente", 500); await nav(p, "Wiki", 700); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(500);
+  await p.locator("[data-doclinks=wiki]").getByLabel("Dokument verknüpfen").selectOption({ label: "Porträt Prinz" }); await p.locator("[data-doclinks=wiki]").getByRole("button", { name: "Verknüpfen", exact: true }).click(); await waitToast(p, /Verknüpft\./); await p.waitForTimeout(400);
+  const l = (await db(p, "document_links"))[0]; assert.equal(l.scope, "wiki"); assert.equal(l.node_key, (await db(p, "wiki_pages")).find(x => x.title === "Prinz").id);
+  assert.match(await p.locator("article [data-doclinks=wiki]").innerText(), /Porträt Prinz/);
+  await nav(p, "Dokumente", 700); const chip = p.locator(".doc", { hasText: "Porträt Prinz" }).locator("[data-doc-links] .chip"); assert.match(await chip.innerText(), /Wiki: Prinz/);
+  await chip.locator(".linkbtn").first().click(); await p.waitForTimeout(900); assert.match(await p.locator("article h2").innerText(), /Prinz/);
+  await p.getByRole("button", { name: "Verknüpfung lösen: Porträt Prinz" }).click(); await waitToast(p, /Verknüpfung gelöst/); assert.equal((await db(p, "document_links")).length, 0); return p;
+});
 T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
   assert.match(await p.locator("[data-backlinks]").innerText(), /Keine andere Seite verweist hierher/); assert.equal(await p.locator("[data-toc]").count(), 0, "ohne Überschriften keine Gliederung");
@@ -1276,8 +1287,8 @@ T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler z
 });
 T("U270", "Storyteller", "Gruppe: Anzeigename und Rolle ändern, eigene Rolle gesperrt, Profil für ein neues Konto anlegen (User-ID wird geprüft); Spieler haben keinen Zugriff", async () => {
   const p = await openApp("st", "st/group"); const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
-  assert.equal(await p.locator("[data-profile]").count(), 2); assert.equal(await p.locator(`[data-profile="${ST}"] select`).isDisabled(), true, "eigene Rolle gesperrt");
-  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input[type=text]").first().fill("Anja"); await row.locator("select").selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
+  assert.equal(await p.locator("[data-profile]").count(), 2); assert.equal(await p.locator(`[data-profile="${ST}"] select[aria-label="Rolle"]`).isDisabled(), true, "eigene Rolle gesperrt");
+  const row = p.locator(`[data-profile="${P1}"]`); await row.locator("input[type=text]").first().fill("Anja"); await row.locator('select[aria-label="Rolle"]').selectOption("st"); await row.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   let pr = (await db(p, "profiles")).find(x => x.id === P1); assert.equal(pr.display_name, "Anja"); assert.equal(pr.role, "st");
   await p.locator(`[data-profile="${ST}"]`).getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Nichts geändert\./);
   await p.locator("[data-admin=newprofile] summary").click(); await p.fill("#np-uid", "keine-uid"); await p.fill("#np-name", "Damien"); await p.getByRole("button", { name: "Profil anlegen" }).click(); await waitToast(p, /User-ID hat nicht die Form/);
@@ -2180,6 +2191,20 @@ T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet 
   await p.fill("#ef-label", "kennt"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(700);
   assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
   await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false); return p;
+});
+T("U354", "Storyteller", "Spielerart: Basic oder Optional je Mitglied (Gruppe); optionale Spieler zählen beim Termin nur, wenn der ST sie in der Session hinzufügt; Spieler sehen die Auswahl nicht", async () => {
+  const d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), BEA = "33333333-3333-3333-3333-333333333333";
+  const p = await openApp("st", "start"); await p.evaluate(([d, id]) => { window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }); window.__db.profiles.push({ id, display_name: "Bea", role: "player" }); }, [d, BEA]);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator('[data-kind="' + BEA + '"]').inputValue(), "basic", "Standard ist Basic"); assert.equal(await p.locator('[data-kind="' + STID + '"]').isDisabled(), true, "ST hat keine Spielerart");
+  await p.locator('[data-kind="' + BEA + '"]').selectOption("optional"); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  assert.equal((await db(p, "profiles")).find(x => x.id === BEA).player_kind, "optional");
+  await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/2", "Bea ohne Hinzufügen nicht gezählt");
+  await nav(p, "Sessions"); await p.waitForTimeout(600); const cb = p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]'); assert.equal(await p.locator('[data-attendee="' + P1ID + '"]').count(), 0, "nur optionale Spieler stehen zur Wahl");
+  await cb.check(); await waitToast(p, /Bea hinzugefügt/); assert.deepEqual((await db(p, "session_attendees")).map(a => a.session_number + ":" + a.user_id), ["2:" + BEA]);
+  await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/3", "mit Hinzufügen gezählt");
+  await nav(p, "Sessions"); await p.waitForTimeout(600); await p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]').uncheck(); await waitToast(p, /Bea herausgenommen/); assert.equal((await db(p, "session_attendees")).length, 0);
+  const q = await openApp("player", "sessions"); await q.waitForTimeout(500); assert.equal(await q.locator("[data-attendees]").count(), 0, "Spieler sehen die Auswahl nicht"); return p;
 });
 T("U370", "Charaktere", "Schnellleiste: „heilen“ nimmt oberflächlichen, „schwer heilen“ schweren Schaden weg; ohne passenden Schaden sind die Knöpfe gesperrt", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);

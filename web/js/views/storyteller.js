@@ -77,14 +77,18 @@ async function stGroup(root) {
       const name = h("input", { type: "text", value: p.display_name || "", "aria-label": "Anzeigename" });
       const role = h("select", { "aria-label": "Rolle", disabled: self ? true : null, title: self ? "Die eigene Rolle lässt sich nicht ändern" : null },
         h("option", { value: "player", selected: p.role !== "st" ? true : null }, "Spieler"), h("option", { value: "st", selected: p.role === "st" ? true : null }, "Storyteller"));
+      const kind = h("select", { "aria-label": "Spielerart", "data-kind": p.id, disabled: p.role === "st" ? true : null, title: "Optionale Spieler sehen nur Sessions, zu denen du sie hinzufügst" },
+        h("option", { value: "basic", selected: p.player_kind !== "optional" ? true : null }, "Basic"), h("option", { value: "optional", selected: p.player_kind === "optional" ? true : null }, "Optional"));
       return h("div", { class: "row", "data-profile": p.id, style: "align-items:flex-end" },
         h("div", { class: "field" }, h("label", {}, "Anzeigename" + (self ? " (du)" : "")), name),
         h("div", { class: "field", style: "flex:0 1 170px" }, h("label", {}, "Rolle"), role),
+        h("div", { class: "field", style: "flex:0 1 140px" }, h("label", {}, "Spielerart"), kind),
         h("div", { class: "field" }, h("label", {}, "Charakter"), h("div", { style: "padding:7px 0" }, h("div", { class: c ? "" : "muted" }, c ? c.name : "keiner zugeordnet"), c ? visibilityToggle(c) : null)),
         h("button", { class: "btn", type: "button", onclick: async () => {
           const patch = {};
           if (name.value.trim() !== (p.display_name || "")) patch.display_name = name.value.trim();
           if (!self && role.value !== p.role) patch.role = role.value;
+          if (p.role !== "st" && kind.value !== (p.player_kind || "basic")) patch.player_kind = kind.value;
           if (!Object.keys(patch).length) { toast("Nichts geändert."); return; }
           await guard(sb.from("profiles").update(patch).eq("id", p.id), "Gespeichert.");
           await draw();
@@ -154,7 +158,7 @@ function xpOverview() {
 
 // Sicherung: alles, was der ST lesen darf, als eine JSON-Datei (kein Wiederherstellen in der Seite)
 const BACKUP_TABLES = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
-  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps"];
+  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees"];
 async function backup() {
   const out = { format: "kbn-backup/1", created_at: new Date().toISOString(), tables: {}, missing: [] };
   for (const t of BACKUP_TABLES) { const { data, error } = await sb.from(t).select("*"); if (error) out.missing.push(t); else out.tables[t] = data; }

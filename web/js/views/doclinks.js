@@ -1,10 +1,12 @@
 // Kiel by Night · Dokumente an Karten-Elementen: Liste und Verknüpfen im Detailfeld der Spielerkarte und der Storytellerkarte
+// scope "wiki": node_key = ID der Wiki-Seite (Bilder erscheinen groß unter dem Text, Dokumente als Liste).
 // scope "player": node_key = Knoten-ID der Spielerkarte. scope "st": node_key = Notion-ID des NPC (nur Storyteller).
 import { h, toast, guard } from "../lib.js";
 import { sb, go } from "../core.js";
 import { portraitImg } from "./characters.js";
 
-export function docLinksBox(scope, key, label, canEdit) {
+export function docLinksBox(scope, key, label, canEdit, opts) {
+  const large = !!(opts && opts.large);
   const box = h("div", { class: "stack", style: "width:100%", "data-doclinks": scope });
   async function draw() {
     const [l, d] = await Promise.all([sb.from("document_links").select("*").eq("scope", scope).eq("node_key", key), sb.from("documents").select("id, title, draft, storage_path, content_type")]);
@@ -16,7 +18,7 @@ export function docLinksBox(scope, key, label, canEdit) {
     box.replaceChildren(
       linked.length || canEdit ? h("h4", { class: "eyebrow", style: "margin:0" }, "Dokumente (" + linked.length + ")") : null,
       // Bilder unter den verknüpften Dokumenten erscheinen als Vorschau (z. B. ein Porträt der Person oder ein Foto des Ortes)
-      h("div", { class: "row doc-thumbs" }, ...linked.map(x => docs.get(x.document_id)).filter(d => /^image\//.test(d.content_type || "")).map(d => portraitImg({ path: d.storage_path }, "doc-thumb"))),
+      h("div", { class: "row doc-thumbs" + (large ? " doc-figures" : "") }, ...linked.map(x => docs.get(x.document_id)).filter(d => /^image\//.test(d.content_type || "")).map(d => portraitImg({ path: d.storage_path }, large ? "doc-thumb doc-thumb-large" : "doc-thumb"))),
       ...linked.map(x => { const t = docs.get(x.document_id).title; return h("div", { class: "conn" }, h("div", { class: "c" },
         h("button", { class: "linkbtn", type: "button", title: "Im Bereich Dokumente zeigen", onclick: () => go("docs", { focus: x.document_id }) }, t),
         canEdit ? h("button", { class: "btn small", type: "button", style: "margin-left:8px", "aria-label": "Verknüpfung lösen: " + t, onclick: async () => { await guard(sb.from("document_links").delete().eq("id", x.id), "Verknüpfung gelöst."); await draw(); } }, "×") : null)); }),

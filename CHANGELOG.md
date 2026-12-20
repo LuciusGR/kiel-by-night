@@ -3,8 +3,17 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.54.0 – 19.12.2026
+## 1.56.0 – 19.12.2026
 - **Schnellleiste: schweren Schaden heilen.** Neu „schwer heilen“ bei Health und Willpower: nimmt ein schweres Kästchen weg (Health: Vampire heilen ein Level Aggravated je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; Willpower: 1 Punkt für das Verfolgen der Ambition am Sitzungsende). „Heilen“ nimmt wie bisher nur oberflächlichen Schaden weg; es tat bei rein schwerem Schaden nichts und hängte trotzdem einen Schritt ans Rückgängig. Beide Knöpfe sind gesperrt, wenn es nichts zu heilen gibt. Die Rouse Checks würfelst du selbst. Neu `healAgg()` und `canHeal()` in `quick_logic.js`, Tests `quick_test.mjs` (11), U370. Keine Datenbankänderung.
+
+## 1.55.1 – 19.12.2026
+- **Korrektur zum angepinnten Suchfeld.** Im Rulebook-Stil überschrieb die allgemeine Feldfarbe das Suchfeld der Kopfzeile (helle Schrift auf hellem Grund, Kontrast 1,21:1); die Regel ist jetzt spezifischer. Das Feld ist 28 px hoch, damit die Kopfzeile nicht wächst (U246), und die Koordinaten neben dem Titel entfallen bis 1400 px Breite, damit die Zeile nicht umbricht. Nur CSS. Browser-Tests U155a, U250a und U246 wieder grün.
+
+## 1.55.0 – 19.12.2026
+- **Spieler in Basic und Optional einteilen.** In der Gruppe (Storyteller) hat jedes Mitglied die Spielerart „Basic“ (Standard, sieht alle Sessions) oder „Optional“. Optionale Spieler sehen eine geplante Session (Spieldatum nach heute oder ohne Datum) samt Zusammenfassung, Notizen und Zu- und Absagen nur, wenn der ST sie dort unter „Optionale Spieler in dieser Session“ hinzufügt; sie legen keine Sessions an. Beim nächsten Termin zählen sie nur bei Hinzufügen unter „offen“. Die Sichtbarkeit erzwingt die Datenbank. Migration `20261219230000_player_kind_v1_55` (Spalte `profiles.player_kind`, Tabelle `session_attendees`, Funktion `session_visible`), Rechtetests R520 bis R541 (437 Fälle); vergangene Sessions sieht jeder, Browser-Test U354.
+
+## 1.54.0 – 19.12.2026
+- **Dokumente direkt an Wiki-Seiten verknüpfen und anzeigen.** Jede Wiki-Seite hat unter dem Text den Block „Dokumente“: Bilder erscheinen groß (z. B. ein Porträt bei einer Personenseite), andere Dokumente als Link in den Bereich Dokumente. Mitglieder verknüpfen und lösen die Verknüpfung mit Auswahlfeld und „×“ wie auf der Spielerkarte. Im Bereich Dokumente erscheint die Seite als Marke „Wiki: Titel“ (Klick öffnet die Seite). Versteckte Seiten und Entwürfe bleiben für Spieler unsichtbar (RLS), beim Löschen der Seite verschwinden ihre Verknüpfungen. Migration `20261219220000_wiki_dokumente_v1_54` (Scope `wiki` in `document_links`, drei Policies neu, Trigger `wiki_pages_links_cleanup`). Der Spielerkarte-Export und die Wiederherstellung bleiben bei Scope `player`.
 
 ## 1.53.0 – 19.12.2026
 - **Suche fest oben angepinnt.** Das Suchfeld sitzt jetzt in der Kopfzeile, außerhalb der Reiterleiste, und ist auf jeder Seite sofort anwählbar (Handy: füllt den Platz neben dem Namen). Eingabe plus Enter öffnet die Suche mit dem Begriff. Der Reiter „Suche“ entfällt. Nur Oberfläche, keine Datenbankänderung. Browser-Tests U04, U05, U267 angepasst.
