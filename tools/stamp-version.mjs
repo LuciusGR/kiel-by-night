@@ -11,7 +11,7 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
 let n = 0;
 for (const f of walk(path.join(out, "js"))) {
   const s = fs.readFileSync(f, "utf8");
-  const t = s.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"']+\.js)\2/g, (m, a, qt, u) => { n++; return a + qt + q(u) + qt; });
+  const t = s.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"']+\.m?js)\2/g, (m, a, qt, u) => { n++; return a + qt + q(u) + qt; });
   if (t !== s) fs.writeFileSync(f, t);
 }
 const idx = path.join(out, "index.html"); let h = fs.readFileSync(idx, "utf8");
