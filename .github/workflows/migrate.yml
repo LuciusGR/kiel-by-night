@@ -1,0 +1,45 @@
+# Kiel by Night · Migrationen automatisch einspielen
+# Läuft bei jedem Push auf main, der supabase/migrations/ ändert, und von Hand (Actions → Run workflow, optional nur Trockenlauf).
+# Spielt alle noch nicht in kbn_admin.migrations vermerkten Dateien der Reihe nach über die Edge Function db-migrate ein
+# (Trockenlauf, dann echt; die Function prüft SHA-256 und dass der Commit auf main liegt und vermerkt jede Migration mit Name, Hash und Commit).
+# Braucht die Repo-Secrets SUPABASE_URL und MIGRATE_TOKEN (gleicher Wert wie das Function-Secret MIGRATE_TOKEN).
+# Ein Fehler stoppt den Lauf; spätere Migrationen laufen dann nicht.
+name: Migrationen einspielen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Nur Trockenlauf (nichts vermerken)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offene Migrationen einspielen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          MIGRATE_TOKEN: ${{ secrets.MIGRATE_TOKEN }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          test -n "$SUPABASE_URL" || { echo "Secret SUPABASE_URL fehlt"; exit 1; }
+          test -n "$MIGRATE_TOKEN" || { echo "Secret MIGRATE_TOKEN fehlt"; exit 1; }
+          node tools/db-migrate-pending.mjs $DRY

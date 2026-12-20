@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.55.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.56.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -158,6 +158,7 @@ Edge Function `supabase/functions/db-migrate/index.ts`, Aufrufskript `tools/db-m
 - **Baseline:** Bereits von Hand angewendete Migrationen werden einmalig mit `baseline` vermerkt (prüft nur, dass die Dateien auf `main` liegen, führt nichts aus).
 - **Grenzen:** `CREATE INDEX CONCURRENTLY` und andere Befehle, die keine Transaktion vertragen, gehen so nicht. Die GitHub-API ohne Anmeldung hat ein Ratenlimit (60 Anfragen je Stunde und IP); optional Secret `GITHUB_TOKEN` setzen. Die Function ist ein mächtiger Zugang: Wer `MIGRATE_TOKEN` hat **und** auf `main` schreiben kann, kann SQL in die Produktion bringen. Bei Verdacht Secret ändern oder löschen, dann ist der Weg zu.
 - **Einrichten (einmalig, macht der Nutzer):** (1) Schlüssel erzeugen (mindestens 32 Zeichen, z. B. `openssl rand -hex 32`). (2) Dashboard → Edge Functions → neue Function `db-migrate`, Inhalt von `index.ts` einfügen, JWT-Prüfung aus, deployen. (3) Secret `MIGRATE_TOKEN` setzen. (4) Denselben Wert als `KBN_MIGRATE_TOKEN` in der Claude-Umgebung hinterlegen (die Supabase-Domain ist dort schon freigegeben). (5) Einmal `baseline --through <letzte von Hand angewendete Migration>`.
+- **Automatisch per GitHub Actions (seit 1.56.0):** Workflow `.github/workflows/migrate.yml` läuft bei jedem Push auf `main`, der `supabase/migrations/` ändert, und von Hand (Run workflow, optional nur Trockenlauf). `tools/db-migrate-pending.mjs` fragt `status` ab und spielt alle noch nicht vermerkten Dateien der Reihe nach ein (je Migration erst `dry_run`, dann echt, Commit = `GITHUB_SHA`). Fehler stoppt den Lauf. Einmalig nötig: Repo-Secrets `SUPABASE_URL` und `MIGRATE_TOKEN` (gleicher Wert wie das Function-Secret). Danach braucht es weder Connector noch Rückfrage; Merge einer PR mit Migration genügt.
 - **Test:** `node tests/db_migrate_test.mjs` (Node 22, Datenbank und GitHub im Speicher, 17 Fälle).
 
 ### 4.10 Karten-Export (CSV, Excel)
@@ -458,3 +459,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **17.12.2026 (Version 1.31.0):** Edge Function `spielerkarte-export` und Migration `20261217200000_spielerkarte_export_grants_v1_31` für den regelmäßigen Abzug der Spielerkarte ins Brain (Abschnitt 4.16).
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
 - **19.12.2026 (Version 1.54.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.
+- **20.12.2026 (Version 1.56.0):** Workflow `migrate.yml` und `tools/db-migrate-pending.mjs` spielen offene Migrationen beim Merge nach `main` automatisch ein (Abschnitt 4.11).
