@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.59.0 – 20.12.2026
+- **UI-Feinschliff aus dem Review (UX-Review v1.0.0, Punkte G1, G7, T3, Ü4, C4, C7).** Theme- und Schrift-Auswahl in der Kopfzeile sind am Desktop wieder lesbar (die Feldfarbe des Rulebook-Stils machte sie weiß auf weiß). Die Lupe hat eine Tippfläche von 40 px. Im Spielabend stehen auf schmalen Bildschirmen Coterie und Nachtuhr vor den Szenen. Charakterkarten zeigen Health und Willpower mit Zahl (frei/gesamt). Das Kleingedruckte der Schnellleiste steht hinter „? Erklärung“. Die Pool-Vorschau im Würfelblock steht über den Knöpfen. Nur Oberfläche, keine Datenbankänderung.
+
 ## 1.58.1 – 20.12.2026
 - **Suche als ausklappbare Lupe.** Statt des festen Feldes steht in der Kopfzeile ein Lupen-Symbol. Antippen klappt das Suchfeld aus und setzt den Cursor hinein, Enter öffnet die Suche, Esc oder Verlassen mit leerem Feld klappt es wieder ein. Auf der Suchseite bleibt es mit dem Begriff offen. Am Handy nimmt das ausgeklappte Feld den Platz neben dem Titel. Nur Oberfläche, keine Datenbankänderung. Browser-Test U267 angepasst.
 

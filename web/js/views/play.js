@@ -19,7 +19,7 @@ registerView("play", async m => {
   m.append(head("Spielabend", "Die Szenen der Session der Reihe nach, daneben Hunger und Schaden der Coterie. Nur du siehst diesen Bereich.", stTabs("play")));
   if (num == null) { m.append(h("div", { class: "empty" }, "Noch keine Session. Lege im Bereich Sessions eine an und ordne ihr Szenen zu.")); return; }
   route({ session: num });
-  const main = h("div", { class: "stack", style: "min-width:0" }), side = h("aside", { class: "stack play-side" });
+  const main = h("div", { class: "stack play-main", style: "min-width:0" }), side = h("aside", { class: "stack play-side" });
   m.append(h("div", { class: "field", style: "max-width:420px;margin-bottom:14px" }, h("label", { for: "play-session" }, "Session"), pick), h("div", { class: "play-grid" }, main, side));
 
   // ---------- Szenen ----------

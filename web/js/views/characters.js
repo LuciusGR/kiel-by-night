@@ -7,7 +7,7 @@ import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
 import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
 import { download } from "../export.js";
-import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary } from "../quick_logic.js";
+import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary, counts } from "../quick_logic.js";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -50,13 +50,15 @@ function staticBoxes(n, cls) { const b = h("span", { class: "boxes" }); for (let
 
 export function pcCard(c) {
   const sh = normSheet(c.sheet);
-  const hmax = (sh.attr.Stamina || 1) + 3;
+  const hmax = (sh.attr.Stamina || 1) + 3, wmax = (sh.attr.Composure || 0) + (sh.attr.Resolve || 0);
+  const free = (track, max) => { const k = counts(track, max); return max - k.agg - k.sup; };
   return h("button", { class: "pc", type: "button", onclick: () => go("chars", { id: c.id }) },
     h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · "), isHidden(c) ? " " : null, isHidden(c) ? h("span", { class: "badge st", "data-hidden-badge": "1" }, S.isST ? "ausgeblendet" : "für andere ausgeblendet") : null),
     h("div", { class: "pc-title" }, portraitImg(sh.portrait, "avatar"), h("h3", {}, c.name || "Unbenannt")),
     h("div", { class: "row", style: "gap:16px" },
       h("div", {}, h("div", { class: "eyebrow" }, "Hunger"), staticBoxes(5, i => i < sh.hunger ? "hunger" : "")),
-      h("div", {}, h("div", { class: "eyebrow" }, "Health"), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; }))));
+      h("div", {}, h("div", { class: "eyebrow" }, "Health " + free(sh.health, hmax) + "/" + hmax), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; })),
+      wmax ? h("div", {}, h("div", { class: "eyebrow" }, "Willpower " + free(sh.wp, wmax) + "/" + wmax), staticBoxes(wmax, i => { const v = (sh.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null));
 }
 
 const STATUS_LABEL = { draft: "Entwurf", submitted: "Zur Prüfung eingereicht", approved: "Freigegeben" };
@@ -319,7 +321,7 @@ async function viewSheet(m, id) {
         h("button", { class: "btn small", type: "button", "data-quick-undo": "1", disabled: last ? null : true, onclick: () => { const u = undo.pop(); if (!u) return; restore(sheet, u.snap); quick.msg = "Zurückgenommen: " + u.label + (u.label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : ""); save(); drawSheet(); } }, last ? "Rückgängig: " + last.label : "Rückgängig"),
         h("span", { class: "muted", role: "status", "data-quick-msg": "1", style: "font-size:.86rem" }, quick.msg)),
       wpFull || hpFull ? h("p", { class: "muted", role: "status", "data-quick-full": "1", style: "font-size:.84rem;margin:0" }, (wpFull && hpFull ? "Willpower und Health" : wpFull ? "Willpower" : "Health") + ": alle Kästchen sind schwer beschädigt, weiterer Schaden ist nicht möglich.") : null,
-      h("p", { class: "muted", style: "font-size:.8rem;margin:0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer. „Heilen“ nimmt ein oberflächliches Kästchen weg, „schwer heilen“ ein schweres (Vampire: ein Level je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; die Rouse Checks würfelst du selbst)."));
+      h("details", { class: "quick-help", "data-quick-help": "1" }, h("summary", { class: "muted", style: "font-size:.84rem;cursor:pointer" }, "? Erklärung der Kästchen und des Heilens"), h("p", { class: "muted", style: "font-size:.8rem;margin:6px 0 0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer. „Heilen“ nimmt ein oberflächliches Kästchen weg, „schwer heilen“ ein schweres (Vampire: ein Level je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; die Rouse Checks würfelst du selbst).")));
   }
   const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
   const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
@@ -528,9 +530,10 @@ function dicePanel(s, c, apply) {
   return h("details", { class: "panel stack no-print dice-panel", "data-sec": "Würfeln", open: diceOpen ? true : null, ontoggle: e => { diceOpen = e.target.open; } }, h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfeln und Protokoll"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit"), b), h("div", { class: "field" }, h("label", { for: "dice-disc" }, "Disziplin"), dsel),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
+    h("div", {}, poolEl),
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
         const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
-        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check"), poolEl),
+        out.replaceChildren(h("div", { class: "dice-row" }, h("span", { class: "die hunger" + (v >= 6 ? " hit" : "") }, String(v))), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check")),
     out);
 }

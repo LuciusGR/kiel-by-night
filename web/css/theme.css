@@ -447,6 +447,19 @@ body.map-lock{overflow:hidden}
 .theme-pick select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .theme-pick select option{background:var(--surface,#fff);color:var(--ink,#111);text-transform:none;letter-spacing:normal}
 
+/* ---------- 1.59.0: Kopfzeile und Spielabend ---------- */
+/* Auswahlfelder in der Kopfzeile: durchsichtig, Schrift wie das Band (die Feldfarbe des Rulebook-Stils überschrieb sie, Kontrast 1,2:1) */
+header.top .theme-pick select{background:transparent;color:var(--band-ink);font-family:inherit;font-size:inherit;border:0;max-width:11rem}
+header.top .theme-pick select option{background:var(--surface,#fff);color:var(--ink,#111)}
+/* Lupe: Tippfläche mindestens 40 px */
+header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
+/* Spielabend schmal: erst Coterie, dann Nachtuhr, dann die Szenen, dann der Rest */
+@media (max-width:1000px){
+  .play-grid{display:flex;flex-direction:column;gap:18px}
+  .play-side{display:contents}
+  [data-play-coterie]{order:1}[data-play-clock]{order:2}.play-main{order:3}[data-play-foes]{order:4}[data-play-note]{order:5}
+}
+
 /* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
 /* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */
 :root{--page-w:none;--pad-x:clamp(16px,1.6vw,48px)}
