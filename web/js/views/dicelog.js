@@ -65,7 +65,9 @@ registerView("dice", async m => {
   await loadChars().catch(() => {});
   const reqBox = h("div", { class: "stack", "data-dice-requests": "1" }), logBox = h("div", { class: "stack", "data-dice-log": "1", "aria-live": "polite" });
   const stBox = S.isST ? stTools(() => draw()) : null;
-  m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
+  // Handy (UX-Review D1): Protokoll zuerst, die Formulare des Storytellers hinter einer Schublade
+  if (stBox && matchMedia("(max-width:600px)").matches) m.append(reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox, h("details", { class: "st-dice-fold", style: "margin-top:18px" }, h("summary", { class: "btn" }, "Würfe auslösen (Storyteller)"), h("div", { style: "margin-top:10px" }, stBox)));
+  else m.append(stBox, reqBox, h("h3", { style: "margin-top:22px" }, "Protokoll"), logBox);
 
   async function draw() {
     await loadRuleLinks();

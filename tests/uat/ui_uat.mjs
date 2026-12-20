@@ -79,7 +79,12 @@ async function openApp(role, hash = "start", o = {}) {
   await page.waitForTimeout(o.wait ?? 700);
   return page;
 }
-const nav = async (page, label, wait = 500) => { await page.locator("#nav button", { hasText: new RegExp("^" + label + "$") }).click(); await page.waitForTimeout(wait); };
+const nav = async (page, label, wait = 500) => {
+  const re = new RegExp("^" + label + "$"), b = page.locator("#nav button", { hasText: re }).first();
+  if (await b.isVisible()) await b.click();
+  else { await page.locator("#nav .nav-mehr").click(); await page.locator("#more-sheet button", { hasText: re }).click(); } // Handy: Bereich liegt hinter „Mehr“
+  await page.waitForTimeout(wait);
+};
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
@@ -146,11 +151,11 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   return p;
 });
 T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
-  const p = await openApp("st"); const l = await p.locator("#nav button").allInnerTexts();
+  const p = await openApp("st"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
 });
 T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
-  const p = await openApp("player"); const l = await p.locator("#nav button").allInnerTexts();
+  const p = await openApp("player"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
@@ -2246,10 +2251,25 @@ T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhal
   const p = await openApp("st", "play", { viewport: PHONE, defaultStyle: true, wait: 1000 });
   const hash0 = await p.evaluate(() => location.hash); await p.keyboard.press("Tab"); assert.equal(await p.evaluate(() => document.activeElement.id), "skip-link", "erster Tab-Stopp");
   await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => document.activeElement.id), "main"); assert.equal(await p.evaluate(() => location.hash), hash0, "Adresse unverändert");
-  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
+  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height).filter(v => v > 0)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
   assert.ok(m.nav >= 47.5, "Reiter " + m.nav); assert.ok(m.pad >= 60, "scroll-padding-bottom " + m.pad); assert.equal(m.tabs, 1, "Unterreiter einzeilig");
   const d = await openApp("st", "play", { wait: 1000 }); const sz = await d.evaluate(() => [...document.querySelectorAll(".boxes button")].map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
   assert.ok(sz.length > 0 && sz.every(v => v >= 24), "Kästchen " + sz.join(",")); await d.close(); return p;
+});
+T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelprotokoll vor den ST-Formularen; Kartenwerkzeuge in einer Schublade", async () => {
+  const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
+  const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
+  await a.locator("#nav .nav-mehr").click(); assert.equal(await a.locator("#more-sheet").isVisible(), true); assert.ok(await a.locator("#more-sheet button", { hasText: "Wiki" }).isVisible());
+  await a.keyboard.press("Escape"); assert.equal(await a.locator("#more-sheet").isVisible(), false, "Esc schließt");
+  await a.locator("#nav .nav-mehr").click(); await a.locator("#more-sheet button", { hasText: "Wiki" }).click(); await a.waitForTimeout(400); assert.equal(await a.evaluate(() => location.hash.startsWith("#wiki")), true);
+  assert.ok(await a.locator("#nav .nav-mehr.active").count(), "Mehr trägt den aktuellen Bereich");
+  await a.goto("https://kbn.test/#chars"); await a.waitForTimeout(500); await a.locator("button.pc").first().click(); await a.waitForTimeout(500);
+  assert.equal(await a.locator("[data-status-strip]").count(), 1, "Statusleiste"); assert.match(await a.locator("[data-status-strip]").innerText(), /hunger/i); await a.close();
+  const b = await openApp("st", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
+  await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
+  const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
+  assert.ok(pos.log < pos.st || pos.st === 0, "Protokoll vor den Formularen " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").evaluate(e => e.open), false);
+  await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });

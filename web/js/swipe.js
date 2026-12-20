@@ -8,7 +8,7 @@ const EDGE = 24;      // Bildschirmrand gehört den Gesten des Browsers (Zurück
 
 function blocked(target) {
   for (let e = target; e && e !== document.body && e.nodeType === 1; e = e.parentElement) {
-    if (e.matches("input, textarea, select, [contenteditable], .map-canvas, nav.tabs, dialog, .who-items, .no-swipe")) return true;
+    if (e.matches("input, textarea, select, [contenteditable], .map-canvas, nav.tabs, dialog, .who-items, .more-sheet, .no-swipe")) return true;
     const st = getComputedStyle(e);
     if ((st.overflowX === "auto" || st.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 1) return true;
   }
@@ -18,7 +18,7 @@ function blocked(target) {
 export function mountSwipe(nav) {
   let s = null;
   const step = dir => {
-    const btns = [...nav.querySelectorAll("button")], i = btns.findIndex(b => b.getAttribute("aria-current") === "page");
+    const btns = [...nav.querySelectorAll("button:not(.nav-mehr)")], i = btns.findIndex(b => b.getAttribute("aria-current") === "page");
     const next = btns[i + dir];
     if (i < 0 || !next) return;
     const main = document.getElementById("main");

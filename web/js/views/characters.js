@@ -365,6 +365,12 @@ function sheetUI(data, s, ed, save, redraw) {
   const set = fn => { fn(); save(); redraw(); };
   const hmax = (s.attr.Stamina || 0) + 3, wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   const out = h("div", { class: "sheet" });
+  // Feste Statusleiste (UX-Review C2): Hunger, Willpower, Health bleiben beim Scrollen sichtbar, eine Darstellung für den Zustand am Tisch
+  { const hm = (s.attr.Stamina || 0) + 3, wm = (s.attr.Composure || 0) + (s.attr.Resolve || 0), fr = (t, m) => { const k = counts(t, m); return m - k.agg - k.sup; };
+    out.append(h("div", { class: "status-strip no-print", "data-status-strip": "1", role: "group", "aria-label": "Zustand" },
+      h("span", {}, h("span", { class: "eyebrow" }, "Hunger " + clampHunger(s.hunger)), staticBoxes(5, i => i < s.hunger ? "hunger" : "")),
+      wm ? h("span", {}, h("span", { class: "eyebrow" }, "Willpower " + fr(s.wp, wm) + "/" + wm), staticBoxes(wm, i => { const v = (s.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null,
+      h("span", {}, h("span", { class: "eyebrow" }, "Health " + fr(s.health, hm) + "/" + hm), staticBoxes(hm, i => { const v = (s.health || [])[i] | 0; return v ? "s" + v : ""; })))); }
   const clanField = txt("Clan", "clan", data); clanField.querySelector("input").setAttribute("list", "clan-list");
   out.append(h("datalist", { id: "clan-list" }, ...CLANS.map(c => h("option", { value: c }))));
   out.append(h("div", { class: "panel stack", "data-sec": "Kopf" },
