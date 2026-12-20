@@ -1,4 +1,4 @@
--- Kiel by Night · Push-Benachrichtigungen (v1.61)
+-- Kiel by Night · Push-Benachrichtigungen (v1.68)
 -- Jedes Gerät, das Benachrichtigungen erlaubt, hat eine Zeile (Endpunkt und Schlüssel des Browsers). Angelegt wird nur über die
 -- Funktion push_subscribe (übernimmt ein Gerät, das vorher einem anderen Konto gehörte). Jede Person sieht und löscht nur eigene Geräte.
 -- Versand: Edge Function `push` (service_role). Empfänger je Session bestimmt push_recipients nach denselben Regeln wie session_visible.
