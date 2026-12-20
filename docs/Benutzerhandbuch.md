@@ -25,7 +25,7 @@ Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wir
 
 ## 2. Aufbau der Seite
 
-Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel, Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
+Oben stehen die Bereiche: **Übersicht, Charaktere, Chroniken, Sessions, Spielerkarte, Wiki, Dokumente, Würfel (nur Storyteller; Spieler sehen das Protokoll im Charakterbogen), Anleitung** und, je nach Rolle, **Privat** (Spieler) oder **Storyteller** (ST). Der aktuelle Bereich ist hervorgehoben. Am Handy lässt sich die Leiste seitlich schieben, ein Verlauf am Rand zeigt, dass es weitergeht.
 
 **Wischen am Handy:** Ein Wisch nach links öffnet den nächsten Bereich, ein Wisch nach rechts den vorigen, genau so, als hättest du den Reiter angetippt. Am ersten und am letzten Bereich passiert nichts. Kein Wechsel, wenn du auf einer Karte wischst (dort verschiebt das die Karte), in einem Eingabefeld, in der Reiterleiste selbst oder ganz am Bildschirmrand (der gehört den Gesten des Browsers).
 

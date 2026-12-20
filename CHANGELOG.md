@@ -9,6 +9,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 - **Bogen (C2, C3):** Feste Statusleiste mit Hunger, Willpower und Health beim Scrollen; die Schnellleiste ordnet ihre Knöpfe am Handy in ein festes Raster.
 - **Würfelprotokoll am Handy (D1):** Protokoll zuerst, die Formulare des ST hinter „Würfe auslösen“.
 - **Karte am Handy (K2):** Layout, Symbolstil, Brain-Neuladen und Herunterladen hinter einem Knopf „Werkzeuge“.
+- **Reiter „Würfel“ nur noch für den ST (V2).** Spieler würfeln im Bogen und sehen dort den Block „Würfelprotokoll der Gruppe“ (letzte 8 Würfe live, „Ganzes Protokoll“ öffnet den Bereich, der unter `#dice` für alle erreichbar bleibt). Test U375.
 - Nur Oberfläche, keine Datenbankänderung. Hilfsfunktion `nav()` in den Tests öffnet bei Bedarf „Mehr“, neu U374.
 
 ## 1.60.0 – 20.12.2026

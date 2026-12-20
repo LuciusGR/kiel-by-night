@@ -60,6 +60,25 @@ export function rollCard(r) {
     ruleLink(r));
 }
 
+// Kurzes Protokoll der Gruppe für den Charakterbogen (UX-Review V2: Spieler haben keinen eigenen Reiter „Würfel“ mehr).
+// Zeigt die letzten Würfe live, „Ganzes Protokoll“ öffnet den Bereich Würfel.
+export function rollLogPanel(limit = 8) {
+  const box = h("div", { class: "stack", "data-sheet-rolllog": "1", "aria-live": "polite" });
+  const panel = h("details", { class: "panel stack no-print roll-log-panel", "data-sec": "Protokoll", open: matchMedia("(max-width:600px)").matches ? null : true },
+    h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfelprotokoll der Gruppe"), box);
+  async function load() {
+    try {
+      await loadRuleLinks();
+      const { data, error } = await sb.from("dice_rolls").select("*").order("created_at", { ascending: false }).limit(limit);
+      if (error) throw error;
+      box.replaceChildren(...((data || []).length ? data.map(rollCard) : [h("div", { class: "muted" }, "Noch kein Wurf. Sobald jemand würfelt, steht er hier für alle.")]),
+        h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => go("dice") }, "Ganzes Protokoll")));
+    } catch (_) { box.replaceChildren(h("div", { class: "muted" }, "Das Würfelprotokoll konnte nicht geladen werden.")); }
+  }
+  load(); watchTables("kbn-sheet-dice", ["dice_rolls"], load);
+  return panel;
+}
+
 registerView("dice", async m => {
   m.append(head("Würfelprotokoll", "Alle Würfe der Gruppe, live. Gewürfelt wird im Charakterbogen (Abschnitt Würfeln)" + (S.isST ? " oder unten für NPCs." : ".")));
   await loadChars().catch(() => {});

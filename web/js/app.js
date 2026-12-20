@@ -47,7 +47,7 @@ function renderNav() {
   const ts = document.getElementById("top-search"), tq = document.getElementById("top-search-q");
   if (ts) { ts.hidden = !S.user; if (S.user && S.view === "search" && tq && document.activeElement !== tq) { tq.value = (S.arg && S.arg.q) || ""; if (tq.value) setSearchOpen(true); } }
   if (!S.user) { document.title = "Kiel by Night"; return; }
-  const items = [...NAV];
+  const items = NAV.filter(([v]) => v !== "dice" || S.isST); // Reiter „Würfel“ nur für den ST, Spieler würfeln und sehen das Protokoll im Bogen
   if (!S.isST) items.push(["private", "Privat"]);
   // Handy (bis 600 px): vier Hauptziele je Rolle plus „Mehr“ (Material: 3 bis 5 Ziele, Apple: Überlauf vermeiden). Am Desktop bleiben alle Reiter.
   const PRIMARY = S.isST ? ["start", "chars", "sessions", "st"] : ["start", "chars", "sessions", "map"];

@@ -154,9 +154,9 @@ T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im S
   const p = await openApp("st"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
+T("U05", "Navigation", "Spieler sieht 8 Bereiche (ohne Würfel) plus Privat, aber nicht Storyteller", async () => {
   const p = await openApp("player"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
@@ -2053,7 +2053,7 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   await p.evaluate(() => { window.__die = 2; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); await p.waitForTimeout(300);
   await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
-  await nav(p, "Würfel"); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+  await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
 });
 T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
@@ -2271,6 +2271,13 @@ T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (S
   assert.ok(pos.log < pos.st || pos.st === 0, "Protokoll vor den Formularen " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").evaluate(e => e.open), false);
   await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
 });
+T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würfel, der Bogen zeigt das Protokoll der Gruppe mit Link auf das ganze Protokoll; der ST behält den Reiter", async () => {
+  const p = await openApp("player", "chars"); assert.equal(await p.locator("#nav button", { hasText: /^Würfel$/ }).count(), 0, "kein Würfel-Reiter für Spieler");
+  await p.locator("button.pc").first().click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator("[data-sheet-rolllog]").count(), 1, "Protokoll im Bogen"); await p.locator("[data-sheet-rolllog] button", { hasText: "Ganzes Protokoll" }).click(); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#dice", "Link öffnet den Bereich");
+  const s = await openApp("st", "start"); assert.equal(await s.locator("#nav button", { hasText: /^Würfel$/ }).count(), 1, "ST behält den Würfel-Reiter"); await s.close(); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
@@ -2281,7 +2288,7 @@ T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfo
 });
 T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Rouse Check steht ein Link zur passenden Regelseite im Wiki; er öffnet die Seite", async () => {
   const p = await openApp("player", "dice"); const ids = await p.evaluate(() => { const T = ["Regel: Erfolg, Critical und Messy Critical", "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", "Regel: Würfelergebnisse und Konsequenzen"]; const cat = window.__db.wiki_pages[0].category_id; return T.map(title => { const id = crypto.randomUUID(); window.__db.wiki_pages.push({ id, category_id: cat, title, tags: [], body: "x", created_by: null, updated_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return id; }); });
-  await nav(p, "Übersicht"); await nav(p, "Würfel");
+  await nav(p, "Übersicht"); await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600);
   await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
   await p.waitForTimeout(900);
   assert.equal(await p.locator("[data-rule-link]").count(), 3);
