@@ -4,7 +4,7 @@ import { sb, S, go, parseHash, loadProfiles, loadChars, setNavRenderer, personNa
 import { SUPABASE_URL, APP_VERSION } from "./config.js";
 import { mountFooter } from "./legal.js";
 import { mountSwipe } from "./swipe.js";
-import { registerSW, pushSupported, pushState, enablePush, disablePush, sendTestPush, pushNeedsInstall, canInstall, install, isStandalone } from "./push.js";
+import { registerSW, pushSupported, pushState, enablePush, disablePush, pushNeedsInstall, canInstall, install, isStandalone } from "./push.js";
 import "./views/overview.js";
 import "./views/characters.js";
 import "./views/creator.js";
@@ -149,14 +149,17 @@ function appButtons() {
   const box = h("span", { class: "app-btns", style: "display:contents" });
   const paint = async () => {
     const kids = [];
-    if (!isStandalone() && canInstall()) kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install", onclick: async () => { closeWhoMenu(); await install(); } }, "App installieren"));
+    if (!isStandalone()) {
+      if (canInstall()) kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install", onclick: async () => { closeWhoMenu(); await install(); } }, "App installieren"));
+      // Bietet der Browser den Dialog nicht von selbst an (schon abgelehnt, schon installiert, anderer Browser), zeigt der Knopf den Weg über das Browser-Menü
+      else kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install-help", onclick: () => { closeWhoMenu(); toast(isIOS() ? "Safari: Teilen, dann „Zum Home-Bildschirm“." : "Browser-Menü (⋮), dann „App installieren“ oder „Zum Startbildschirm hinzufügen“.", false); } }, "App installieren"));
+    }
     if (pushSupported()) {
       const st = await pushState();
       if (pushNeedsInstall() && st !== "on") kids.push(h("span", { class: "muted", "data-app": "ios-hint" }, "Push am iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen."));
       else if (st === "denied") kids.push(h("span", { class: "muted", "data-app": "denied" }, "Benachrichtigungen sind im Browser blockiert."));
       else if (st === "on") kids.push(
-        h("button", { class: "hbtn", type: "button", "data-app": "push-off", onclick: async () => { try { await disablePush(); toast("Benachrichtigungen auf diesem Gerät aus."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: an"),
-        h("button", { class: "hbtn", type: "button", "data-app": "push-test", onclick: async () => { try { const r = await sendTestPush(); toast(r && r.sent ? "Probe gesendet." : "Kein Gerät erreicht.", !(r && r.sent)); } catch (e) { toast(errMsg(e), true); } } }, "Probe senden"));
+        h("button", { class: "hbtn", type: "button", "data-app": "push-off", onclick: async () => { try { await disablePush(); toast("Benachrichtigungen auf diesem Gerät aus."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: an"));
       else if (st === "off") kids.push(h("button", { class: "hbtn", type: "button", "data-app": "push-on", onclick: async () => { try { await enablePush(); toast("Benachrichtigungen an."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: aus"));
     }
     box.replaceChildren(...kids);

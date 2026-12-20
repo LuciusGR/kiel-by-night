@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.69.1 – 20.12.2026
+- **App-Installation auf Android repariert, „Probe senden“ entfällt.** Der Service Worker hat jetzt einen (leeren) fetch-Handler; Chrome auf Android bietet die Installation sonst nicht an. Fehlt der Installationsdialog des Browsers trotzdem (abgelehnt, schon installiert), zeigt „App installieren“ im Menü den Weg über das Browser-Menü. Der Knopf „Probe senden“ ist aus dem Menü entfernt (die Function-Aktion `test` bleibt). Test U374 angepasst.
+
 ## 1.69.0 – 20.12.2026
 - **Chroniken gehören zu den Sessions, Anleitung im Menü (UX-Review S1, V4).** „Chroniken“ ist kein eigener Reiter mehr: In den Sessions führt der Knopf „Chroniken“ zur Liste, dort bringt „Zu den Sessions“ zurück; der Reiter „Sessions“ bleibt dabei markiert. Die Adresse `#chronicles` und alles darin (Kapitel, Zeitleiste, Anlegen) bleiben unverändert. „Anleitung“ steht im Konto-Menü („Menü“) statt in der Reiterleiste; `#manual` funktioniert weiter. Am Handy hat „Mehr“ dadurch zwei Einträge weniger. Keine Datenbankänderung.
 

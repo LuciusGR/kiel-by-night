@@ -2433,6 +2433,7 @@ T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweis
   const sw = await p.evaluate(async () => { const r = await fetch("sw.js"); return { ok: r.ok, t: await r.text() }; }); assert.ok(sw.ok && /addEventListener\("push"/.test(sw.t) && /notificationclick/.test(sw.t));
   await p.locator(".who-toggle").click(); await p.waitForTimeout(500);
   assert.ok((await p.locator('[data-app="push-on"], [data-app="denied"], [data-app="push-off"], [data-app="ios-hint"]').count()) >= 1, "Menü zeigt Benachrichtigungen");
+  assert.ok((await p.locator('[data-app="install"], [data-app="install-help"]').count()) === 1, "Menü bietet App installieren (Dialog oder Hilfe)"); assert.equal(await p.locator('[data-app="push-test"]').count(), 0, "keine Probe im Menü");
   await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
   const q = await openApp("player", "sessions", { defaultStyle: true, wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });

@@ -1,7 +1,9 @@
 // Kiel by Night · Service Worker v1 (seit 1.68.0)
 // Nur Push-Benachrichtigungen und Klick darauf. Kein Zwischenspeicher: Die Seite kommt immer frisch vom Server,
-// damit ein Update (Versionsnummer in den Importen) sofort ankommt. Kein fetch-Handler, also keine Nebenwirkung auf Anfragen.
+// damit ein Update (Versionsnummer in den Importen) sofort ankommt. Der fetch-Handler ist leer (kein respondWith, der Browser lädt wie immer):
+// Chrome auf Android bietet die Installation nur an, wenn der Service Worker einen fetch-Handler hat.
 self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("fetch", () => {});
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", e => {
