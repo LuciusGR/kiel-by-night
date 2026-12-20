@@ -4,7 +4,7 @@ import { sb, S, go, parseHash, loadProfiles, loadChars, setNavRenderer, personNa
 import { SUPABASE_URL, APP_VERSION } from "./config.js";
 import { mountFooter } from "./legal.js";
 import { mountSwipe } from "./swipe.js";
-import { registerSW, pushSupported, pushState, enablePush, disablePush, pushNeedsInstall, canInstall, install, isStandalone } from "./push.js";
+import { registerSW, pushSupported, pushState, enablePush, disablePush, pushNeedsInstall, canInstall, install, installHelpText, isStandalone } from "./push.js";
 import "./views/overview.js";
 import "./views/characters.js";
 import "./views/creator.js";
@@ -150,9 +150,9 @@ function appButtons() {
   const paint = async () => {
     const kids = [];
     if (!isStandalone()) {
-      if (canInstall()) kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install", onclick: async () => { closeWhoMenu(); await install(); } }, "App installieren"));
+      if (canInstall()) kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install", onclick: async () => { closeWhoMenu(); const r = await install(); if (r === "accepted") toast("App wird installiert."); else toast((r === "dismissed" ? "Installation abgebrochen. " : "Der Browser hat den Dialog nicht geöffnet. ") + "Du kannst es jederzeit im " + installHelpText(), r === "dismissed" ? false : true); } }, "App installieren"));
       // Bietet der Browser den Dialog nicht von selbst an (schon abgelehnt, schon installiert, anderer Browser), zeigt der Knopf den Weg über das Browser-Menü
-      else kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install-help", onclick: () => { closeWhoMenu(); toast(isIOS() ? "Safari: Teilen, dann „Zum Home-Bildschirm“." : "Browser-Menü (⋮), dann „App installieren“ oder „Zum Startbildschirm hinzufügen“.", false); } }, "App installieren"));
+      else kids.push(h("button", { class: "hbtn", type: "button", "data-app": "install-help", onclick: () => { closeWhoMenu(); toast(installHelpText()); } }, "App installieren"));
     }
     if (pushSupported()) {
       const st = await pushState();

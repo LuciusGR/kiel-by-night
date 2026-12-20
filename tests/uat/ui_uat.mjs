@@ -2434,6 +2434,9 @@ T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweis
   await p.locator(".who-toggle").click(); await p.waitForTimeout(500);
   assert.ok((await p.locator('[data-app="push-on"], [data-app="denied"], [data-app="push-off"], [data-app="ios-hint"]').count()) >= 1, "Menü zeigt Benachrichtigungen");
   assert.ok((await p.locator('[data-app="install"], [data-app="install-help"]').count()) === 1, "Menü bietet App installieren (Dialog oder Hilfe)"); assert.equal(await p.locator('[data-app="push-test"]').count(), 0, "keine Probe im Menü");
+  await p.locator('[data-app="install-help"]').click(); await p.waitForTimeout(300); assert.match(await p.locator(".toast").last().innerText(), /App installieren/, "Hilfeknopf zeigt den Weg über das Browser-Menü"); assert.deepEqual(p.errors, [], "kein JS-Fehler");
+  await p.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = () => { throw new Error("verweigert"); }; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); }); await p.waitForTimeout(300);
+  await p.locator(".who-toggle").click().catch(() => {}); await p.locator('[data-app="install"]').click(); await p.waitForTimeout(300); assert.match(await p.locator(".toast").last().innerText(), /nicht geöffnet.*Browser-Menü/s, "Fehler beim Dialog wird gemeldet"); assert.deepEqual(p.errors, []);
   await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
   const q = await openApp("player", "sessions", { defaultStyle: true, wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });

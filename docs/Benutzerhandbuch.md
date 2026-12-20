@@ -369,3 +369,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.10.2026 (Version 1.3):** Erste Fassung. Stand: Login mit Benutzernamen, Modi Ansicht und Bearbeitung für Bögen und Spielerkarte, ST als Administrator.
 - **20.12.2026 (Version 1.68.0):** Neuer Abschnitt 2b: App installieren und Push-Benachrichtigungen; Session-Datum mit Push-Häkchen (Abschnitt 5).
 - **20.12.2026 (Version 1.69.0):** Chroniken über die Sessions erreichbar, Anleitung im Konto-Menü (Abschnitt 2).
+- **20.12.2026 (Version 1.69.2):** Knopf „App installieren“ meldet immer ein Ergebnis (Skriptfehler im Hilfeknopf behoben, `install()` liefert accepted, dismissed oder error).

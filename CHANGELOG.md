@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.69.2 – 20.12.2026
+- **Knopf „App installieren“ tat nichts.** Der Hilfeknopf warf einen Skriptfehler (`isIOS` war in `app.js` nicht importiert), deshalb kam weder Dialog noch Hinweis. Behoben. Der Knopf meldet jetzt in jedem Fall etwas: „App wird installiert“, „Installation abgebrochen“ oder „Der Browser hat den Dialog nicht geöffnet“, jeweils mit dem Weg über das Browser-Menü (⋮, „App installieren“ oder „Zum Startbildschirm hinzufügen“). Test U374 klickt beide Knöpfe und prüft auf Skriptfehler. Nur Oberfläche.
+
 ## 1.69.1 – 20.12.2026
 - **App-Installation auf Android repariert, „Probe senden“ entfällt.** Der Service Worker hat jetzt einen (leeren) fetch-Handler; Chrome auf Android bietet die Installation sonst nicht an. Fehlt der Installationsdialog des Browsers trotzdem (abgelehnt, schon installiert), zeigt „App installieren“ im Menü den Weg über das Browser-Menü. Der Knopf „Probe senden“ ist aus dem Menü entfernt (die Function-Aktion `test` bleibt). Test U374 angepasst.
 
