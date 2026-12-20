@@ -175,6 +175,10 @@ begin
   perform pg_temp.q('R99', 'Spieler: Speicherpfad des eigenen Dokuments ändern', p1, 'authenticated', $x$update public.documents set storage_path = 'x/y.pdf' where title = 'UAT p1doc'$x$, 'err');
   perform pg_temp.q('R99a', 'Spieler: Titel des eigenen Dokuments ändern', p1, 'authenticated', $x$update public.documents set title = 'UAT p1doc', description = 'beschrieben' where title = 'UAT p1doc'$x$, 'rows=1');
   perform pg_temp.q('R99b', 'Spieler: Uploader des eigenen Dokuments ändern', p1, 'authenticated', format($x$update public.documents set uploader_id = %L where title = 'UAT p1doc'$x$, p2), 'err');
+  perform pg_temp.q('R530', 'Spieler: Ordner und Tags des eigenen Dokuments setzen', p1, 'authenticated', $x$update public.documents set folder = 'Handouts', tags = array['Karte','Kiel'] where title = 'UAT p1doc'$x$, 'rows=1');
+  perform pg_temp.q('R531', 'Spieler: Ordner und Tags eines fremden Dokuments setzen', p1, 'authenticated', $x$update public.documents set folder = 'Geklaut' where title = 'UAT pub'$x$, 'rows=0');
+  perform pg_temp.q('R532', 'Spieler: mehr als 12 Tags', p1, 'authenticated', $x$update public.documents set tags = array['a','b','c','d','e','f','g','h','i','j','k','l','m'] where title = 'UAT p1doc'$x$, 'err');
+  perform pg_temp.q('R533', 'Spieler: Ordnername über 60 Zeichen', p1, 'authenticated', $x$update public.documents set folder = repeat('x', 61) where title = 'UAT p1doc'$x$, 'err');
   perform pg_temp.q('R100', 'Spieler: Storage sieht eigene + freigegebene Dateien', p1, 'authenticated', $x$select count(*) from storage.objects where bucket_id = 'documents'$x$, 'n=2');
   perform pg_temp.q('R101', 'Spieler: Upload in eigenen Ordner', p1, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, p1::text || '/x.pdf'), 'rows=1');
   perform pg_temp.q('R102', 'Spieler: Upload in fremden Ordner', p1, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, p2::text || '/x.pdf'), 'err');
@@ -230,6 +234,7 @@ begin
   perform pg_temp.q('R162', 'ST: lädt Entwurf hoch', st, 'authenticated', format($x$insert into public.documents(title, storage_path, draft) values ('UAT d2', %L, true)$x$, st::text || '/d2.pdf'), 'rows=1');
   perform pg_temp.q('R164', 'ST: Titel eines fremden Dokuments ändern', st, 'authenticated', $x$update public.documents set title = 'UAT pub', description = 'vom ST' where title = 'UAT pub'$x$, 'rows=1');
   perform pg_temp.q('R164a', 'ST: Speicherpfad ändern bleibt gesperrt', st, 'authenticated', $x$update public.documents set storage_path = 'x/z.pdf' where title = 'UAT pub'$x$, 'err');
+  perform pg_temp.q('R534', 'ST: Ordner und Tags eines fremden Dokuments setzen', st, 'authenticated', $x$update public.documents set folder = 'Karten', tags = array['Kiel'] where title = 'UAT pub'$x$, 'rows=1');
   perform pg_temp.q('R163', 'ST: löscht Spieler-Dokument', st, 'authenticated', $x$delete from public.documents where title = 'UAT p1doc'$x$, 'rows=1');
   perform pg_temp.q('R165', 'ST: Storage sieht alle Dateien', st, 'authenticated', $x$select count(*) from storage.objects where bucket_id = 'documents' and name like '%.pdf'$x$, 'n=5');
   perform pg_temp.q('R166', 'ST: Upload in eigenen Ordner', st, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, st::text || '/x.pdf'), 'rows=1');
@@ -378,7 +383,7 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, push_subscribe)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=7');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=9');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
   perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=81');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
@@ -557,8 +562,43 @@ begin
   perform pg_temp.q('R539', 'Optional: sieht eine geplante Session nicht', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=0');
   perform pg_temp.q('R540', 'ST: setzt das Spieldatum auf heute', st, 'authenticated', $x$update public.sessions set play_date = (now() at time zone 'Europe/Berlin')::date where number = 9501$x$, 'rows=1');
   perform pg_temp.q('R541', 'Optional: sieht die Session am Spieltag', p2, 'authenticated', $x$select count(*) from public.sessions where number = 9501$x$, 'n=1');
+  -- v1.61: Kontoverwaltung
+  perform pg_temp.q('R542', 'service_role darf Profile lesen und anlegen (account-admin)', null, 'postgres', $x$select count(*) from (select 1 where has_table_privilege('service_role','public.profiles','SELECT') and has_table_privilege('service_role','public.profiles','INSERT')) s$x$, 'n=1');
 
-  -- Push (1.61.0)
+  -- v1.61: Sicherung wiederherstellen (restore_backup)
+  perform pg_temp.q('R542', 'Spieler: darf keine Sicherung wiederherstellen', p1, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{}}'::jsonb, false)->>'applied')::boolean::int$x$, 'err');
+  perform pg_temp.q('R543', 'anon: kein Zugriff auf restore_backup', null, 'anon', $x$select 1 from (select public.restore_backup('{"format":"kbn-backup/1","tables":{}}'::jsonb, false)) z$x$, 'err');
+  perform pg_temp.q('R544', 'ST: Trockenlauf meldet 1 neue Wiki-Kategorie', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, false)->'tables'->'wiki_categories'->>'new')::int$x$, 'n=1');
+  perform pg_temp.q('R545', 'ST: Trockenlauf hat nichts geschrieben', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Sicherung'$x$, 'n=0');
+  perform pg_temp.q('R546', 'ST: falsches Format wird abgelehnt', st, 'authenticated', $x$select (public.restore_backup('{"format":"anders"}'::jsonb, true))::text::int$x$, 'err');
+  perform pg_temp.q('R547', 'ST: Einspielen legt die Kategorie an', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, true)->'tables'->'wiki_categories'->>'new')::int$x$, 'n=1');
+  perform pg_temp.q('R548', 'ST: Kategorie ist danach da', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Sicherung'$x$, 'n=1');
+  perform pg_temp.q('R549', 'ST: zweiter Lauf zeigt keine Änderung mehr', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"abababab-abab-4bab-8bab-abababababab","name":"UAT Sicherung","st_only":false}]}}'::jsonb, false)->'tables'->'wiki_categories'->>'same')::int$x$, 'n=1');
+  perform pg_temp.q('R550', 'ST: Fehler (unbekannter Autor) rollt alles zurück', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"wiki_categories":[{"id":"cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd","name":"UAT Rollback","st_only":false}],"session_notes":[{"id":"efefefef-efef-4fef-8fef-efefefefefef","session_number":1,"author_id":"33333333-3333-3333-3333-333333333333","body":"x"}]}}'::jsonb, true))::text::int$x$, 'err');
+  perform pg_temp.q('R551', 'ST: nach dem Fehler fehlt die zweite Kategorie', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Rollback'$x$, 'n=0');
+  perform pg_temp.q('R552', 'ST: profiles in der Datei ändern keine Rolle', st, 'authenticated', format($x$select (public.restore_backup(%L::jsonb, true)->'skipped')::text::int$x$, '{"format":"kbn-backup/1","tables":{"profiles":[{"id":"' || p1 || '","display_name":"X","role":"st"}]}}'), 'n=0|err');
+  perform pg_temp.q('R553', 'Spieler 1 ist weiter Spieler', st, 'authenticated', format($x$select count(*) from public.profiles where id = %L and role = 'st'$x$, p1), 'n=0');
+
+  -- Serverseitige Suche (1.66.0): Rechte der Tabellen gelten, Szenen nur für den ST
+  insert into public.wiki_pages(category_id, title, body, created_by, updated_by) values (catst, 'Suchtest Nur ST', 'Quellenlage', st, st);
+  insert into public.wiki_pages(category_id, title, body, created_by, updated_by) values (catpub, 'Suchtest Offen', 'Die Häuser am Hafen', st, st);
+  insert into public.private_notes(owner_id, title, body) values (p1, 'Suchtest Notiz Eins', 'b'), (p2, 'Suchtest Notiz Zwei', 'b');
+  insert into public.scenes(position, title) values (1, 'Suchtest Szene A'), (2, 'Suchtest Szene B');
+  perform pg_temp.q('R601', 'Suche: Spieler findet eigene private Notiz', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Eins') where grp = 'Private Notizen'$x$, 'n=1');
+  perform pg_temp.q('R602', 'Suche: Spieler findet fremde private Notiz nicht', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Zwei') where grp = 'Private Notizen'$x$, 'n=0');
+  perform pg_temp.q('R603', 'Suche: Spieler findet ST-Wiki-Seite nicht', p1, 'authenticated', $x$select count(*) from public.search_all('Quellenlage') where grp = 'Wiki'$x$, 'n=0');
+  perform pg_temp.q('R604', 'Suche: ST findet ST-Wiki-Seite', st, 'authenticated', $x$select count(*) from public.search_all('Quellenlage') where grp = 'Wiki'$x$, 'n=1');
+  perform pg_temp.q('R605', 'Suche: Spieler findet keine Szenen', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szene') where grp = 'Szenen'$x$, 'n=0');
+  perform pg_temp.q('R606', 'Suche: ST findet Szenen', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szene') where grp = 'Szenen'$x$, 'n=2');
+  perform pg_temp.q('R607', 'Suche: ein Zeichen liefert nichts', p1, 'authenticated', $x$select count(*) from public.search_all('u')$x$, 'n=0');
+  perform pg_temp.q('R608', 'Suche: anonym darf nicht aufrufen', p1, 'anon', $x$select count(*) from public.search_all('Suchtest')$x$, 'err');
+  perform pg_temp.q('R609', 'Suche: Sonderzeichen brechen die Anfrage nicht', p1, 'authenticated', $x$select count(*) from public.search_all('a& | ( x:* ! ''')$x$, 'n=0|n=1|n=2|n=3|n=4|n=5|n=6|n=7|n=8|n=9');
+  perform pg_temp.q('R610', 'Suche: Wortanfang findet (Teil eines Wortes)', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szen') where grp = 'Szenen'$x$, 'n=2');
+  perform pg_temp.q('R611', 'Suche: höchstens per_group Treffer je Gruppe', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=1');
+  perform pg_temp.q('R612', 'Suche: Wortstamm findet Mehrzahl (Haus findet Häuser)', p1, 'authenticated', $x$select count(*) from public.search_all('Haus Hafen') where title = 'Suchtest Offen'$x$, 'n=1');
+  perform pg_temp.q('R613', 'Suche: Gesamtzahl je Gruppe wird mitgeliefert', st, 'authenticated', $x$select max(total) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=2');
+
+  -- Push (1.68.0)
   perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
   perform pg_temp.q('R543', 'Optional: meldet ein zweites Gerät an', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep2-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
   perform pg_temp.q('R544', 'Basic: sieht nur das eigene Gerät', p1, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=1');

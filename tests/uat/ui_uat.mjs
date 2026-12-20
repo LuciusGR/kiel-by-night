@@ -25,11 +25,36 @@ rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE
 rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
+// Serverseitige Suche (1.66.0): Nachbau von public.search_all über die Attrappen-Tabellen (Teilstring, alle Wörter, Rechte wie RLS)
+rep("    rpc: async (name, args) => {\n", "    rpc: async (name, args) => {\n" + [
+"      if (name === 'search_all') {",
+"        const q = String(args.q || '').trim().toLowerCase(); if (q.length < 2) return { data: [], error: null };",
+"        const words = q.split(/\\s+/), st = ROLE === 'st', clean = t => String(t == null ? '' : t).replace(/\\s+/g, ' ');",
+"        const sNum = n => { const s = db.sessions.find(x => x.number === n); return 'Session ' + n + (s && s.title ? ' · ' + s.title : ''); };",
+"        const cat = id => (db.wiki_categories.find(c => c.id === id) || {}).name;",
+"        const prof = id => ((db.profiles || []).find(x => x.id === id) || {}).display_name || '';",
+"        const c = [];",
+"        for (const x of db.characters) if ((x.status || 'approved') === 'approved' && (st || x.owner_id === me || x.visible !== false)) c.push(['Charaktere', x.id, null, x.name || 'Unbenannt', x.clan, [x.clan, x.sheet && x.sheet.concept, x.sheet && x.sheet.notes].join(' ')]);",
+"        for (const x of db.sessions) c.push(['Sessions', null, x.number, sNum(x.number), x.play_date || '', '']);",
+"        for (const x of db.session_info) if (x.summary || x.ingame_date) c.push(['Sessions', null, x.session_number, sNum(x.session_number), 'Zusammenfassung', x.ingame_date + ' ' + x.summary]);",
+"        for (const x of db.session_notes) c.push(['Session-Notizen', null, x.session_number, sNum(x.session_number), prof(x.author_id), x.body]);",
+"        for (const x of db.wiki_pages) c.push(['Wiki', x.id, null, x.title, [cat(x.category_id), ...(x.tags || []).map(t => '#' + t)].filter(Boolean).join(' · '), x.body + ' ' + (x.tags || []).join(' ')]);",
+"        for (const x of db.documents) c.push(['Dokumente', x.id, null, x.title, x.draft ? 'Entwurf' : x.file_name, x.description + ' ' + x.file_name]);",
+"        for (const x of db.player_map_nodes) c.push(['Spielerkarte', x.id, null, x.label, [x.type, x.sect].filter(Boolean).join(' · '), x.description + ' ' + (x.tags || []).join(' ')]);",
+"        for (const x of db.private_notes) if (st || x.owner_id === me) c.push(['Private Notizen', x.id, null, x.title || 'Ohne Titel', x.owner_id === me ? '' : prof(x.owner_id), x.body]);",
+"        if (st) for (const x of db.scenes) c.push(['Szenen', x.id, x.session_number, x.title, x.session_number == null ? 'Vorrat' : 'Session ' + x.session_number, [x.place, x.mood, x.goal, x.antagonist, x.body, x.details, ...(x.threads || []), ...(x.outcomes || []), ...db.scene_npcs.filter(n => n.scene_id === x.id).flatMap(n => [n.name, n.motivation])].join(' ')]);",
+"        const order = ['Charaktere', 'Sessions', 'Session-Notizen', 'Wiki', 'Dokumente', 'Spielerkarte', 'Private Notizen', 'Szenen'];",
+"        const hit = c.filter(r => { const h = (r[3] + ' ' + r[4] + ' ' + r[5]).toLowerCase(); return words.every(w => h.includes(w)); });",
+"        const rows = []; for (const g of order) { const l = hit.filter(r => r[0] === g); l.slice(0, args.per_group || 40).forEach(r => rows.push({ grp: g, ref: r[1], ref_num: r[2], title: r[3], sub: r[4], snippet: clean(r[5]).slice(0, 170), total: l.length })); }",
+"        return { data: rows, error: null };",
+"      }"].join("\n") + "\n");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
-  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
+  "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); if (n === 'account-admin') return window.__ACCT ? window.__ACCT(o.body) : { data: null, error: { context: { json: async () => ({ message: 'nicht erreichbar' }) } } }; const m = window.__NOTION_MODE || 'ok'; if (o && o.body && o.body.part === 'rules') { if (window.__RULES_MODE === 'error') return { data: null, error: { context: { json: async () => ({ error: 'rules_empty', message: 'Das Brain hat noch keine Regelseiten geliefert.' }) } } }; return { data: { rules: window.__RULES || [], fetched_at: now(), source: 'brain' }, error: null }; } if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");
 // Realtime: Abos merken, damit ein Test ein Ereignis auslösen kann (window.__rt.forEach(f => f()))
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
+// restore_backup (seit 1.65.0): Aufrufe merken, Antwort wie die Datenbankfunktion (window.__RESTORE_FAIL setzt einen Fehler)
+rep('if (name === "return_character") {', 'if (name === "restore_backup") { (window.__rpcs = window.__rpcs || []).push({ name, apply: args.p_apply, format: args.p_data && args.p_data.format }); if (window.__RESTORE_FAIL) return { data: null, error: { message: window.__RESTORE_FAIL } }; return { data: { applied: args.p_apply, tables: { wiki_pages: { in_file: 3, new: 1, changed: 1, same: 1, examples: [{ art: "neu", name: "Seite A" }, { art: "geändert", name: "Seite B" }] }, sessions: { in_file: 0, new: 0, changed: 0, same: 0, examples: [] } }, skipped: ["scenes"] }, error: null }; } if (name === "return_character") {');
 const cyto = fs.readFileSync(HERE + "/node_modules/cytoscape/dist/cytoscape.min.js", "utf8");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
 const MANUAL_FILE = fs.readFileSync(REPO + "/docs/Benutzerhandbuch.md", "utf8");
@@ -79,7 +104,12 @@ async function openApp(role, hash = "start", o = {}) {
   await page.waitForTimeout(o.wait ?? 700);
   return page;
 }
-const nav = async (page, label, wait = 500) => { await page.locator("#nav button", { hasText: new RegExp("^" + label + "$") }).click(); await page.waitForTimeout(wait); };
+const nav = async (page, label, wait = 500) => {
+  const re = new RegExp("^" + label + "$"), b = page.locator("#nav button", { hasText: re }).first();
+  if (await b.isVisible()) await b.click();
+  else { await page.locator("#nav .nav-mehr").click(); await page.locator("#more-sheet button", { hasText: re }).click(); } // Handy: Bereich liegt hinter „Mehr“
+  await page.waitForTimeout(wait);
+};
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
@@ -146,12 +176,12 @@ T("U03", "Anmeldung", "Konto ohne Profil: klare Meldung, kein Zugriff auf Inhalt
   return p;
 });
 T("U04", "Navigation", "ST sieht 9 Bereiche plus Storyteller (Szenen liegen im Storyteller-Bereich), aber nicht Privat", async () => {
-  const p = await openApp("st"); const l = await p.locator("#nav button").allInnerTexts();
+  const p = await openApp("st"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Storyteller"]); return p;
 });
-T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyteller", async () => {
-  const p = await openApp("player"); const l = await p.locator("#nav button").allInnerTexts();
-  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
+T("U05", "Navigation", "Spieler sieht 8 Bereiche (ohne Würfel) plus Privat, aber nicht Storyteller", async () => {
+  const p = await openApp("player"); const l = await p.locator("#nav button:not(.nav-mehr)").allInnerTexts();
+  assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
@@ -1485,6 +1515,21 @@ T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name P
   await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-foes] [data-foe]").count(), 1, "bleibt nach dem Neuladen");
   await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
 });
+T("U377", "Storyteller", "Spielabend: Initiative-Reihenfolge (V5 S. 300): Wert Composure + Awareness, Gleichstand SC vor SPC, Passen rückt ans Ende, Fertig, nächste Runde, Name Pflicht, bleibt je Session gespeichert", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const b = p.locator("[data-play-init]"), order = async () => b.locator("[data-init]").evaluateAll(l => l.map(x => x.getAttribute("data-init")));
+  const addE = async (n, c, a, sc, v) => { await p.fill("#init-name", n); await p.fill("#init-comp", String(c)); await p.fill("#init-aw", String(a)); await p.locator("#init-sc").setChecked(sc); await p.locator("#init-vamp").setChecked(v); await b.getByRole("button", { name: "Hinzufügen" }).click(); };
+  await b.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
+  await addE("Ghul", 2, 2, false, false); await addE("Sheriff", 3, 3, false, true); await addE("Anna", 2, 2, true, true);
+  assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"], "Wert 6 vor 4; bei Gleichstand SC vor SPC");
+  assert.equal(await b.locator("[data-init='n:sheriff'] [data-init-value]").getAttribute("data-init-value"), "6"); assert.match(await b.locator("[aria-current=step]").innerText(), /Sheriff/);
+  await b.getByRole("button", { name: "Sheriff: passt" }).click(); assert.deepEqual(await order(), ["n:anna", "n:ghul", "n:sheriff"], "Passer ans Ende");
+  await b.getByRole("button", { name: "Anna: hat gehandelt" }).click(); assert.match(await b.locator("[aria-current=step]").innerText(), /Ghul/);
+  await b.getByRole("button", { name: "Ghul: hat gehandelt" }).click(); await b.getByRole("button", { name: "Sheriff: hat gehandelt" }).click(); assert.equal(await b.locator("[aria-current=step]").count(), 0, "Runde durch");
+  await b.getByRole("button", { name: "Nächste Runde" }).click(); assert.equal(await b.locator("[data-init-round]").getAttribute("data-init-round"), "2"); assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"]);
+  await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-init] [data-init]").count(), 3, "bleibt nach dem Neuladen");
+  await p.locator("[data-play-init]").getByRole("button", { name: "Alles zurücksetzen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-init:1")), null); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
@@ -2048,7 +2093,7 @@ T("U321", "Würfelprotokoll", "Jeder Wurf im Bogen (Pool, Willenskraft-Neuwurf, 
   await p.evaluate(() => { window.__die = 2; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); await p.waitForTimeout(300);
   await dice.getByRole("button", { name: "Rouse Check" }).click(); await p.waitForTimeout(300);
   rows = await db(p, "dice_rolls"); assert.deepEqual(rows.map(r => r.kind), ["pool", "reroll", "rouse"]); assert.equal(rows[2].pool, 1); assert.deepEqual(rows[2].hunger_dice, []);
-  await nav(p, "Würfel"); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
+  await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600); assert.equal(await p.locator("[data-roll]").count(), 3, "alle drei Würfe stehen im Protokoll (das Ergebnis berechnet in der echten Datenbank der Trigger)"); return p;
 });
 T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und steht im Würfelprotokoll, Willpower und Health je ein Kästchen, voller Tracker wird schwer, Rückgängig nimmt die letzte Aktion zurück; Bogen speichert auch in der Ansicht; fremde Bögen ohne Leiste", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
@@ -2227,6 +2272,29 @@ T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Da
   const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
   const dark = await c.evaluate(cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; }); assert.ok(dark > 50, "Text gerendert: " + dark); return p;
 });
+T("U378", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und Tags filtern (mehrere Tags gelten zusammen), am Dokument nachträglich ändern, Filter zurücksetzen", async () => {
+  const p = await openApp("player", "docs", { wait: 300 });
+  await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });
+  await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(500);
+  const titles = async () => (await p.locator(".docs .doc strong").allTextContents()).sort();
+  assert.deepEqual(await titles(), ["Brief", "Karte Nord", "Karte Süd"], "ohne Filter alle");
+  await p.locator('[data-doc-filter] [data-f="Karten"]').click(); assert.deepEqual(await titles(), ["Karte Nord", "Karte Süd"], "Ordner Karten");
+  await p.locator('[data-doc-filter] [data-t="Nord"]').click(); assert.deepEqual(await titles(), ["Karte Nord"], "Ordner und Tag zusammen");
+  await p.locator("[data-filter-reset]").click(); assert.equal((await titles()).length, 3, "zurückgesetzt");
+  await p.locator('[data-doc-filter] [data-f="none"]').click(); assert.deepEqual(await titles(), ["Brief"], "ohne Ordner");
+  await p.locator('[data-doc-filter] [data-f="all"]').click();
+  // nachträglich ändern
+  await p.locator('.doc:has-text("Brief") button:has-text("Bearbeiten")').click();
+  await p.fill("#doc-folder", "Briefe"); await p.fill("#doc-tags", "Post, Nord , post"); await p.getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(400);
+  const row = await p.evaluate(() => { const r = window.__db.documents.find(x => x.title === "Brief"); return { f: r.folder, t: r.tags }; });
+  assert.equal(row.f, "Briefe"); assert.deepEqual(row.t, ["Post", "Nord"]);
+  assert.equal(await p.locator('[data-doc-filter] [data-f="Briefe"]').count(), 1, "neuer Ordner in der Leiste");
+  // Hochladen mit Ordner und Tags
+  await p.setInputFiles("#up-file", { name: "neu.txt", mimeType: "text/plain", buffer: Buffer.from("hallo") });
+  await p.fill("#up-title", "Neu"); await p.fill("#up-folder", "Briefe"); await p.fill("#up-tags", "Neu, Post"); await p.getByRole("button", { name: "Hochladen" }).click(); await p.waitForTimeout(500);
+  const neu = await p.evaluate(() => { const r = window.__db.documents.find(x => x.title === "Neu"); return r && { f: r.folder, t: r.tags }; });
+  assert.deepEqual(neu, { f: "Briefe", t: ["Neu", "Post"] }); return p;
+});
 T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellleiste und Zustand offen, Wahl bleibt; Reiterleiste unten; Karten mit Willpower; Legende zu; Spielabend mit Coterie vor den Szenen", async () => {
   const p = await openApp("st", "chars", { viewport: PHONE, defaultStyle: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(400);
   const open = n => p.locator('details.sec-fold[data-sec="' + n + '"]').evaluate(e => e.open);
@@ -2246,13 +2314,115 @@ T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhal
   const p = await openApp("st", "play", { viewport: PHONE, defaultStyle: true, wait: 1000 });
   const hash0 = await p.evaluate(() => location.hash); await p.keyboard.press("Tab"); assert.equal(await p.evaluate(() => document.activeElement.id), "skip-link", "erster Tab-Stopp");
   await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => document.activeElement.id), "main"); assert.equal(await p.evaluate(() => location.hash), hash0, "Adresse unverändert");
-  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
+  const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height).filter(v => v > 0)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
   assert.ok(m.nav >= 47.5, "Reiter " + m.nav); assert.ok(m.pad >= 60, "scroll-padding-bottom " + m.pad); assert.equal(m.tabs, 1, "Unterreiter einzeilig");
   const d = await openApp("st", "play", { wait: 1000 }); const sz = await d.evaluate(() => [...document.querySelectorAll(".boxes button")].map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
   assert.ok(sz.length > 0 && sz.every(v => v >= 24), "Kästchen " + sz.join(",")); await d.close(); return p;
 });
+T("U380", "Storyteller", "Sicherung wiederherstellen: Datei wählen löst nur den Trockenlauf aus, die Vorschau zeigt neu/überschrieben mit Beispielen, erst „Jetzt einspielen“ (mit Rückfrage) schreibt; falsche Datei und Fehler werden gemeldet; Spieler sehen den Block nicht", async () => {
+  const p = await openApp("st", "st/group");
+  const good = { name: "s.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "kbn-backup/1", created_at: "2026-12-01T00:00:00Z", tables: { wiki_pages: [] } })) };
+  await p.setInputFiles("#restore-file", { name: "x.json", mimeType: "application/json", buffer: Buffer.from("kein json") }); await p.waitForTimeout(300); assert.match(await p.locator('[data-admin="restore"]').innerText(), /kein gültiges JSON/);
+  await p.setInputFiles("#restore-file", { name: "y.json", mimeType: "application/json", buffer: Buffer.from('{"format":"anders","tables":{}}') }); await p.waitForTimeout(300); assert.match(await p.locator('[data-admin="restore"]').innerText(), /keine Sicherung dieser Seite/);
+  assert.equal((await p.evaluate(() => window.__rpcs || [])).length, 0, "falsche Dateien erreichen die Datenbank nicht");
+  await p.setInputFiles("#restore-file", good); await p.locator('[data-restore="summary"]').waitFor();
+  assert.deepEqual(await p.evaluate(() => window.__rpcs), [{ name: "restore_backup", apply: false, format: "kbn-backup/1" }], "nur Trockenlauf");
+  assert.match(await p.locator('[data-restore="summary"]').innerText(), /1 Einträge wären neu, 1 würden überschrieben\. Es wurde nichts geändert/);
+  const row = p.locator('[data-restore-row="wiki_pages"]'); assert.match(await row.innerText(), /3\s+1\s+1\s+1/); assert.match(await row.innerText(), /neu: Seite A · geändert: Seite B/); assert.equal(await p.locator('[data-restore-row="sessions"]').count(), 0, "leere Tabellen ausgeblendet"); assert.match(await p.locator('[data-admin="restore"]').innerText(), /fehlen: scenes/);
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Abbrechen" }).click(); await p.waitForTimeout(200); assert.equal((await p.evaluate(() => window.__rpcs)).length, 1, "Abbrechen schreibt nicht");
+  await p.evaluate(() => { window.__RESTORE_FAIL = "insert or update on table \"session_notes\" violates foreign key (Tabelle session_notes)"; });
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Jetzt einspielen" }).click(); await p.locator('[data-restore="error"]').waitFor(); assert.match(await p.locator('[data-restore="error"]').innerText(), /Nichts wurde geändert\. Fehler: .*session_notes/);
+  await p.evaluate(() => { window.__RESTORE_FAIL = null; }); await p.setInputFiles("#restore-file", good); await p.locator('[data-restore="summary"]').waitFor();
+  await p.locator('[data-restore="apply"]').click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Jetzt einspielen" }).click(); await p.locator('[data-restore="done"]').waitFor();
+  assert.match(await p.locator('[data-restore="done"]').innerText(), /Wiederhergestellt: 1 neu, 1 überschrieben/);
+  assert.deepEqual((await p.evaluate(() => window.__rpcs)).map(r => r.apply), [false, true, false, true]);
+  const q = await openApp("player", "start"); await q.evaluate(() => { location.hash = "#st/group"; }); await q.waitForTimeout(500); assert.equal(await q.locator("#restore-file").count(), 0); await q.close(); return p;
+});
+T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperren und Entsperren (nicht das eigene), Passwort setzen, neues Konto anlegen mit Prüfung; ohne erreichbare Function bleibt der alte Weg", async () => {
+  const ST = "11111111-1111-1111-1111-111111111111", P1 = "22222222-2222-2222-2222-222222222222";
+  const init = `window.__calls = []; window.__banned = false; window.__ACCT = async b => { window.__calls.push(b); if (b.action === "list") return { data: { users: [{ id: "${ST}", username: "roland", banned: false }, { id: "${P1}", username: "lukas", banned: window.__banned }] }, error: null }; if (b.action === "ban") window.__banned = true; if (b.action === "unban") window.__banned = false; if (b.action === "create" && b.username === "doppelt") return { data: null, error: { context: { json: async () => ({ message: "Diesen Benutzernamen gibt es schon." }) } } }; return { data: { ok: true }, error: null }; };`;
+  const p = await openApp("st", "st/group", { init });
+  const calls = () => p.evaluate(() => window.__calls);
+  const mine = p.locator(`[data-acct="${ST}"]`), row = p.locator(`[data-acct="${P1}"]`);
+  assert.match(await mine.locator("label").innerText(), /roland/); assert.equal(await mine.getByRole("button", { name: "Sperren" }).count(), 0, "eigenes Konto nicht sperrbar");
+  await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /mindestens 8 Zeichen/);
+  await row.locator("input[type=password]").fill("geheim123"); await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /Passwort gesetzt\./);
+  assert.deepEqual((await calls()).find(c => c.action === "set_password"), { action: "set_password", id: P1, password: "geheim123" });
+  await row.getByRole("button", { name: "Sperren" }).click(); await row.getByRole("button", { name: "Ja, sperren" }).click(); await waitToast(p, /Konto gesperrt\./);
+  assert.match(await p.locator(`[data-acct="${P1}"] label`).innerText(), /gesperrt/); await p.locator(`[data-acct="${P1}"]`).getByRole("button", { name: "Entsperren" }).click(); await waitToast(p, /Konto entsperrt\./);
+  await p.fill("#na-user", "A!"); await p.fill("#na-name", "Anna"); await p.fill("#na-pw", "geheim123"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Benutzername: 3 bis 32/);
+  await p.fill("#na-user", "doppelt"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /gibt es schon/);
+  await p.fill("#na-user", " Anna "); await p.selectOption("#na-kind", "optional"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Konto angelegt\. Benutzername: anna/);
+  assert.deepEqual((await calls()).filter(c => c.action === "create").pop(), { action: "create", username: "anna", password: "geheim123", display_name: "Anna", role: "player", player_kind: "optional" });
+  await p.close();
+  const q = await openApp("st", "st/group"); assert.equal(await q.locator("[data-admin=newaccount]").count(), 0); assert.equal(await q.locator("[data-acct]").count(), 0); assert.equal(await q.locator("[data-admin=newprofile]").count(), 1, "alter Weg bleibt"); return q;
+});
+T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelprotokoll vor den ST-Formularen; Kartenwerkzeuge in einer Schublade", async () => {
+  const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
+  const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
+  await a.locator("#nav .nav-mehr").click(); assert.equal(await a.locator("#more-sheet").isVisible(), true); assert.ok(await a.locator("#more-sheet button", { hasText: "Wiki" }).isVisible());
+  await a.keyboard.press("Escape"); assert.equal(await a.locator("#more-sheet").isVisible(), false, "Esc schließt");
+  await a.locator("#nav .nav-mehr").click(); await a.locator("#more-sheet button", { hasText: "Wiki" }).click(); await a.waitForTimeout(400); assert.equal(await a.evaluate(() => location.hash.startsWith("#wiki")), true);
+  assert.ok(await a.locator("#nav .nav-mehr.active").count(), "Mehr trägt den aktuellen Bereich");
+  await a.goto("https://kbn.test/#chars"); await a.waitForTimeout(500); await a.locator("button.pc").first().click(); await a.waitForTimeout(500);
+  assert.equal(await a.locator("[data-status-strip]").count(), 1, "Statusleiste"); assert.match(await a.locator("[data-status-strip]").innerText(), /hunger/i); await a.close();
+  const b = await openApp("st", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
+  await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
+  const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
+  assert.ok(pos.log < pos.st || pos.st === 0, "Protokoll vor den Formularen " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").evaluate(e => e.open), false);
+  await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
+});
+T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würfel, der Bogen zeigt das Protokoll der Gruppe mit Link auf das ganze Protokoll; der ST behält den Reiter", async () => {
+  const p = await openApp("player", "chars"); assert.equal(await p.locator("#nav button", { hasText: /^Würfel$/ }).count(), 0, "kein Würfel-Reiter für Spieler");
+  await p.locator("button.pc").first().click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator("[data-sheet-rolllog]").count(), 1, "Protokoll im Bogen"); await p.locator("[data-sheet-rolllog] button", { hasText: "Ganzes Protokoll" }).click(); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#dice", "Link öffnet den Bereich");
+  const s = await openApp("st", "start"); assert.equal(await s.locator("#nav button", { hasText: /^Würfel$/ }).count(), 1, "ST behält den Würfel-Reiter"); await s.close(); return p;
+});
+T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem Finger, rastet beim Loslassen ein und wechselt den Bereich; zu kurzer Zug springt zurück; mit 'Bewegung reduzieren' wird nur gewechselt", async () => {
+  const p = await openApp("player", "chars", { viewport: PHONE, touch: true, motion: true, defaultStyle: true }); await p.waitForTimeout(500);
+  const c = await p.context().newCDPSession(p), pt = (x, y) => [{ x, y, id: 1 }], tf = () => p.evaluate(() => document.getElementById("main").style.transform);
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) });
+  for (let i = 1; i <= 3; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(300 - i * 40, 500) });
+  assert.match(await tf(), /translateX\(-/, "folgt dem Finger: " + await tf()); assert.equal(await p.evaluate(() => document.getElementById("main").classList.contains("swiping")), true);
+  await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(60, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(900);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "wechselt zum nächsten Bereich"); assert.equal(await tf(), "", "Transform nach dem Einrasten zurückgesetzt");
+  // zu kurz: springt zurück
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(260, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(250, 500) });
+  await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
+  const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
+  const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
+  assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
+});
+const RULES_INIT = "window.__RULES = " + JSON.stringify([
+  { slug: "hunger", titel: "Hunger", kategorie: "vampire", quellen: ["V5 Grundregelwerk S. 205"], stand: "2026-12-11", status: "geprüft", text: "## Hunger steigt\nBei jedem **Rouse Check** kann der Hunger steigen, siehe [[frenzy|Frenzy und Furor]].\n\n| Hunger | Wirkung |\n|---|---|\n| 1 | ruhig |\n| 5 | Frenzy droht |" },
+  { slug: "frenzy", titel: "Frenzy und Furor", kategorie: "vampire", quellen: ["V5 Grundregelwerk S. 219"], stand: "2026-12-11", status: "entwurf", text: "Wer provoziert wird, verfällt dem Frenzy. Zurück zu [[hunger]]." },
+  { slug: "willenskraft", titel: "Willenskraft", kategorie: "regeln", quellen: [], stand: "", status: "", text: "Neuwurf kostet 1 Willenskraft." },
+]);
+T("U381", "Spielabend", "Regelkarte 1.67.0: lädt erst beim Suchen, findet nach Titel und Text, zeigt Buch und Seite, Tabelle und Verweise, Zurück; Fehlerhinweis; nur ST", async () => {
+  const p = await openApp("st", "play", { wait: 1000, init: RULES_INIT }); const card = p.locator('[data-play-rules]');
+  assert.equal(await card.count(), 1); assert.equal(await p.evaluate(() => (window.__invokes || []).filter(i => i.o && i.o.body && i.o.body.part === "rules").length), 0, "vor der Suche nichts geladen");
+  await p.locator("#rules-q").fill("hunger"); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => (window.__invokes || []).filter(i => i.o && i.o.body && i.o.body.part === "rules").length), 1, "ein Ladevorgang");
+  const hits = await p.locator("[data-rules-hit]").evaluateAll(l => l.map(e => e.dataset.rulesHit)); assert.equal(hits[0], "hunger"); assert.ok(hits.includes("frenzy"), "Text-Treffer");
+  assert.match(await card.locator('[data-rules-hit="hunger"]').innerText(), /V5 Grundregelwerk S\. 205/);
+  await card.locator('[data-rules-hit="hunger"]').click();
+  assert.match(await card.locator("[data-rules-source]").innerText(), /^Quelle: V5 Grundregelwerk S\. 205$/);
+  assert.equal(await card.locator(".rules-table tbody tr").count(), 2); assert.equal(await card.locator(".rules-table th").count(), 2);
+  await card.locator('[data-rules-link="frenzy"]').click(); assert.equal(await card.locator("[data-rules-page]").getAttribute("data-rules-page"), "frenzy");
+  assert.match(await card.locator("[data-rules-source]").innerText(), /S\. 219 · Entwurf im Brain/);
+  await card.locator("[data-rules-back]").click(); assert.equal(await card.locator("[data-rules-page]").getAttribute("data-rules-page"), "hunger");
+  await card.locator("[data-rules-back]").click(); assert.ok(await card.locator("[data-rules-hit]").count() >= 2, "zurück zur Trefferliste");
+  await card.locator('[data-rules-chip="Willenskraft"]').click(); await p.waitForTimeout(300); assert.equal(await p.locator("#rules-q").inputValue(), "Willenskraft");
+  assert.match(await card.locator('[data-rules-hit="willenskraft"]').innerText(), /Quelle nicht angegeben/);
+  await p.locator("#rules-q").fill("zzzzz"); await p.waitForTimeout(400); assert.equal(await card.locator("[data-rules-none]").count(), 1);
+  const e = await openApp("st", "play", { wait: 800, init: "window.__RULES_MODE = 'error'" }); await e.locator("#rules-q").focus(); await e.waitForTimeout(500);
+  assert.match(await e.locator('[data-play-rules] [role="alert"]').innerText(), /Regeln konnten nicht gelesen werden: Das Brain hat noch keine Regelseiten geliefert/); await e.close();
+  const q = await openApp("player", "play"); assert.equal(await q.locator("[data-play-rules]").count(), 0); await q.close(); return p;
+});
 const FAKE_SW = `Object.defineProperty(navigator, "serviceWorker", { value: { register: async () => ({ pushManager: { getSubscription: async () => null } }), addEventListener() {} } }); Object.defineProperty(Notification, "permission", { get: () => "default" });`;
-T("U374", "App und Push", "1.61.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
+T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
   const p = await openApp("st", "sessions", { defaultStyle: true, wait: 1000, init: FAKE_SW });
   const man = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { href: l.getAttribute("href"), j: await r.json(), theme: document.querySelector('meta[name="theme-color"]').content, apple: !!document.querySelector('link[rel="apple-touch-icon"]') }; });
   assert.equal(man.href, "manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
@@ -2274,7 +2444,7 @@ T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfo
 });
 T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Rouse Check steht ein Link zur passenden Regelseite im Wiki; er öffnet die Seite", async () => {
   const p = await openApp("player", "dice"); const ids = await p.evaluate(() => { const T = ["Regel: Erfolg, Critical und Messy Critical", "Regel: Fehlschlag, Totaler Fehlschlag und Bestial Failure", "Regel: Würfelergebnisse und Konsequenzen"]; const cat = window.__db.wiki_pages[0].category_id; return T.map(title => { const id = crypto.randomUUID(); window.__db.wiki_pages.push({ id, category_id: cat, title, tags: [], body: "x", created_by: null, updated_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); return id; }); });
-  await nav(p, "Übersicht"); await nav(p, "Würfel");
+  await nav(p, "Übersicht"); await p.goto("https://kbn.test/#dice"); await p.waitForTimeout(600);
   await p.evaluate(r => { window.__db.dice_rolls.push(r[0], r[1], r[2]); window.__rt.forEach(cb => cb({})); }, [ROLL({ who: "Lukas" }), ROLL({ who: "Johana", pool: 3, hunger: 1, normal_dice: [2, 4], hunger_dice: [1], successes: 0, win: false, critical: false, messy: false, bestial: true }), ROLL({ who: "Aniq", pool: 2, hunger: 0, normal_dice: [7, 2], hunger_dice: [], successes: 1, win: true, critical: false, messy: false })]);
   await p.waitForTimeout(900);
   assert.equal(await p.locator("[data-rule-link]").count(), 3);

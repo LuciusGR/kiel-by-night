@@ -43,20 +43,45 @@ function setSearchOpen(on) {
 function renderNav() {
   const nav = document.getElementById("nav");
   nav.replaceChildren();
-  closeWhoMenu();
+  closeWhoMenu(); closeMore();
   // Suche sitzt fest in der Kopfzeile, außerhalb der Reiterleiste (1.53.0)
   const ts = document.getElementById("top-search"), tq = document.getElementById("top-search-q");
   if (ts) { ts.hidden = !S.user; if (S.user && S.view === "search" && tq && document.activeElement !== tq) { tq.value = (S.arg && S.arg.q) || ""; if (tq.value) setSearchOpen(true); } }
   if (!S.user) { document.title = "Kiel by Night"; return; }
-  const items = [...NAV];
+  const items = NAV.filter(([v]) => v !== "dice" || S.isST); // Reiter „Würfel“ nur für den ST, Spieler würfeln und sehen das Protokoll im Bogen
   if (!S.isST) items.push(["private", "Privat"]);
-  for (const [v, l] of items) nav.append(h("button", { type: "button", "aria-current": S.view === v || (v === "chars" && S.view === "create") ? "page" : null, onclick: () => go(v) }, l));
+  // Handy (bis 600 px): vier Hauptziele je Rolle plus „Mehr“ (Material: 3 bis 5 Ziele, Apple: Überlauf vermeiden). Am Desktop bleiben alle Reiter.
+  const PRIMARY = S.isST ? ["start", "chars", "sessions", "st"] : ["start", "chars", "sessions", "map"];
+  const isCur = v => S.view === v || (v === "chars" && S.view === "create");
+  const more = [];
+  for (const [v, l] of items) {
+    const prim = PRIMARY.includes(v);
+    if (!prim) more.push([v, l]);
+    nav.append(h("button", { type: "button", class: prim ? null : "nav-more", "aria-current": isCur(v) ? "page" : null, onclick: () => go(v) }, l));
+  }
   if (S.isST) nav.append(h("button", { type: "button", class: "st", "aria-current": ST_VIEWS.has(S.view) ? "page" : null, onclick: () => go("st") }, "Storyteller")); // Szenen und Spielabend gehören zum Storyteller-Bereich
+  // „Mehr“-Blatt: nur am Handy sichtbar (CSS). Die Reiter dahinter bleiben im DOM, damit Wischen und Tests weiter alle Bereiche erreichen.
+  const sheet = document.getElementById("more-sheet");
+  const moreActive = more.some(([v]) => isCur(v));
+  const mehrBtn = h("button", { type: "button", class: "nav-mehr" + (moreActive ? " active" : ""), "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "more-sheet", onclick: () => toggleMore() }, "Mehr");
+  nav.append(mehrBtn);
+  if (sheet) { sheet.hidden = true; sheet.replaceChildren(...more.map(([v, l]) => h("button", { type: "button", "aria-current": isCur(v) ? "page" : null, onclick: () => { closeMore(); go(v); } }, l))); }
   // Am Handy scrollt die Reiterleiste seitlich: den aktuellen Reiter in die Mitte holen, Ränder mit Verlauf zeigen, dass es weitergeht
   const cur = nav.querySelector('[aria-current="page"]');
   if (cur) { nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2; document.title = cur.textContent + " · Kiel by Night"; }
   navFade();
 }
+function closeMore() {
+  const sheet = document.getElementById("more-sheet"), b = document.querySelector("#nav .nav-mehr"); if (!sheet) return;
+  sheet.hidden = true; if (b) b.setAttribute("aria-expanded", "false");
+}
+function toggleMore() {
+  const sheet = document.getElementById("more-sheet"), b = document.querySelector("#nav .nav-mehr"); if (!sheet || !b) return;
+  const open = sheet.hidden; sheet.hidden = !open; b.setAttribute("aria-expanded", String(open));
+  if (open) { const first = sheet.querySelector("button"); if (first) first.focus(); }
+}
+document.addEventListener("click", ev => { const sheet = document.getElementById("more-sheet"); if (sheet && !sheet.hidden && !sheet.contains(ev.target) && !ev.target.closest(".nav-mehr")) closeMore(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMore(); });
 function navFade() {
   const nav = document.getElementById("nav"); if (!nav) return;
   const max = nav.scrollWidth - nav.clientWidth;
@@ -118,7 +143,7 @@ function renderWho() {
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
     h("button", { class: "hbtn", type: "button", onclick: async () => { try { if (pushSupported()) await disablePush(); } catch (_) { /* Abmelden hat Vorrang */ } await sb.auth.signOut(); location.hash = ""; location.reload(); } }, "Abmelden")));
 }
-// App installieren und Push (seit 1.61.0): erscheint nur, wo der Browser es kann
+// App installieren und Push (seit 1.68.0): erscheint nur, wo der Browser es kann
 function appButtons() {
   const box = h("span", { class: "app-btns", style: "display:contents" });
   const paint = async () => {

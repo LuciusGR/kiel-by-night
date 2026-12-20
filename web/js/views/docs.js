@@ -2,6 +2,7 @@
 // Alle laden hoch, Spieler löschen nur eigene Dateien. ST-Entwürfe sind für Spieler unsichtbar (RLS + Storage-Policy).
 import { h, toast, errMsg, guard, head, fmtDate, confirmBtn } from "../lib.js";
 import { sb, S, go, registerView, authorName } from "../core.js";
+import { parseTags, docMatches } from "../doc_filter.js";
 
 const BUCKET = "documents";
 const MAX = 20 * 1024 * 1024;
@@ -9,11 +10,13 @@ const TYPES = { pdf: "application/pdf", md: "text/markdown", txt: "text/plain", 
 const safeName = n => n.normalize("NFKD").replace(/[^\w.\-]+/g, "_").replace(/_+/g, "_").slice(-80) || "datei";
 
 registerView("docs", async m => {
-  let docs = [], editing = null, links = [], pLabels = new Map(), wTitles = new Map();
+  let docs = [], editing = null, flt = { folder: "", tags: [] }, links = [], pLabels = new Map(), wTitles = new Map();
   m.append(head("Dokumente", "Handouts, Karten, Bilder und Recherchen. Alle laden hoch, gelöscht wird nur, was man selbst hochgeladen hat."));
 
   const f = h("input", { type: "file", id: "up-file", accept: Object.values(TYPES).join(",") });
   const t = h("input", { type: "text", id: "up-title", placeholder: "Titel" }), d = h("input", { type: "text", id: "up-desc", placeholder: "Kurzbeschreibung (optional)" });
+  const fo = h("input", { type: "text", id: "up-folder", placeholder: "z. B. Handouts", list: "doc-folders", maxlength: 60 }), tg = h("input", { type: "text", id: "up-tags", placeholder: "Tags, mit Komma getrennt" });
+  const folderList = h("datalist", { id: "doc-folders" });
   const asDraft = S.isST ? h("input", { type: "checkbox", id: "up-draft" }) : null;
   const btn = h("button", { class: "btn primary", type: "button", onclick: upload }, "Hochladen");
   // Bild vor dem Hochladen drehen (seit 1.32.0): Vorschau mit "Drehen", gedreht wird beim Hochladen im Browser (Canvas).
@@ -39,10 +42,12 @@ registerView("docs", async m => {
   }
   m.append(h("div", { class: "panel stack", style: "margin-bottom:20px" },
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "up-file" }, "Datei (PDF, Bild, Text · max. 20 MB)"), f), h("div", { class: "field" }, h("label", { for: "up-title" }, "Titel"), t), h("div", { class: "field" }, h("label", { for: "up-desc" }, "Beschreibung"), d)),
+    h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "up-folder" }, "Ordner (optional)"), fo, folderList), h("div", { class: "field" }, h("label", { for: "up-tags" }, "Tags (optional)"), tg)),
     prevBox,
     h("div", { class: "row", style: "align-items:center" }, btn, asDraft ? h("label", { for: "up-draft", style: "display:inline-flex;gap:6px;align-items:center" }, asDraft, "Als ST-Entwurf (für Spieler unsichtbar)") : null)));
+  const filterBox = h("div", { class: "stack docfilter", "data-doc-filter": "1", style: "margin-bottom:14px" });
   const grid = h("div", { class: "docs" }), draftBox = h("div", {});
-  m.append(grid, draftBox);
+  m.append(filterBox, grid, draftBox);
 
   async function upload() {
     let file = f.files && f.files[0];
@@ -57,9 +62,9 @@ registerView("docs", async m => {
     try {
       const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: type, upsert: false });
       if (up.error) throw up.error;
-      const ins = await sb.from("documents").insert({ title: t.value.trim() || file.name, description: d.value.trim(), storage_path: path, file_name: file.name, content_type: type, size_bytes: file.size, draft: !!(asDraft && asDraft.checked) });
+      const ins = await sb.from("documents").insert({ title: t.value.trim() || file.name, description: d.value.trim(), storage_path: path, file_name: file.name, content_type: type, size_bytes: file.size, draft: !!(asDraft && asDraft.checked), folder: fo.value.trim().slice(0, 60), tags: parseTags(tg.value) });
       if (ins.error) { await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
-      toast("Hochgeladen."); f.value = ""; t.value = ""; d.value = ""; prevBox.hidden = true; rot = 0;
+      toast("Hochgeladen."); f.value = ""; t.value = ""; d.value = ""; fo.value = ""; tg.value = ""; prevBox.hidden = true; rot = 0;
       await load(); draw();
     } catch (e) { toast(errMsg(e), true); }
     btn.disabled = false; btn.textContent = "Hochladen";
@@ -92,14 +97,16 @@ registerView("docs", async m => {
 
   // Titel und Beschreibung nachträglich ändern (Uploader und ST; die Datei selbst bleibt unverändert)
   function editForm(x) {
-    const t = h("input", { type: "text", id: "doc-title", value: x.title }), d = h("textarea", { id: "doc-desc", style: "min-height:70px" }, x.description || "");
+    const t = h("input", { type: "text", id: "doc-title", value: x.title }), d = h("textarea", { id: "doc-desc", style: "min-height:70px" }, x.description || ""), fo = h("input", { type: "text", id: "doc-folder", value: x.folder || "", list: "doc-folders", maxlength: 60 }), tg = h("input", { type: "text", id: "doc-tags", value: (x.tags || []).join(", ") });
     return h("div", { class: "doc" }, h("div", { class: "meta stack" },
       h("div", { class: "field" }, h("label", { for: "doc-title" }, "Titel"), t),
       h("div", { class: "field" }, h("label", { for: "doc-desc" }, "Beschreibung"), d),
+      h("div", { class: "field" }, h("label", { for: "doc-folder" }, "Ordner"), fo),
+      h("div", { class: "field" }, h("label", { for: "doc-tags" }, "Tags (mit Komma getrennt)"), tg),
       h("div", { class: "actions" },
         h("button", { class: "btn small primary", type: "button", onclick: async () => {
           const title = t.value.trim(); if (!title) { toast("Bitte einen Titel eintragen.", true); return; }
-          await guard(sb.from("documents").update({ title, description: d.value.trim() }).eq("id", x.id), "Gespeichert.");
+          await guard(sb.from("documents").update({ title, description: d.value.trim(), folder: fo.value.trim().slice(0, 60), tags: parseTags(tg.value) }).eq("id", x.id), "Gespeichert.");
           editing = null; await load(); draw();
         } }, "Speichern"),
         h("button", { class: "btn small", type: "button", onclick: () => { editing = null; draw(); } }, "Abbrechen"))));
@@ -115,6 +122,36 @@ registerView("docs", async m => {
         h("button", { class: "linkbtn", type: "button", title: st ? "Auf der Storytellerkarte zeigen" : wk ? "Wiki-Seite öffnen" : "Auf der Spielerkarte zeigen", onclick: () => st ? go("st", { tab: "map", focus: l.node_key }) : wk ? go("wiki", { page: l.node_key }) : go("map", { focus: l.node_key }) }, (st ? "ST: " : wk ? "Wiki: " : "") + name),
         h("button", { class: "linkbtn", type: "button", style: "margin-left:6px", "aria-label": "Verknüpfung lösen: " + name, onclick: async () => { await guard(sb.from("document_links").delete().eq("id", l.id), "Verknüpfung gelöst."); await load(); draw(); } }, "×"));
     }));
+  }
+
+  // Ordner und Tags am Dokument: Klick setzt den Filter
+  function tagChips(x) {
+    if (!x.folder && !(x.tags || []).length) return null;
+    return h("div", { class: "chips", "data-doc-tags": "1" },
+      x.folder ? h("button", { class: "chip linkbtn", type: "button", "data-folder": x.folder, title: "Nur diesen Ordner zeigen", onclick: () => { flt.folder = x.folder; draw(); } }, "📁 " + x.folder) : null,
+      ...(x.tags || []).map(t => h("button", { class: "chip linkbtn", type: "button", "data-tag": t, title: "Nach diesem Tag filtern", onclick: () => { if (!flt.tags.includes(t)) flt.tags.push(t); draw(); } }, "#" + t)));
+  }
+
+  // Filterleiste: Ordner (Alle, je Ordner, ohne Ordner) und Tags (mehrere gelten zusammen)
+  function drawFilter() {
+    const vis = S.isST ? docs : docs.filter(x => !x.draft);
+    const folders = [...new Set(vis.map(x => x.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+    const tags = [...new Map(vis.flatMap(x => x.tags || []).map(t => [t.toLowerCase(), t])).values()].sort((a, b) => a.localeCompare(b, "de"));
+    folderList.replaceChildren(...folders.map(f => h("option", { value: f })));
+    if (flt.folder && flt.folder !== "\u0000" && !folders.includes(flt.folder)) flt.folder = "";
+    flt.tags = flt.tags.filter(t => tags.some(y => y.toLowerCase() === t.toLowerCase()));
+    if (!folders.length && !tags.length) { filterBox.replaceChildren(); return; }
+    const chip = (label, on, fn, attr) => h("button", { class: "chip linkbtn" + (on ? " active" : ""), type: "button", "aria-pressed": on ? "true" : "false", ...attr, onclick: fn }, label);
+    const count = f => vis.filter(x => docMatches(x, { folder: f, tags: flt.tags })).length;
+    const rows = [];
+    if (folders.length) rows.push(h("div", { class: "chips", role: "group", "aria-label": "Ordner" },
+      chip("Alle (" + count("") + ")", !flt.folder, () => { flt.folder = ""; draw(); }, { "data-f": "all" }),
+      ...folders.map(f => chip("📁 " + f + " (" + count(f) + ")", flt.folder === f, () => { flt.folder = f; draw(); }, { "data-f": f })),
+      vis.some(x => !x.folder) ? chip("Ohne Ordner (" + count("\u0000") + ")", flt.folder === "\u0000", () => { flt.folder = "\u0000"; draw(); }, { "data-f": "none" }) : null));
+    if (tags.length) rows.push(h("div", { class: "chips", role: "group", "aria-label": "Tags" },
+      ...tags.map(t => { const on = flt.tags.some(y => y.toLowerCase() === t.toLowerCase()); return chip("#" + t, on, () => { flt.tags = on ? flt.tags.filter(y => y.toLowerCase() !== t.toLowerCase()) : [...flt.tags, t]; draw(); }, { "data-t": t }); }),
+      flt.tags.length || flt.folder ? h("button", { class: "btn small", type: "button", "data-filter-reset": "1", onclick: () => { flt = { folder: "", tags: [] }; draw(); } }, "Filter zurücksetzen") : null));
+    filterBox.replaceChildren(...rows);
   }
 
   // PDF-Vorschau (seit 1.58.0): erste Seite per pdf.js (lokal unter vendor/pdfjs) auf eine Leinwand; schlägt das fehl, bleibt die Marke „PDF“.
@@ -149,6 +186,7 @@ registerView("docs", async m => {
       })(),
       h("div", { class: "meta" }, h("strong", {}, x.title), x.description ? h("span", { class: "muted", style: "font-size:.9rem" }, x.description) : null,
         h("span", { class: "muted", style: "font-size:.82rem" }, fmtDate(x.created_at) + " · " + authorName(x.uploader_id) + (x.size_bytes ? " · " + Math.max(1, Math.round(x.size_bytes / 1024)) + " KB" : "")),
+        tagChips(x),
         linkChips(x),
         h("div", { class: "actions" },
           h("button", { class: "btn small", type: "button", onclick: () => open(x) }, "Öffnen"),
@@ -163,8 +201,10 @@ registerView("docs", async m => {
   }
 
   function draw() {
-    const pub = docs.filter(x => !x.draft), drafts = docs.filter(x => x.draft);
-    grid.replaceChildren(...(pub.length ? pub.map(card) : [h("div", { class: "empty" }, "Noch keine Dokumente.")]));
+    drawFilter();
+    const filtered = !!(flt.folder || flt.tags.length), ok = x => docMatches(x, flt);
+    const pub = docs.filter(x => !x.draft && ok(x)), drafts = docs.filter(x => x.draft && ok(x));
+    grid.replaceChildren(...(pub.length ? pub.map(card) : [h("div", { class: "empty" }, filtered ? "Keine Dokumente mit diesem Filter." : "Noch keine Dokumente.")]));
     if (S.isST) draftBox.replaceChildren(h("h3", { style: "margin:28px 0 12px" }, "ST-Entwürfe ", h("span", { class: "badge st" }, "versteckt")),
       drafts.length ? h("div", { class: "docs" }, ...drafts.map(card)) : h("div", { class: "empty" }, "Keine Entwürfe. Beim Hochladen „Als ST-Entwurf“ anhaken."));
   }

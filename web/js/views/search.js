@@ -1,6 +1,7 @@
-// Kiel by Night · Suche über alle Bereiche. Geladen wird, was das Konto lesen darf (RLS), gesucht wird im Browser.
-import { h, head, fmtDate, plainLinks } from "../lib.js";
-import { sb, S, go, registerView, setRoute, loadChars, authorName, personName } from "../core.js";
+// Kiel by Night · Suche über alle Bereiche. Gesucht wird auf dem Server (Funktion public.search_all, Volltext mit deutschen
+// Wortstämmen und Wortanfängen). Sie läuft mit den Rechten des Kontos (RLS): gefunden wird nur, was das Konto auch sehen darf.
+import { h, head, plainLinks } from "../lib.js";
+import { sb, S, go, registerView, setRoute } from "../core.js";
 
 const norm = s => String(s || "").toLowerCase();
 // Ausschnitt um den ersten Treffer, Treffer hervorgehoben
@@ -23,56 +24,51 @@ function snippet(text, words) {
   return out;
 }
 
+const PER_GROUP = 40;
+// Sprungziel je Trefferart; r = Zeile der Funktion (grp, ref, ref_num)
+const OPEN = {
+  "Charaktere": r => () => go("chars", { id: r.ref }),
+  "Sessions": r => () => go("sessions", { session: r.ref_num }),
+  "Session-Notizen": r => () => go("sessions", { session: r.ref_num }),
+  "Wiki": r => () => go("wiki", { page: r.ref }),
+  "Dokumente": r => () => go("docs", { focus: r.ref }),
+  "Spielerkarte": r => () => go("map", { focus: r.ref }),
+  "Private Notizen": r => () => S.isST ? go("st", { tab: "private" }) : go("private", { id: r.ref }),
+  "Szenen": r => () => r.ref_num == null ? go("scenes") : go("sessions", { session: r.ref_num }),
+};
+
 registerView("search", async m => {
   const route = (arg, push) => setRoute(arg, push, "search");
-  let q = (S.arg && S.arg.q) || "", items = [], timer = null;
+  let q = (S.arg && S.arg.q) || "", timer = null, seq = 0;
   const input = h("input", { type: "search", id: "search-q", value: q, placeholder: "Name, Ort, Stichwort …", autocomplete: "off", "aria-label": "Suchbegriff" });
   const out = h("div", { class: "stack", "aria-live": "polite" });
   m.append(head("Suche", "Durchsucht Charaktere, Sessions, Notizen, Wiki, Dokumente und die Spielerkarte. Du findest nur, was du auch sehen darfst."),
     h("div", { class: "field", style: "max-width:520px;margin-bottom:16px" }, input), out);
 
-  async function load() {
-    const t = name => sb.from(name).select("*").then(r => r.error ? [] : r.data || []);
-    await loadChars();
-    const [sessions, info, notes, cats, pages, docs, nodes, priv, scenes, npcs] = await Promise.all([
-      t("sessions"), t("session_info"), t("session_notes"), t("wiki_categories"), t("wiki_pages"), t("documents"), t("player_map_nodes"), t("private_notes"),
-      S.isST ? t("scenes") : [], S.isST ? t("scene_npcs") : []]);
-    const cat = new Map(cats.map(c => [c.id, c.name])), meta = new Map(sessions.map(s => [s.number, s]));
-    const sTitle = n => "Session " + n + (meta.get(n) && meta.get(n).title ? " · " + meta.get(n).title : "");
-    items = [
-      ...S.chars.map(c => ({ group: "Charaktere", title: c.name || "Unbenannt", sub: c.clan, text: [c.clan, c.sheet && c.sheet.concept, c.sheet && c.sheet.notes].filter(Boolean).join(" "), open: () => go("chars", { id: c.id }) })),
-      ...sessions.map(s => ({ group: "Sessions", title: sTitle(s.number), sub: s.play_date ? fmtDate(s.play_date) : "", text: "", open: () => go("sessions", { session: s.number }) })),
-      ...info.filter(i => i.summary || i.ingame_date).map(i => ({ group: "Sessions", title: sTitle(i.session_number), sub: "Zusammenfassung", text: [i.ingame_date, i.summary].filter(Boolean).join(" "), open: () => go("sessions", { session: i.session_number }) })),
-      ...notes.map(n => ({ group: "Session-Notizen", title: sTitle(n.session_number), sub: authorName(n.author_id), text: n.body, open: () => go("sessions", { session: n.session_number }) })),
-      ...pages.map(p => ({ group: "Wiki", title: p.title, sub: [cat.get(p.category_id), ...(p.tags || []).map(x => "#" + x)].filter(Boolean).join(" · "), text: p.body, extra: (p.tags || []).join(" "), open: () => go("wiki", { page: p.id }) })),
-      ...docs.map(d => ({ group: "Dokumente", title: d.title, sub: d.draft ? "Entwurf" : d.file_name, text: d.description, extra: d.file_name, open: () => go("docs", { focus: d.id }) })),
-      ...nodes.map(n => ({ group: "Spielerkarte", title: n.label, sub: [n.type, n.sect].filter(Boolean).join(" · "), text: n.description, extra: (n.tags || []).join(" "), open: () => go("map", { focus: n.id }) })),
-      ...priv.map(n => ({ group: "Private Notizen", title: n.title || "Ohne Titel", sub: n.owner_id === S.user.id ? "" : personName(n.owner_id), text: n.body, open: () => S.isST ? go("st", { tab: "private" }) : go("private", { id: n.id }) })),
-      ...scenes.map(sc => ({ group: "Szenen", title: sc.title, sub: sc.session_number == null ? "Vorrat" : "Session " + sc.session_number,
-        text: [sc.place, sc.mood, sc.goal, sc.antagonist, sc.body, sc.details, ...(sc.threads || []), ...(sc.outcomes || []), ...npcs.filter(n => n.scene_id === sc.id).flatMap(n => [n.name, n.motivation])].filter(Boolean).join(" · "),
-        open: () => sc.session_number == null ? go("scenes") : go("sessions", { session: sc.session_number }) })),
-    ];
-    for (const it of items) it.hay = norm([it.title, it.sub, it.text, it.extra].filter(Boolean).join(" \n "));
+  const say = (text, cls = "empty") => out.replaceChildren(h("div", { class: cls }, text));
+
+  async function run() {
+    const mine = ++seq, term = q.trim(), words = norm(term).split(/\s+/).filter(Boolean);
+    if (term.length < 2) { say("Mindestens zwei Zeichen eingeben. Mehrere Wörter müssen alle vorkommen."); return; }
+    const { data, error } = await sb.rpc("search_all", { q: term, per_group: PER_GROUP });
+    if (mine !== seq) return; // eine neuere Eingabe ist schon unterwegs
+    if (error) { say("Die Suche ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); return; }
+    const rows = data || [];
+    if (!rows.length) { say("Nichts gefunden für „" + term + "“."); return; }
+    const groups = new Map(); // Reihenfolge der Gruppen bestimmt der Server
+    for (const r of rows) { if (!groups.has(r.grp)) groups.set(r.grp, { total: Number(r.total) || 0, list: [] }); groups.get(r.grp).list.push(r); }
+    const hits = [...groups.values()].reduce((n, g) => n + g.total, 0);
+    out.replaceChildren(h("p", { class: "muted", "data-hits": String(hits) }, hits + " Treffer"),
+      ...[...groups].map(([g, { total, list }]) => h("section", { class: "panel stack", "data-group": g },
+        h("h3", {}, g + " ", h("span", { class: "muted mono", style: "font-size:.9rem" }, String(total))),
+        ...list.map(r => h("div", { class: "hit" },
+          h("button", { class: "linkbtn", type: "button", onclick: (OPEN[g] || (() => () => {}))(r) }, r.title), r.sub ? h("span", { class: "muted" }, " · " + r.sub) : null,
+          snippet(r.snippet, words))),
+        total > list.length ? h("p", { class: "muted" }, "Weitere " + (total - list.length) + " Treffer, bitte genauer suchen.") : null)));
   }
 
-  function draw() {
-    const words = norm(q).split(/\s+/).filter(Boolean);
-    if (!words.length || norm(q).trim().length < 2) { out.replaceChildren(h("div", { class: "empty" }, "Mindestens zwei Zeichen eingeben. Mehrere Wörter müssen alle vorkommen.")); return; }
-    const hits = items.filter(it => words.every(w => it.hay.includes(w)));
-    if (!hits.length) { out.replaceChildren(h("div", { class: "empty" }, "Nichts gefunden für „" + q.trim() + "“.")); return; }
-    const groups = new Map(); for (const x of hits) { if (!groups.has(x.group)) groups.set(x.group, []); groups.get(x.group).push(x); }
-    out.replaceChildren(h("p", { class: "muted", "data-hits": String(hits.length) }, hits.length + (hits.length === 1 ? " Treffer" : " Treffer")),
-      ...[...groups].map(([g, list]) => h("section", { class: "panel stack", "data-group": g },
-        h("h3", {}, g + " ", h("span", { class: "muted mono", style: "font-size:.9rem" }, String(list.length))),
-        ...list.slice(0, 40).map(x => h("div", { class: "hit" },
-          h("button", { class: "linkbtn", type: "button", onclick: x.open }, x.title), x.sub ? h("span", { class: "muted" }, " · " + x.sub) : null,
-          snippet(x.text, words))),
-        list.length > 40 ? h("p", { class: "muted" }, "Weitere " + (list.length - 40) + " Treffer, bitte genauer suchen.") : null)));
-  }
-
-  input.addEventListener("input", () => { q = input.value; clearTimeout(timer); timer = setTimeout(() => { route(q.trim() ? { q: q.trim() } : null); draw(); }, 150); });
-  out.append(h("div", { class: "muted" }, "Wird geladen …"));
-  await load();
-  draw();
+  input.addEventListener("input", () => { q = input.value; clearTimeout(timer); timer = setTimeout(() => { route(q.trim() ? { q: q.trim() } : null); run(); }, 250); });
+  say("Wird gesucht …", "muted");
+  await run();
   if (!matchMedia("(pointer:coarse)").matches) input.focus(); // am Handy keine Tastatur ungefragt öffnen
 });

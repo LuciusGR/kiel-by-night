@@ -1,7 +1,7 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.js";
-import { postRoll, openRequests, ruleLink, loadRuleLinks } from "./dicelog.js";
+import { postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
@@ -240,7 +240,7 @@ async function viewSheet(m, id) {
   paintMode();
   m.append(h("div", { class: "head" }, h("div", {},
     h("button", { class: "linkbtn", type: "button", onclick: () => go("chars") }, "← Alle Charaktere"), title,
-    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, diceWrap, quickWrap, wrap);
+    hintEl), h("div", { class: "row" }, modeToggle, fileBox, stateEl)), cst === "submitted" ? reviewBox(c) : null, sectionNav(m), conflictBox, diceWrap, rollLogPanel(), quickWrap, wrap);
 
   // Speichern mit Schutz vor gleichzeitigem Bearbeiten: Geschrieben wird nur, wenn der Bogen seit dem Laden unverändert ist
   // (Vergleich über updated_at). Sonst erscheint ein Hinweis mit "Neu laden" und "Überschreiben".
@@ -365,6 +365,12 @@ function sheetUI(data, s, ed, save, redraw) {
   const set = fn => { fn(); save(); redraw(); };
   const hmax = (s.attr.Stamina || 0) + 3, wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   const out = h("div", { class: "sheet" });
+  // Feste Statusleiste (UX-Review C2): Hunger, Willpower, Health bleiben beim Scrollen sichtbar, eine Darstellung für den Zustand am Tisch
+  { const hm = (s.attr.Stamina || 0) + 3, wm = (s.attr.Composure || 0) + (s.attr.Resolve || 0), fr = (t, m) => { const k = counts(t, m); return m - k.agg - k.sup; };
+    out.append(h("div", { class: "status-strip no-print", "data-status-strip": "1", role: "group", "aria-label": "Zustand" },
+      h("span", {}, h("span", { class: "eyebrow" }, "Hunger " + clampHunger(s.hunger)), staticBoxes(5, i => i < s.hunger ? "hunger" : "")),
+      wm ? h("span", {}, h("span", { class: "eyebrow" }, "Willpower " + fr(s.wp, wm) + "/" + wm), staticBoxes(wm, i => { const v = (s.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null,
+      h("span", {}, h("span", { class: "eyebrow" }, "Health " + fr(s.health, hm) + "/" + hm), staticBoxes(hm, i => { const v = (s.health || [])[i] | 0; return v ? "s" + v : ""; })))); }
   const clanField = txt("Clan", "clan", data); clanField.querySelector("input").setAttribute("list", "clan-list");
   out.append(h("datalist", { id: "clan-list" }, ...CLANS.map(c => h("option", { value: c }))));
   out.append(h("div", { class: "panel stack", "data-sec": "Kopf" },

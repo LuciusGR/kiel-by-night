@@ -1,4 +1,4 @@
-// Kiel by Night · push v1.0 (seit 1.61.0)
+// Kiel by Night · push v1.0 (seit 1.68.0)
 // Push-Benachrichtigungen per Web Push (VAPID). Aufruf aus dem Browser mit Anmeldung (POST, Authorization: Bearer <Sitzung>):
 //   { action: "key" }                          → { key }  öffentlicher VAPID-Schlüssel (jedes Mitglied)
 //   { action: "test" }                         → schickt eine Probe an die eigenen Geräte (jedes Mitglied)

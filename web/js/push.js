@@ -1,4 +1,4 @@
-// Kiel by Night · App-Installation und Push-Benachrichtigungen (seit 1.61.0)
+// Kiel by Night · App-Installation und Push-Benachrichtigungen (seit 1.68.0)
 // Service Worker: sw.js im Wurzelordner. Push läuft über die Edge Function `push` (VAPID-Schlüssel dort), Geräte stehen in push_subscriptions.
 import { sb } from "./core.js";
 

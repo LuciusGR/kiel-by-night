@@ -1,4 +1,4 @@
-// Kiel by Night · Service Worker v1 (seit 1.61.0)
+// Kiel by Night · Service Worker v1 (seit 1.68.0)
 // Nur Push-Benachrichtigungen und Klick darauf. Kein Zwischenspeicher: Die Seite kommt immer frisch vom Server,
 // damit ein Update (Versionsnummer in den Importen) sofort ankommt. Kein fetch-Handler, also keine Nebenwirkung auf Anfragen.
 self.addEventListener("install", () => self.skipWaiting());
