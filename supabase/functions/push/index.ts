@@ -1,4 +1,4 @@
-// Kiel by Night · push v1.0 (seit 1.68.0)
+// Kiel by Night · push v1.1 (v1.0 seit 1.68.0; v1.1: VAPID_SUBJECT darf eine bloße E-Mail-Adresse sein, Fehler kommen mit CORS zurück)
 // Push-Benachrichtigungen per Web Push (VAPID). Aufruf aus dem Browser mit Anmeldung (POST, Authorization: Bearer <Sitzung>):
 //   { action: "key" }                          → { key }  öffentlicher VAPID-Schlüssel (jedes Mitglied)
 //   { action: "test" }                         → schickt eine Probe an die eigenen Geräte (jedes Mitglied)
@@ -14,7 +14,10 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "https://github.com/LuciusGR/kiel-by-night";
+const SUBJECT_FALLBACK = "https://github.com/LuciusGR/kiel-by-night";
+// VAPID verlangt eine https- oder mailto-Adresse. Eine bloße E-Mail-Adresse bekommt „mailto:“, alles andere Unbrauchbare fällt auf den Standard zurück.
+const subject = (raw: string) => { const v = raw.trim(); if (/^(https:\/\/|mailto:)\S+$/.test(v)) return v; if (/^[^\s@:]+@[^\s@:]+$/.test(v)) return "mailto:" + v; return SUBJECT_FALLBACK; };
+const VAPID_SUBJECT = subject(Deno.env.get("VAPID_SUBJECT") ?? "");
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 
 const cors = {
@@ -72,7 +75,8 @@ Deno.serve(async (req) => {
     payload = { title: "Session " + n + (s.title ? ": " + String(s.title).slice(0, 60) : ""), body: "Neue Session" + when + ". Bitte zu- oder absagen.", url: "#sessions", tag: "kbn-session-" + n };
   } else return json(400, { error: "bad_action" });
 
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE); }
+  catch (e) { return json(500, { error: "vapid_invalid", message: "VAPID-Schlüssel oder -Absender ungültig: " + (e instanceof Error ? e.message : String(e)) }); }
   const msg = JSON.stringify(payload);
   let sent = 0, failed = 0; const gone: string[] = [];
   await Promise.all(targets.map(async t => {
