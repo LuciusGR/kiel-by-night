@@ -1485,6 +1485,21 @@ T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name P
   await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-foes] [data-foe]").count(), 1, "bleibt nach dem Neuladen");
   await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
 });
+T("U374", "Storyteller", "Spielabend: Initiative-Reihenfolge (V5 S. 300): Wert Composure + Awareness, Gleichstand SC vor SPC, Passen rückt ans Ende, Fertig, nächste Runde, Name Pflicht, bleibt je Session gespeichert", async () => {
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const b = p.locator("[data-play-init]"), order = async () => b.locator("[data-init]").evaluateAll(l => l.map(x => x.getAttribute("data-init")));
+  const addE = async (n, c, a, sc, v) => { await p.fill("#init-name", n); await p.fill("#init-comp", String(c)); await p.fill("#init-aw", String(a)); await p.locator("#init-sc").setChecked(sc); await p.locator("#init-vamp").setChecked(v); await b.getByRole("button", { name: "Hinzufügen" }).click(); };
+  await b.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
+  await addE("Ghul", 2, 2, false, false); await addE("Sheriff", 3, 3, false, true); await addE("Anna", 2, 2, true, true);
+  assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"], "Wert 6 vor 4; bei Gleichstand SC vor SPC");
+  assert.equal(await b.locator("[data-init='n:sheriff'] [data-init-value]").getAttribute("data-init-value"), "6"); assert.match(await b.locator("[aria-current=step]").innerText(), /Sheriff/);
+  await b.getByRole("button", { name: "Sheriff: passt" }).click(); assert.deepEqual(await order(), ["n:anna", "n:ghul", "n:sheriff"], "Passer ans Ende");
+  await b.getByRole("button", { name: "Anna: hat gehandelt" }).click(); assert.match(await b.locator("[aria-current=step]").innerText(), /Ghul/);
+  await b.getByRole("button", { name: "Ghul: hat gehandelt" }).click(); await b.getByRole("button", { name: "Sheriff: hat gehandelt" }).click(); assert.equal(await b.locator("[aria-current=step]").count(), 0, "Runde durch");
+  await b.getByRole("button", { name: "Nächste Runde" }).click(); assert.equal(await b.locator("[data-init-round]").getAttribute("data-init-round"), "2"); assert.deepEqual(await order(), ["n:sheriff", "n:anna", "n:ghul"]);
+  await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.locator("[data-play-init] [data-init]").count(), 3, "bleibt nach dem Neuladen");
+  await p.locator("[data-play-init]").getByRole("button", { name: "Alles zurücksetzen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-init:1")), null); return p;
+});
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
   await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);

@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 19.12.2026 · gilt für Website-Version 1.57.0 (siehe `CHANGELOG.md`)
+Stand: 19.12.2026 · gilt für Website-Version 1.61.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -404,6 +404,8 @@ Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle
 Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration oder Betrieb diese Doku **und** das Benutzerhandbuch anpassen, die Änderung unten eintragen und im `CHANGELOG.md` erwähnen. Schema-Änderungen kommen immer als neue Migration, Setup-Anleitung und Review sind versionierte Schnappschüsse (`_vX_Y`). Das Benutzerhandbuch erscheint zusätzlich live im Tab „Anleitung“ (Abschnitt 4.12): Es ist für alle Mitglieder lesbar, deshalb keine Zugangsdaten, Schlüssel oder Betriebsinterna hineinschreiben, und Überschriften der Ebene 2 knapp halten (sie bilden die Gliederung).
 
 ## 13. Änderungen an dieser Doku
+
+- **20.12.2026 (Version 1.61.0):** Initiative-Reihenfolge im Spielabend (`play.js`, `web/js/initiative_logic.js`, Speicher `kbn-init:<Session>` im Browser des ST, keine Datenbankänderung), Test `tests/initiative_test.mjs`, Browser U374.
 
 - **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
 - **19.12.2026 (Version 1.55.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R541, U354.
