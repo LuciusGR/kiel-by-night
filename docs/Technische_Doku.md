@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.61.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.64.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -56,15 +56,15 @@ tests/                       RLS-Tests, Function-Test, Browser-Smoke-Test
 - **Selbstregistrierung ist aus** (Supabase: *Authentication → Sign In / Providers → Allow new users to sign up* = aus). Nur der Anbieter *Email* ist aktiv. Konten legt der ST im Dashboard an.
 - **Benutzername statt E-Mail:** Supabase Auth braucht eine E-Mail als Kennung. Die Website zeigt ein Feld „Benutzername“ und macht daraus intern `name@kbn.invalid` (`toLoginEmail` in `app.js`, `.invalid` kann nie eine echte Adresse sein, es werden keine Mails verschickt). Erlaubt sind 2 bis 32 Zeichen: Kleinbuchstaben, Zahlen, Punkt, Minus, Unterstrich. Eine eingetippte Adresse mit `@` geht unverändert durch (alte Konten).
 - **Mitgliedschaft = Profil.** Ein Konto ohne Eintrag in `public.profiles` sieht nichts (alle Policies verlangen `is_member()`). Profile entstehen **nicht** automatisch.
-- **Konto anlegen (seit 1.61.0 in der Seite):** Storyteller → Gruppe → „Konto anlegen“ (Edge Function `account-admin`, siehe unten). Der Weg über das Dashboard bleibt als Rückfall:
+- **Konto anlegen (seit 1.64.0 in der Seite):** Storyteller → Gruppe → „Konto anlegen“ (Edge Function `account-admin`, siehe unten). Der Weg über das Dashboard bleibt als Rückfall:
 - **Konto anlegen im Dashboard:** Dashboard → *Authentication → Users → Add user → Create new user*. E-Mail `benutzername@kbn.invalid`, Passwort, **Auto Confirm User** anhaken. Danach im SQL-Editor das Profil anlegen:
   ```sql
   insert into public.profiles (id, display_name, role) values ('<UID des Kontos>', 'Anzeigename', 'player');
   update public.characters set owner_id = '<UID>' where clan = '<Clan>';
   ```
 - **Adresse eines Kontos ändern:** Das Dashboard bietet das nicht an. Per SQL `auth.users.email` und `auth.identities.identity_data->>'email'` gemeinsam ändern (`provider_id` ist die Konto-ID und bleibt).
-- **Passwort:** Jede Person ändert es selbst im Menü („Passwort“). Eine Passwort-vergessen-Mail gibt es nicht (Pseudo-Adressen). Vergessen: Der ST setzt es in „Gruppe“ neu (seit 1.61.0, `account-admin`).
-- **Kontoverwaltung (seit 1.61.0):** Edge Function `supabase/functions/account-admin/index.ts`, `POST` mit Anmeldung des ST (`auth.getUser()` und `is_st()`, JWT-Prüfung des Gateways aus). Aktionen: `list` (Konten mit Benutzername, `banned`, letzter Anmeldung), `create` (Benutzername 3–32 Zeichen `a–z 0–9 . _ -`, Passwort 8–72 Zeichen, Anzeigename, Rolle, Spielerart; legt Konto bestätigt mit `<name>@kbn.invalid` und Profil an, löscht das Konto wieder, wenn das Profil scheitert), `set_password`, `ban` und `unban` (`ban_duration` 876000 h bzw. `none`; das eigene Konto ist nicht sperrbar). Kein Löschen. Eine laufende Sitzung eines gesperrten Kontos endet spätestens mit dem Ablauf ihres Zugangstokens (höchstens eine Stunde). Rechte: Migration `20261220150000_account_admin_v1_61` (SELECT, INSERT auf `profiles` für `service_role`). Einrichten: Function deployen, JWT-Prüfung aus (`config.toml`), keine neuen Secrets. Tests: `fn_uat.mjs` F80–F89, `uat_rls.sql` R542, Browser U374.
+- **Passwort:** Jede Person ändert es selbst im Menü („Passwort“). Eine Passwort-vergessen-Mail gibt es nicht (Pseudo-Adressen). Vergessen: Der ST setzt es in „Gruppe“ neu (seit 1.64.0, `account-admin`).
+- **Kontoverwaltung (seit 1.64.0):** Edge Function `supabase/functions/account-admin/index.ts`, `POST` mit Anmeldung des ST (`auth.getUser()` und `is_st()`, JWT-Prüfung des Gateways aus). Aktionen: `list` (Konten mit Benutzername, `banned`, letzter Anmeldung), `create` (Benutzername 3–32 Zeichen `a–z 0–9 . _ -`, Passwort 8–72 Zeichen, Anzeigename, Rolle, Spielerart; legt Konto bestätigt mit `<name>@kbn.invalid` und Profil an, löscht das Konto wieder, wenn das Profil scheitert), `set_password`, `ban` und `unban` (`ban_duration` 876000 h bzw. `none`; das eigene Konto ist nicht sperrbar). Kein Löschen. Eine laufende Sitzung eines gesperrten Kontos endet spätestens mit dem Ablauf ihres Zugangstokens (höchstens eine Stunde). Rechte: Migration `20261220150000_account_admin_v1_61` (SELECT, INSERT auf `profiles` für `service_role`). Einrichten: Function deployen, JWT-Prüfung aus (`config.toml`), keine neuen Secrets. Tests: `fn_uat.mjs` F80–F89, `uat_rls.sql` R542, Browser U379.
 - **Aktuelle Konten:** `storyteller` (Roland, Rolle st), `lukas` (Tremere), `johana` (Ventrue). Damien Dark (Malkavian) folgt, sein Charakter hat noch keinen Besitzer.
 
 ## 4. Frontend
@@ -101,7 +101,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 | `../glyphs.js` | Symbolstile der Karten | `STYLES` (holzschnitt, sigil, spritzer: Umriss, Zierlinien, Symbole je Art), `nodeFaceUri()`, `glyphIcon()`, `frameClip()`, `getStyleId()`/`setStyleId()` (`localStorage` `kbn_symstyle`, Standard `spritzer`) |
 | `storyteller.js` | Storyteller | Beziehungskarte aus Notion (lesend; Änderungen gehen über den Puffer `st_map_changes`, `notionSource()`), private Spielernotizen (`stPrivate()`: lesen, ändern, löschen) und Gruppe (`stGroup()`: Anzeigenamen und Rollen ändern, Profil zu einer User-ID anlegen, Sicherung als JSON (`backup()`, Format `kbn-backup/1`, alle für den ST lesbaren Tabellen, ohne Dateien); `revealDialog()` überträgt einen NPC mit gewählten Angaben (Typ, Sekte, Beschreibung) auf die Spielerkarte; kein Löschen von Profilen, weil `session_notes`, `private_notes` und `documents` per `on delete cascade` mitgingen) |
 | `wiki.js` | Wiki | Kategorien, Tags, Verweise `[[Seitentitel]]`, Adresse `#wiki/<Seiten-ID>` (`openPage()`), Entwürfe, Verlauf aus `wiki_page_versions` (`historyBox()`, ansehen und wiederherstellen; fehlt die Tabelle, bleibt der Block weg). Seit 1.32.0 `tocBox()` (Gliederung ab drei Überschriften) und `backlinkBox()` („Verlinkt von“), Logik in `web/js/wiki_logic.js` (`linkTitles()`, `backlinksOf()`, `headingsOf()`, Test `tests/wiki_test.mjs`) |
-| `docs.js` | Dokumente | Upload und Öffnen über signierte URLs, Titel und Beschreibung nachträglich ändern (`editForm()`), verknüpfte Karten-Elemente als Chips (`linkChips()`), `S.arg.focus` scrollt zu einem Dokument und hebt es hervor |
+| `docs.js` | Dokumente | Upload und Öffnen über signierte URLs, Titel, Beschreibung, Ordner und Tags nachträglich ändern (`editForm()`), Filterleiste nach Ordner und Tags (`drawFilter()`, Logik in `doc_filter.js`), verknüpfte Karten-Elemente als Chips (`linkChips()`), `S.arg.focus` scrollt zu einem Dokument und hebt es hervor |
 | `manual.js` | Anleitung | Zeigt `docs/Benutzerhandbuch.md` live aus GitHub (Abschnitt 4.12). Für alle Rollen |
 
 ### 4.3 Charakterbogen
@@ -222,6 +222,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261022120100_chronicles_grants_v1_4.sql` | entzieht `anon` und den Zusatzrechten die Default Privileges der neuen Tabellen |
 | `20261022120200_scenes_pool_v1_5.sql` | `scenes.session_number` darf null sein (Szenen-Vorrat) |
 | `20261023130000_wiki_page_visibility_v1_10.sql` | `wiki_pages.st_only`; Lesen, Anlegen und Ändern versteckter Seiten nur ST; Trigger lässt nur den ST `st_only` setzen |
+| `20261220140000_documents_folders_tags_v1_61.sql` | Dokumente: Spalten `folder` (Text, höchstens 60 Zeichen) und `tags` (Liste, höchstens 12), GIN-Index, UPDATE-GRANT auf beide Spalten |
 | `20261022120300_documents_edit_v1_6.sql` | Dokumente: Spalten-GRANT für UPDATE (title, description, draft), Policy `documents_update_own` |
 | `20261022120500_scenes_chronicle_v1_8.sql` | `scenes.chronicle_id` (Fremdschlüssel auf `chronicles`, `on delete set null`) und Index, Rechte unverändert |
 | `20261022120600_scene_import_grants_v1_9.sql` | `service_role` darf für `scene-import` Chroniken und Session-Infos lesen, Szenen lesen, anlegen und löschen, NPC-Zeilen lesen und anlegen (sonst nichts) |
@@ -392,7 +393,7 @@ Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle
 - Adressen gibt es für Bogen, Wiki-Seite, Session, Chronik, private Notiz, Suche und die Reiter von Storyteller und Szenen. Ein gewählter Kartenknoten oder ein hervorgehobenes Dokument steht nicht in der Adresse.
 - Entwürfe liegen nur im jeweiligen Browser. Ändert jemand anderes den Eintrag in der Zwischenzeit, überschreibt das Speichern des Entwurfs dessen Stand (wie bisher: letzter Speicherstand gewinnt).
 - Die Suche lädt alle lesbaren Tabellen in den Browser. Bei sehr vielen Notizen wird das Öffnen des Bereichs langsamer.
-- Konten legt, sperrt und setzt der ST seit 1.61.0 in der Seite (`account-admin`). Löschen von Konten gibt es bewusst nicht.
+- Konten legt, sperrt und setzt der ST seit 1.64.0 in der Seite (`account-admin`). Löschen von Konten gibt es bewusst nicht.
 - „Neu seit deinem letzten Besuch“ und Entwürfe liegen je Browser, nicht je Konto: Auf einem zweiten Gerät beginnt beides neu.
 - Die Sicherung ist ein Abzug zum Aufbewahren. Ein Wiederherstellen aus der Datei gibt es in der Seite nicht, hochgeladene Dateien sind nicht enthalten.
 - Die Fäden-Übersicht fasst Schreibweisen zusammen, die sich nur in Groß/Klein, Umlauten, Anführungszeichen oder Satzzeichen am Ende unterscheiden. Andere Abweichungen (z. B. „Brief“ und „Der Brief“) bleiben zwei Fäden, bis man sie umbenennt.
@@ -406,6 +407,8 @@ Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle
 Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration oder Betrieb diese Doku **und** das Benutzerhandbuch anpassen, die Änderung unten eintragen und im `CHANGELOG.md` erwähnen. Schema-Änderungen kommen immer als neue Migration, Setup-Anleitung und Review sind versionierte Schnappschüsse (`_vX_Y`). Das Benutzerhandbuch erscheint zusätzlich live im Tab „Anleitung“ (Abschnitt 4.12): Es ist für alle Mitglieder lesbar, deshalb keine Zugangsdaten, Schlüssel oder Betriebsinterna hineinschreiben, und Überschriften der Ebene 2 knapp halten (sie bilden die Gliederung).
 
 ## 13. Änderungen an dieser Doku
+
+- **20.12.2026 (Version 1.62.0):** Initiative-Reihenfolge im Spielabend (`play.js`, `web/js/initiative_logic.js`, Speicher `kbn-init:<Session>` im Browser des ST, keine Datenbankänderung), Test `tests/initiative_test.mjs`, Browser U377.
 
 - **19.12.2026 (Version 1.51.0):** Edge Function `wiki-export` und Migration `20261219210000` für den Abzug des Website-Wikis ins Brain (Abschnitt 4.16a), Tests F45, F46. Kennzeichen „nicht kanonisch“ (`wiki_pages.kanonisch`, nur ST sichtbar und änderbar), Rechtetests R516 bis R519, Browser U353.
 - **19.12.2026 (Version 1.55.0):** Spielerart Basic/Optional (`profiles.player_kind`), Tabelle `session_attendees`, Funktion `session_visible()` und angepasste Policies (Migration `20261219230000`), Auswahl in der Gruppe, Teilnehmerblock in Sessions, `rsvpBox()` zählt optionale Spieler nur bei Hinzufügen. Tests R520 bis R541, U354.
@@ -462,4 +465,5 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **19.12.2026 (Version 1.38.0):** Automatische Übernahme der ST-Karten-Änderungen ins Brain: Edge Functions `brain-changes` und `brain-apply`, Migration `20261219150000_brain_changes_v1_38`, Knopf „Ins Brain übernehmen“ (Abschnitt 4.17).
 - **19.12.2026 (Version 1.54.0):** Dokumente an Wiki-Seiten (`docLinksBox("wiki", id, titel, true, { large: true })` in `wiki.js`, Marke „Wiki: Titel“ in `docs.js`). Migration `20261219220000`, Tests R520 bis R529, U355.
 - **20.12.2026 (Version 1.57.0):** Workflow `migrate.yml` und `tools/db-migrate-pending.mjs` spielen offene Migrationen beim Merge nach `main` automatisch ein (Abschnitt 4.11).
-- **20.12.2026 (Version 1.61.0):** Kontoverwaltung für den ST: Edge Function `account-admin`, Migration `20261220150000_account_admin_v1_61`, Oberfläche in „Gruppe“ (Abschnitt 4.1).
+- **20.12.2026 (Version 1.64.0):** Kontoverwaltung für den ST: Edge Function `account-admin`, Migration `20261220150000_account_admin_v1_61`, Oberfläche in „Gruppe“ (Abschnitt 4.1).
+- **20.12.2026 (Version 1.63.0):** Dokumente mit Ordner und Tags (`doc_filter.js`, Filterleiste in `docs.js`), Spielerkarte-Sicherung nimmt beide Spalten mit. Migration `20261220140000`, Tests R530 bis R534, U378, `doc_filter_test.mjs`.

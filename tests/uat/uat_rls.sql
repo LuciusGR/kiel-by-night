@@ -175,6 +175,10 @@ begin
   perform pg_temp.q('R99', 'Spieler: Speicherpfad des eigenen Dokuments ändern', p1, 'authenticated', $x$update public.documents set storage_path = 'x/y.pdf' where title = 'UAT p1doc'$x$, 'err');
   perform pg_temp.q('R99a', 'Spieler: Titel des eigenen Dokuments ändern', p1, 'authenticated', $x$update public.documents set title = 'UAT p1doc', description = 'beschrieben' where title = 'UAT p1doc'$x$, 'rows=1');
   perform pg_temp.q('R99b', 'Spieler: Uploader des eigenen Dokuments ändern', p1, 'authenticated', format($x$update public.documents set uploader_id = %L where title = 'UAT p1doc'$x$, p2), 'err');
+  perform pg_temp.q('R530', 'Spieler: Ordner und Tags des eigenen Dokuments setzen', p1, 'authenticated', $x$update public.documents set folder = 'Handouts', tags = array['Karte','Kiel'] where title = 'UAT p1doc'$x$, 'rows=1');
+  perform pg_temp.q('R531', 'Spieler: Ordner und Tags eines fremden Dokuments setzen', p1, 'authenticated', $x$update public.documents set folder = 'Geklaut' where title = 'UAT pub'$x$, 'rows=0');
+  perform pg_temp.q('R532', 'Spieler: mehr als 12 Tags', p1, 'authenticated', $x$update public.documents set tags = array['a','b','c','d','e','f','g','h','i','j','k','l','m'] where title = 'UAT p1doc'$x$, 'err');
+  perform pg_temp.q('R533', 'Spieler: Ordnername über 60 Zeichen', p1, 'authenticated', $x$update public.documents set folder = repeat('x', 61) where title = 'UAT p1doc'$x$, 'err');
   perform pg_temp.q('R100', 'Spieler: Storage sieht eigene + freigegebene Dateien', p1, 'authenticated', $x$select count(*) from storage.objects where bucket_id = 'documents'$x$, 'n=2');
   perform pg_temp.q('R101', 'Spieler: Upload in eigenen Ordner', p1, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, p1::text || '/x.pdf'), 'rows=1');
   perform pg_temp.q('R102', 'Spieler: Upload in fremden Ordner', p1, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, p2::text || '/x.pdf'), 'err');
@@ -230,6 +234,7 @@ begin
   perform pg_temp.q('R162', 'ST: lädt Entwurf hoch', st, 'authenticated', format($x$insert into public.documents(title, storage_path, draft) values ('UAT d2', %L, true)$x$, st::text || '/d2.pdf'), 'rows=1');
   perform pg_temp.q('R164', 'ST: Titel eines fremden Dokuments ändern', st, 'authenticated', $x$update public.documents set title = 'UAT pub', description = 'vom ST' where title = 'UAT pub'$x$, 'rows=1');
   perform pg_temp.q('R164a', 'ST: Speicherpfad ändern bleibt gesperrt', st, 'authenticated', $x$update public.documents set storage_path = 'x/z.pdf' where title = 'UAT pub'$x$, 'err');
+  perform pg_temp.q('R534', 'ST: Ordner und Tags eines fremden Dokuments setzen', st, 'authenticated', $x$update public.documents set folder = 'Karten', tags = array['Kiel'] where title = 'UAT pub'$x$, 'rows=1');
   perform pg_temp.q('R163', 'ST: löscht Spieler-Dokument', st, 'authenticated', $x$delete from public.documents where title = 'UAT p1doc'$x$, 'rows=1');
   perform pg_temp.q('R165', 'ST: Storage sieht alle Dateien', st, 'authenticated', $x$select count(*) from storage.objects where bucket_id = 'documents' and name like '%.pdf'$x$, 'n=5');
   perform pg_temp.q('R166', 'ST: Upload in eigenen Ordner', st, 'authenticated', format($x$insert into storage.objects(bucket_id,name) values ('documents', %L)$x$, st::text || '/x.pdf'), 'rows=1');

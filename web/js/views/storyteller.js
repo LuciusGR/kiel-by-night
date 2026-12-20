@@ -64,7 +64,7 @@ async function stPrivate(root) {
   if (await load()) draw();
 }
 
-// Konto-Aktionen über die Edge Function account-admin (seit 1.61.0): Der Service-Schlüssel bleibt auf dem Server.
+// Konto-Aktionen über die Edge Function account-admin (seit 1.64.0): Der Service-Schlüssel bleibt auf dem Server.
 async function acct(body) {
   const { data, error } = await sb.functions.invoke("account-admin", { body });
   if (error) {
@@ -75,7 +75,7 @@ async function acct(body) {
   return data;
 }
 
-// Gruppe: Anzeigenamen und Rollen pflegen, Konten anlegen, sperren, Passwörter setzen (Edge Function account-admin, seit 1.61.0).
+// Gruppe: Anzeigenamen und Rollen pflegen, Konten anlegen, sperren, Passwörter setzen (Edge Function account-admin, seit 1.64.0).
 // Ist die Function nicht erreichbar, bleibt der alte Weg: Konto im Dashboard anlegen, Profil per UID eintragen.
 async function stGroup(root) {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
