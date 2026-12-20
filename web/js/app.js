@@ -34,13 +34,18 @@ export function toLoginEmail(input) {
   return /^[a-z0-9._-]{2,32}$/.test(v) ? v + "@" + LOGIN_DOMAIN : null;
 }
 
+// Suche als Lupe in der Kopfzeile: Antippen klappt das Feld aus, Esc oder Verlassen mit leerem Feld klappt es ein (1.58.1)
+function setSearchOpen(on) {
+  const f = document.getElementById("top-search"), b = document.getElementById("top-search-btn"); if (!f) return;
+  f.classList.toggle("open", on); b.setAttribute("aria-expanded", on ? "true" : "false");
+}
 function renderNav() {
   const nav = document.getElementById("nav");
   nav.replaceChildren();
   closeWhoMenu();
   // Suche sitzt fest in der Kopfzeile, außerhalb der Reiterleiste (1.53.0)
   const ts = document.getElementById("top-search"), tq = document.getElementById("top-search-q");
-  if (ts) { ts.hidden = !S.user; if (S.user && S.view === "search" && tq && document.activeElement !== tq) tq.value = (S.arg && S.arg.q) || ""; }
+  if (ts) { ts.hidden = !S.user; if (S.user && S.view === "search" && tq && document.activeElement !== tq) { tq.value = (S.arg && S.arg.q) || ""; if (tq.value) setSearchOpen(true); } }
   if (!S.user) { document.title = "Kiel by Night"; return; }
   const items = [...NAV];
   if (!S.isST) items.push(["private", "Privat"]);
@@ -217,7 +222,16 @@ async function enterInner(user) {
   setTopH(); try { new ResizeObserver(setTopH).observe(top); } catch (_) {}
   const nav = document.getElementById("nav");
   const tsForm = document.getElementById("top-search"), tsIn = document.getElementById("top-search-q");
-  tsForm.addEventListener("submit", e => { e.preventDefault(); const q = tsIn.value.trim(); go("search", q ? { q } : null); tsIn.blur(); });
+  const tsBtn = document.getElementById("top-search-btn");
+  tsForm.addEventListener("submit", e => { e.preventDefault(); const q = tsIn.value.trim(); if (!q) return; go("search", { q }); tsIn.blur(); });
+  tsBtn.addEventListener("mousedown", e => e.preventDefault()); // Fokus im Feld lassen, sonst klappt es vor dem Klick zu
+  tsBtn.addEventListener("click", () => {
+    if (!tsForm.classList.contains("open")) { setSearchOpen(true); tsIn.focus(); }
+    else if (tsIn.value.trim()) tsForm.requestSubmit();
+    else { setSearchOpen(false); tsIn.blur(); }
+  });
+  tsIn.addEventListener("keydown", e => { if (e.key === "Escape") { tsIn.value = ""; setSearchOpen(false); tsIn.blur(); } });
+  tsIn.addEventListener("blur", () => { if (!tsIn.value.trim() && S.view !== "search") setSearchOpen(false); });
   nav.addEventListener("scroll", navFade, { passive: true }); window.addEventListener("resize", navFade);
   mountSwipe(nav);
   console.info("Kiel by Night v" + APP_VERSION);

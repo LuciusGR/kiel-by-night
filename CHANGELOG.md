@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.58.1 – 20.12.2026
+- **Suche als ausklappbare Lupe.** Statt des festen Feldes steht in der Kopfzeile ein Lupen-Symbol. Antippen klappt das Suchfeld aus und setzt den Cursor hinein, Enter öffnet die Suche, Esc oder Verlassen mit leerem Feld klappt es wieder ein. Auf der Suchseite bleibt es mit dem Begriff offen. Am Handy nimmt das ausgeklappte Feld den Platz neben dem Titel. Nur Oberfläche, keine Datenbankänderung. Browser-Test U267 angepasst.
+
 ## 1.58.0 – 20.12.2026
 - **PDF-Vorschau im Bereich Dokumente.** Statt der grauen Marke „PDF“ zeigt die Karte die erste Seite der Datei. Gerendert wird im Browser mit pdf.js 4.10.38 (lokal unter `web/vendor/pdfjs/`, Apache-2.0), erst wenn die Karte in den sichtbaren Bereich kommt. Ist die Datei nicht lesbar, bleibt die Marke „PDF“. Test U371. Keine Datenbankänderung.
 

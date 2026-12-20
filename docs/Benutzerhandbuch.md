@@ -35,7 +35,7 @@ Der Bereich **Anleitung** zeigt dieses Handbuch. Er lädt es bei jedem Öffnen f
 
 ## 2a. Suche
 
-Das **Suchfeld** oben in der Kopfzeile (immer sichtbar, auch am Handy; Begriff eingeben und Enter) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
+Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klappt das Suchfeld aus, Begriff eingeben und Enter, Esc klappt es ein) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
 
 ## 3. Übersicht
 
