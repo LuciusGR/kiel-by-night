@@ -2,6 +2,7 @@
 import { h, toast, guard, head, bindDraft, store } from "../lib.js";
 import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.js";
 import { damage, heal, counts } from "../quick_logic.js";
+import { initValue, order, active, finish, pass, nextRound, add } from "../initiative_logic.js";
 import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.js";
 import { normSheet } from "./characters.js";
 import { STATUS } from "./scenes.js";
@@ -150,7 +151,37 @@ registerView("play", async m => {
   }
   drawFoes();
 
-  side.append(clockBox, coterie, foeBox, noteBox);
+  // ---------- Initiative-Reihenfolge (seit 1.62.0): V5 Grundregelwerk S. 300, Wert = Composure + Awareness, je Session im Browser des ST ----------
+  const initKey = "kbn-init:" + num, initBox = h("div", { class: "panel stack", "data-play-init": "1" });
+  let ini = (() => { try { const x = JSON.parse(store(initKey)); return x && Array.isArray(x.list) ? { round: x.round | 0 || 1, list: x.list } : { round: 1, list: [] }; } catch (_) { return { round: 1, list: [] }; } })();
+  function drawInit() {
+    store(initKey, ini.list.length ? JSON.stringify(ini) : null);
+    const cur = active(ini.list), rows = order(ini.list);
+    const name = h("input", { type: "text", id: "init-name", placeholder: "z. B. Ghul am Tor", maxlength: 60 });
+    const num2 = (id, v) => h("input", { type: "number", id, min: 0, max: 10, value: v, style: "max-width:64px" });
+    const comp = num2("init-comp", 2), aw = num2("init-aw", 2);
+    const sc = h("input", { type: "checkbox", id: "init-sc" }), vamp = h("input", { type: "checkbox", id: "init-vamp" });
+    const redo = fn => () => { fn(); drawInit(); };
+    initBox.replaceChildren(h("div", { class: "row", style: "align-items:baseline;justify-content:space-between" }, h("h3", {}, "Initiative"), h("span", { class: "badge", "data-init-round": String(ini.round) }, "Runde " + ini.round)),
+      rows.length ? h("ol", { class: "stack", style: "gap:4px;margin:0;padding-left:22px" }, ...rows.map(e => h("li", { "data-init": e.id, "aria-current": e.id === cur ? "step" : null, style: e.acted ? "opacity:.55" : "" },
+        h("div", { class: "row", style: "align-items:center;justify-content:space-between;gap:6px" },
+          h("span", {}, h("strong", {}, e.name), h("span", { class: "muted" }, " " + (e.sc ? "SC" : "SPC") + (e.vamp ? " · Vampir" : "") + " · " + e.comp + "+" + e.aw + " = "), h("span", { class: "mono", "data-init-value": String(initValue(e)) }, String(initValue(e))), e.pass ? h("span", { class: "badge" }, "passt") : null, e.id === cur ? h("span", { class: "badge st" }, "am Zug") : null),
+          h("span", { class: "row", style: "gap:4px" },
+            h("button", { class: "btn small", type: "button", disabled: e.acted ? true : null, "aria-label": e.name + ": hat gehandelt", onclick: redo(() => finish(ini.list, e.id)) }, "Fertig"),
+            h("button", { class: "btn small", type: "button", disabled: e.acted ? true : null, "aria-label": e.name + ": passt", onclick: redo(() => pass(ini.list, e.id)) }, "Passen"),
+            h("button", { class: "btn small", type: "button", "aria-label": e.name + " aus der Reihenfolge entfernen", onclick: redo(() => { ini.list = ini.list.filter(x => x.id !== e.id); }) }, "✕")))))) : h("p", { class: "muted", style: "margin:0" }, "Noch niemand in der Reihenfolge."),
+      h("div", { class: "row" },
+        h("button", { class: "btn small primary", type: "button", disabled: ini.list.length ? null : true, onclick: redo(() => { nextRound(ini.list); ini.round++; }) }, cur == null && ini.list.length ? "Nächste Runde" : "Runde beenden"),
+        h("button", { class: "btn small", type: "button", onclick: redo(() => { for (const c of S.chars) { const s = normSheet(c.sheet); add(ini.list, { id: "c:" + c.id, name: c.name, sc: true, vamp: true, comp: s.attr.Composure, aw: (s.skills.Awareness || {}).v | 0 }); } }) }, "Coterie übernehmen"),
+        ini.list.length ? h("button", { class: "linkbtn", type: "button", onclick: redo(() => { ini = { round: 1, list: [] }; }) }, "Alles zurücksetzen") : null),
+      h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "init-name" }, "Name"), name), h("div", { class: "field", style: "flex:0 1 80px" }, h("label", { for: "init-comp" }, "Composure"), comp), h("div", { class: "field", style: "flex:0 1 80px" }, h("label", { for: "init-aw" }, "Awareness"), aw)),
+      h("div", { class: "row", style: "align-items:center" }, h("label", { class: "row", style: "gap:4px" }, sc, "Spielercharakter"), h("label", { class: "row", style: "gap:4px" }, vamp, "Vampir"),
+        h("button", { class: "btn small", type: "button", onclick: () => { const r = add(ini.list, { name: name.value, sc: sc.checked, vamp: vamp.checked, comp: comp.value, aw: aw.value }); if (r.error) { toast(r.error, true); return; } drawInit(); } }, "Hinzufügen")),
+      h("p", { class: "muted", style: "font-size:.84rem;margin:0" }, "Alternative Initiative, V5 Grundregelwerk S. 300: Wert = Composure + Awareness, kein Wurf. Höchster Wert zuerst; bei Gleichstand SC vor SPC, Vampir vor Sterblichem, höhere Composure, dann Würfel. Wer passt, rückt ans Ende (spätere Passer vor früheren). Nur für dich, je Session in diesem Browser."));
+  }
+  drawInit();
+
+  side.append(clockBox, coterie, initBox, foeBox, noteBox);
   await Promise.all([loadScenes(), loadChars()]);
   cur = Math.max(0, scenes.findIndex(x => x.status === "open"));
   drawScenes(); drawCoterie(); await drawNote();

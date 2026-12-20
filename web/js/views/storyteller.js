@@ -64,13 +64,26 @@ async function stPrivate(root) {
   if (await load()) draw();
 }
 
-// Gruppe: Anzeigenamen und Rollen pflegen, Profil für ein neues Konto anlegen. Konten selbst (Benutzername, Passwort)
-// entstehen weiterhin im Supabase-Dashboard, das kann die Seite aus Sicherheitsgründen nicht.
+// Konto-Aktionen über die Edge Function account-admin (seit 1.64.0): Der Service-Schlüssel bleibt auf dem Server.
+async function acct(body) {
+  const { data, error } = await sb.functions.invoke("account-admin", { body });
+  if (error) {
+    let detail = "";
+    try { const j = await error.context.json(); detail = j.message || j.error || ""; } catch (_) {}
+    throw new Error(detail || "Die Kontoverwaltung ist nicht erreichbar (Edge Function account-admin deployen).");
+  }
+  return data;
+}
+
+// Gruppe: Anzeigenamen und Rollen pflegen, Konten anlegen, sperren, Passwörter setzen (Edge Function account-admin, seit 1.64.0).
+// Ist die Function nicht erreichbar, bleibt der alte Weg: Konto im Dashboard anlegen, Profil per UID eintragen.
 async function stGroup(root) {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let profOpen = false; // aufgeklappter Abschnitt bleibt nach dem Speichern offen
   async function draw() {
     try { await loadProfiles(); await loadChars(); } catch (_) { root.replaceChildren(h("div", { class: "notice bad" }, "Profile konnten nicht geladen werden.")); return; }
+    let accts = null; // id -> { username, banned, last_sign_in_at }; null, wenn die Function nicht erreichbar ist
+    try { accts = new Map((await acct({ action: "list" })).users.map(x => [x.id, x])); } catch (_) { accts = null; }
     const people = [...S.profiles.values()].sort((a, b) => (a.role === "st" ? 0 : 1) - (b.role === "st" ? 0 : 1) || String(a.display_name).localeCompare(String(b.display_name), "de"));
     const row = p => {
       const self = p.id === S.user.id, c = charOf(p.id);
@@ -84,6 +97,7 @@ async function stGroup(root) {
         h("div", { class: "field", style: "flex:0 1 170px" }, h("label", {}, "Rolle"), role),
         h("div", { class: "field", style: "flex:0 1 140px" }, h("label", {}, "Spielerart"), kind),
         h("div", { class: "field" }, h("label", {}, "Charakter"), h("div", { style: "padding:7px 0" }, h("div", { class: c ? "" : "muted" }, c ? c.name : "keiner zugeordnet"), c ? visibilityToggle(c) : null)),
+        accts ? acctCell(p, self, accts.get(p.id)) : null,
         h("button", { class: "btn", type: "button", onclick: async () => {
           const patch = {};
           if (name.value.trim() !== (p.display_name || "")) patch.display_name = name.value.trim();
@@ -94,6 +108,23 @@ async function stGroup(root) {
           await draw();
         } }, "Speichern"));
     };
+    const acctCell = (p, self, a) => {
+      if (!a) return h("div", { class: "field", "data-acct": p.id }, h("label", {}, "Konto"), h("div", { class: "muted", style: "padding:7px 0" }, "kein Anmeldekonto"));
+      const pw = h("input", { type: "password", autocomplete: "new-password", minlength: "8", maxlength: "72", placeholder: "Neues Passwort", "aria-label": "Neues Passwort für " + (p.display_name || a.username), style: "max-width:170px" });
+      const act = (fn, ok) => async () => { try { await fn(); toast(ok); await draw(); } catch (e) { toast(errMsg(e), true); } };
+      return h("div", { class: "field", "data-acct": p.id, style: "flex:1 1 300px" }, h("label", {}, "Konto: " + a.username + (a.banned ? " · gesperrt" : "")),
+        h("div", { class: "row", style: "gap:6px;align-items:center" }, pw,
+          h("button", { class: "btn small", type: "button", "data-act": "pw", onclick: () => { if (pw.value.length < 8) { toast("Das Passwort braucht mindestens 8 Zeichen.", true); return; } act(() => acct({ action: "set_password", id: p.id, password: pw.value }), "Passwort gesetzt.")(); } }, "Passwort setzen"),
+          self ? null : a.banned
+            ? h("button", { class: "btn small", type: "button", "data-act": "unban", onclick: act(() => acct({ action: "unban", id: p.id }), "Konto entsperrt.") }, "Entsperren")
+            : confirmBtn("Sperren", act(() => acct({ action: "ban", id: p.id }), "Konto gesperrt."))));
+    };
+    const cu = h("input", { type: "text", id: "na-user", placeholder: "z. B. anna", autocomplete: "off", spellcheck: "false", maxlength: "32" });
+    const cn = h("input", { type: "text", id: "na-name", placeholder: "Anzeigename", maxlength: "60" });
+    const cp = h("input", { type: "password", id: "na-pw", autocomplete: "new-password", minlength: "8", maxlength: "72" });
+    const cr = h("select", { id: "na-role" }, h("option", { value: "player" }, "Spieler"), h("option", { value: "st" }, "Storyteller"));
+    const ck = h("select", { id: "na-kind" }, h("option", { value: "basic" }, "Basic"), h("option", { value: "optional" }, "Optional"));
+    cr.addEventListener("change", () => { ck.disabled = cr.value === "st"; });
     const uid = h("input", { type: "text", id: "np-uid", placeholder: "36 Zeichen, z. B. 1a2b3c4d-0000-4000-8000-123456789abc", autocomplete: "off", spellcheck: "false" });
     const nn = h("input", { type: "text", id: "np-name", placeholder: "Vorname" });
     const nr = h("select", { id: "np-role" }, h("option", { value: "player" }, "Spieler"), h("option", { value: "st" }, "Storyteller"));
@@ -113,6 +144,20 @@ async function stGroup(root) {
                 await draw();
               } }, "Zuordnung speichern"));
           }))),
+      accts ? h("div", { class: "panel stack", "data-admin": "newaccount", style: "margin-top:14px" }, h("h3", {}, "Konto anlegen"),
+        h("p", { class: "muted" }, "Legt Anmeldekonto und Profil in einem Schritt an. Die Person meldet sich mit dem Benutzernamen und dem Passwort an und kann es danach selbst ändern. „Sperren“ verhindert die Anmeldung; Inhalte bleiben erhalten. Konten löschen geht hier bewusst nicht."),
+        h("div", { class: "row", style: "align-items:flex-end" },
+          h("div", { class: "field" }, h("label", { for: "na-user" }, "Benutzername"), cu), h("div", { class: "field" }, h("label", { for: "na-name" }, "Anzeigename"), cn),
+          h("div", { class: "field" }, h("label", { for: "na-pw" }, "Startpasswort (mind. 8 Zeichen)"), cp),
+          h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "na-role" }, "Rolle"), cr), h("div", { class: "field", style: "flex:0 1 130px" }, h("label", { for: "na-kind" }, "Spielerart"), ck),
+          h("button", { class: "btn primary", type: "button", onclick: async () => {
+            const username = cu.value.trim().toLowerCase();
+            if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) { toast("Benutzername: 3 bis 32 Zeichen, nur a–z, 0–9, Punkt, Bindestrich, Unterstrich.", true); return; }
+            if (!cn.value.trim()) { toast("Bitte einen Anzeigenamen eintragen.", true); return; }
+            if (cp.value.length < 8) { toast("Das Passwort braucht mindestens 8 Zeichen.", true); return; }
+            try { await acct({ action: "create", username, password: cp.value, display_name: cn.value.trim(), role: cr.value, player_kind: ck.value }); } catch (e) { toast(errMsg(e), true); return; }
+            toast("Konto angelegt. Benutzername: " + username); await draw();
+          } }, "Konto anlegen"))) : h("div", { class: "notice" }, "Die Kontoverwaltung (Edge Function account-admin) ist nicht erreichbar. Konten legst du solange im Supabase-Dashboard an."),
       h("details", { class: "panel", "data-admin": "newprofile", open: profOpen ? true : null, ontoggle: ev => { profOpen = ev.target.open; } }, h("summary", { class: "muted", style: "cursor:pointer" }, "Profil für ein neues Konto anlegen"), h("div", { class: "stack", style: "margin-top:10px" },
         h("p", { class: "muted" }, "Das Konto (Benutzername und Passwort) legst du zuerst im Supabase-Dashboard an: Authentication, Users, „Add user“ mit „Auto Confirm User“, Adresse benutzername@kbn.invalid. Trage danach die dort angezeigte User-ID (UID) hier ein. Erst mit Profil ist die Person Mitglied."),
         h("div", { class: "row" }, h("div", { class: "field", style: "flex:2 1 300px" }, h("label", { for: "np-uid" }, "User-ID (UID)"), uid), h("div", { class: "field" }, h("label", { for: "np-name" }, "Anzeigename"), nn), h("div", { class: "field", style: "flex:0 1 170px" }, h("label", { for: "np-role" }, "Rolle"), nr),
@@ -157,7 +202,7 @@ function xpOverview() {
   return box;
 }
 
-// Sicherung: alles, was der ST lesen darf, als eine JSON-Datei. Zurückspielen: restoreBox() (seit 1.61.0)
+// Sicherung: alles, was der ST lesen darf, als eine JSON-Datei. Zurückspielen: restoreBox() (seit 1.65.0)
 const BACKUP_TABLES = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
   "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees"];
 async function backup() {
@@ -167,7 +212,7 @@ async function backup() {
   toast(out.missing.length ? "Sicherung geladen, ohne: " + out.missing.join(", ") : "Sicherung heruntergeladen (" + Object.values(out.tables).reduce((a, r) => a + r.length, 0) + " Einträge).", !!out.missing.length);
 }
 
-// Sicherung wiederherstellen (seit 1.61.0): Datei wählen, Trockenlauf (Standard) mit Vorschau, erst dann einspielen.
+// Sicherung wiederherstellen (seit 1.65.0): Datei wählen, Trockenlauf (Standard) mit Vorschau, erst dann einspielen.
 // Die Datenbankfunktion restore_backup() führt auch den Trockenlauf wirklich aus und rollt ihn zurück, die Vorschau
 // zeigt also nur, was auch gelingt. Nur Einfügen und Überschreiben, nichts wird gelöscht. Konten (profiles) und Dateien sind nie dabei.
 export function backupPreview(data) {
