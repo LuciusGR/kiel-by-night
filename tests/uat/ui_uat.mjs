@@ -25,6 +25,29 @@ rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE
 rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
+// Serverseitige Suche (1.66.0): Nachbau von public.search_all über die Attrappen-Tabellen (Teilstring, alle Wörter, Rechte wie RLS)
+rep("    rpc: async (name, args) => {\n", "    rpc: async (name, args) => {\n" + [
+"      if (name === 'search_all') {",
+"        const q = String(args.q || '').trim().toLowerCase(); if (q.length < 2) return { data: [], error: null };",
+"        const words = q.split(/\\s+/), st = ROLE === 'st', clean = t => String(t == null ? '' : t).replace(/\\s+/g, ' ');",
+"        const sNum = n => { const s = db.sessions.find(x => x.number === n); return 'Session ' + n + (s && s.title ? ' · ' + s.title : ''); };",
+"        const cat = id => (db.wiki_categories.find(c => c.id === id) || {}).name;",
+"        const prof = id => ((db.profiles || []).find(x => x.id === id) || {}).display_name || '';",
+"        const c = [];",
+"        for (const x of db.characters) if ((x.status || 'approved') === 'approved' && (st || x.owner_id === me || x.visible !== false)) c.push(['Charaktere', x.id, null, x.name || 'Unbenannt', x.clan, [x.clan, x.sheet && x.sheet.concept, x.sheet && x.sheet.notes].join(' ')]);",
+"        for (const x of db.sessions) c.push(['Sessions', null, x.number, sNum(x.number), x.play_date || '', '']);",
+"        for (const x of db.session_info) if (x.summary || x.ingame_date) c.push(['Sessions', null, x.session_number, sNum(x.session_number), 'Zusammenfassung', x.ingame_date + ' ' + x.summary]);",
+"        for (const x of db.session_notes) c.push(['Session-Notizen', null, x.session_number, sNum(x.session_number), prof(x.author_id), x.body]);",
+"        for (const x of db.wiki_pages) c.push(['Wiki', x.id, null, x.title, [cat(x.category_id), ...(x.tags || []).map(t => '#' + t)].filter(Boolean).join(' · '), x.body + ' ' + (x.tags || []).join(' ')]);",
+"        for (const x of db.documents) c.push(['Dokumente', x.id, null, x.title, x.draft ? 'Entwurf' : x.file_name, x.description + ' ' + x.file_name]);",
+"        for (const x of db.player_map_nodes) c.push(['Spielerkarte', x.id, null, x.label, [x.type, x.sect].filter(Boolean).join(' · '), x.description + ' ' + (x.tags || []).join(' ')]);",
+"        for (const x of db.private_notes) if (st || x.owner_id === me) c.push(['Private Notizen', x.id, null, x.title || 'Ohne Titel', x.owner_id === me ? '' : prof(x.owner_id), x.body]);",
+"        if (st) for (const x of db.scenes) c.push(['Szenen', x.id, x.session_number, x.title, x.session_number == null ? 'Vorrat' : 'Session ' + x.session_number, [x.place, x.mood, x.goal, x.antagonist, x.body, x.details, ...(x.threads || []), ...(x.outcomes || []), ...db.scene_npcs.filter(n => n.scene_id === x.id).flatMap(n => [n.name, n.motivation])].join(' ')]);",
+"        const order = ['Charaktere', 'Sessions', 'Session-Notizen', 'Wiki', 'Dokumente', 'Spielerkarte', 'Private Notizen', 'Szenen'];",
+"        const hit = c.filter(r => { const h = (r[3] + ' ' + r[4] + ' ' + r[5]).toLowerCase(); return words.every(w => h.includes(w)); });",
+"        const rows = []; for (const g of order) { const l = hit.filter(r => r[0] === g); l.slice(0, args.per_group || 40).forEach(r => rows.push({ grp: g, ref: r[1], ref_num: r[2], title: r[3], sub: r[4], snippet: clean(r[5]).slice(0, 170), total: l.length })); }",
+"        return { data: rows, error: null };",
+"      }"].join("\n") + "\n");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
 rep("functions: { invoke: async () => ({ data: { ...NOTION, fetched_at: now(), source: \"cache\" }, error: null }) }",
   "functions: { invoke: async (n, o) => { (window.__invokes = window.__invokes || []).push({ n, o }); if (n === 'account-admin') return window.__ACCT ? window.__ACCT(o.body) : { data: null, error: { context: { json: async () => ({ message: 'nicht erreichbar' }) } } }; const m = window.__NOTION_MODE || 'ok'; if (m === 'error') return { data: null, error: { context: { json: async () => ({ error: 'notion_failed', message: 'Notion 401: unauthorized' }) } } }; return { data: { ...NOTION, fetched_at: now(), source: m === 'fresh' || (o && o.body && o.body.refresh) ? 'notion' : 'cache', warning: m === 'warn' ? 'Cache nicht gespeichert' : undefined }, error: null }; } }");

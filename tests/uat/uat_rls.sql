@@ -383,7 +383,7 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=6');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=7');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
   perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=79');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
@@ -578,6 +578,25 @@ begin
   perform pg_temp.q('R551', 'ST: nach dem Fehler fehlt die zweite Kategorie', st, 'authenticated', $x$select count(*) from public.wiki_categories where name = 'UAT Rollback'$x$, 'n=0');
   perform pg_temp.q('R552', 'ST: profiles in der Datei ändern keine Rolle', st, 'authenticated', format($x$select (public.restore_backup(%L::jsonb, true)->'skipped')::text::int$x$, '{"format":"kbn-backup/1","tables":{"profiles":[{"id":"' || p1 || '","display_name":"X","role":"st"}]}}'), 'n=0|err');
   perform pg_temp.q('R553', 'Spieler 1 ist weiter Spieler', st, 'authenticated', format($x$select count(*) from public.profiles where id = %L and role = 'st'$x$, p1), 'n=0');
+
+  -- Serverseitige Suche (1.66.0): Rechte der Tabellen gelten, Szenen nur für den ST
+  insert into public.wiki_pages(category_id, title, body, created_by, updated_by) values (catst, 'Suchtest Nur ST', 'Quellenlage', st, st);
+  insert into public.wiki_pages(category_id, title, body, created_by, updated_by) values (catpub, 'Suchtest Offen', 'Die Häuser am Hafen', st, st);
+  insert into public.private_notes(owner_id, title, body) values (p1, 'Suchtest Notiz Eins', 'b'), (p2, 'Suchtest Notiz Zwei', 'b');
+  insert into public.scenes(position, title) values (1, 'Suchtest Szene A'), (2, 'Suchtest Szene B');
+  perform pg_temp.q('R601', 'Suche: Spieler findet eigene private Notiz', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Eins') where grp = 'Private Notizen'$x$, 'n=1');
+  perform pg_temp.q('R602', 'Suche: Spieler findet fremde private Notiz nicht', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Zwei') where grp = 'Private Notizen'$x$, 'n=0');
+  perform pg_temp.q('R603', 'Suche: Spieler findet ST-Wiki-Seite nicht', p1, 'authenticated', $x$select count(*) from public.search_all('Quellenlage') where grp = 'Wiki'$x$, 'n=0');
+  perform pg_temp.q('R604', 'Suche: ST findet ST-Wiki-Seite', st, 'authenticated', $x$select count(*) from public.search_all('Quellenlage') where grp = 'Wiki'$x$, 'n=1');
+  perform pg_temp.q('R605', 'Suche: Spieler findet keine Szenen', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szene') where grp = 'Szenen'$x$, 'n=0');
+  perform pg_temp.q('R606', 'Suche: ST findet Szenen', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szene') where grp = 'Szenen'$x$, 'n=2');
+  perform pg_temp.q('R607', 'Suche: ein Zeichen liefert nichts', p1, 'authenticated', $x$select count(*) from public.search_all('u')$x$, 'n=0');
+  perform pg_temp.q('R608', 'Suche: anonym darf nicht aufrufen', p1, 'anon', $x$select count(*) from public.search_all('Suchtest')$x$, 'err');
+  perform pg_temp.q('R609', 'Suche: Sonderzeichen brechen die Anfrage nicht', p1, 'authenticated', $x$select count(*) from public.search_all('a& | ( x:* ! ''')$x$, 'n=0|n=1|n=2|n=3|n=4|n=5|n=6|n=7|n=8|n=9');
+  perform pg_temp.q('R610', 'Suche: Wortanfang findet (Teil eines Wortes)', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Szen') where grp = 'Szenen'$x$, 'n=2');
+  perform pg_temp.q('R611', 'Suche: höchstens per_group Treffer je Gruppe', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=1');
+  perform pg_temp.q('R612', 'Suche: Wortstamm findet Mehrzahl (Haus findet Häuser)', p1, 'authenticated', $x$select count(*) from public.search_all('Haus Hafen') where title = 'Suchtest Offen'$x$, 'n=1');
+  perform pg_temp.q('R613', 'Suche: Gesamtzahl je Gruppe wird mitgeliefert', st, 'authenticated', $x$select max(total) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=2');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
