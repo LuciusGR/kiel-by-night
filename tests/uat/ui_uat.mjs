@@ -22,7 +22,7 @@ const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht
 rep('owner_id: null, name: "Johana Talschmidt"', 'owner_id: ST, name: "Johana Talschmidt"');
 rep('owner_id: null, name: "Steven', 'owner_id: ST, name: "Steven');
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
-rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") && window.__PDF_URL ? window.__PDF_URL : "about:blank" }))');
+rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 rep("signOut: async () => ({}), updateUser: async () => ({ error: null })", "signOut: async () => { window.__log && window.__log('signOut'); return {}; }, updateUser: async (a) => { window.__log && window.__log('updateUser'); return { error: null }; }");
@@ -2219,7 +2219,7 @@ T("U370", "Charaktere", "Schnellleiste: „heilen“ nimmt oberflächlichen, „
   await hs.click(); await p.waitForTimeout(150); assert.equal(await n("s1"), 0); assert.equal(await hs.isDisabled(), true, "nichts Oberflächliches mehr"); return p;
 });
 T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Datei auf einer Leinwand mit Inhalt", async () => {
-  const p = await openApp("player", "docs", { init: 'window.__PDF_URL = "https://kbn.test/__test.pdf";', wait: 300 });
+  const p = await openApp("player", "docs", { wait: 300 });
   await p.evaluate(() => { for (const n of ["Ein PDF"]) window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".pdf", file_name: n + ".pdf", content_type: "application/pdf", size_bytes: 1, draft: false, uploader_id: "11111111-1111-1111-1111-111111111111", created_at: new Date().toISOString() }); });
   await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(2500);
   const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
