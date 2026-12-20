@@ -10,6 +10,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 - **Würfelprotokoll am Handy (D1):** Protokoll zuerst, die Formulare des ST hinter „Würfe auslösen“.
 - **Karte am Handy (K2):** Layout, Symbolstil, Brain-Neuladen und Herunterladen hinter einem Knopf „Werkzeuge“.
 - **Reiter „Würfel“ nur noch für den ST (V2).** Spieler würfeln im Bogen und sehen dort den Block „Würfelprotokoll der Gruppe“ (letzte 8 Würfe live, „Ganzes Protokoll“ öffnet den Bereich, der unter `#dice` für alle erreichbar bleibt). Test U375.
+- **Wischen mit Animation:** Beim Wischen folgt der Inhalt dem Finger (mit Widerstand), blendet bei Loslassen in Wischrichtung aus und rastet von der Gegenseite ein; ein zu kurzer Zug springt zurück. Mit „Bewegung reduzieren“ wird nur der Bereich gewechselt. Test U376.
 - Nur Oberfläche, keine Datenbankänderung. Hilfsfunktion `nav()` in den Tests öffnet bei Bedarf „Mehr“, neu U374.
 
 ## 1.60.0 – 20.12.2026

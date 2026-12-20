@@ -315,8 +315,7 @@ nav.tabs.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transpare
 }
 /* Wischen zum nächsten oder vorigen Reiter: kurzes Einblenden. Bewusst ohne Verschieben, weil die Karte (Cytoscape) ihre Lage beim Aufbau misst */
 @media (prefers-reduced-motion:no-preference){
-  main.swipe-next,main.swipe-prev{animation:swipe-in .2s ease-out}
-  @keyframes swipe-in{from{opacity:.25}}
+  main.swiping{will-change:transform,opacity}
 }
 /* Suche */
 .hit{border-top:1px solid var(--line);padding-top:8px}

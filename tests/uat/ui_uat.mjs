@@ -2278,6 +2278,22 @@ T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würf
   assert.equal(await p.evaluate(() => location.hash), "#dice", "Link öffnet den Bereich");
   const s = await openApp("st", "start"); assert.equal(await s.locator("#nav button", { hasText: /^Würfel$/ }).count(), 1, "ST behält den Würfel-Reiter"); await s.close(); return p;
 });
+T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem Finger, rastet beim Loslassen ein und wechselt den Bereich; zu kurzer Zug springt zurück; mit 'Bewegung reduzieren' wird nur gewechselt", async () => {
+  const p = await openApp("player", "chars", { viewport: PHONE, touch: true, motion: true, defaultStyle: true }); await p.waitForTimeout(500);
+  const c = await p.context().newCDPSession(p), pt = (x, y) => [{ x, y, id: 1 }], tf = () => p.evaluate(() => document.getElementById("main").style.transform);
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) });
+  for (let i = 1; i <= 3; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(300 - i * 40, 500) });
+  assert.match(await tf(), /translateX\(-/, "folgt dem Finger: " + await tf()); assert.equal(await p.evaluate(() => document.getElementById("main").classList.contains("swiping")), true);
+  await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(60, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(900);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "wechselt zum nächsten Bereich"); assert.equal(await tf(), "", "Transform nach dem Einrasten zurückgesetzt");
+  // zu kurz: springt zurück
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(260, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(250, 500) });
+  await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => location.hash), "#chronicles", "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
+  const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
+  const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
+  assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, bg: s.backgroundColor, o: s.opacity }; });
