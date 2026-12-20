@@ -513,3 +513,30 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
   body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ---------- 1.60.0: Zugänglichkeit nach UX-Review v2 (N2 bis N6, T1) ---------- */
+/* N3: Sprunglink zum Inhalt, nur bei Fokus sichtbar */
+.skip-link{position:absolute;left:8px;top:-60px;z-index:20;background:var(--band);color:var(--band-ink);padding:10px 14px;border:1px solid var(--brass);border-radius:var(--r);text-decoration:none}
+.skip-link:focus{top:8px}
+#main:focus{outline:none}
+/* N5: Zielgröße mindestens 24 px (WCAG 2.5.8) */
+.boxes button,.boxes span{width:24px;height:24px}
+@media (max-width:600px),(pointer:coarse){.boxes button{width:28px;height:28px}}
+button.chip,.chips button,.legend-fold>summary{min-height:24px}
+.legend-fold>summary{display:flex;align-items:center}
+input[type=checkbox],input[type=radio]{width:24px;height:24px}
+/* N4: Kopfzeilen-Menü am Desktop 32 px hoch */
+.who-toggle{min-height:32px}
+@media (max-width:600px),(pointer:coarse){.who-toggle,button.chip,.chips button{min-height:40px}}
+@media (max-width:600px){
+  /* N4: Reiter 48 px hoch; N2: Fokus und Sprungziele bleiben über der festen Leiste */
+  header.top nav.tabs button{padding:0 12px;min-height:48px}
+  html{scroll-padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  /* T1: Unterreiter einzeilig und seitlich schiebbar */
+  .toggle.wrap.st-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+  .head>div{min-width:0;max-width:100%}
+  .toggle.wrap.st-tabs::-webkit-scrollbar{display:none}
+  .toggle.wrap.st-tabs button{flex:0 0 auto;white-space:nowrap}
+}
