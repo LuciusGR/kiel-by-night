@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.55.1 – 19.12.2026
+- **Korrektur zum angepinnten Suchfeld.** Im Rulebook-Stil überschrieb die allgemeine Feldfarbe das Suchfeld der Kopfzeile (helle Schrift auf hellem Grund, Kontrast 1,21:1); die Regel ist jetzt spezifischer. Das Feld ist 28 px hoch, damit die Kopfzeile nicht wächst (U246), und die Koordinaten neben dem Titel entfallen bis 1400 px Breite, damit die Zeile nicht umbricht. Nur CSS. Browser-Tests U155a, U250a und U246 wieder grün.
+
 ## 1.55.0 – 19.12.2026
 - **Spieler in Basic und Optional einteilen.** In der Gruppe (Storyteller) hat jedes Mitglied die Spielerart „Basic“ (Standard, sieht alle Sessions) oder „Optional“. Optionale Spieler sehen eine geplante Session (Spieldatum nach heute oder ohne Datum) samt Zusammenfassung, Notizen und Zu- und Absagen nur, wenn der ST sie dort unter „Optionale Spieler in dieser Session“ hinzufügt; sie legen keine Sessions an. Beim nächsten Termin zählen sie nur bei Hinzufügen unter „offen“. Die Sichtbarkeit erzwingt die Datenbank. Migration `20261219230000_player_kind_v1_55` (Spalte `profiles.player_kind`, Tabelle `session_attendees`, Funktion `session_visible`), Rechtetests R520 bis R541 (437 Fälle); vergangene Sessions sieht jeder, Browser-Test U354.
 
