@@ -460,11 +460,17 @@ function sheetUI(data, s, ed, save, redraw) {
 }
 
 // Aufklappbare Blöcke des Bogens (seit 1.46.0). Der Zustand bleibt pro Block beim Neuzeichnen und beim Wechsel des Bogens erhalten.
-const foldClosed = new Set();
+// Handy (bis 600 px): beim ersten Öffnen nur Würfeln, Schnellleiste und Zustand offen, der Rest zu (1.59.0). Die Wahl bleibt je Gerät (localStorage "kbn-fold").
+const FOLD_PHONE_CLOSED = ["Kopf", "Attribute", "Fertigkeiten", "Disziplinen", "Vorteile", "XP", "Ziele", "Notizen"];
+function loadFoldClosed() {
+  try { const v = JSON.parse(localStorage.getItem("kbn-fold") || "null"); if (Array.isArray(v)) return new Set(v); } catch (_) {}
+  return new Set(matchMedia("(max-width:600px)").matches ? FOLD_PHONE_CLOSED : []);
+}
+const foldClosed = loadFoldClosed();
 const FOLD_LABEL = { Kopf: "Kopf und Basisdaten", XP: "XP", Ziele: "Ziele und Vorhaben" };
 function fold(el, name) {
   el.removeAttribute("data-sec");
-  const d = h("details", { class: "sec-fold", "data-sec": name, "data-goals": el.getAttribute("data-goals"), open: foldClosed.has(name) ? null : true, ontoggle: e => { if (e.target !== d) return; if (d.open) foldClosed.delete(name); else foldClosed.add(name); } },
+  const d = h("details", { class: "sec-fold", "data-sec": name, "data-goals": el.getAttribute("data-goals"), open: foldClosed.has(name) ? null : true, ontoggle: e => { if (e.target !== d) return; if (d.open) foldClosed.delete(name); else foldClosed.add(name); try { localStorage.setItem("kbn-fold", JSON.stringify([...foldClosed])); } catch (_) {} } },
     h("summary", { class: "eyebrow", style: "cursor:pointer" }, FOLD_LABEL[name] || name), el);
   return d;
 }

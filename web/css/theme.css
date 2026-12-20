@@ -233,6 +233,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 }
 
 /* Karten-Legende: Symbol = Art, Farbe = Sekte (ab 1.17.0) */
+.legend-fold{margin:-4px 0 10px}.legend-fold>summary{cursor:pointer;font-size:.82rem;margin-bottom:4px}.legend-fold .shape-legend{margin:0}
 .shape-legend{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted);margin:-4px 0 10px}
 .shape-legend .lg-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .shape-legend strong{color:var(--ink);font-weight:600;margin-right:2px}
@@ -295,11 +296,6 @@ nav.tabs.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transpare
   .top-search{margin-left:auto;flex:0 1 auto}
   .top-search.open{flex:1 1 0}
   header.top .top-search input[type=search]{width:100%;min-width:0;flex:1}
-  .who-box{position:relative;flex:0 0 auto;flex-wrap:nowrap}
-  .who-box.has-menu .who-toggle{display:inline-flex;align-items:center}
-  .who-box.has-menu .who-items{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:6;flex-direction:column;align-items:stretch;gap:10px;min-width:230px;padding:14px;background:var(--band);border:1px solid #3a3a42;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-  .who-box.has-menu.open .who-items{display:flex}
-  .who-box.has-menu .who-items .hbtn{text-align:left}
   nav.tabs{margin-top:4px}
 }
 /* Finger statt Maus: Flächen mindestens 40 Pixel hoch, Punkte und Kästchen des Bogens größer */
@@ -447,6 +443,15 @@ body.map-lock{overflow:hidden}
 .theme-pick select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .theme-pick select option{background:var(--surface,#fff);color:var(--ink,#111);text-transform:none;letter-spacing:normal}
 
+/* Konto-Menü auf allen Breiten (1.59.0): Rolle, Name, Version, Theme, Schrift, Passwort und Abmelden hinter „Menü“ */
+.who-box{position:relative;flex:0 0 auto;flex-wrap:nowrap}
+.who-box.has-menu .who-toggle{display:inline-flex;align-items:center}
+.who-box.has-menu .who-items{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:6;flex-direction:column;align-items:stretch;gap:10px;min-width:230px;padding:14px;background:var(--band);border:1px solid #3a3a42;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.who-box.has-menu.open .who-items{display:flex}
+.who-box.has-menu .who-items .hbtn{text-align:left}
+.who-box.has-menu .who-items>span{color:var(--band-ink)}
+.who-box.has-menu .who-items .ver{opacity:.8}
+
 /* ---------- 1.59.0: Kopfzeile und Spielabend ---------- */
 /* Auswahlfelder in der Kopfzeile: durchsichtig, Schrift wie das Band (die Feldfarbe des Rulebook-Stils überschrieb sie, Kontrast 1,2:1) */
 header.top .theme-pick select{background:transparent;color:var(--band-ink);font-family:inherit;font-size:inherit;border:0;max-width:11rem}
@@ -498,3 +503,13 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
 .sec-fold{margin-bottom:14px}
 .sec-fold>summary{padding:6px 2px;margin-bottom:6px}
 .sec-fold>.panel>h4:first-child,.sec-fold>.quickbar h4{display:none}
+
+/* ---------- 1.59.0: Reiterleiste am Handy unten (Daumenzone), Kopfzeile nur Titel, Suche und Menü ---------- */
+@media (max-width:600px){
+  header.top nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:7;background:var(--band);border-top:1px solid #3a3a42;padding:0 max(4px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-right,0px))}
+  header.top nav.tabs button{padding:14px 12px 13px;border-bottom:0;border-top:2px solid transparent}
+  header.top nav.tabs button[aria-current="page"]{border-top-color:var(--brass)}
+  header.top nav.tabs .st[aria-current="page"]{border-top-color:#d98a96}
+  body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+}

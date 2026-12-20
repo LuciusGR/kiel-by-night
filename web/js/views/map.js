@@ -45,7 +45,8 @@ export function shapeLegend() {
   el.append(
     row("Symbol = Art:", LEGEND_TYPES.map(k => h("span", {}, glyphIcon(k), LEGEND_TYPE_NAME[k] || k))),
     row("Farbe = Sekte:", [...SEKTEN, ""].map(s => h("span", {}, h("span", { class: "dot", style: "background:" + sectColor(s) + ";clip-path:" + frameClip() }), s || "ohne Sekte"))));
-  return el;
+  // Handy (bis 600 px): Legende eingeklappt, damit die Karte früher beginnt (1.59.0)
+  return h("details", { class: "legend-fold", open: matchMedia("(max-width:600px)").matches ? null : true }, h("summary", { class: "muted" }, "Legende"), el);
 }
 
 // Download als Bild: ganze Karte (nicht nur der Ausschnitt) in doppelter Auflösung, Hintergrund passend zum Theme.
