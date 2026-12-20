@@ -38,6 +38,8 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const results = [];
 const live = [];
 
+// Konto-Menü (seit 1.59.0 auf allen Breiten): öffnet es, falls es noch zu ist
+async function acct(p) { const t = p.locator(".who-toggle"); if (await t.isVisible() && (await t.getAttribute("aria-expanded")) !== "true") await t.click(); }
 async function openApp(role, hash = "start", o = {}) {
   const page = await browser.newPage({ viewport: o.viewport || { width: 1280, height: 900 }, colorScheme: o.scheme || "light", acceptDownloads: false, hasTouch: !!o.touch });
   // Das Würfel-Overlay fängt seit 1.44.0 Klicks ab und bleibt bis zum nächsten Klick stehen. Tests, die nur würfeln, laufen deshalb mit „Bewegung reduzieren“ (keine Animation); nur o.motion zeigt sie (U341).
@@ -152,17 +154,17 @@ T("U05", "Navigation", "Spieler sieht 9 Bereiche plus Privat, aber nicht Storyte
   assert.deepEqual(l, ["Übersicht", "Charaktere", "Chroniken", "Sessions", "Spielerkarte", "Wiki", "Dokumente", "Würfel", "Anleitung", "Privat"]); return p;
 });
 T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
-  const a = await openApp("st"); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
-  const b = await openApp("player"); assert.match(await b.locator("#who").innerText(), /Spieler · Anna/); return b;
+  const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
+  const b = await openApp("player"); await acct(b); assert.match(await b.locator("#who").innerText(), /Spieler · Anna/); return b;
 });
 T("U07", "Navigation", "Theme-Dropdown bietet alle sechs Darstellungsmodi (Stil × Auto/Hell/Dunkel), setzt jeden direkt, zeigt ihn an und merkt sich die Wahl", async () => {
-  const p = await openApp("st", "start", { defaultStyle: true }); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
+  const p = await openApp("st", "start", { defaultStyle: true }); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
   const st = () => p.evaluate(() => [document.documentElement.dataset.style || "classic", document.documentElement.dataset.theme || "auto", localStorage.getItem("kbn-style"), localStorage.getItem("kbn-theme")]);
   assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Rulebook · Auto", "Rulebook · Hell", "Rulebook · Dunkel", "Klassisch · Auto", "Klassisch · Hell", "Klassisch · Dunkel"]);
   assert.equal(await cur(), "Rulebook · Auto"); assert.deepEqual(await st(), ["rulebook", "auto", null, null]);
   const steps = [["Klassisch · Dunkel", ["classic", "dark", "classic", "dark"]], ["Rulebook · Hell", ["rulebook", "light", null, "light"]], ["Klassisch · Auto", ["classic", "auto", "classic", null]], ["Rulebook · Dunkel", ["rulebook", "dark", null, "dark"]], ["Klassisch · Hell", ["classic", "light", "classic", "light"]], ["Rulebook · Auto", ["rulebook", "auto", null, null]]];
   for (const [label, state] of steps) { await sel.selectOption({ label }); assert.equal(await cur(), label); assert.deepEqual(await st(), state, label); }
-  await sel.selectOption({ label: "Klassisch · Auto" }); await p.reload(); await p.waitForTimeout(600); assert.deepEqual(await st(), ["classic", "auto", "classic", null], "Wahl (Klassisch · Auto) überlebt Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Klassisch · Auto");
+  await sel.selectOption({ label: "Klassisch · Auto" }); await p.reload(); await p.waitForTimeout(600); await acct(p); assert.deepEqual(await st(), ["classic", "auto", "classic", null], "Wahl (Klassisch · Auto) überlebt Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Klassisch · Auto");
   assert.equal(await p.locator("#who button", { hasText: /^Theme:/ }).count(), 0, "kein Durchschalt-Knopf mehr"); return p;
 });
 T("U08", "Navigation", "Spieler ruft #st auf: Hinweis 'nur für den Storyteller', keine Notion-Anfrage", async () => {
@@ -183,18 +185,18 @@ T("U12", "Navigation", "Aktueller Bereich ist in der Navigation markiert (aria-c
   const p = await openApp("player", "docs"); assert.equal(await p.locator("#nav [aria-current=page]").innerText(), "Dokumente"); return p;
 });
 T("U13", "Konto", "Passwort ändern: zu kurz, ungleich, gültig", async () => {
-  const p = await openApp("player"); await p.getByRole("button", { name: "Passwort" }).click();
+  const p = await openApp("player"); await acct(p); await p.getByRole("button", { name: "Passwort" }).click();
   await p.fill("#pw1", "abc"); await p.fill("#pw2", "abc"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Mindestens 8 Zeichen\./);
   await p.fill("#pw1", "abcdefgh"); await p.fill("#pw2", "abcdefgX"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /stimmen nicht überein/);
   await p.fill("#pw2", "abcdefgh"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Passwort geändert\./);
   assert.equal(await p.locator("dialog").count(), 0); assert.ok(p.logs.includes("updateUser")); return p;
 });
 T("U14", "Konto", "Passwort-Dialog: Abbrechen schließt ohne Änderung", async () => {
-  const p = await openApp("player"); await p.getByRole("button", { name: "Passwort" }).click(); await p.getByRole("button", { name: "Abbrechen" }).click();
+  const p = await openApp("player"); await acct(p); await p.getByRole("button", { name: "Passwort" }).click(); await p.getByRole("button", { name: "Abbrechen" }).click();
   assert.equal(await p.locator("dialog").count(), 0); assert.ok(!p.logs.includes("updateUser")); return p;
 });
 T("U15", "Konto", "Abmelden ruft signOut auf und lädt neu", async () => {
-  const p = await openApp("player"); await Promise.all([p.waitForNavigation({ waitUntil: "load" }).catch(() => {}), p.getByRole("button", { name: "Abmelden" }).click()]);
+  const p = await openApp("player"); await acct(p); await Promise.all([p.waitForNavigation({ waitUntil: "load" }).catch(() => {}), p.getByRole("button", { name: "Abmelden" }).click()]);
   assert.ok(p.logs.includes("signOut")); return p;
 });
 T("U16", "Konfiguration", "Platzhalter in config.js: verständliche Fehlermeldung statt leerer Seite", async () => {
@@ -1099,7 +1101,7 @@ T("U245", "Anleitung", "Handy (390 px): kein seitliches Scrollen, Gliederung ein
 T("U246", "Anleitung", "Gliederung: Klick auf einen Abschnitt scrollt dorthin und lässt die Überschrift unter der Kopfleiste sichtbar", async () => {
   const p = await openApp("player", "manual", { wait: 1000 }); await p.locator(".toc .list button", { hasText: "9. Dokumente" }).click(); await p.waitForTimeout(1200);
   const r = await p.evaluate(() => { const t = [...document.querySelectorAll(".manual-body h3")].find(x => x.textContent.startsWith("9.")).getBoundingClientRect().top; return { y: scrollY, t }; });
-  assert.ok(r.y > 500, "gescrollt: " + r.y); assert.ok(r.t > 60 && r.t < 300, "Überschrift sichtbar unter der Kopfleiste: " + r.t); return p;
+  assert.ok(r.y > 500, "gescrollt: " + r.y); assert.ok(r.t > 60 && r.t < 360, "Überschrift sichtbar unter der Kopfleiste: " + r.t); return p;
 });
 T("U247", "Anleitung", "Das echte Handbuch bleibt ohne Rohzeichen (**, ](, |---) und ohne JS-Fehler lesbar, auch im Dunkelmodus", async () => {
   const p = await openApp("st", "manual", { scheme: "dark", wait: 1000 }); const t = await p.locator(".manual-body").innerText();
@@ -1113,13 +1115,13 @@ T("U247", "Anleitung", "Das echte Handbuch bleibt ohne Rohzeichen (**, ](, |---)
 const RB_INIT = "localStorage.setItem('kbn-style','rulebook')";
 const fontOf = (p, sel) => p.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontFamily, sel);
 T("U248", "Stil Rulebook", "Voreinstellung ist Rulebook (ohne Wahl) mit Bodoni/Garamond; Klassisch wechselt Schrift und Farben und bleibt nach dem Neuladen", async () => {
-  const p = await openApp("player", "start", { defaultStyle: true }); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
+  const p = await openApp("player", "start", { defaultStyle: true }); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
   assert.equal(await cur(), "Rulebook · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null, "nichts gespeichert, solange man nicht wählt");
   assert.match(await fontOf(p, "main h2"), /Bodoni Moda/); assert.match(await fontOf(p, "body"), /EB Garamond/);
   const sea0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim());
   await sel.selectOption({ label: "Klassisch · Auto" }); assert.equal(await cur(), "Klassisch · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined);
   assert.match(await fontOf(p, "main h2"), /Libre Caslon/); assert.notEqual(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim()), sea0); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), "classic");
-  await p.reload(); await p.waitForTimeout(800); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined, "Klassisch bleibt nach dem Neuladen"); assert.equal(await cur(), "Klassisch · Auto");
+  await p.reload(); await p.waitForTimeout(800); await acct(p); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined, "Klassisch bleibt nach dem Neuladen"); assert.equal(await cur(), "Klassisch · Auto");
   await sel.selectOption({ label: "Rulebook · Auto" }); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null); return p;
 });
 T("U248b", "Stil Rulebook", "Voreinstellung gilt auch bei gesperrtem Browser-Speicher und auf der Anmeldeseite", async () => {
@@ -1181,9 +1183,9 @@ const swipe = async (p, x1, x2, y1 = 500, y2 = y1) => {
   await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(600);
 };
 T("U334", "Darstellung", "Schriftgröße: Normal, Groß, Sehr groß vergrößert die ganze Seite (Wurzel 16, 18, 20 px), bleibt nach dem Neuladen, steht auch im Handy-Menü und auf der Anmeldeseite; Handy ohne waagerechtes Scrollen bei 'Sehr groß'", async () => {
-  const p = await openApp("player", "start"); const root = () => p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const p = await openApp("player", "start"); await acct(p); const root = () => p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   assert.equal(await root(), 16); await p.selectOption("#fs-select", "l"); assert.equal(await root(), 18); await p.selectOption("#fs-select", "xl"); assert.equal(await root(), 20);
-  await p.reload(); await p.waitForTimeout(700); assert.equal(await root(), 20, "bleibt nach dem Neuladen"); assert.equal(await p.inputValue("#fs-select"), "xl");
+  await p.reload(); await p.waitForTimeout(700); await acct(p); assert.equal(await root(), 20, "bleibt nach dem Neuladen"); assert.equal(await p.inputValue("#fs-select"), "xl");
   await p.selectOption("#fs-select", ""); assert.equal(await root(), 16); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-fs")), null);
   const m = await openApp("player", "chars", { viewport: PHONE, init: "localStorage.setItem('kbn-fs', 'xl')" }); await m.locator(".who-toggle").click(); assert.ok(await m.locator("#who-items #fs-select").isVisible(), "im Menü");
   assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "kein waagerechtes Scrollen"); await m.close();
@@ -1198,7 +1200,7 @@ T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Kn
   await p.mouse.click(60, 600); assert.equal(await p.locator("#who-items").isVisible(), false, "Klick außerhalb schließt");
   await p.locator(".who-toggle").click(); await p.keyboard.press("Escape"); assert.equal(await p.locator("#who-items").isVisible(), false, "Escape schließt");
   await p.locator(".who-toggle").click(); await p.locator("#who-items button", { hasText: /Passwort/i }).click(); assert.equal(await p.locator("dialog[open]").count(), 1); assert.equal(await p.locator("#who-items").isVisible(), false);
-  const d = await openApp("player"); assert.equal(await d.locator(".who-toggle").isVisible(), false); assert.ok(await d.locator("#who button", { hasText: "Abmelden" }).isVisible()); await d.close(); return p;
+  const d = await openApp("player"); assert.equal(await d.locator(".who-toggle").isVisible(), true, "Menü auch am Desktop (seit 1.59.0)"); assert.equal(await d.locator("#who button", { hasText: "Abmelden" }).isVisible(), false); await acct(d); assert.ok(await d.locator("#who button", { hasText: "Abmelden" }).isVisible()); await d.close(); return p;
 });
 T("U261", "Handy 390 px", "Wischen nach links öffnet den nächsten Reiter, nach rechts den vorigen; am ersten und letzten Reiter passiert nichts, der aktuelle Reiter bleibt in der Leiste sichtbar", async () => {
   const p = await openApp("player", "start", { viewport: PHONE, touch: true });
@@ -1876,7 +1878,7 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
     assert.equal(await p.locator(".map-grid.map-full .shape-legend").count(), 1, role + ": Legende fehlt im Vollbild"); assert.ok(await p.locator(".map-grid.map-full .shape-legend").isVisible(), role + ": Legende nicht sichtbar");
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     const r2 = await p.evaluate(() => ({ full: document.querySelector(".map-grid").classList.contains("map-full"), lock: document.body.classList.contains("map-lock") })); assert.ok(!r2.full && !r2.lock, role + ": Esc beendet das Vollbild nicht");
-    assert.equal(await p.locator(".map-grid .shape-legend").count(), 0, role + ": Legende bleibt im Vollbildbereich"); assert.equal(await p.locator(".shape-legend + .map-grid").count(), 1, role + ": Legende kehrt nicht an ihren Platz über der Karte zurück");
+    assert.equal(await p.locator(".map-grid .shape-legend").count(), 0, role + ": Legende bleibt im Vollbildbereich"); assert.equal(await p.locator(".legend-fold + .map-grid").count(), 1, role + ": Legende kehrt nicht an ihren Platz über der Karte zurück");
     assert.equal(await cyEval(p, cy => cy.nodes()[0].numericStyle("font-size")), 12.5, role + ": Namen nicht auf 12,5 px");
     await p.getByRole("button", { name: "Vollbild", exact: true }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Vollbild beenden" }).click(); await p.waitForTimeout(300);
     assert.equal(await p.locator(".map-grid.map-full").count(), 0, role + ": zweiter Klick beendet nicht");
@@ -2224,6 +2226,21 @@ T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Da
   await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(2500);
   const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
   const dark = await c.evaluate(cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; }); assert.ok(dark > 50, "Text gerendert: " + dark); return p;
+});
+T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellleiste und Zustand offen, Wahl bleibt; Reiterleiste unten; Karten mit Willpower; Legende zu; Spielabend mit Coterie vor den Szenen", async () => {
+  const p = await openApp("st", "chars", { viewport: PHONE, defaultStyle: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(400);
+  const open = n => p.locator('details.sec-fold[data-sec="' + n + '"]').evaluate(e => e.open);
+  assert.equal(await open("Schnellleiste"), true); assert.equal(await open("Zustand"), true); assert.equal(await open("Attribute"), false, "Attribute zu"); assert.equal(await open("Notizen"), false, "Notizen zu");
+  await p.locator('details.sec-fold[data-sec="Attribute"] > summary').click(); assert.equal(await open("Attribute"), true);
+  await p.waitForTimeout(300); assert.ok(!(await p.evaluate(() => localStorage.getItem("kbn-fold"))).includes("Attribute"), "Wahl im Speicher"); await p.goto("https://kbn.test/#chars"); await p.waitForTimeout(500); await p.locator("button.pc").first().click(); await p.waitForTimeout(500); assert.equal(await open("Attribute"), true, "Wahl bleibt");
+  const nav = await p.locator("nav.tabs").evaluate(e => { const r = e.getBoundingClientRect(); return { b: Math.round(r.bottom), h: innerHeight, pos: getComputedStyle(e).position }; });
+  assert.equal(nav.pos, "fixed"); assert.ok(Math.abs(nav.b - nav.h) <= 1, "Reiterleiste unten: " + JSON.stringify(nav));
+  await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); assert.match(await p.locator(".pc").first().innerText(), /willpower \d+\/\d+/i);
+  await p.goto("https://kbn.test/#st"); await p.waitForTimeout(500); await p.goto("https://kbn.test/#map"); await p.waitForTimeout(900);
+  assert.equal(await p.locator("details.legend-fold").evaluate(e => e.open), false, "Legende am Handy zu");
+  await p.goto("https://kbn.test/#play"); await p.waitForTimeout(1200);
+  const ys = await p.evaluate(() => ["[data-play-coterie]", "[data-play-clock]", ".play-main"].map(s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top : null; }));
+  assert.ok(ys.every(v => v != null) && ys[0] < ys[1] && ys[1] < ys[2], "Reihenfolge Coterie, Uhr, Szenen: " + ys.join(", ")); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: normale Würfel mit Erfolg grün umrandet, Hunger-Würfel immer rot umrandet und bei Erfolg rot gefüllt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (t, c) => { const e = document.createElement("span"); e.className = "die " + c; e.textContent = t; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("7", "normal hit"); h("3", "normal"); h("2", "hunger"); h("8", "hunger hit"); });

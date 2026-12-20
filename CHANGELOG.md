@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.59.0 – 20.12.2026
+- **UI-Feinschliff aus dem Review (UX-Review v1.0.0, Punkte G1, G7, T3, Ü4, C4, C7).** Theme- und Schrift-Auswahl in der Kopfzeile sind am Desktop wieder lesbar (die Feldfarbe des Rulebook-Stils machte sie weiß auf weiß). Die Lupe hat eine Tippfläche von 40 px. Im Spielabend stehen auf schmalen Bildschirmen Coterie und Nachtuhr vor den Szenen. Charakterkarten zeigen Health und Willpower mit Zahl (frei/gesamt). Das Kleingedruckte der Schnellleiste steht hinter „? Erklärung“. Die Pool-Vorschau im Würfelblock steht über den Knöpfen. - **Bogen am Handy (C1):** Beim ersten Öffnen sind nur Würfeln, Schnellleiste und Zustand offen, alle anderen Blöcke zu; die Wahl bleibt je Gerät (`kbn-fold`). Am Desktop bleibt alles offen.
+- **Karte am Handy (K1):** Die Legende ist eingeklappt („Legende“), die Karte beginnt früher.
+- **Reiterleiste am Handy unten (G4):** Die Leiste mit allen Bereichen liegt fest am unteren Rand (Daumenzone), die Kopfzeile bleibt bei Titel, Suche und Menü.
+- **Konto-Menü auf allen Breiten (G2):** Rolle, Name, Version, Theme, Schrift, Passwort und Abmelden stehen auch am Desktop hinter „Menü“. Tests U06, U07, U13 bis U15, U248, U260, U334 und U308 angepasst, neu U372. Nur Oberfläche, keine Datenbankänderung.
+
 ## 1.58.1 – 20.12.2026
 - **Suche als ausklappbare Lupe.** Statt des festen Feldes steht in der Kopfzeile ein Lupen-Symbol. Antippen klappt das Suchfeld aus und setzt den Cursor hinein, Enter öffnet die Suche, Esc oder Verlassen mit leerem Feld klappt es wieder ein. Auf der Suchseite bleibt es mit dem Begriff offen. Am Handy nimmt das ausgeklappte Feld den Platz neben dem Titel. Nur Oberfläche, keine Datenbankänderung. Browser-Test U267 angepasst.
 

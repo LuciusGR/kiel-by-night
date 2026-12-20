@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 19.12.2026 · gilt für Website-Version 1.57.0
+Stand: 20.12.2026 · gilt für Website-Version 1.59.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -19,7 +19,7 @@ In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
 
-**Am Handy** stehen diese drei Knöpfe hinter dem Knopf **Menü** oben rechts. So bleibt die Kopfzeile flach und der Inhalt hat mehr Platz. Ein Tipp außerhalb schließt das Menü wieder.
+**Seit 1.59.0** stehen Rolle, Name, Version und diese Knöpfe auf allen Bildschirmen hinter dem Knopf **Menü** oben rechts. So bleibt die Kopfzeile flach und der Inhalt hat mehr Platz. Am Handy liegt die Reiterleiste der Bereiche am unteren Rand, der Charakterbogen zeigt dort anfangs nur Würfeln, Schnellleiste und Zustand (die übrigen Blöcke klappst du bei Bedarf auf, die Wahl bleibt). Ein Tipp außerhalb schließt das Menü wieder.
 
 Bitte ein **eigenes, langes Passwort** wählen, das nirgends sonst verwendet wird.
 
