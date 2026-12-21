@@ -2560,7 +2560,6 @@ T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und E
 T("U390", "Navigation", "1.75.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
   const p = await openApp("st", "wiki", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
-  await p.locator(".wiki-tile h3", { hasText: /^Kategorien$/ }).click().catch(() => {});
   const m = await p.evaluate(() => {
     const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))).size; };
     const pills = [...document.querySelectorAll("#main .badge, #main .chip")].filter(e => e.offsetParent).map(lines);
