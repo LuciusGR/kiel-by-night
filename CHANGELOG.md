@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.77.2 – 21.12.2026
+- **Sessions-Liste mit festen Spalten.** Titel, Datum, Status und Notizenzahl stehen in jeder Zeile an derselben Stelle (Grid), auch wenn Datum oder Status fehlen; am Handy umbrechen sie in zwei Zeilen. Die Kopfzeile mit den Knöpfen kann nicht mehr breiter als das Fenster werden. Weitere Funde aus einem Durchgang durch alle Bereiche (Handy und Desktop): Sessions am Handy mit Titel und Notizenzahl in einer Zeile und Pfeil rechts, Aufklapper-Köpfe ohne mittig hängende Angaben, Legende der Beziehungskarte im Kasten, leerer Hinweis-Kasten neben der Karte entfällt, Ziffern in der Übersicht nicht mehr in Monospace, Dateiwahl als Pille, Formularbeschriftungen brechen nicht mehr mitten im Wort, das Ornament der Hero-Kachel läuft nicht mehr durch den Text. Keine Datenbankänderung. Tests U393, U394.
+
 ## 1.77.1 – 21.12.2026
 - **Seitenleiste der Board-Ansicht breiter, kein Querbalken mehr.** Die Leiste ist 112 px breit (Variable `--b-side` in `board.css`, vorher 92 px), Einträge passen sich an. Lange Namen wie „Beziehungskarte“ laufen nicht mehr über, die Leiste scrollt nur noch senkrecht. Test U392 prüft, dass nichts überläuft.
 
