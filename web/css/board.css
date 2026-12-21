@@ -236,3 +236,21 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 /* 1.78.1 Zustand: eine Karte, die Gruppen darin getrennt durch eine feine Linie */
 :root[data-board="1"] .zs-group{min-width:0}
 @media (max-width:760px){:root[data-board="1"] .zs-group+.zs-group{border-top:1px solid var(--line,rgba(255,255,255,.12));padding-top:var(--b-gap,12px)}}
+
+/* 1.82.3: iPad quer (1024×768, 1180×820): Die Pille ist mit den Storyteller-Einträgen zu hoch, der letzte Eintrag („Gruppe“) wurde abgeschnitten. Auf niedrigen Bildschirmen rückt alles enger, das Ornament entfällt. */
+@media (min-width:1000px) and (max-height:900px){
+  :root[data-board="1"] .top-inner{padding:10px 0}
+  :root[data-board="1"] .brand h1{display:none}
+  :root[data-board="1"] nav.tabs{margin-top:4px;gap:1px;flex:0 1 auto}
+  :root[data-board="1"] nav.tabs button{padding:5px 2px;gap:2px;border-radius:16px}
+  :root[data-board="1"] nav.tabs button svg,:root[data-board="1"] nav.tabs button .ico{width:20px;height:20px}
+  :root[data-board="1"] .st-subnav:not([hidden]){margin-top:4px;padding-top:4px;gap:0;flex:0 0 auto}
+  :root[data-board="1"] .st-subnav button{padding:4px 2px;gap:2px}
+  :root[data-board="1"] .top-search{margin-top:auto;padding-top:6px}
+  :root[data-board="1"] .who-box{margin-top:4px}
+}
+/* 1.82.3: Fingerbedienung (iPad): Kästchen und Textknöpfe bekommen größere Trefferflächen, auch ab 600 px Breite */
+@media (pointer:coarse){
+  :root[data-board="1"] .boxes button{width:32px;height:32px}
+  :root[data-board="1"] button.linkbtn,:root[data-board="1"] .wlink{padding-block:7px}
+}
