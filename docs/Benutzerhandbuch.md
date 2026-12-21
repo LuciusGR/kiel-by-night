@@ -393,8 +393,5 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.80.0):** Würfeln nur am eigenen Charakter. Gruppe: Haken „Für Spieler unsichtbar“ für Testkonten (nur ST).
 - **21.12.2026 (Version 1.81.0):** Creator prüft die Punktverteilung sofort und blockiert Verstöße mit Hinweis; Path of Enlightenment nur für den Storyteller (Abschnitt 4).
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
-<<<<<<< HEAD
 - **21.12.2026 (Version 1.82.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.
-=======
 - **21.12.2026 (Version 1.82.0):** Board-Ansicht ist Standard, die alte Ansicht heißt Legacy-Ansicht und steht im Konto-Menü (Abschnitt 2).
->>>>>>> origin/main
