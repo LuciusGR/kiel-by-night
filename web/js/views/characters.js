@@ -350,7 +350,7 @@ async function viewSheet(m, id) {
     });
   }
   const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw, xpCtl)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
-  const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
+  const draw = () => { drawSheet(); diceWrap.replaceChildren(S.isST || c.owner_id === S.user.id ? dicePanel(sheet, c, apply) : ""); };   // gewürfelt wird nur für eigene Charaktere (der ST für alle)
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
     const { data: docs } = await sb.from("documents").select("id, title, storage_path, content_type, draft");

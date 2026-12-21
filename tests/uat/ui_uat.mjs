@@ -2636,6 +2636,22 @@ T("U395", "Navigation", "1.77.3: Board am Handy: Reiterleiste im Storyteller zei
   assert.equal(r.item, "14px"); assert.equal(r.box, "18px");
   return p;
 });
+T("U420", "Charaktere", "1.80.0: Würfelbereich nur am eigenen Charakterbogen; der ST würfelt für jeden", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator('[data-sec="Würfeln"]').count(), 0, "fremder Bogen: kein Würfelbereich");
+  await p.evaluate(() => { location.hash = "#chars"; }); await p.waitForTimeout(500); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator('[data-sec="Würfeln"]').count(), 1, "eigener Bogen: Würfelbereich");
+  const q = await openApp("st", "chars"); await q.locator(".pc", { hasText: "Johana" }).click(); await q.waitForTimeout(600);
+  assert.equal(await q.locator('[data-sec="Würfeln"]').count(), 1, "ST würfelt für jeden"); return q;
+});
+T("U421", "Storyteller", "1.80.0: Gruppe: Haken „Für Spieler unsichtbar“ je Mitglied wird mit Speichern gesetzt; die eigene Zeile ist gesperrt", async () => {
+  const BEA = "33333333-3333-3333-3333-333333333333";
+  const p = await openApp("st", "start"); await p.evaluate(id => { window.__db.profiles.push({ id, display_name: "Testspieler", role: "player" }); }, BEA);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator('[data-hidden="' + STID + '"]').isDisabled(), true, "eigene Zeile gesperrt");
+  await p.locator('[data-hidden="' + BEA + '"]').check(); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  assert.equal((await db(p, "profiles")).find(x => x.id === BEA).hidden, true); return p;
+});
 T("U396", "Charaktere", "1.77.4: Board am Handy: Charakterbogen mit gleichen Abständen zwischen allen Kacheln, runde Statusleiste, Schnellleiste-Knöpfe laufen nicht aus ihrer Spalte, eingeklappte Kacheln kompakt", async () => {
   const p = await openApp("st", "chars", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(1200);
   await p.locator(".pc", { hasText: "Lukas" }).evaluate(e => e.click()); await p.waitForTimeout(1500);
