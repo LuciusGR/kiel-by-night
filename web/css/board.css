@@ -1,4 +1,4 @@
-/* Kiel by Night · Board-Ansicht (Test, seit 1.71.0)
+/* Kiel by Night · Board-Ansicht (Test, seit 1.71.0; ganze Seite, Einklappen und kurze Texte seit 1.72.0)
    Alles hier gilt nur mit html[data-board="1"] (Schalter „Board-Ansicht (Test)“ im Konto-Menü, kbn-board im Browser).
    Ohne den Schalter wirkt keine Regel dieser Datei: Ausschalten stellt den bisherigen Look her. Zum Entfernen genügt es,
    diese Datei, ihren <link> in index.html, den Schalter in app.js und den Zweig in overview.js zu löschen. */
@@ -18,12 +18,12 @@
 
 /* ---------- Kacheln und Rundungen ---------- */
 :root[data-board="1"] .panel,:root[data-board="1"] .pc{border-radius:14px}
-:root[data-board="1"] .btn,:root[data-board="1"] .toggle button{border-radius:999px}
+:root[data-board="1"] .btn{border-radius:999px}
 .board-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:stretch}
 .board-grid .tile{grid-column:span 12;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-sizing:border-box;transition:transform .2s,border-color .2s,box-shadow .2s}
 .board-grid .tile:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 10px 28px rgba(0,0,0,.18)}
 .board-grid .tile h3{margin-top:0}
-.board-grid .tile>.panel,.board-grid .tile .feed.panel{background:none;border:0;padding:0;box-shadow:none;margin:0}
+:root .board-grid .tile-body>.panel,:root .board-grid .tile-body>.stack>.panel,:root .board-grid .tile .feed.panel{background:none;border:0;padding:0;box-shadow:none;margin:0}
 .board-grid .tile .cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .board-grid .tile .pc{background:var(--raised)}
 .board-grid .t-hero{position:relative;overflow:hidden;background:var(--blood-soft);border-color:color-mix(in srgb,var(--sea) 35%,var(--line))}
@@ -80,3 +80,39 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
   :root[data-board="1"] .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   .board-grid{gap:12px} .board-grid .tile{padding:16px}
 }
+
+/* ---------- 1.72.0: Einklappen über die Überschrift (board_fold.js) ---------- */
+:root[data-board="1"] .fold-head{cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none}
+:root[data-board="1"] .fold-btn{margin-left:auto;flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+:root[data-board="1"] .fold-btn::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+:root[data-board="1"] .folded>.fold-head .fold-btn::before{transform:translateY(1px) rotate(-135deg)}
+:root[data-board="1"] .fold-btn:hover,:root[data-board="1"] .fold-btn:focus-visible{color:var(--ink);border-color:var(--line2)}
+:root[data-board="1"] .folded>:not(.fold-keep){display:none !important}
+:root[data-board="1"] .folded>.fold-head{margin-bottom:0}
+:root:not([data-board="1"]) .fold-btn{display:none}
+@media (prefers-reduced-motion:reduce){:root[data-board="1"] .fold-btn::before{transition:none}}
+.board-grid .tile-title{font-family:var(--f-display);font-weight:500;font-size:1.5rem;margin:0 0 12px}
+.board-grid .t-hero .next-session>.eyebrow:first-child,.board-grid .t-recap [data-recap]>.eyebrow:first-child,.board-grid .t-todo [data-st-todo]>h3,.board-grid .t-todo [data-st-todo]>.badge:first-child{display:none}
+.board-grid .t-hero h3:not(.tile-title){font-size:1.7rem}
+.cal-month{font-family:var(--f-display);font-size:1.15rem;color:var(--muted)}
+.board-grid .t-hero .tile-title{color:var(--sea)}
+
+/* ---------- 1.72.0: Kurze Texte – Untertitel und Erklärtexte entfallen, der Titel spricht für sich ---------- */
+:root[data-board="1"] main .head>div>p,:root[data-board="1"] .expl,:root[data-board="1"] .fmt-hint{display:none}
+
+/* ---------- 1.72.0: Board-Stil auf allen Seiten ---------- */
+:root[data-board="1"] main .panel{border-radius:18px;padding:20px}
+:root[data-board="1"] main .panel .panel{border-radius:14px}
+:root[data-board="1"] main input:not([type=checkbox]):not([type=radio]):not([type=range]),:root[data-board="1"] main select,:root[data-board="1"] main textarea{border-radius:12px}
+:root[data-board="1"] main input[type=search]{border-radius:999px}
+:root[data-board="1"] .badge,:root[data-board="1"] .chip,:root[data-board="1"] .chips button,:root[data-board="1"] button.chip,:root[data-board="1"] .toggle{border-radius:999px}
+:root[data-board="1"] .sheet-nav button,:root[data-board="1"] .sheet-nav a{border-radius:999px}
+:root[data-board="1"] dialog{border-radius:20px}
+:root[data-board="1"] .notice{border-radius:14px}
+:root[data-board="1"] details.entry,:root[data-board="1"] .sec-fold>summary,:root[data-board="1"] .feed .item{border-radius:12px}
+:root[data-board="1"] .cards{gap:16px}
+:root[data-board="1"] .pc{transition:transform .2s,border-color .2s}
+:root[data-board="1"] .pc:hover{transform:translateY(-3px);border-color:var(--line2)}
+:root[data-board="1"] .map-canvas,:root[data-board="1"] .toc{border-radius:18px}
+:root[data-board="1"] main .head{margin-bottom:18px}
+@media (prefers-reduced-motion:reduce){:root[data-board="1"] .pc{transition:none}:root[data-board="1"] .pc:hover{transform:none}}

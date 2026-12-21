@@ -140,7 +140,7 @@ registerView("sessions", async m => {
     const has = id => attendees.some(a => a.session_number === num && a.user_id === id);
     return h("div", { class: "panel stack", "data-attendees": String(num), style: "margin-top:16px" },
       h("h4", { style: "margin:0" }, "Optionale Spieler in dieser Session"),
-      h("p", { class: "muted", style: "margin:0" }, "Optionale Spieler sehen eine geplante Session (Datum nach heute oder ohne Datum) nur, wenn du sie hier hinzufügst. Vergangene Sessions und Basic-Spieler sehen alles."),
+      h("p", { class: "muted expl", style: "margin:0" }, "Optionale Spieler sehen eine geplante Session (Datum nach heute oder ohne Datum) nur, wenn du sie hier hinzufügst. Vergangene Sessions und Basic-Spieler sehen alles."),
       ...optional.map(p => h("label", { class: "row", style: "gap:8px;align-items:center" },
         h("input", { type: "checkbox", checked: has(p.id) ? true : null, "data-attendee": p.id, onchange: async ev => {
           const on = ev.target.checked;

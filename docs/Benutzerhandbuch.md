@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 21.12.2026 · gilt für Website-Version 1.71.0
+Stand: 21.12.2026 · gilt für Website-Version 1.72.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -33,7 +33,7 @@ Die **Chroniken** erreichst du über den Knopf „Chroniken“ oben in den Sessi
 
 **Zurück-Taste und Adressen:** Die Zurück-Taste des Browsers führt zum vorigen Bereich oder Eintrag. Ein geöffneter Bogen, eine Wiki-Seite, eine Session, eine Chronik und eine Suche haben eine eigene Adresse (zum Beispiel `…/#sessions/12`). Nach einem Neuladen (F5) stehst du wieder dort, und du kannst die Adresse als Lesezeichen speichern oder der Gruppe schicken. Wer nicht angemeldet ist, landet nach der Anmeldung auf dem Eintrag.
 
-**Board-Ansicht (Test, seit 1.71.0):** Im Konto-Menü („Menü“) schaltet „Board-Ansicht (Test): aus“ eine neue Startseite ein. Die Übersicht besteht dann aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Die Einstellung gilt nur für diesen Browser. Gefällt sie nicht: im Menü wieder auf „aus“ tippen, dann ist sofort alles wie vorher.
+**Board-Ansicht (Test, seit 1.71.0):** Im Konto-Menü („Menü“) schaltet „Board-Ansicht (Test): aus“ eine neue Startseite ein. Die Übersicht besteht dann aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Die Einstellung gilt nur für diesen Browser. Seit 1.72.0 gilt der Board-Stil auf allen Seiten: Jede Kachel und jeder Kasten mit Überschrift klappt per Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus, der Zustand bleibt in diesem Browser. Untertitel und Erklärtexte entfallen im Board. Gefällt sie nicht: im Menü wieder auf „aus“ tippen, dann ist sofort alles wie vorher.
 
 ## 2a. Suche
 
@@ -373,3 +373,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **20.12.2026 (Version 1.69.0):** Chroniken über die Sessions erreichbar, Anleitung im Konto-Menü (Abschnitt 2).
 - **20.12.2026 (Version 1.69.2):** Knopf „App installieren“ meldet immer ein Ergebnis (Skriptfehler im Hilfeknopf behoben, `install()` liefert accepted, dismissed oder error).
 - **21.12.2026 (Version 1.71.0):** Board-Ansicht (Test) im Konto-Menü (Abschnitt 2).
+- **21.12.2026 (Version 1.72.0):** Board-Stil auf allen Seiten, Einklappen per Überschrift, kurze Texte (Abschnitt 2).

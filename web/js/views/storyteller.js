@@ -130,9 +130,9 @@ async function stGroup(root) {
     const nr = h("select", { id: "np-role" }, h("option", { value: "player" }, "Spieler"), h("option", { value: "st" }, "Storyteller"));
     root.replaceChildren(
       h("div", { class: "panel stack", style: "margin-bottom:14px" }, h("h3", {}, "Mitglieder"),
-        h("p", { class: "muted" }, "Den Charakter einer Person ordnest du im Bogen unter „Verwaltung“ zu. Der Schalter „In der Liste sichtbar“ blendet einen Charakter für die Spieler aus. Ein Charakter ohne zugeordnete Person steht in keiner Liste."), ...people.map(row),
+        h("p", { class: "muted expl" }, "Den Charakter einer Person ordnest du im Bogen unter „Verwaltung“ zu. Der Schalter „In der Liste sichtbar“ blendet einen Charakter für die Spieler aus. Ein Charakter ohne zugeordnete Person steht in keiner Liste."), ...people.map(row),
         h("div", { class: "stack", "data-admin": "assign", style: "margin-top:14px" }, h("h4", {}, "Charaktere zuordnen"),
-          h("p", { class: "muted" }, "Wähle für jeden Charakter, zu welcher Person er gehört. „Ohne Spieler“ nimmt ihn aus allen Listen, nur du siehst ihn dann."),
+          h("p", { class: "muted expl" }, "Wähle für jeden Charakter, zu welcher Person er gehört. „Ohne Spieler“ nimmt ihn aus allen Listen, nur du siehst ihn dann."),
           ...[...S.chars, ...S.pending.filter(c => c.status === "submitted")].map(c => {
             const sel = ownerSelect("assign-" + c.id, c.owner_id); sel.setAttribute("aria-label", "Spieler für " + (c.name || "Unbenannt"));
             return h("div", { class: "row", "data-assign": c.id, style: "align-items:flex-end" },
@@ -145,7 +145,7 @@ async function stGroup(root) {
               } }, "Zuordnung speichern"));
           }))),
       accts ? h("div", { class: "panel stack", "data-admin": "newaccount", style: "margin-top:14px" }, h("h3", {}, "Konto anlegen"),
-        h("p", { class: "muted" }, "Legt Anmeldekonto und Profil in einem Schritt an. Die Person meldet sich mit dem Benutzernamen und dem Passwort an und kann es danach selbst ändern. „Sperren“ verhindert die Anmeldung; Inhalte bleiben erhalten. Konten löschen geht hier bewusst nicht."),
+        h("p", { class: "muted expl" }, "Legt Anmeldekonto und Profil in einem Schritt an. Die Person meldet sich mit dem Benutzernamen und dem Passwort an und kann es danach selbst ändern. „Sperren“ verhindert die Anmeldung; Inhalte bleiben erhalten. Konten löschen geht hier bewusst nicht."),
         h("div", { class: "row", style: "align-items:flex-end" },
           h("div", { class: "field" }, h("label", { for: "na-user" }, "Benutzername"), cu), h("div", { class: "field" }, h("label", { for: "na-name" }, "Anzeigename"), cn),
           h("div", { class: "field" }, h("label", { for: "na-pw" }, "Startpasswort (mind. 8 Zeichen)"), cp),
@@ -159,7 +159,7 @@ async function stGroup(root) {
             toast("Konto angelegt. Benutzername: " + username); await draw();
           } }, "Konto anlegen"))) : h("div", { class: "notice" }, "Die Kontoverwaltung (Edge Function account-admin) ist nicht erreichbar. Konten legst du solange im Supabase-Dashboard an."),
       h("details", { class: "panel", "data-admin": "newprofile", open: profOpen ? true : null, ontoggle: ev => { profOpen = ev.target.open; } }, h("summary", { class: "muted", style: "cursor:pointer" }, "Profil für ein neues Konto anlegen"), h("div", { class: "stack", style: "margin-top:10px" },
-        h("p", { class: "muted" }, "Das Konto (Benutzername und Passwort) legst du zuerst im Supabase-Dashboard an: Authentication, Users, „Add user“ mit „Auto Confirm User“, Adresse benutzername@kbn.invalid. Trage danach die dort angezeigte User-ID (UID) hier ein. Erst mit Profil ist die Person Mitglied."),
+        h("p", { class: "muted expl" }, "Das Konto (Benutzername und Passwort) legst du zuerst im Supabase-Dashboard an: Authentication, Users, „Add user“ mit „Auto Confirm User“, Adresse benutzername@kbn.invalid. Trage danach die dort angezeigte User-ID (UID) hier ein. Erst mit Profil ist die Person Mitglied."),
         h("div", { class: "row" }, h("div", { class: "field", style: "flex:2 1 300px" }, h("label", { for: "np-uid" }, "User-ID (UID)"), uid), h("div", { class: "field" }, h("label", { for: "np-name" }, "Anzeigename"), nn), h("div", { class: "field", style: "flex:0 1 170px" }, h("label", { for: "np-role" }, "Rolle"), nr),
           h("button", { class: "btn primary", type: "button", onclick: async () => {
             const id = uid.value.trim().toLowerCase();
@@ -170,9 +170,9 @@ async function stGroup(root) {
             if (error) { toast(error.code === "23503" ? "Zu dieser User-ID gibt es kein Konto. UID im Supabase-Dashboard prüfen." : errMsg(error), true); return; }
             toast("Profil angelegt."); await draw();
           } }, "Profil anlegen")),
-        h("p", { class: "muted" }, "Profile löschen geht hier bewusst nicht: Mit einem Profil verschwinden alle Notizen und Dokumente der Person."))),
+        h("p", { class: "muted expl" }, "Profile löschen geht hier bewusst nicht: Mit einem Profil verschwinden alle Notizen und Dokumente der Person."))),
       h("div", { class: "panel stack", "data-admin": "backup", style: "margin-top:14px" }, h("h3", {}, "Sicherung"),
-        h("p", { class: "muted" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren. Zurückspielen geht im Block „Sicherung wiederherstellen“ darunter."),
+        h("p", { class: "muted expl" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren. Zurückspielen geht im Block „Sicherung wiederherstellen“ darunter."),
         h("div", {}, h("button", { class: "btn", type: "button", onclick: backup }, "Sicherung herunterladen"))));
     root.insertBefore(xpOverview(), root.querySelector('[data-admin="backup"]'));
     root.append(restoreBox());
@@ -260,7 +260,7 @@ function restoreBox() {
     const r = await run(false); if (r) show(r);
   });
   return h("div", { class: "panel stack", "data-admin": "restore", style: "margin-top:14px" }, h("h3", {}, "Sicherung wiederherstellen"),
-    h("p", { class: "muted" }, "Wähle eine Sicherungsdatei (Format kbn-backup/1). Zuerst gibt es einen Trockenlauf: Er prüft alles wirklich durch und zeigt, was neu wäre und was überschrieben würde, ändert aber nichts. Erst der Knopf darunter spielt ein. Konten und Rollen (Profile) und hochgeladene Dateien werden nie aus der Datei verändert."),
+    h("p", { class: "muted expl" }, "Wähle eine Sicherungsdatei (Format kbn-backup/1). Zuerst gibt es einen Trockenlauf: Er prüft alles wirklich durch und zeigt, was neu wäre und was überschrieben würde, ändert aber nichts. Erst der Knopf darunter spielt ein. Konten und Rollen (Profile) und hochgeladene Dateien werden nie aus der Datei verändert."),
     h("div", { class: "field" }, h("label", { for: "restore-file" }, "Sicherungsdatei"), file), out);
 }
 
@@ -431,7 +431,7 @@ function revealDialog(n) {
   const opts = [["type", "Typ", n.type], ["sect", "Sekte", sect], ["description", "Beschreibung (deine Notizen aus dem Brain)", n.description]].filter(([, , v]) => v);
   const boxes = opts.map(([k, l, v]) => ({ k, v, el: h("input", { type: "checkbox", style: "width:auto", "data-reveal": k }), l }));
   const dlg = h("dialog", { "data-reveal-dialog": "1" }, h("div", { class: "stack" }, h("h3", {}, "„" + n.label + "“ auf die Spielerkarte"),
-    h("p", { class: "muted" }, "Der Name wird immer übertragen. Hake an, was die Spieler zusätzlich sehen sollen. Nichts angehakt heißt: nur der Name."),
+    h("p", { class: "muted expl" }, "Der Name wird immer übertragen. Hake an, was die Spieler zusätzlich sehen sollen. Nichts angehakt heißt: nur der Name."),
     ...boxes.map(b => h("label", { class: "row", style: "align-items:flex-start;gap:8px" }, b.el, h("span", {}, h("strong", {}, b.l + ": "), String(b.v).slice(0, 200) + (String(b.v).length > 200 ? " …" : "")))),
     !boxes.length ? h("p", { class: "muted" }, "Zu diesem Eintrag gibt es keine weiteren Angaben.") : null,
     h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {

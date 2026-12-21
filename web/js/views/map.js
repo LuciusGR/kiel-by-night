@@ -489,7 +489,7 @@ export function MapView(root, src) {
     if (open) panel.append(h("button", { class: "btn small sheet-close", type: "button", onclick: closeSheet }, "Schließen"));
     if (editing) { panel.append(editing.kind === "node" ? nodeForm(editing.data) : edgeForm(editing.data)); return; }
     if (resultsOn && search.value.trim()) { panel.append(resultsView()); return; }
-    if (!sel) { panel.append(h("div", { class: "panel" }, h("p", { class: "muted" }, "Knoten oder Verbindung antippen, um Details zu sehen. Die Suche zeigt alle Treffer als Liste."))); return; }
+    if (!sel) { panel.append(h("div", { class: "panel" }, h("p", { class: "muted expl" }, "Knoten oder Verbindung antippen, um Details zu sehen. Die Suche zeigt alle Treffer als Liste."))); return; }
     if (sel.kind === "node") {
       const n = nodes.get(sel.id); if (!n) return;
       panel.append(h("div", { class: "panel stack" }, ...nodeBody(sel.id, n, true)));
