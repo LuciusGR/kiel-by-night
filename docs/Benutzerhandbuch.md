@@ -389,5 +389,6 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.72.0):** Board-Stil auf allen Seiten, Einklappen per Überschrift, kurze Texte (Abschnitt 2).
 - **21.12.2026 (Version 1.76.0):** Board am Computer: Storyteller-Bereiche in der Seitenleiste (Abschnitt 2).
 - **21.12.2026 (Version 1.78.1):** Charakterbogen: Bereich Zustand als eine Karte.
+- **21.12.2026 (Version 1.80.0):** Würfeln nur am eigenen Charakter. Gruppe: Haken „Für Spieler unsichtbar“ für Testkonten (nur ST).
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
-- **21.12.2026 (Version 1.79.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.
+- **21.12.2026 (Version 1.80.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.
