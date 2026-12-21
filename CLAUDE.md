@@ -22,14 +22,14 @@ Regel des Betreibers (12.11.2026): Die Testsuiten startet nicht die Hauptsitzung
 ### Wann welche Tests (Stufenregel, 06.12.2026)
 
 - **Vor jedem Commit oder Push:** nur Rechte, Function und die Browser-Fälle zur geänderten Stelle (Muster, z. B. `node ui_uat.mjs "^U(230|231)$"`). Dauer unter 1 bis 2 Minuten.
-- **Vor dem Push nach `main` (Merge):** der ganze parallele Lauf `npm test`. Das Projekt pusht direkt nach `main`, Pages veröffentlicht von dort, also ist der Vollauf das Tor.
+- **Vor dem Push nach `main` (Merge):** der ganze parallele Lauf `npm test`. Änderungen kommen per Pull Request aus einem Branch nach `main`, Pages veröffentlicht von dort ohne eigene Tests, also ist der Vollauf das Tor.
 - Shards: 8 sind das Optimum (12 waren langsamer, 193 s gegen 155 s). Jeder Browser-Fall hat ein Zeitlimit von 120 s. U231 braucht unter Last bis zu 50 s.
 
 Aufrufe (aus `tests/uat`, Abhängigkeiten einmalig mit `npm install`):
 
 | Suite | Aufruf | Dauer |
 |---|---|---|
-| **Standard: Rechte, Function und Browser parallel** | `npm test` (= `node run_parallel.mjs`, 8 Browser-Shards, Exit-Code 1 bei Fehlern) | rund 2,5 Minuten |
+| **Standard: Rechte, Function, Browser und alle `tests/*_test.mjs` parallel** | `npm test` (= `node run_parallel.mjs`, 8 Browser-Shards, Exit-Code 1 bei Fehlern) | rund 2,5 Minuten |
 | Browser einzeln (seriell) | `node ui_uat.mjs` (optional mit Muster, z. B. `"^U(31\|39)$"`) | rund 13 Minuten |
 | Rechte | `node run_rls.mjs` | unter 1 Minute |
 | Edge Function | `node fn_uat.mjs` | unter 1 Minute |
