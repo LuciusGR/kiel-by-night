@@ -2309,7 +2309,7 @@ T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellle
   await p.waitForTimeout(300); assert.ok(!(await p.evaluate(() => localStorage.getItem("kbn-fold"))).includes("Attribute"), "Wahl im Speicher"); await p.goto("https://kbn.test/#chars"); await p.waitForTimeout(500); await p.locator("button.pc").first().click(); await p.waitForTimeout(500); assert.equal(await open("Attribute"), true, "Wahl bleibt");
   const nav = await p.locator("nav.tabs").evaluate(e => { const r = e.getBoundingClientRect(); return { b: Math.round(r.bottom), h: innerHeight, pos: getComputedStyle(e).position }; });
   assert.equal(nav.pos, "fixed"); assert.ok(Math.abs(nav.b - nav.h) <= 1, "Reiterleiste unten: " + JSON.stringify(nav));
-  await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); assert.match(await p.locator(".pc").first().innerText(), /willpower \d+\/\d+/i);
+  await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); { const kt = await p.locator(".pc").first().innerText(); assert.match(kt, /willpower/i); assert.doesNotMatch(kt, /willpower \d/i, "Karten ohne Zahlen seit 1.77.6"); }
   await p.goto("https://kbn.test/#st"); await p.waitForTimeout(500); await p.goto("https://kbn.test/#map"); await p.waitForTimeout(900);
   assert.equal(await p.locator("details.legend-fold").evaluate(e => e.open), false, "Legende am Handy zu");
   await p.goto("https://kbn.test/#play"); await p.waitForTimeout(1200);
