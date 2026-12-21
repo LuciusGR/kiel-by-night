@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.73.0 – 21.12.2026
+- **Detailblatt der Karte am Handy minimieren.** Am Griff oben im Blatt (Karte, Spielerkarte und Storytellerkarte, auch im Vollbild) nach unten wischen oder tippen klappt es auf einen schmalen Streifen, nach oben wischen oder tippen holt es zurück. Auswahl, Suche und Hervorhebung auf der Karte bleiben erhalten, eine neue Auswahl öffnet das Blatt wieder ganz. Keine Datenbankänderung. Test U388.
+
 ## 1.72.2 – 21.12.2026
 - **Vollbildkarte: Scrollen nach einer Suche.** Das Detailfeld (Trefferliste, Details) war im Vollbild nicht auf die Fensterhöhe begrenzt und ließ sich nicht scrollen. Es scrollt jetzt in sich (am Handy als Blatt mit höchstens 58 % Höhe). U308 und neu U387 (Handy) prüfen das.
 
