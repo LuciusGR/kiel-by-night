@@ -32,8 +32,8 @@ T("Einblendung folgt dem tatsächlichen Wurf", () => {
   assert.deepEqual(bannerFor({ normal: [10, 10], hunger: [4] }), { text: "Kritischer Erfolg", tone: "crit" });
   assert.deepEqual(bannerFor({ normal: [2], hunger: [1] }), { text: "Bestialischer Fehlschlag", tone: "bestial" });
   assert.deepEqual(bannerFor({ normal: [7], hunger: [] }, 2), { text: "Fehlschlag", tone: "fail" });
-  assert.deepEqual(bannerFor({ normal: [], hunger: [6] }, 0, "rouse"), { text: "Rouse bestanden", tone: "win" });
-  assert.deepEqual(bannerFor({ normal: [], hunger: [5] }, 0, "rouse"), { text: "Rouse misslungen", tone: "fail" });
+  assert.deepEqual(bannerFor({ normal: [6], hunger: [] }, 0, "rouse"), { text: "Hunger bleibt", tone: "win" });
+  assert.deepEqual(bannerFor({ normal: [5], hunger: [] }, 0, "rouse"), { text: "Hunger steigt", tone: "fail" });
 });
 T("Zusatzzeile: Erfolge, Schwierigkeit und Differenz wie im Protokoll", () => {
   assert.equal(detailFor({ normal: [7, 8, 2], hunger: [6] }, 2), "3 Erfolge gegen Schwierigkeit 2 (Differenz +1)");

@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.75.1 – 21.12.2026
+- **Rouse Check kann nicht misslingen:** Die Texte lauten jetzt „Hunger bleibt“ und „Hunger steigt“ (Einblendung, Protokoll, Charakterbogen, Schnellleiste). Außerdem behoben: Die Einblendung las den Würfel am falschen Platz und zeigte bei einem Erfolg „misslungen“. - **Kachel im Charakterbogen heißt „Würfeln“** (stand „Würfeln und Protokoll“, enthielt aber kein Protokoll). Die Poolzeile („Pool 1 · davon 1 Hunger-Würfel“) steht nicht mehr in Monospace, sondern in der Schrift der übrigen Hinweise.
+
 ## 1.75.0 – 21.12.2026
 - **Bilder direkt am Karteneintrag hinzufügen.** Im Detailfeld der Spielerkarte (Modus Bearbeitung) und der Storytellerkarte steht neben „Verknüpfen“ der Knopf „Bild hinzufügen“. Das Bild (PNG, JPG, WebP, GIF, bis 20 MB) wird als Dokument im Ordner „Karten-Bilder“ gespeichert, mit dem Eintrag verknüpft und erscheint sofort als Vorschau. Auf der Storytellerkarte ist das Dokument ein ST-Entwurf, Spieler sehen es nicht. Weil es ein normales Dokument mit Verknüpfung ist, gehört ein Bild der Spielerkarte automatisch zur 1:1-Kopie im Brain (Sicherung und Wiederherstellung). „×“ löst die Verknüpfung, das Dokument bleibt im Bereich Dokumente. Keine Datenbankänderung. Test U390.
 

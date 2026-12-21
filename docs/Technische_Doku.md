@@ -502,3 +502,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **20.12.2026 (Version 1.69.4):** Würfelprotokoll zeigt Symbole statt Zahlen: `die()` in `dicelog.js` (auch im Charakterbogen), Zeichnung `symbolSvg()` und Beschriftung `dieCaption()` in `dice_anim.js`, Test `tests/dice_anim_test.mjs`. ST-Würfelformulare umbrechen ohne Überlappung.
 - **21.12.2026 (Version 1.69.5):** Würfelsymbole im Protokoll mittig im Würfelfeld (`.die svg` absolut zentriert).
 - **21.12.2026 (Version 1.70.0):** Würfel im Protokoll mit einheitlichem Rand und Farben wie die 3D-Würfel (`.die` in `theme.css`), neuer Totenschädel mit Vampirzähnen (`SKULL` in `dice_anim.js`, genutzt von `symbolSvg()` und der Canvas-Funktion `skull()`).
+- **21.12.2026 (Version 1.75.1):** Rouse Check: Texte „Hunger bleibt“ / „Hunger steigt“; `bannerFor()` liest den Würfel aus `normal[0]` (Rückfall `hunger[0]`).

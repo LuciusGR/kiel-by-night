@@ -62,7 +62,7 @@ export function rollCard(r) {
     head1,
     h("div", { class: "muted", style: "font-size:.9rem" }, (r.label ? r.label + " · " : "") + (r.kind === "rouse" ? "Rouse Check" : "Pool " + r.pool + " · Hunger " + r.hunger) + (KIND[r.kind] && r.kind !== "rouse" ? KIND[r.kind] : "") + (r.difficulty ? " · Schwierigkeit " + r.difficulty : "")),
     h("div", { class: "dice-row" }, ...r.normal_dice.map(v => die(v, "normal")), ...r.hunger_dice.map(v => die(v, "hunger"))),
-    h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Rouse Check bestanden" : "Rouse Check misslungen") : verdictText(r)),
+    h("div", {}, h("strong", { "data-roll-verdict": "1" }, r.kind === "rouse" ? (r.win ? "Hunger bleibt" : "Hunger steigt") : verdictText(r)),
       r.kind === "rouse" || isOpenResult(r) ? null : " · " + r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge")),
     ruleLink(r));
 }
@@ -129,7 +129,7 @@ function stTools(after) {
   const rva = h("input", { id: "dreq-va", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:100%" }), rvs = h("input", { id: "dreq-vs", type: "number", min: 0, max: 10, placeholder: "Wert", style: "max-width:100%" });
   const rmod = h("input", { id: "dreq-mod", type: "number", min: -10, max: 10, value: 0, style: "max-width:100%" });
   const label = h("input", { id: "dreq-label", type: "text", maxlength: 80, placeholder: "optional, z. B. Wahrnehmung" }), diff = h("input", { id: "dreq-diff", type: "number", min: 0, max: 20, placeholder: "offen", style: "max-width:100%" });
-  const poolHint = h("span", { class: "mono", "data-dreq-pool": "1" });
+  const poolHint = h("span", { class: "muted", "data-dreq-pool": "1" });
   const sheetOf = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
   const modVal = () => Math.max(-10, Math.min(10, Math.floor(Number(rmod.value)) || 0));
   const paintReq = () => { const t = Math.max(1, (Number(rva.value) || 0) * (ra.value ? 1 : 0) + (Number(rvs.value) || 0) * (rs.value ? 1 : 0) + modVal()); poolHint.textContent = ra.value || rs.value ? "Pool " + t : ""; };
@@ -175,7 +175,7 @@ function complexRoll(after) {
   const d = h("input", { id: "cx-disc", type: "text", maxlength: 40, placeholder: "z. B. Potence", "aria-label": "Disziplin" });
   const va = num("cx-va", 3, 0, 5), vb = num("cx-vb", 0, 0, 5), vd = num("cx-vd", 0, 0, 5), mod = num("cx-mod", 0, -10, 10), hun = num("cx-hunger", 0, 0, 5), diff = num("cx-diff", "", 0, 20);
   diff.placeholder = "offen";
-  const poolEl = h("span", { class: "mono", "data-cx-pool": "1" });
+  const poolEl = h("span", { class: "muted", "data-cx-pool": "1" });
   const sheet = () => { const c = S.chars.find(x => x.id === who.value); return c ? normSheet(c.sheet) : null; };
   const pool = () => Math.max(1, (Number(va.value) || 0) + (b.value ? Number(vb.value) || 0 : 0) + (d.value.trim() ? Number(vd.value) || 0 : 0) + (Math.floor(Number(mod.value)) || 0));
   const paint = () => { const p = pool(); poolEl.textContent = "Pool " + p + " · davon " + Math.min(Math.max(0, Math.floor(Number(hun.value)) || 0), p) + " Hunger-Würfel"; };
