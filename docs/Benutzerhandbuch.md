@@ -135,7 +135,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 - **Inzwischen geändert:** Hat jemand anderes denselben Eintrag gespeichert, während du geschrieben hast, fragt die Seite vor dem Speichern nach. „Abbrechen“ lässt deinen Text im Editor stehen.
 - **Rückgängig:** Nach dem Löschen einer Notiz, einer privaten Notiz oder einer Wiki-Seite bietet die Meldung acht Sekunden lang „Rückgängig“ an.
 - **Live:** Schreibt jemand anderes eine Notiz oder ändert eine Wiki-Seite, erscheint das ohne Neuladen. Bist du gerade im Editor, kommt stattdessen ein Hinweis, damit dein Text nicht verschwindet.
-- Eigene Notizen: „Bearbeiten“, dann ändern oder „Löschen“ (mit Rückfrage „Wirklich?“).
+- Eigene Notizen: „Bearbeiten“, dann ändern oder „Löschen“ (mit Bestätigungs-Popup „Wirklich?“).
 - **Nur meine** zeigt alle eigenen Notizen, **Alle** kehrt zurück.
 - Titel und Spieldatum einer Session stehen unter „… — bearbeiten“ (aufklappen, „Speichern“).
 - Oben in der Session steht die **Zusammenfassung** des Storytellers mit Chronik, Kapitel und Ingame-Datum. Alle lesen sie. Der Storyteller schreibt sie unter „Chronik, Kapitel und Zusammenfassung — bearbeiten“.
@@ -393,4 +393,5 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.80.0):** Würfeln nur am eigenen Charakter. Gruppe: Haken „Für Spieler unsichtbar“ für Testkonten (nur ST).
 - **21.12.2026 (Version 1.81.0):** Creator prüft die Punktverteilung sofort und blockiert Verstöße mit Hinweis; Path of Enlightenment nur für den Storyteller (Abschnitt 4).
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
+- **21.12.2026 (Version 1.82.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.
 - **21.12.2026 (Version 1.82.0):** Board-Ansicht ist Standard, die alte Ansicht heißt Legacy-Ansicht und steht im Konto-Menü (Abschnitt 2).

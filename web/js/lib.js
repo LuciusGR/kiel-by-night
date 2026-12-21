@@ -82,15 +82,14 @@ export const fmtDate = ts => ts ? new Date(ts).toLocaleDateString("de-DE", { day
 export const fmtShort = ts => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
 export const fmtDateTime = ts => ts ? new Date(ts).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
+// Gefährliche Aktion (Löschen, Verwerfen, Sperren ...): Der Knopf öffnet ein Bestätigungs-Popup (ask), erst „Ja, ..." führt aus.
 export function confirmBtn(label, onYes) {
   const wrap = h("span", { class: "confirm" });
-  const first = h("button", {
-    class: "btn small danger", type: "button", onclick: () => wrap.replaceChildren(
-      h("span", { class: "muted" }, "Wirklich?"),
-      h("button", { class: "btn small danger", type: "button", onclick: onYes }, "Ja, " + label.toLowerCase()),
-      h("button", { class: "btn small", type: "button", onclick: () => wrap.replaceChildren(first) }, "Abbrechen"))
-  }, label);
-  wrap.append(first);
+  wrap.append(h("button", {
+    class: "btn small danger", type: "button", onclick: async () => {
+      if (await ask(label + "?", "Wirklich? Bitte bestätigen.", "Ja, " + label.toLowerCase())) await onYes();
+    }
+  }, label));
   return wrap;
 }
 

@@ -3,17 +3,23 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.1 – 21.12.2026
+- **Löschen immer mit Bestätigungs-Popup.** Der Knopf `confirmBtn` (Löschen, Verwerfen, Sperren, Zum Löschen vormerken u. a.) ersetzte sich bisher selbst durch „Wirklich?“ in der Zeile. Jetzt öffnet er für alle Stellen denselben Dialog wie die übrigen Rückfragen (`ask`), mit „Abbrechen“ und „Ja, …“. Keine Datenbankänderung, Rechte unverändert.
+
 ## 1.82.0 – 21.12.2026
 - **Board-Ansicht ist die Standardansicht.** Der Test-Schalter entfällt. Alle sehen ohne eigene Einstellung die Board-Ansicht (Kacheln, Seitenleiste am Computer, Leiste mit Symbolen am Handy, einklappbare Kästen).
 - **Alte Ansicht heißt jetzt Legacy-Ansicht.** Im Konto-Menü schaltet „Legacy-Ansicht: aus/an“ den bisherigen Aufbau ohne Board zu oder ab, je Browser (`kbn-legacy`). Die frühere Einstellung `kbn-board` wird nicht mehr gelesen. Keine Datenbankänderung. Test U384 angepasst; die älteren Browser-Tests laufen in der Legacy-Ansicht, Board-Tests mit `board: true`.
+
 
 ## 1.81.0 – 21.12.2026
 - **Sofortprüfung der Punkteverteilung im Charakter-Creator.** Attribute: ein zweites Attribut mit 4 Punkten oder ein viertes mit 3 oder ein fünftes mit 2 wird sofort blockiert (V5 Grundregelwerk S. 59: ein Attribut 4, drei mit 3, vier mit 2, eines mit 1). Fertigkeiten: je nach gewählter Verteilung (Allrounder, Ausgewogen, Spezialist; Grundregelwerk S. 60) sind nur die dort vorgesehene Anzahl und Stufen möglich. Vorteile, Hintergründe und Nachteile: das Budget von 7 und 2 Punkten (Grundregelwerk S. 58) kann beim Hinzufügen nicht überschritten werden; bei Thin-Bloods höchstens 3 Vorteile und 3 Nachteile. Die beiden Clan-Disziplinen müssen verschieden sein. Bei Verstoß bleibt der alte Wert stehen, ein roter Hinweis nennt den Grund und wo der Punkt schon vergeben ist. Die Prüfung am Ende („Prüfen“) bleibt unverändert. Neu in `creator_logic.js`: `checkAttrChange`, `checkSkillChange`, `checkAdvAdd`. Tests: `creator_test.mjs`, UAT U402.
 - **Path of Enlightenment nur für den Storyteller.** Die Pfad-Auswahl im Schritt „Überzeugungen“ und der Haken „Pfad-Conviction“ erscheinen nur noch für ST (Sabbat-Charaktere werden derzeit nicht gebaut). Wieder für Spieler freigeben: `PATH_FOR_PLAYERS = true` in `creator_logic.js`. Keine Migration, Rechte unverändert. UAT U317 angepasst, U401 neu.
 
+
 ## 1.80.0 – 21.12.2026
 - **Würfeln nur für eigene Charaktere.** Der Würfelbereich im Charakterbogen erscheint nur am eigenen Bogen (der ST würfelt weiter für jeden). Die Datenbank verlangt für Spielerwürfe zusätzlich einen eigenen Charakter: Würfe ohne Charakter schreibt nur noch der ST ins Protokoll. Ändern fremder Bögen war schon gesperrt (Besitzer oder ST).
 - **Testspieler unsichtbar.** Neue Spalte `profiles.hidden` („Für Spieler unsichtbar“, im Bereich Gruppe vom ST setzbar, sonst gesperrt). Ein verborgenes Konto und alles, was es angelegt hat, sehen andere Spieler nicht: Profil, Charaktere, Würfe, Session-Notizen, Zu- und Absagen, Teilnehmerlisten, Dokumente samt Verknüpfungen, Wiki-Seiten und ihr Verlauf, Knoten und Kanten der Spielerkarte. Push-Meldungen des Kontos gehen nur an Storyteller. Der ST und das Konto selbst sehen alles. Umgesetzt mit restriktiven SELECT-Policies (`hide_*`) und der Funktion `shown_to_me()`. Das Konto `testspieler` wird von der Migration verborgen. Grenze: Sessions selbst tragen keinen Ersteller und bleiben sichtbar. Migration `20261221200000_wuerfeln_testkonto_v1_80`, Rechtetests R700 bis R719.
+
 
 ## 1.79.0 – 21.12.2026
 - **Neuer Symbolstil „Würfel“ für die Karten.** Vierter Eintrag in der Auswahl „Symbolstil“ (neben Holzschnitt, Sigil und Spritzer): Knoten im Umriss eines Zehnerwürfels von oben mit feinen Facettenlinien. Kindred zeigt das Ankh der Würfel, Wight den Schädel mit Fangzähnen (Pfade aus `dice_anim.js`). Die übrigen Arten nutzen Zeichen aus dem Wappen-Baukasten der Regeln (Cults of the Blood Gods S. 189–190): Kelch (Ghoul), Feder (Sterblicher), Schlüssel (Ort), Auge (Organisation), Flamme (Geist), Mond (Werwolf), Sanduhr (Gegenstand), Stern (sonst). Der Standard bleibt Spritzer. Keine Migration, Rechte unverändert.
