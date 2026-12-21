@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.72.1 – 21.12.2026
+- **Kartenvollbild nutzbar:** Die Legende belegt im Vollbild keinen Platz mehr, sie liegt eingeklappt als kleines Feld „Legende“ unten links über der Karte und klappt bei Bedarf auf. Die Filter-Pillen stehen einzeilig und scrollen seitlich. Die Karte nutzt damit fast die ganze Fensterhöhe. U308 angepasst.
+
 ## 1.72.0 – 21.12.2026
 - **Board-Ansicht (Test) auf der ganzen Seite.** Mit eingeschaltetem Board tragen alle Bereiche den Board-Stil: runde Kacheln und Panels, Pillen-Knöpfe, -Felder und -Schilder, abgerundete Dialoge und Hinweise.
 - **Einklappen per Überschrift:** Jede Kachel der Übersicht und jedes Panel mit Überschrift in allen Bereichen klappt per Klick oder Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus. Der Zustand bleibt je Bereich und Überschrift in diesem Browser (`kbn-fold`). Neu: `web/js/board_fold.js`.
