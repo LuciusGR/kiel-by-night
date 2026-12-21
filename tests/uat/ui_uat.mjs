@@ -2557,6 +2557,22 @@ T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und E
   const q = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true }); await q.waitForTimeout(600); assert.equal(await q.locator(".wiki-tile").count(), 0, "ohne Board keine Kacheln");
   await p.close(); return q;
 });
+T("U391", "Navigation", "1.76.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "wiki", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
+  const m = await p.evaluate(() => {
+    const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))).size; };
+    const pills = [...document.querySelectorAll("#main .badge, #main .chip")].filter(e => e.offsetParent).map(lines);
+    const nav = [...document.querySelectorAll("nav.tabs button")].filter(e => e.offsetParent && e.textContent.trim().length > 4).map(e => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return Math.min(t.left - b.left, b.right - t.right); });
+    const sum = document.querySelector("#main details>summary:not(.btn)"); const af = sum ? getComputedStyle(sum, "::after") : null;
+    return { pills, nav, chev: af ? af.width : null, boxed: sum ? getComputedStyle(sum.parentElement).borderTopWidth : null };
+  });
+  assert.ok(m.pills.every(n => n === 1), "Pille bricht um"); assert.ok(m.nav.every(n => n >= 5), "Navigationstext zu nah am Rand " + m.nav);
+  assert.equal(m.chev, "32px", "Pfeilknopf am Aufklapper"); assert.equal(m.boxed, "1px", "Aufklapper als Kasten");
+  const gap = await p.evaluate(() => { const b = document.querySelector(".wiki-tile>.btn"), prev = b && b.previousElementSibling; return b && prev ? Math.round(b.getBoundingClientRect().top - prev.getBoundingClientRect().bottom) : 99; });
+  assert.ok(gap >= 8, "Knopf klebt an der Liste: " + gap);
+  return p;
+});
 T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerkarte (nur in Bearbeitung) legt Dokument und Verknüpfung an, Vorschau erscheint; falscher Dateityp wird abgelehnt", async () => {
   const p = await openApp("player", "map", { wait: 1800 });
   await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(400); assert.equal(await p.locator("[data-img-upload]").count(), 0, "in Ansicht kein Bild-Knopf");
