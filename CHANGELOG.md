@@ -3,11 +3,18 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.76.0 – 21.12.2026
+- **Board-Ansicht: einheitliche Maße.** Neue Maße (`--b-*` in `board.css`) für Rundungen, Innenabstand, Abstände und Pfeilknopf. Alle Aufklapper (Charakterbogen: XP, Notizen, Änderungen am Bogen, außerdem Wiki, Sessions und weitere) sehen jetzt aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, Inhalt innerhalb des Kastens. Der Pfeilknopf schneidet den Rand nicht mehr, der Knopf „Kategorie hinzufügen“ liegt nicht mehr auf der Liste. Schilder („Nicht kanonisch“) und Pillen bleiben einzeilig. Die Navigationsbeschriftung („Spielerkarte“) hat Abstand zum runden Rand. Ohne Board unverändert. Keine Datenbankänderung. Test U391.
+
+## 1.75.1 – 21.12.2026
+- **Rouse Check kann nicht misslingen:** Die Texte lauten jetzt „Hunger bleibt“ und „Hunger steigt“ (Einblendung, Protokoll, Charakterbogen, Schnellleiste). Außerdem behoben: Die Einblendung las den Würfel am falschen Platz und zeigte bei einem Erfolg „misslungen“. - **Kachel im Charakterbogen heißt „Würfeln“** (stand „Würfeln und Protokoll“, enthielt aber kein Protokoll). Die Poolzeile („Pool 1 · davon 1 Hunger-Würfel“) steht nicht mehr in Monospace, sondern in der Schrift der übrigen Hinweise.
+
 ## 1.75.0 – 21.12.2026
-- **Board-Ansicht: einheitliche Maße.** Neue Maße (`--b-*` in `board.css`) für Rundungen, Innenabstand, Abstände und Pfeilknopf. Alle Aufklapper (Charakterbogen: XP, Notizen, Änderungen am Bogen, außerdem Wiki, Sessions und weitere) sehen jetzt aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, Inhalt innerhalb des Kastens. Der Pfeilknopf schneidet den Rand nicht mehr, der Knopf „Kategorie hinzufügen“ liegt nicht mehr auf der Liste. Schilder („Nicht kanonisch“) und Pillen bleiben einzeilig. Die Navigationsbeschriftung („Spielerkarte“) hat Abstand zum runden Rand. Ohne Board unverändert. Keine Datenbankänderung. Test U390.
+- **Bilder direkt am Karteneintrag hinzufügen.** Im Detailfeld der Spielerkarte (Modus Bearbeitung) und der Storytellerkarte steht neben „Verknüpfen“ der Knopf „Bild hinzufügen“. Das Bild (PNG, JPG, WebP, GIF, bis 20 MB) wird als Dokument im Ordner „Karten-Bilder“ gespeichert, mit dem Eintrag verknüpft und erscheint sofort als Vorschau. Auf der Storytellerkarte ist das Dokument ein ST-Entwurf, Spieler sehen es nicht. Weil es ein normales Dokument mit Verknüpfung ist, gehört ein Bild der Spielerkarte automatisch zur 1:1-Kopie im Brain (Sicherung und Wiederherstellung). „×“ löst die Verknüpfung, das Dokument bleibt im Bereich Dokumente. Keine Datenbankänderung. Test U390.
 
 ## 1.74.0 – 21.12.2026
 - **Wiki am Handy als Kacheln (Board-Ansicht).** Kategorien, Tags und die Eintragsliste sind einklappbare Kacheln (Überschrift antippen). Am schmalen Bildschirm sind sie zunächst eingeklappt, bis man sie selbst öffnet; der Zustand bleibt im Browser. Ohne Board unverändert. Keine Datenbankänderung. Test U389.
+
 
 ## 1.73.0 – 21.12.2026
 - **Detailblatt der Karte am Handy minimieren.** Am Griff oben im Blatt (Karte, Spielerkarte und Storytellerkarte, auch im Vollbild) nach unten wischen oder tippen klappt es auf einen schmalen Streifen, nach oben wischen oder tippen holt es zurück. Auswahl, Suche und Hervorhebung auf der Karte bleiben erhalten, eine neue Auswahl öffnet das Blatt wieder ganz. Keine Datenbankänderung. Test U388.

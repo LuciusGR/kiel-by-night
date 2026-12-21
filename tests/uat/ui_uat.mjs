@@ -1415,7 +1415,7 @@ T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Wü
   await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 4); assert.equal(await dice.locator(".die.hunger").count(), 2); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Messy Critical"); assert.match(await dice.locator("[data-dice-out]").innerText(), /8 Erfolge/);
   await p.evaluate(() => { window.__die = 0; }); await p.fill("#dice-diff", "2"); await dice.locator(".btn.primary").click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Bestialischer Fehlschlag"); assert.match(await dice.locator("[data-dice-out]").innerText(), /gegen Schwierigkeit 2 \(Differenz -2\)/);
   await p.evaluate(() => { window.__die = 9; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); assert.equal(await dice.locator(".die.re").count(), 2, "zwei normale Würfel neu"); assert.equal(await dice.locator(".die.hunger.one").count(), 2, "Hunger-Würfel bleiben"); assert.equal(await dice.getByRole("button", { name: /Willenskraft/ }).count(), 0, "nur einmal je Wurf");
-  await dice.getByRole("button", { name: "Rouse Check" }).click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Rouse Check bestanden");
+  await dice.getByRole("button", { name: "Rouse Check" }).click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Hunger bleibt");
   await p.waitForTimeout(1200); const sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.hunger, 2, "bestandener Rouse: Hunger bleibt"); assert.deepEqual(sh.wp, [1, 0], "Neuwurf kostet 1 Willpower (oberflächlich)"); assert.equal(await p.locator(".save-state").innerText(), "Gespeichert"); return p;
 });
 T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kacheln mit Punkten, XP-Verlauf rechnet XP mit und zurück, Sprungmarken, Clan-Vorschläge", async () => {
@@ -2108,7 +2108,7 @@ T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und 
   assert.equal(await state(), "Hunger 2 · Willpower 2/2 · Health 2/4");
   await q.getByRole("button", { name: "Hunger +1" }).click(); assert.match(await state(), /^Hunger 3/);
   await p.evaluate(() => { window.__die = 0; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300);
-  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /misslungen, Hunger jetzt 4/);
+  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /Hunger steigt auf 4/);
   assert.deepEqual((await db(p, "dice_rolls")).map(r => r.kind), ["rouse"]);
   await p.evaluate(() => { window.__die = 9; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300); assert.match(await state(), /^Hunger 4/, "bestandener Rouse hält Hunger");
   await q.getByRole("button", { name: "Hunger +1" }).click(); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(200);
@@ -2557,7 +2557,7 @@ T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und E
   const q = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true }); await q.waitForTimeout(600); assert.equal(await q.locator(".wiki-tile").count(), 0, "ohne Board keine Kacheln");
   await p.close(); return q;
 });
-T("U390", "Navigation", "1.75.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
+T("U391", "Navigation", "1.76.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
   const p = await openApp("st", "wiki", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
   const m = await p.evaluate(() => {
@@ -2572,6 +2572,19 @@ T("U390", "Navigation", "1.75.0: Board: Schilder und Pillen einzeilig, Navigatio
   const gap = await p.evaluate(() => { const b = document.querySelector(".wiki-tile>.btn"), prev = b && b.previousElementSibling; return b && prev ? Math.round(b.getBoundingClientRect().top - prev.getBoundingClientRect().bottom) : 99; });
   assert.ok(gap >= 8, "Knopf klebt an der Liste: " + gap);
   return p;
+});
+T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerkarte (nur in Bearbeitung) legt Dokument und Verknüpfung an, Vorschau erscheint; falscher Dateityp wird abgelehnt", async () => {
+  const p = await openApp("player", "map", { wait: 1800 });
+  await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(400); assert.equal(await p.locator("[data-img-upload]").count(), 0, "in Ansicht kein Bild-Knopf");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.waitForTimeout(500); await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(500);
+  const inp = p.locator("[data-img-upload=player] input[type=file]");
+  await inp.setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(5) }); await waitToast(p, /Bitte ein Bild/);
+  await inp.setInputFiles({ name: "aniq.png", mimeType: "image/png", buffer: Buffer.alloc(20, 1) }); await waitToast(p, /Bild hinzugefügt/); await p.waitForTimeout(500);
+  const d = (await db(p, "documents")).find(x => x.file_name === "aniq.png"); assert.ok(d, "Dokument fehlt"); assert.equal(d.content_type, "image/png"); assert.equal(d.draft, false); assert.equal(d.folder, "Karten-Bilder");
+  const l = (await db(p, "document_links")).find(x => x.document_id === d.id); assert.equal(l.scope, "player"); assert.equal(l.label, "Prinz Aniq");
+  assert.match(await p.locator("[data-doclinks=player]").innerText(), /Prinz Aniq · aniq/, "Eintrag fehlt in der Dokumentliste");
+  return p;
+
 });
 // ---------- Ende Würfelprotokoll ----------
 

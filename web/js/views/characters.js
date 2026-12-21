@@ -290,7 +290,7 @@ async function viewSheet(m, id) {
     const doRouse = () => {
       if (clampHunger(sheet.hunger) >= 5) { quick.msg = "Hunger 5: kein freiwilliger Rouse Check. Ein erzwungener Check (z. B. Aufwachen) führt zum Hunger-Frenzy-Test, Schwierigkeit 4 (V5 Grundregelwerk S. 211)."; drawSheet(); return; }
       const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
-      const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · bestanden, Hunger bleibt " + r.hunger : " · misslungen, Hunger jetzt " + r.hunger); drawSheet();
+      const r = apply.rouse(v); quick.msg = "Rouse Check: " + v + (r.ok ? " · Hunger bleibt bei " + r.hunger : " · Hunger steigt auf " + r.hunger); drawSheet();
     };
     const step = (label, fn) => () => { quick.msg = label; act(label, fn); };
     // Schaden nur, solange ein Kästchen nicht schwer ist; sonst Knopf gesperrt und kein Eintrag im Rückgängig-Verlauf
@@ -519,7 +519,7 @@ function dicePanel(s, c, apply) {
   const reqWrap = h("div", { class: "field", hidden: true, "data-dice-reqwrap": "1" }, h("label", { for: "dice-req" }, "Angefordert vom Storyteller"), reqSel);
   reqSel.addEventListener("change", () => { const r = reqs.get(reqSel.value); if (r && r.difficulty) diff.value = r.difficulty; });
   const meta = () => { const r = reqs.get(reqSel.value); return { who: c.name || "", characterId: c.id, requestId: r ? r.id : null, label: r ? r.label : "", difficulty: Math.max(0, Math.floor(Number(diff.value)) || 0) }; };
-  const poolEl = h("span", { class: "mono", "data-dice-pool": "1" }), out = h("div", { class: "stack", "aria-live": "polite", "data-dice-out": "1" });
+  const poolEl = h("span", { class: "muted", "data-dice-pool": "1" }), out = h("div", { class: "stack", "aria-live": "polite", "data-dice-out": "1" });
   const second = () => { const v = b.value; if (!v) return 0; const n = v.slice(2); return v[0] === "s" ? (s.skills[n].v || 0) : (s.attr[n] || 0); };
   const third = () => dsel.value ? ((discs.find(d => d.name === dsel.value) || {}).lvl || 0) : 0;
   const pool = () => Math.max(1, (s.attr[a.value] || 0) + second() + third() + (Math.floor(Number(mod.value)) || 0));
@@ -539,13 +539,13 @@ function dicePanel(s, c, apply) {
       !usedWp && roll.normal.some(v => v < 6) ? h("div", {}, h("button", { class: "btn small", type: "button", onclick: () => { const x = rerollWillpower(last); last = x.roll; usedWp = true; show(last, x.rerolled); postRoll({ roll: last, kind: "reroll", ...meta() }); if (apply) apply.spendWp(); } }, "Willenskraft: bis zu drei normale Würfel neu"), h("span", { class: "muted", style: "margin-left:8px;font-size:.86rem" }, apply ? "kostet 1 Willpower (oberflächlich), wird im Bogen eingetragen" : "kostet 1 Willpower (oberflächlich)")) : null);
   }
   paintPool();
-  return h("details", { class: "panel stack no-print dice-panel", "data-sec": "Würfeln", open: diceOpen ? true : null, ontoggle: e => { diceOpen = e.target.open; } }, h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfeln und Protokoll"),
+  return h("details", { class: "panel stack no-print dice-panel", "data-sec": "Würfeln", open: diceOpen ? true : null, ontoggle: e => { diceOpen = e.target.open; } }, h("summary", { class: "eyebrow", style: "cursor:pointer" }, "Würfeln"),
     h("div", { class: "row" }, h("div", { class: "field" }, h("label", { for: "dice-attr" }, "Attribut"), a), h("div", { class: "field" }, h("label", { for: "dice-skill" }, "Fertigkeit"), b), h("div", { class: "field" }, h("label", { for: "dice-disc" }, "Disziplin"), dsel),
       h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-mod" }, "Modifikator"), mod), h("div", { class: "field", style: "flex:0 1 90px" }, h("label", { for: "dice-diff" }, "Schwierigkeit"), diff)), reqWrap,
     h("div", {}, poolEl),
     h("div", { class: "row", style: "align-items:center" }, h("button", { class: "btn primary", type: "button", onclick: () => { last = rollPool(pool(), s.hunger); usedWp = false; show(last); postRoll({ roll: last, ...meta() }).then(() => { if (reqSel.value) { reqs.delete(reqSel.value); reqSel.querySelector("option:checked").remove(); reqSel.value = ""; if (!reqs.size) reqWrap.hidden = true; } }); } }, "Würfeln"),
       h("button", { class: "btn", type: "button", onclick: () => { const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id }); const r = apply ? apply.rouse(v) : null;
-        const tail = v >= 6 ? " · Hunger bleibt" : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
-        out.replaceChildren(h("div", { class: "dice-row" }, die(v, "hunger")), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Rouse Check bestanden" : "Rouse Check misslungen"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check")),
+        const tail = v >= 6 ? (r ? " · Hunger " + r.hunger : "") : !apply ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)";
+        out.replaceChildren(h("div", { class: "dice-row" }, die(v, "hunger")), h("div", {}, h("strong", { "data-dice-verdict": "1" }, v >= 6 ? "Hunger bleibt" : "Hunger steigt"), tail), ruleLink({ kind: "rouse" })); paintPool(); } }, "Rouse Check")),
     out);
 }

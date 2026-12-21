@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.68.1 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.75.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -96,7 +96,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 | `scenes.js` | Szenenkarten (nur ST) | Block in der Session-Ansicht: Karten, Status, Reihenfolge, Bearbeiten, Import (`parseScenes`, Vorschau, NPC-Abgleich `matchNpc`), `sceneMentions` für die ST-Karte |
 | `private.js` | Privat | Private Notizen (Spieler), Adresse `#private/<id>`, Entwürfe; der ST liest und ändert sie im Storyteller-Bereich |
 | `playermap.js` | Spielerkarte | gemeinsame Karte (Knoten, Kanten, Positionen), Realtime für Knoten und Kanten. Detailfeld zeigt verknüpfte Dokumente (`nodeExtras`), `S.arg.focus` wählt einen Knoten aus |
-| `doclinks.js` | Dokument-Verknüpfungen | `docLinksBox(scope, key, label, canEdit)`: Liste der verknüpften Dokumente im Detailfeld eines Knotens, Auswahl und „Verknüpfen“ nur bei `canEdit` (Spielerkarte: Modus Bearbeitung; Storytellerkarte: immer) |
+| `doclinks.js` | Dokument-Verknüpfungen | `docLinksBox(scope, key, label, canEdit)`: Liste der verknüpften Dokumente im Detailfeld eines Knotens, Auswahl und „Verknüpfen“ nur bei `canEdit`; seit 1.75.0 dort auch „Bild hinzufügen“ (`uploadImage`: Storage `documents`, Zeile in `documents` mit Ordner „Karten-Bilder“, `draft` bei scope `st`, dann `document_links`; keine Migration, Brain-Kopie der Spielerkarte erfasst es als verknüpftes Dokument) (Spielerkarte: Modus Bearbeitung; Storytellerkarte: immer) |
 | `mapchanges.js` | Puffer der ST-Karte | Datenbankzugriff auf `st_map_changes` (`queueCreate`, `queueUpdate`, `queueDelete`, `discard`) und das Feld „Änderungen für Notion“ (`changesPanel()`); reine Logik (Notion-Eigenschaften, Unterschied, Überlagerung, Stapel) in `web/js/mapchanges_logic.js` |
 | `map.js` | Kartenansicht | von Spielerkarte und ST-Karte genutzt (Cytoscape). Auswahl „Symbolstil" (`select#map-symstyle`) |
 | `../glyphs.js` | Symbolstile der Karten | `STYLES` (holzschnitt, sigil, spritzer: Umriss, Zierlinien, Symbole je Art), `nodeFaceUri()`, `glyphIcon()`, `frameClip()`, `getStyleId()`/`setStyleId()` (`localStorage` `kbn_symstyle`, Standard `spritzer`) |
@@ -429,7 +429,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
-- **21.12.2026 (Version 1.75.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U390.
+- **21.12.2026 (Version 1.76.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U391.
 - **21.12.2026 (Version 1.74.0):** Wiki: in `views/wiki.js` Kacheln (`.wiki-tile`, `data-fold-default="narrow"`) nur mit Board; `board_fold.js` klappt sie bei Breite ≤ 1000 px standardmäßig zu, solange kein Zustand in `kbn-fold` liegt (ausgeklappt wird als 0 gespeichert). Test U389.
 - **21.12.2026 (Version 1.73.0):** Karte: `sheetGrip()`/`setSheetMin()` in `map.js` (Pointer-Ereignisse am Griff, Schwelle 24 px, Klick schaltet um), Klasse `sheet-min` und `.sheet-grip` in `theme.css` (nur bis 900 px).
 - **21.12.2026 (Version 1.72.2):** Vollbildkarte: `.map-full .map-panel` mit `max-height:100%`, `overflow-y:auto`; schmal `.sheet-open` wieder 58vh (`theme.css`).
@@ -503,3 +503,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **20.12.2026 (Version 1.69.4):** Würfelprotokoll zeigt Symbole statt Zahlen: `die()` in `dicelog.js` (auch im Charakterbogen), Zeichnung `symbolSvg()` und Beschriftung `dieCaption()` in `dice_anim.js`, Test `tests/dice_anim_test.mjs`. ST-Würfelformulare umbrechen ohne Überlappung.
 - **21.12.2026 (Version 1.69.5):** Würfelsymbole im Protokoll mittig im Würfelfeld (`.die svg` absolut zentriert).
 - **21.12.2026 (Version 1.70.0):** Würfel im Protokoll mit einheitlichem Rand und Farben wie die 3D-Würfel (`.die` in `theme.css`), neuer Totenschädel mit Vampirzähnen (`SKULL` in `dice_anim.js`, genutzt von `symbolSvg()` und der Canvas-Funktion `skull()`).
+- **21.12.2026 (Version 1.75.1):** Rouse Check: Texte „Hunger bleibt“ / „Hunger steigt“; `bannerFor()` liest den Würfel aus `normal[0]` (Rückfall `hunger[0]`).
