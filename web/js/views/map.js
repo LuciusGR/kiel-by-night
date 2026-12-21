@@ -184,8 +184,8 @@ export function MapView(root, src) {
   function setFull(on) {
     if (on === full) return; full = on;
     grid.classList.toggle("map-full", on); document.body.classList.toggle("map-lock", on);
-    // die Legende zieht mit ins Vollbild (zwischen Suche/Filter und Karte) und kehrt danach an ihren Platz zurück
-    if (legendEl) { if (on) canvas.before(legendEl); else grid.before(legendEl); }
+    // die Legende liegt im Vollbild als eingeklapptes Feld über der Karte (unten links) statt Platz zu belegen, und kehrt danach an ihren Platz zurück
+    if (legendEl) { if (on) { legendEl.open = false; legendEl.classList.add("legend-float"); canvas.parentElement.append(legendEl); } else { legendEl.classList.remove("legend-float"); legendEl.open = !matchMedia("(max-width:600px)").matches; grid.before(legendEl); } }
     fullBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; fullBtn.setAttribute("aria-pressed", String(on));
     const de = document.documentElement;
     try { if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
