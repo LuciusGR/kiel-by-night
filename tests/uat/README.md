@@ -13,7 +13,7 @@ Umfangreiche Abnahmetests für die Website. Sie laufen lokal und ändern nichts 
 - Einmal im Ordner `tests/uat`: `npm install`
 
 ## Hinweise
-- **Standardlauf: `npm test`** (= `node run_parallel.mjs [Shards]`, Standard 8) startet Rechte, Function und den Browser-Lauf aufgeteilt auf mehrere Prozesse (`SHARD="i/n"` in `ui_uat.mjs`) und führt die Ergebnisse in `out/ui_results.json` zusammen. Gesamtdauer rund 2,5 Minuten statt 12 (12 Kerne). Die Einzelaufrufe `npm run rls|function|ui` bleiben für einzelne Fälle (`ui` mit Muster, läuft seriell). Exit-Code 1 bei Fehlern.
+- **Standardlauf: `npm test`** (= `node run_parallel.mjs [Shards]`, Standard 8) startet Rechte, Function, alle `tests/*_test.mjs` und den Browser-Lauf aufgeteilt auf mehrere Prozesse (`SHARD="i/n"` in `ui_uat.mjs`) und führt die Ergebnisse in `out/ui_results.json` zusammen. Gesamtdauer rund 2,5 Minuten statt 12 (12 Kerne). Die Einzelaufrufe `npm run rls|function|ui` bleiben für einzelne Fälle (`ui` mit Muster, läuft seriell). Exit-Code 1 bei Fehlern.
 - `npm run ui` akzeptiert ein Muster für einzelne Fälle: `node ui_uat.mjs "^U(31|39)$"`. Ein Teillauf überschreibt `out/ui_results.json`.
 - Touch-Fälle (Wischen, U261 und U262) öffnen die Seite mit `openApp(…, { touch: true })` und senden die Geste über CDP (`swipe()`).
 - Läuft Playwright mit einem bereits installierten Chromium, den Pfad per `CHROME` setzen. Der serielle Browser-Lauf dauert rund 12 Minuten.

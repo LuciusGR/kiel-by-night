@@ -10,5 +10,6 @@ T("Rechte: Migration-ERR-Zeile macht rot", () => { const r = ok(); r.rls.out = "
 T("Rechte: fehlende Zusammenfassung macht rot", () => { const r = ok(); r.rls.out = "irgendwas"; assert.match(gateProblems(r).join(), /rls/); });
 T("Function: Exit 1 oder fail > 0 macht rot", () => { let r = ok(); r.fn.code = 1; assert.match(gateProblems(r).join(), /function/); r = ok(); r.fn.out = "SUMMARY total=40 pass=39 fail=1"; assert.match(gateProblems(r).join(), /function: 1 rot/); });
 T("Browser: abgestürzter Shard, rote Fälle, fehlende Ergebnisse machen rot", () => { let r = ok(); r.ui[1].code = 1; assert.match(gateProblems(r).join(), /ui 2\/2/); r = ok(); r.uiFail = 2; assert.match(gateProblems(r).join(), /ui: 2 rot/); r = ok(); r.uiMissing = -1; assert.match(gateProblems(r).join(), /Ergebnisdatei/); });
+T("roter Einzeltest (Exit 1) macht rot", () => { const r = ok(); r.units = [{ name: "unit xp_test.mjs", code: 1 }]; assert.match(gateProblems(r).join(), /xp_test/); });
 T("fehlender Teillauf macht rot", () => assert.ok(gateProblems({}).length >= 3));
 console.log(`GATE total=${n}, pass=${n}, fail=0`);

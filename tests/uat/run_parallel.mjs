@@ -1,4 +1,4 @@
-// Kiel by Night · alle UAT-Suiten parallel (Rechte, Edge Function, Browser in N Shards)
+// Kiel by Night · alle Suiten parallel (Rechte, Edge Function, Browser in N Shards, alle tests/*_test.mjs)
 // Aufruf: node run_parallel.mjs [Shards]   (Standard: 8, oder Umgebungsvariable SHARDS)
 // Voraussetzung wie bei den Einzelläufen: CHROME gesetzt, npm install in tests/uat.
 import { spawn } from "node:child_process";
@@ -23,11 +23,15 @@ function run(name, script, env = {}) {
 
 for (const f of fs.readdirSync(OUT)) if (/^ui_results\.\d+\.json$/.test(f)) fs.rmSync(OUT + "/" + f);
 
+// Jede Datei tests/*_test.mjs läuft mit, neue Dateien ohne Eintrag hier. version und gate laufen unten schon einzeln.
+const UNITS = fs.readdirSync(HERE + "/..").filter(f => f.endsWith("_test.mjs") && !["version_test.mjs", "gate_test.mjs"].includes(f)).sort();
+
 const jobs = [
   run("version", "../version_test.mjs"),
   run("gate", "../gate_test.mjs"),
   run("rls", "run_rls.mjs"),
   run("function", "fn_uat.mjs"),
+  ...UNITS.map(f => run(`unit ${f}`, "../" + f)),
   ...Array.from({ length: N }, (_, i) => run(`ui ${i + 1}/${N}`, "ui_uat.mjs", { SHARD: `${i}/${N}` })),
 ];
 const all = await Promise.all(jobs);
@@ -56,7 +60,10 @@ if (parts.every(Boolean)) {
 const rls = (byName("rls").out.match(/UAT total=\d+ pass=\d+ fail=\d+/) || ["RLS: keine Zusammenfassung gefunden"])[0];
 const fn = (byName("function").out.match(/SUMMARY total=\d+ pass=\d+ fail=\d+/) || ["Function: keine Zusammenfassung gefunden"])[0];
 console.log(`\nRechte:   ${rls}\nFunction: ${fn}\nUI:       total=${uiTotal} pass=${uiPass} fail=${uiFail}${uiMissing ? " nicht ausgeführt=" + uiMissing : ""}`);
+const units = all.filter(r => r.name.startsWith("unit "));
+for (const r of units.filter(r => r.code !== 0)) console.log(`FAIL ${r.name}\n${r.out}`);
+console.log(`Einzeltests: ${units.filter(r => r.code === 0).length} von ${units.length} Dateien grün`);
 console.log(`Gesamtdauer: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-const problems = gateProblems({ version: byName("version"), gate: byName("gate"), rls: byName("rls"), fn: byName("function"), ui, uiFail, uiMissing });
+const problems = gateProblems({ version: byName("version"), gate: byName("gate"), rls: byName("rls"), fn: byName("function"), units, ui, uiFail, uiMissing });
 if (problems.length) console.log("\nROT:\n - " + problems.join("\n - "));
 process.exit(problems.length ? 1 : 0);

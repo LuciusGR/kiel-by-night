@@ -402,11 +402,12 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 
 | Test | Aufruf | Prüft |
 |---|---|---|
-| RLS | `tests/run_tests.sh` (PostgreSQL 16 mit Nachbau von auth/storage, `tests/mock_supabase.sql`) | Rechte aller Rollen |
-| Edge Function | `deno run --allow-net --allow-env --allow-read --allow-sys tests/notion_proxy_test.ts` | Ablauf mit gespieltem Notion und Supabase |
+| Gesamtlauf (Merge-Tor) | `cd tests/uat && npm test` | Rechte (PGlite), Edge Functions, Browser in 8 Shards, jede Datei `tests/*_test.mjs` |
+| Einzeltest | `node tests/<name>_test.mjs` | z. B. Würfelregeln (`dice`), Puffer-Logik der ST-Karte (`mapchanges`) |
+| Migrationen und RLS gegen echtes Postgres | `tests/run_tests.sh` (PostgreSQL 16 mit Nachbau von auth/storage, `tests/mock_supabase.sql`) | Rechte aller Rollen |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
 
-Die Puffer-Logik der ST-Karte prüft `node tests/mapchanges_test.mjs` (10 Fälle). Der umfangreiche UAT liegt im Repo unter `tests/uat` (Rechte: 347 Fälle auf PGlite, Edge Function `notion-proxy`: 24 Fälle, Browser: 224 Fälle, Würfelregeln: 7 Fälle, Creator-Logik: 20 Fälle in `tests/creator_test.mjs`; Stand 06.12.2026 vor Auslieferung 1.24.0, Gesamtlauf siehe CHANGELOG). Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Der Bericht dazu liegt beim Skill `kiel-by-night-website`.
+Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Fallzahlen stehen hier bewusst nicht, sie veralten; die Ausgabe des Laufs und das CHANGELOG nennen sie.
 
 ## 11. Bekannte Einschränkungen
 
