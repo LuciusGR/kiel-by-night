@@ -85,8 +85,8 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 /* ---------- 1.72.0: Einklappen über die Überschrift (board_fold.js) ---------- */
 :root[data-board="1"] .fold-head{cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none}
 :root[data-board="1"] .fold-btn{margin-left:auto;flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
-:root[data-board="1"] .fold-btn::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
-:root[data-board="1"] .folded>.fold-head .fold-btn::before{transform:translateY(1px) rotate(-135deg)}
+:root[data-board="1"] .fold-btn::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(1px) rotate(-135deg);transition:transform .2s}
+:root[data-board="1"] .folded>.fold-head .fold-btn::before{transform:translateY(-2px) rotate(45deg)}
 :root[data-board="1"] .fold-btn:hover,:root[data-board="1"] .fold-btn:focus-visible{color:var(--ink);border-color:var(--line2)}
 :root[data-board="1"] .folded>:not(.fold-keep){display:none !important}
 :root[data-board="1"] .folded>.fold-head{margin-bottom:0}
@@ -150,7 +150,7 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] main details>summary:not(.btn)::marker{content:""}
 :root[data-board="1"] main details.entry>summary::before,:root[data-board="1"] main details.entry[open]>summary::before{content:none}
 :root[data-board="1"] main details:not(.export-menu):not(.map-more)>summary:not(.btn)::after{content:"";flex:0 0 var(--b-fold-size);width:var(--b-fold-size);height:var(--b-fold-size);margin-left:auto;border-radius:50%;border:1px solid var(--line);box-sizing:border-box;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 fill=%22none%22 stroke=%22%238a8a93%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 12.5l6 6 6-6%22/%3E%3C/svg%3E") center/100% no-repeat}
-:root[data-board="1"] main details:not([open])>summary:not(.btn)::after{transform:rotate(180deg)}
+:root[data-board="1"] main details[open]>summary:not(.btn)::after{transform:rotate(180deg)}
 :root[data-board="1"] main details[open]>summary:not(.btn){margin-bottom:var(--b-gap)}
 :root[data-board="1"] main details>summary:not(.btn):hover::after,:root[data-board="1"] main details>summary:not(.btn):focus-visible::after{border-color:var(--line2)}
 :root[data-board="1"] main details.panel{padding:var(--b-pad)}
@@ -207,3 +207,28 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 .st-tabs[data-more-l="1"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
 .st-tabs[data-more-l="1"][data-more-r="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 :root[data-board="1"][data-board] main details.session-item details>summary.muted:not(.btn),:root[data-board="1"][data-board] main details.session-item details>summary:not([class]):not(.btn){font-size:1rem}
+
+/* 1.77.4: Charakterbogen am Handy: Schnellleiste-Knöpfe passen in ihre Spalten, Reiterleiste mit Rand-Hinweis, mehr Abstand unter der unteren Leiste */
+@media (max-width:600px){
+  :root[data-board="1"] .quick-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root[data-board="1"] .quick-group>.eyebrow{grid-column:1}
+  :root[data-board="1"] .quick-group>.boxes{grid-column:2;justify-self:end}
+  :root[data-board="1"] main .quick-group>.btn{white-space:normal;padding:8px 10px;min-width:0;line-height:1.15;text-align:center;justify-content:center;letter-spacing:.04em}
+  :root[data-board="1"] body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+}
+.sheet-nav[data-more-r="1"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.sheet-nav[data-more-l="1"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+.sheet-nav[data-more-l="1"][data-more-r="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+
+/* 1.77.4: Charakterbogen: gleiche Abstände zwischen allen Kacheln, Statusleiste als runde Kachel, kompakte eingeklappte Kacheln, Fußzeile enger gesetzt */
+:root[data-board="1"] .sheet{gap:var(--b-gap)}
+:root[data-board="1"] .sheet>*,:root[data-board="1"] .sheet details.sec-fold{margin-bottom:0}
+:root[data-board="1"] main .sheet-slot,:root[data-board="1"] main .roll-log-panel{margin:0 0 var(--b-gap) !important}
+:root[data-board="1"] .sheet-slot:empty{display:none}
+:root[data-board="1"] .status-strip{border-radius:var(--b-r-box);padding:12px var(--b-pad);margin:0;top:calc(var(--top-h,60px) + 8px);background:var(--surface)}
+:root[data-board="1"] .folded.panel,:root[data-board="1"] .folded.tile{padding-block:var(--b-pad)}
+:root[data-board="1"] .folded>.fold-head{min-height:var(--b-fold-size);margin:0;padding:0}
+:root[data-board="1"] .folded>.fold-head>*{margin-block:0}
+:root[data-board="1"] .site-foot{letter-spacing:.03em;font-size:.72rem}
+:root[data-board="1"] main details.stack:not([open]){display:block}
+:root[data-board="1"] main details.stack:not([open])>summary{margin:0}

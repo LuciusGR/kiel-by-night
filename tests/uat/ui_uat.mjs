@@ -2633,6 +2633,16 @@ T("U395", "Navigation", "1.77.3: Board am Handy: Reiterleiste im Storyteller zei
   assert.equal(r.item, "14px"); assert.equal(r.box, "18px");
   return p;
 });
+T("U396", "Charaktere", "1.77.4: Board am Handy: Charakterbogen mit gleichen Abständen zwischen allen Kacheln, runde Statusleiste, Schnellleiste-Knöpfe laufen nicht aus ihrer Spalte, eingeklappte Kacheln kompakt", async () => {
+  const p = await openApp("st", "chars", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(1200);
+  await p.locator(".pc", { hasText: "Lukas" }).evaluate(e => e.click()); await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => { const els = [...document.querySelectorAll(".sheet-slot,.roll-log-panel,.sheet>*")].filter(e => e.offsetParent).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top); let prev = null; const gaps = els.map(k => { const t = k.getBoundingClientRect(); const g = prev === null ? null : Math.round(t.top - prev); prev = t.bottom; return g; }).filter(g => g !== null);
+    const st = document.querySelector(".status-strip"); const closed = [...document.querySelectorAll(".sheet>details.sec-fold:not([open])")].map(e => Math.round(e.getBoundingClientRect().height));
+    const btns = [...document.querySelectorAll(".quick-group>.btn")].filter(e => e.offsetParent).map(e => e.scrollWidth - e.clientWidth);
+    return { gaps, rad: getComputedStyle(st).borderTopLeftRadius, closed, btns }; });
+  assert.ok(r.gaps.every(g => g >= 10 && g <= 16), "Abstände ungleich " + r.gaps); assert.equal(r.rad, "14px"); assert.ok(r.closed.length && r.closed.every(h => h <= 70), "eingeklappte Kacheln zu hoch " + r.closed);
+  assert.ok(r.btns.length && r.btns.every(d => d <= 1), "Knopftext läuft über " + r.btns); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
