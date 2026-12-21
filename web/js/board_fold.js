@@ -21,9 +21,11 @@ export function enhanceFold(el) {
   const set = (folded, persist) => {
     el.classList.toggle("folded", folded); el.dataset.folded = folded ? "1" : "0";
     btn.setAttribute("aria-expanded", String(!folded)); btn.setAttribute("aria-label", (folded ? "Ausklappen: " : "Einklappen: ") + title);
-    if (persist) { const o = load(); if (folded) o[key] = 1; else delete o[key]; save(o); }
+    if (persist) { const o = load(); if (folded) o[key] = 1; else if (el.dataset.foldDefault) o[key] = 0; else delete o[key]; save(o); }
   };
-  set(!!load()[key], false);
+  // Standard am schmalen Bildschirm (data-fold-default="narrow"): eingeklappt, solange nichts gespeichert ist
+  const st = load()[key], dflt = el.dataset.foldDefault === "narrow" && typeof matchMedia === "function" && matchMedia("(max-width:1000px)").matches;
+  set(st === undefined ? dflt : !!st, false);
   head.addEventListener("click", e => {
     if (e.target.closest("a,input,select,textarea,label") || (e.target.closest("button") && !e.target.closest(".fold-btn"))) return; // Knöpfe und Links in der Überschrift behalten ihre Wirkung
     set(!el.classList.contains("folded"), true);

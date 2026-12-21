@@ -3,8 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.75.0 – 21.12.2026
+- **Bilder direkt am Karteneintrag hinzufügen.** Im Detailfeld der Spielerkarte (Modus Bearbeitung) und der Storytellerkarte steht neben „Verknüpfen“ der Knopf „Bild hinzufügen“. Das Bild (PNG, JPG, WebP, GIF, bis 20 MB) wird als Dokument im Ordner „Karten-Bilder“ gespeichert, mit dem Eintrag verknüpft und erscheint sofort als Vorschau. Auf der Storytellerkarte ist das Dokument ein ST-Entwurf, Spieler sehen es nicht. Weil es ein normales Dokument mit Verknüpfung ist, gehört ein Bild der Spielerkarte automatisch zur 1:1-Kopie im Brain (Sicherung und Wiederherstellung). „×“ löst die Verknüpfung, das Dokument bleibt im Bereich Dokumente. Keine Datenbankänderung. Test U390.
+
 ## 1.74.0 – 21.12.2026
-- **Bilder direkt am Karteneintrag hinzufügen.** Im Detailfeld der Spielerkarte (Modus Bearbeitung) und der Storytellerkarte steht neben „Verknüpfen“ der Knopf „Bild hinzufügen“. Das Bild (PNG, JPG, WebP, GIF, bis 20 MB) wird als Dokument im Ordner „Karten-Bilder“ gespeichert, mit dem Eintrag verknüpft und erscheint sofort als Vorschau. Auf der Storytellerkarte ist das Dokument ein ST-Entwurf, Spieler sehen es nicht. Weil es ein normales Dokument mit Verknüpfung ist, gehört ein Bild der Spielerkarte automatisch zur 1:1-Kopie im Brain (Sicherung und Wiederherstellung). „×“ löst die Verknüpfung, das Dokument bleibt im Bereich Dokumente. Keine Datenbankänderung. Test U389.
+- **Wiki am Handy als Kacheln (Board-Ansicht).** Kategorien, Tags und die Eintragsliste sind einklappbare Kacheln (Überschrift antippen). Am schmalen Bildschirm sind sie zunächst eingeklappt, bis man sie selbst öffnet; der Zustand bleibt im Browser. Ohne Board unverändert. Keine Datenbankänderung. Test U389.
+
 
 ## 1.73.0 – 21.12.2026
 - **Detailblatt der Karte am Handy minimieren.** Am Griff oben im Blatt (Karte, Spielerkarte und Storytellerkarte, auch im Vollbild) nach unten wischen oder tippen klappt es auf einen schmalen Streifen, nach oben wischen oder tippen holt es zurück. Auswahl, Suche und Hervorhebung auf der Karte bleiben erhalten, eine neue Auswahl öffnet das Blatt wieder ganz. Keine Datenbankänderung. Test U388.
