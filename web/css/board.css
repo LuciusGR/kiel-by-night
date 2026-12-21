@@ -1,6 +1,6 @@
-/* Kiel by Night · Board-Ansicht (Test, seit 1.71.0; ganze Seite, Einklappen und kurze Texte seit 1.72.0)
-   Alles hier gilt nur mit html[data-board="1"] (Schalter „Board-Ansicht (Test)“ im Konto-Menü, kbn-board im Browser).
-   Ohne den Schalter wirkt keine Regel dieser Datei: Ausschalten stellt den bisherigen Look her. Zum Entfernen genügt es,
+/* Kiel by Night · Board-Ansicht (seit 1.71.0, Standard seit 1.80.0 – „Legacy-Ansicht“ im Konto-Menü schaltet sie ab; ganze Seite, Einklappen und kurze Texte seit 1.72.0)
+   Alles hier gilt nur mit html[data-board="1"] (gesetzt im Kopf-Skript von index.html, außer bei kbn-legacy = "1").
+   In der Legacy-Ansicht wirkt keine Regel dieser Datei. Zum Entfernen genügt es,
    diese Datei, ihren <link> in index.html, den Schalter in app.js und den Zweig in overview.js zu löschen. */
 
 /* ---------- Symbole der Reiter ---------- */
