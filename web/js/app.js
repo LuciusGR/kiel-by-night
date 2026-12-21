@@ -21,7 +21,7 @@ import "./views/manual.js";
 import "./views/storyteller.js";
 import "./views/play.js";
 import "./views/dicelog.js";
-import { ST_VIEWS } from "./views/sttabs.js";
+import { ST_VIEWS, stSubnav } from "./views/sttabs.js";
 
 const NAV = [["start", "Übersicht"], ["chars", "Charaktere"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"]];
 const VALID = new Set(["start", "chars", "chronicles", "sessions", "scenes", "map", "wiki", "docs", "dice", "search", "manual", "private", "st", "play", "create"]);
@@ -61,6 +61,9 @@ function renderNav() {
     nav.append(h("button", { type: "button", class: prim ? null : "nav-more", "data-v": v, "aria-current": isCur(v) ? "page" : null, onclick: () => go(v) }, l));
   }
   if (S.isST) nav.append(h("button", { type: "button", class: "st", "data-v": "st", "aria-current": ST_VIEWS.has(S.view) ? "page" : null, onclick: () => go("st") }, "Storyteller")); // Szenen und Spielabend gehören zum Storyteller-Bereich
+  // Board-Ansicht (seit 1.76.0): Storyteller-Bereiche direkt in der Seitenleiste (sichtbar nur am Desktop mit Board, CSS)
+  const sub = document.getElementById("st-subnav");
+  if (sub) { sub.hidden = !S.isST; sub.replaceChildren(...(S.isST ? stSubnav(S.view, S.arg) : [])); }
   // „Mehr“-Blatt: nur am Handy sichtbar (CSS). Die Reiter dahinter bleiben im DOM, damit Wischen und Tests weiter alle Bereiche erreichen.
   const sheet = document.getElementById("more-sheet");
   const moreActive = more.some(([v]) => isCur(v));
