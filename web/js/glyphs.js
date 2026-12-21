@@ -1,12 +1,15 @@
 // Kiel by Night · Symbolstile der Karten (Knotenbild je Art des Wesens)
-// Drei umschaltbare Stile: Holzschnitt, Sigil, Spritzer. Jeder Stil hat einen eigenen Umriss und einen eigenen Satz Symbole
+// Vier umschaltbare Stile: Holzschnitt, Sigil, Spritzer, Würfel. Jeder Stil hat einen eigenen Umriss und einen eigenen Satz Symbole
 // für dieselben Arten. Der ganze Knoten ist ein SVG-Bild (Umriss, Rand, Symbol, Bruchlinie, Rahmen), weil Cytoscape 3.33
 // bei `shape: polygon` mit `border-width` einen Fehler wirft (hasMiterBounds).
 // Symbole: Pfade im 24×24-Raster, `§` steht für die Farbe, die der Aufrufer einsetzt.
 import { h, store } from "./lib.js";
+import { SKULL } from "./dice_anim.js";
 
 const F = d => `<path fill-rule="evenodd" d="${d}" fill="§"/>`;
 const L = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="8" stroke-linecap="square"/>`;
+// Würfel: runde Linienenden, damit die Zeichen zu den Würfelsymbolen passen
+const LR = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const pts = s => s.trim().split(/\s+/).map(p => p.split(",").map(Number));
 
 // Spritzer: Körper mit kurzen, schiefen Zacken (Spitzen 17,6 bis 19,4, Täler um 15), damit das Symbol Platz behält
@@ -74,6 +77,25 @@ export const STYLES = {
       Gegenstand: F("M12 23 7.8 8.2H16.2ZM5.5 8.2H18.5V5H5.5ZM10 5V1H14V5Z"),
       unbekannt: L("M6.5 7.5 12 3 17.5 7.5V11.5L12 14.5V17", 2.9) + F("M12 18.8 14.2 21.2 12 23.6 9.8 21.2Z"),
       sonst: F("M2 3 6 1.5 22 21 18 22.5ZM22 3 18 1.5 2 21 6 22.5Z"),
+    },
+  },
+  wuerfel: {
+    // Umriss des d10 von oben, Symbole: Ankh und Schädel von den Würfeln (dice_anim.js), sonst Wappenzeichen aus Cults of the Blood Gods S. 189-190
+    name: "Würfel", box: [11, 9.5, 18],
+    pts: pts("20,1.5 36,15 20,38.5 4,15"),
+    deco: (fill, edge, ink) => `<polygon points="20,7 31.5,16 20,32.5 8.5,16" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width=".8" stroke-linejoin="round"/><path d="M20 1.5V7M36 15 31.5 16M4 15 8.5 16M20 38.5V32.5" stroke="${ink}" stroke-opacity=".35" stroke-width=".8"/>`,
+    g: {
+      Kindred: `<circle cx="12" cy="6" r="3.9" fill="none" stroke="§" stroke-width="2.4"/>` + LR("M6.3 12h11.4M12 10.5v12.3", 2.4),
+      Ghoul: F("M5 2.5h14c0 7-2.6 10.5-7 10.5S5 9.5 5 2.5Z") + LR("M12 13v7M7.5 21.3h9", 2),
+      Sterblicher: LR("M19 3C9 4 5 11 5 21M5 21 12 14M9.5 12.5l5-1.2", 1.9),
+      Ort: `<circle cx="7.5" cy="7.5" r="3.6" fill="none" stroke="§" stroke-width="2.2"/>` + LR("M10 10 20.5 20.5M16 16l2.8-2.8M19 19l2-2", 2.2),
+      Organisation: LR("M1.8 12C6 5 18 5 22.2 12 18 19 6 19 1.8 12Z", 1.8) + `<circle cx="12" cy="12" r="3.2" fill="§"/>`,
+      Wight: F(SKULL.body + SKULL.holes) + F(SKULL.teeth),
+      Geist: F("M12 2C14 7 19 10 18 16 17 20 14.5 22 12 22S6.5 20 6 16C5.5 12 9 11 9 7 10.5 8 11 9 11.5 10 12 7 12 5 12 2Z"),
+      Werwolf: F("M16 2.5A10 10 0 1 0 21.5 15 8 8 0 0 1 16 2.5Z"),
+      Gegenstand: LR("M6 3h12M6 21h12M7 3c0 7 10 6 10 18M17 3C17 10 7 11 7 21", 1.9),
+      unbekannt: `<circle cx="12" cy="12" r="7.6" fill="none" stroke="§" stroke-width="2.2" stroke-dasharray="3.6 2.4"/>`,
+      sonst: F("M12 2l2.9 6.9 7.4.6-5.6 4.8 1.7 7.2L12 17.6 5.6 21.5l1.7-7.2L1.7 9.5l7.4-.6Z"),
     },
   },
 };
