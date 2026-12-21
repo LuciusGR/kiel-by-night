@@ -3,8 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.80.1 – 21.12.2026
+## 1.81.1 – 21.12.2026
 - **Löschen immer mit Bestätigungs-Popup.** Der Knopf `confirmBtn` (Löschen, Verwerfen, Sperren, Zum Löschen vormerken u. a.) ersetzte sich bisher selbst durch „Wirklich?“ in der Zeile. Jetzt öffnet er für alle Stellen denselben Dialog wie die übrigen Rückfragen (`ask`), mit „Abbrechen“ und „Ja, …“. Keine Datenbankänderung, Rechte unverändert.
+
+## 1.81.0 – 21.12.2026
+- **Sofortprüfung der Punkteverteilung im Charakter-Creator.** Attribute: ein zweites Attribut mit 4 Punkten oder ein viertes mit 3 oder ein fünftes mit 2 wird sofort blockiert (V5 Grundregelwerk S. 59: ein Attribut 4, drei mit 3, vier mit 2, eines mit 1). Fertigkeiten: je nach gewählter Verteilung (Allrounder, Ausgewogen, Spezialist; Grundregelwerk S. 60) sind nur die dort vorgesehene Anzahl und Stufen möglich. Vorteile, Hintergründe und Nachteile: das Budget von 7 und 2 Punkten (Grundregelwerk S. 58) kann beim Hinzufügen nicht überschritten werden; bei Thin-Bloods höchstens 3 Vorteile und 3 Nachteile. Die beiden Clan-Disziplinen müssen verschieden sein. Bei Verstoß bleibt der alte Wert stehen, ein roter Hinweis nennt den Grund und wo der Punkt schon vergeben ist. Die Prüfung am Ende („Prüfen“) bleibt unverändert. Neu in `creator_logic.js`: `checkAttrChange`, `checkSkillChange`, `checkAdvAdd`. Tests: `creator_test.mjs`, UAT U402.
+- **Path of Enlightenment nur für den Storyteller.** Die Pfad-Auswahl im Schritt „Überzeugungen“ und der Haken „Pfad-Conviction“ erscheinen nur noch für ST (Sabbat-Charaktere werden derzeit nicht gebaut). Wieder für Spieler freigeben: `PATH_FOR_PLAYERS = true` in `creator_logic.js`. Keine Migration, Rechte unverändert. UAT U317 angepasst, U401 neu.
+
 
 ## 1.80.0 – 21.12.2026
 - **Würfeln nur für eigene Charaktere.** Der Würfelbereich im Charakterbogen erscheint nur am eigenen Bogen (der ST würfelt weiter für jeden). Die Datenbank verlangt für Spielerwürfe zusätzlich einen eigenen Charakter: Würfe ohne Charakter schreibt nur noch der ST ins Protokoll. Ändern fremder Bögen war schon gesperrt (Besitzer oder ST).
