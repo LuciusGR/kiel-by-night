@@ -107,7 +107,7 @@ function todoBox(sessions, info, notes, scenes) {
     rows.length ? h("div", { class: "stack", style: "gap:6px" }, ...rows) : h("p", { class: "muted" }, "Nichts offen. Alle gespielten Sessions haben Titel, Datum, Chronik und Zusammenfassung."));
 }
 
-// Board-Ansicht (Test, seit 1.71.0): dieselben Bausteine als Kacheln eines Rasters (CSS in board.css). Schalter im Konto-Menü, kbn-board im Browser.
+// Board-Ansicht (seit 1.71.0, Standard seit 1.82.0): dieselben Bausteine als Kacheln eines Rasters (CSS in board.css). Legacy-Ansicht über das Konto-Menü (kbn-legacy).
 const boardOn = () => document.documentElement.dataset.board === "1";
 const MONTH = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 // Monatskalender der Board-Ansicht: Spieltage des laufenden Monats, ein Klick öffnet die Session

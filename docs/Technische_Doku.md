@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.75.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.82.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -439,6 +439,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.77.4):** `board.css`: Bogenabstände über `.sheet{gap}` und Klasse `.sheet-slot` (`views/characters.js`), `.status-strip` als Kachel, `tabHints()` auch für `.sheet-nav`, Pfeilrichtung getauscht (offen = oben). Test U396.
 - **21.12.2026 (Version 1.77.3):** `board_fold.js` `tabHints()`: `.st-tabs` bekommt `data-more-l/-r` und scrollt den aktiven Reiter ins Bild, Maske in `board.css`; Konto-Menü und Dialoge mit Board-Radien. Test U395.
 - **21.12.2026 (Version 1.77.2):** Sessions: `summary.ses-row` als Grid (`theme.css`, Board-Variante mit Pfeilspalte in `board.css`), Zellen `.ses-title/.ses-date/.ses-status/.ses-count` in `views/sessions.js`. Test U393.
+- **21.12.2026 (Version 1.82.0):** Board ist Standard: Kopf-Skript in `index.html` setzt `data-board="1"`, außer `kbn-legacy` = "1"; Schalter `legacyButton()` in `app.js` (Attribut `data-legacy-toggle`). Browser-Tests setzen `kbn-legacy` per Init-Skript, Board-Tests mit `openApp(…, { board: true })` oder `kbn-board` in `o.init`.
 - **21.12.2026 (Version 1.77.1):** Breite der Board-Seitenleiste als `--b-side` (112 px), Leisten nur senkrecht scrollbar. Test U392.
 - **21.12.2026 (Version 1.76.0):** Seitenleiste der Board-Ansicht mit Storyteller-Bereichen: `#st-subnav` (index.html), befüllt in `renderNav()` über `stSubnav()`/`stActive()` aus `views/sttabs.js`; sichtbar nur mit Board ab 1000 px, dann ist `.st-tabs` ausgeblendet. Test U391.
 - **21.12.2026 (Version 1.72.0):** Board auf allen Seiten: `web/js/board_fold.js` (`mountFold()` in `app.js`, MutationObserver auf `<main>`, erfasst `.tile` und `.panel` mit Überschrift h2 bis h4 unter den ersten drei Kindern; Zustand `kbn-fold` im Browser), Kachel-Überschriften `.tile-title` in `overview.js`, Klasse `expl` für Erklärtexte, die das Board ausblendet. Test U386.
@@ -522,4 +523,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - 1.81.0: `checkAttrChange`, `checkSkillChange`, `checkAdvAdd` in `creator_logic.js` (Sofortprüfung beim Setzen von Punkten, Aufruf in `views/creator.js` über `block()`), Schalter `PATH_FOR_PLAYERS` und `pathVisible(isST)` für Path of Enlightenment (Standard: nur ST).
 - 1.79.0: Symbolstil `wuerfel` in `STYLES` (`glyphs.js`): d10-Kite mit Facettenlinien in `deco`, Ankh (Kindred) und Schädel `SKULL` aus `dice_anim.js` (Wight), übrige Arten Wappenzeichen; Test U293.
 - 1.78.1: Bogen-Abschnitt `Zustand` ist ein `.panel` mit `.grid3.zs-groups` und drei `.zs-group`; Test U400.
-- 1.81.1: `confirmBtn` (`lib.js`) öffnet `ask()` als Popup statt der Inline-Rückfrage; Klasse `.confirm` bleibt am Wrapper, der Ja-Knopf heißt weiter „Ja, <label>“.
+- 1.82.1: `confirmBtn` (`lib.js`) öffnet `ask()` als Popup statt der Inline-Rückfrage; Klasse `.confirm` bleibt am Wrapper, der Ja-Knopf heißt weiter „Ja, <label>“.
