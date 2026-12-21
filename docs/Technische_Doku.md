@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.68.1 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.74.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -96,7 +96,7 @@ Reine ES-Module ohne Bundler. Alle Texte kommen als Textknoten in den DOM (`h()`
 | `scenes.js` | Szenenkarten (nur ST) | Block in der Session-Ansicht: Karten, Status, Reihenfolge, Bearbeiten, Import (`parseScenes`, Vorschau, NPC-Abgleich `matchNpc`), `sceneMentions` für die ST-Karte |
 | `private.js` | Privat | Private Notizen (Spieler), Adresse `#private/<id>`, Entwürfe; der ST liest und ändert sie im Storyteller-Bereich |
 | `playermap.js` | Spielerkarte | gemeinsame Karte (Knoten, Kanten, Positionen), Realtime für Knoten und Kanten. Detailfeld zeigt verknüpfte Dokumente (`nodeExtras`), `S.arg.focus` wählt einen Knoten aus |
-| `doclinks.js` | Dokument-Verknüpfungen | `docLinksBox(scope, key, label, canEdit)`: Liste der verknüpften Dokumente im Detailfeld eines Knotens, Auswahl und „Verknüpfen“ nur bei `canEdit` (Spielerkarte: Modus Bearbeitung; Storytellerkarte: immer) |
+| `doclinks.js` | Dokument-Verknüpfungen | `docLinksBox(scope, key, label, canEdit)`: Liste der verknüpften Dokumente im Detailfeld eines Knotens, Auswahl und „Verknüpfen“ nur bei `canEdit`; seit 1.74.0 dort auch „Bild hinzufügen“ (`uploadImage`: Storage `documents`, Zeile in `documents` mit Ordner „Karten-Bilder“, `draft` bei scope `st`, dann `document_links`; keine Migration, Brain-Kopie der Spielerkarte erfasst es als verknüpftes Dokument) (Spielerkarte: Modus Bearbeitung; Storytellerkarte: immer) |
 | `mapchanges.js` | Puffer der ST-Karte | Datenbankzugriff auf `st_map_changes` (`queueCreate`, `queueUpdate`, `queueDelete`, `discard`) und das Feld „Änderungen für Notion“ (`changesPanel()`); reine Logik (Notion-Eigenschaften, Unterschied, Überlagerung, Stapel) in `web/js/mapchanges_logic.js` |
 | `map.js` | Kartenansicht | von Spielerkarte und ST-Karte genutzt (Cytoscape). Auswahl „Symbolstil" (`select#map-symstyle`) |
 | `../glyphs.js` | Symbolstile der Karten | `STYLES` (holzschnitt, sigil, spritzer: Umriss, Zierlinien, Symbole je Art), `nodeFaceUri()`, `glyphIcon()`, `frameClip()`, `getStyleId()`/`setStyleId()` (`localStorage` `kbn_symstyle`, Standard `spritzer`) |

@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 21.12.2026 · gilt für Website-Version 1.73.0
+Stand: 21.12.2026 · gilt für Website-Version 1.74.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -165,7 +165,7 @@ Bedienung:
 - **Suche** („Name suchen …“): findet Namen und Alias. Die Karte hebt alle Treffer hervor, rechts steht eine Liste mit einem aufklappbaren Eintrag je Treffer. Bei mehr als einem Treffer sind die Einträge zugeklappt, bei genau einem ist er aufgeklappt und die Karte springt dorthin. Aufklappen eines Eintrags zentriert die Karte auf den Knoten. Beispiel: „Decker“ zeigt Elizabeth und Karl. Ein leeres Suchfeld beendet die Suche. Das gilt für die Spielerkarte und für die Beziehungskarte des Storytellers.
 - **Filter:** Die Typ-Knöpfe über der Karte blenden Typen aus oder ein. **Symbole** zeigen die Art (Kindred, Ghoul, Sterblicher, Ort, Organisation, Wight, Geist, Werwolf, Gegenstand, ohne Typ, sonst); die Legende über der Karte zeigt sie im gewählten **Symbolstil**: **Spritzer** (Standard: Blutspritzer-Umriss, wie geritzte Schnitte), **Holzschnitt** (wackliger Block, schwere Silhouetten) oder **Sigil** (schmale Raute, dünne okkulte Linienzeichen). Die Auswahl „Symbolstil“ steht über der Karte, gilt für Spieler- und Beziehungskarte und bleibt in deinem Browser gespeichert. **Farben** zeigen die Sekte: Camarilla blau, Anarch orange, Sabbat dunkelrot, Unabhängig türkis, Second Inquisition violett, ohne Sekte grau. Die Legende über der Karte zeigt beides. Das gilt für die Spielerkarte und die Beziehungskarte des Storytellers.
 - **Alle Knoten als Liste:** Unter der Karte klappt eine alphabetische Liste aller Knoten auf. Ein Klick wählt den Knoten aus. So lässt sich die Karte auch nur mit der Tastatur oder einem Screenreader nutzen.
-- **Bilder:** Ist ein verknüpftes Dokument ein Bild, erscheint es im Detailfeld als Vorschau (zum Beispiel ein Porträt der Person).
+- **Bilder:** Ist ein verknüpftes Dokument ein Bild, erscheint es im Detailfeld als Vorschau (zum Beispiel ein Porträt der Person). Seit 1.74.0 lädst du ein Bild direkt am Eintrag hoch: im Modus Bearbeitung (Storytellerkarte: immer) auf „Bild hinzufügen“ tippen und eine Bilddatei wählen. Es landet als Dokument im Ordner „Karten-Bilder“ und ist sofort verknüpft. Bilder der Storytellerkarte sind ST-Entwürfe und für Spieler unsichtbar.
 - **Sekte und Form:** Im Formular gibt es die Auswahl „Sekte“ (Camarilla, Anarch, Sabbat, Unabhängig, Second Inquisition). Die Farbe des Knotens richtet sich danach (Legende über der Karte). Beim Ändern von Sekte oder Typ wechseln Farbe und Symbol sofort, mit „Abbrechen“ springen sie zurück.
 - **Knoten anlegen:** Name (Pflicht), Typ, Sekte, Tags (durch Komma getrennt), Beschreibung. Der Typ ist eine Auswahl (Kindred, Ghoul, Sterblicher, Ort, Organisation und alle schon vorhandenen Typen). „— ohne Typ —“ lässt ihn leer, „＋ Neuer Typ …“ öffnet ein Feld für einen eigenen Typ. **Verbindung:** zwei verschiedene Knoten, Beschriftung, Richtung (gerichtet, wechselseitig, ungerichtet).
 - **Verschieben:** Knoten ziehen. Die Position wird für alle gespeichert und bleibt erhalten. Andere sehen sie nach einem Neuladen.
@@ -317,6 +317,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 
 ## 14. Änderungen an diesem Handbuch
 
+- **21.12.2026 (Version 1.74.0):** Bild direkt am Karteneintrag hinzufügen (Abschnitt 7).
 - **20.12.2026 (Version 1.64.0):** Konten anlegen, sperren und Passwörter zurücksetzen durch den ST (Abschnitt „Gruppe“).
 - **20.12.2026 (Version 1.67.0):** Regelkarte im Spielabend (Abschnitt 10).
 - **18.12.2026 (Version 1.32.0):** Schnellleiste für Hunger, Rouse, Willpower und Health am Bogen; Rouse Check und Willenskraft-Neuwurf tragen in den Bogen ein; Speichern beim Schließen des Tabs (Abschnitt 4). Wiki mit „Verlinkt von“ und Inhalt (Abschnitt 8). Fäden vereinheitlichen, zusammenführen und umbenennen (Abschnitt 10). „Zur Erinnerung“ in der Übersicht (Abschnitt 3). Rückstrich hebt Formatierung auf (Abschnitt 5). Änderungsprotokoll am Bogen (Abschnitt 4). Zu- und Absagen und Kalenderdatei zum nächsten Termin (Abschnitt 3). Szenen duplizieren, XP-Übersicht im Reiter Gruppe (Abschnitt 10). Schriftgröße umschaltbar (Abschnitt 1). Nachtuhr und Gegner im Kampf im Spielabend (Abschnitt 10). Bogen als Datei herunterladen und laden, Ziele am Bogen (Abschnitt 4). Bild vor dem Hochladen drehen (Abschnitt 9).
