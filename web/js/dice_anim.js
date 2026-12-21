@@ -9,6 +9,13 @@
 import { evaluate, verdictText, isOpenResult } from "./dice.js";
 import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
 
+// Totenschädel mit Vampirzähnen (Hunger-Eins, Bestie): Pfade in einem 24er-Raster, gemeinsam für Protokoll (SVG) und 3D-Würfel (Canvas).
+export const SKULL = {
+  body: "M12 1.5C6.5 1.5 3.5 5.5 3.8 10c.2 2.5 1.4 4 2.7 5v2h11v-2c1.3-1 2.5-2.5 2.7-5C20.5 5.5 17.5 1.5 12 1.5Z",
+  holes: "M6.2 8.2l4.4 2-1 2.4-3.6-1ZM17.8 8.2l-4.4 2 1 2.4 3.6-1ZM12 12.8l-1.1 2.2h2.2Z",
+  teeth: "M6.9 17h1.8l-.9 5.9ZM15.3 17h1.8l-.9 5.9ZM9.3 17h1.3v2.4H9.3ZM11.35 17h1.3v2.7h-1.3ZM13.4 17h1.3v2.4h-1.3Z",
+};
+
 // Welches Symbol zu welchem Würfel gehört. kind: "normal" | "hunger", v: 1 bis 10.
 export function symbolFor(kind, v) {
   if (v === 10) return kind === "hunger" ? "messy" : "crit";
@@ -22,7 +29,7 @@ export function symbolSvg(sym) {
   if (sym === "blank") return "";
   const ankhPath = '<circle cx="12" cy="6" r="3.9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6.3 12h11.4M12 10.5v12.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
   const body = sym === "beast"
-    ? '<path d="M6 15C1.8 9 4.2 1.2 12 1.2S22.2 9 18 15l-2.1 3-.3 4.2H8.4L8.1 18Z" fill="currentColor"/><ellipse class="hole" cx="9" cy="10.8" rx="2.1" ry="2.5"/><ellipse class="hole" cx="15" cy="10.8" rx="2.1" ry="2.5"/><path class="hole" d="M12 13.5l-1.2 3h2.4Z"/>'
+    ? '<path d="' + SKULL.body + '" fill="currentColor"/><path class="hole" d="' + SKULL.holes + '"/><path d="' + SKULL.teeth + '" fill="currentColor"/>'
     : ankhPath + (sym === "ankh" ? "" : '<path d="M4.8 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6ZM19.2 15.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6Z" fill="currentColor"/>');
   return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' + body + "</svg>";
 }
@@ -57,19 +64,17 @@ const COL = {
 const LIGHT = norm([-0.35, -0.5, 0.8]);
 
 // Symbole (eigene Zeichnung, s = Größe in Pixeln bei frontaler Ansicht): Ankh = Erfolg, Ankh mit Sternen = Kritisch (normal und Hunger,
-// nur die Würfelfarbe unterscheidet), Totenschädel = Hunger-Eins (Bestie), leer = Fehlschlag.
+// nur die Würfelfarbe unterscheidet), Totenschädel mit Vampirzähnen = Hunger-Eins (Bestie), leer = Fehlschlag.
 function ankh(ctx, s) {
   ctx.lineWidth = s * 0.085; ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.11, s * 0.15, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-s * 0.19, -s * 0.0); ctx.lineTo(s * 0.19, -s * 0.0); ctx.moveTo(0, -s * 0.05); ctx.lineTo(0, s * 0.36); ctx.stroke();
 }
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
 function skull(ctx, s, hole) {
-  ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.1); ctx.bezierCurveTo(-s * 0.34, -s * 0.1, -s * 0.26, -s * 0.36, 0, -s * 0.36); ctx.bezierCurveTo(s * 0.26, -s * 0.36, s * 0.34, -s * 0.1, s * 0.2, s * 0.1);
-  ctx.lineTo(s * 0.13, s * 0.2); ctx.lineTo(s * 0.12, s * 0.34); ctx.lineTo(-s * 0.12, s * 0.34); ctx.lineTo(-s * 0.13, s * 0.2); ctx.closePath(); ctx.fill();
-  if (!hole) return; ctx.fillStyle = hole;
-  ctx.beginPath(); ctx.ellipse(-s * 0.1, -s * 0.04, s * 0.07, s * 0.085, 0, 0, Math.PI * 2); ctx.ellipse(s * 0.1, -s * 0.04, s * 0.07, s * 0.085, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(0, s * 0.05); ctx.lineTo(-s * 0.04, s * 0.15); ctx.lineTo(s * 0.04, s * 0.15); ctx.closePath(); ctx.fill();
-  ctx.lineWidth = s * 0.02; ctx.strokeStyle = hole; ctx.beginPath(); for (const x of [-0.06, 0, 0.06]) { ctx.moveTo(s * x, s * 0.24); ctx.lineTo(s * x, s * 0.34); } ctx.stroke();
+  const k = s / 30; ctx.save(); ctx.translate(-12 * k, -12.2 * k); ctx.scale(k, k);
+  ctx.fill(new Path2D(SKULL.body)); ctx.fill(new Path2D(SKULL.teeth));
+  if (hole) { ctx.fillStyle = hole; ctx.fill(new Path2D(SKULL.holes)); }
+  ctx.restore();
 }
 function drawSymbol(ctx, sym, s, ink, hole) {
   if (sym === "blank") return;

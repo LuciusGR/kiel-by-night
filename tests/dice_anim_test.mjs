@@ -20,7 +20,7 @@ T("Protokoll: Symbol-Zeichnung und Beschriftung je Würfel", () => {
   assert.equal(dieCaption("normal", 3), "Normaler Würfel: Fehlschlag (leer)");
   assert.equal(dieCaption("normal", 7), "Normaler Würfel: Erfolg (Ankh)");
   assert.match(dieCaption("normal", 10), /^Normaler Würfel: Kritischer Erfolg/);
-  assert.match(dieCaption("hunger", 1), /Totenschädel/);
+  assert.match(dieCaption("hunger", 1), /Totenschädel/); assert.match(symbolSvg("beast"), /M12 1\.5C6\.5/, "Totenschädel mit Vampirzähnen"); assert.match(symbolSvg("beast"), /M6\.9 17h1\.8l-\.9 5\.9Z/, "Reißzähne");
   assert.match(dieCaption("hunger", 10), /^Hunger-Würfel: Kritischer Erfolg/);
 });
 T("Einblendung folgt dem tatsächlichen Wurf", () => {
