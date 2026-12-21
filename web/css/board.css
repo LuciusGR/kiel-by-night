@@ -143,9 +143,9 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
   :root[data-board="1"] header.top nav.tabs button{padding-inline:6px;font-size:.58rem;letter-spacing:0;box-sizing:border-box}
 }
 /* Aufklapper (details/summary) sehen aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, alles innerhalb des Kastens */
-:root[data-board="1"] main details:not(.export-menu):not(.map-more):not(.legend-fold){border:1px solid var(--line);border-radius:var(--b-r-box);padding:var(--b-pad);background:var(--surface);box-sizing:border-box}
-:root[data-board="1"] main .panel details:not(.export-menu):not(.map-more):not(.legend-fold),:root[data-board="1"] main details.panel details:not(.export-menu):not(.map-more):not(.legend-fold),:root[data-board="1"] main .tile details:not(.export-menu):not(.map-more):not(.legend-fold){background:var(--raised)}
-:root[data-board="1"] main details:not(.export-menu):not(.map-more)>summary:not(.btn){display:flex;align-items:center;justify-content:space-between;gap:var(--b-gap);min-height:var(--b-fold-size);list-style:none;cursor:pointer;user-select:none;margin:0;padding:0}
+:root[data-board="1"] main details:not(.export-menu):not(.map-more){border:1px solid var(--line);border-radius:var(--b-r-box);padding:var(--b-pad);background:var(--surface);box-sizing:border-box}
+:root[data-board="1"] main .panel details:not(.export-menu):not(.map-more),:root[data-board="1"] main details.panel details:not(.export-menu):not(.map-more),:root[data-board="1"] main .tile details:not(.export-menu):not(.map-more){background:var(--raised)}
+:root[data-board="1"] main details:not(.export-menu):not(.map-more)>summary:not(.btn){display:flex;align-items:center;gap:var(--b-gap);min-height:var(--b-fold-size);list-style:none;cursor:pointer;user-select:none;margin:0;padding:0}
 :root[data-board="1"] main details>summary:not(.btn)::-webkit-details-marker{display:none}
 :root[data-board="1"] main details>summary:not(.btn)::marker{content:""}
 :root[data-board="1"] main details.entry>summary::before,:root[data-board="1"] main details.entry[open]>summary::before{content:none}
@@ -185,4 +185,14 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] .st-subnav button[data-sub="group"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%229%22 cy=%228%22 r=%223.5%22/%3E%3Cpath d=%22M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.5 3.5 5.2%22/%3E%3C/svg%3E")}
 /* 1.77.2: Sessions-Zeile im Board: gleiche Spalten plus Pfeilknopf, Pfeil bündig rechts */
 :root[data-board="1"][data-board] main details.session-item:not(.export-menu):not(.map-more)>summary.ses-row:not(.btn){display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.4fr) 6.5rem var(--b-fold-size);gap:4px 16px}
-@media (max-width:700px){:root[data-board="1"][data-board] main details.session-item:not(.export-menu):not(.map-more)>summary.ses-row:not(.btn){grid-template-columns:minmax(0,1fr) 6.5rem var(--b-fold-size)}:root[data-board="1"] .ses-row::after{grid-column:3;grid-row:1}}
+@media (max-width:700px){:root[data-board="1"][data-board] main details.session-item:not(.export-menu):not(.map-more)>summary.ses-row:not(.btn){grid-template-columns:minmax(0,1fr) auto var(--b-fold-size)}:root[data-board="1"] .ses-row::after{grid-column:3;grid-row:1}}
+
+/* 1.77.3: Funde aus der Prüfung: Ziffern in der Fließschrift, Legende im Kasten, leere Hinweis-Kästen, Dateiwahl, Formularbeschriftungen, Hero-Ornament */
+:root[data-board="1"] .mono{font-family:inherit;font-variant-numeric:tabular-nums}
+:root[data-board="1"] main .panel:has(>.expl:only-child){display:none}
+:root[data-board="1"] .legend-fold{margin:0 0 var(--b-gap)}
+:root[data-board="1"] input[type=file]{font:inherit;color:var(--muted);max-width:100%}
+:root[data-board="1"] input[type=file]::file-selector-button{font:inherit;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:.78rem;padding:8px 16px;margin-right:12px;border:1px solid var(--line2);border-radius:var(--b-r-pill);background:var(--raised);color:var(--ink);cursor:pointer}
+:root[data-board="1"] .field{min-width:min-content}
+:root[data-board="1"] .field label{overflow-wrap:normal;word-break:normal}
+.board-grid .t-hero::after{opacity:.22;right:-70px;top:auto;bottom:-60px}

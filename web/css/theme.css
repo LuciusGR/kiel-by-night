@@ -594,5 +594,5 @@ nav.tabs .nav-mehr,.more-sheet{display:none}
 .ses-row .ses-status{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
 .ses-row .ses-count{text-align:right;white-space:nowrap}
 .ses-row .ses-title,.ses-row .ses-date{min-width:0;overflow-wrap:anywhere}
-@media (max-width:700px){.session-item>summary.ses-row{grid-template-columns:minmax(0,1fr) 6.5rem}.ses-row .ses-title{grid-column:1/-1}.ses-row .ses-date{grid-column:1}.ses-row .ses-status{grid-column:1/-1}.ses-row .ses-count{grid-column:2;grid-row:2}}
+@media (max-width:700px){.session-item>summary.ses-row{grid-template-columns:minmax(0,1fr) 6.5rem}.ses-row .ses-title{grid-column:1;grid-row:1}.ses-row .ses-count{grid-column:2;grid-row:1}.ses-row .ses-date{grid-column:1/-1;grid-row:2}.ses-row .ses-status{grid-column:1/-1;grid-row:3}.ses-row .ses-status:empty{display:none}}
 .head>.row{min-width:0;max-width:100%}

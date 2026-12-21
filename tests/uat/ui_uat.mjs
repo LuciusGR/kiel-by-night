@@ -2613,6 +2613,16 @@ T("U393", "Sessions", "1.77.2: Sessions-Liste mit festen, bündigen Spalten (Dat
   };
   await check('localStorage.setItem("kbn-board","1")'); return await openApp("player");
 });
+T("U394", "Navigation", "1.77.2: Board: Legende der Beziehungskarte im Kasten, kein leerer Hinweis-Kasten neben der Karte, Ziffern der Übersicht in Fließschrift statt Monospace, Aufklapper-Kopfzeilen ohne Mittelstellung", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "st", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(1200);
+  const m = await p.evaluate(() => { const lg = document.querySelector(".legend-fold"); const emptyBoxes = [...document.querySelectorAll("main .panel")].filter(e => e.offsetParent && e.getBoundingClientRect().height > 0 && !e.textContent.trim() && !e.querySelector("input,button,canvas,svg,img")).length; return { legend: lg ? getComputedStyle(lg).borderTopWidth : null, emptyBoxes }; });
+  assert.equal(m.legend, "1px", "Legende im Kasten"); assert.equal(m.emptyBoxes, 0, "leere Kästen");
+  await p.close();
+  const q = await openApp("st", "start", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await q.waitForTimeout(1200);
+  const f = await q.evaluate(() => [...document.querySelectorAll("#main .mono")].filter(e => e.offsetParent).map(e => getComputedStyle(e).fontFamily).filter(x => /mono/i.test(x)).length);
+  assert.equal(f, 0, "Monospace in der Übersicht"); return q;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
