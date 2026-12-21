@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.3 – 21.12.2026
+- **iPad-Prüfung der Board-Ansicht.** Alle Bereiche in Hoch und Quer (768×1024, 820×1180, 1024×768, 1180×820, 1366×1024), Spieler und Storyteller: kein seitliches Überlaufen, keine Konsolenfehler. Gefunden und behoben: Die Seitenleiste war im Querformat mit den Storyteller-Einträgen zu hoch, „Würfel“ und „Gruppe“ wurden abgeschnitten. Auf niedrigen Bildschirmen (bis 900 px Höhe) rückt die Leiste enger zusammen und das Ornament entfällt. Bei Fingerbedienung sind Kästchen (32 px) und Textknöpfe größer. Keine Datenbankänderung.
+
 ## 1.82.2 – 21.12.2026
 - **„Verknüpfung lösen“ fragt per Popup nach.** Das ✕ an Dokumenten und Bildern (Karteneinträge, Dokumentliste) löste die Verknüpfung bisher sofort; ein versehentlicher Klick ließ ein Bild am Eintrag verschwinden. Jetzt kommt wie bei jedem Löschen ein Bestätigungs-Popup. Keine Datenbankänderung.
 
