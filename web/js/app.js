@@ -57,13 +57,13 @@ function renderNav() {
   for (const [v, l] of items) {
     const prim = PRIMARY.includes(v);
     if (!prim) more.push([v, l]);
-    nav.append(h("button", { type: "button", class: prim ? null : "nav-more", "aria-current": isCur(v) ? "page" : null, onclick: () => go(v) }, l));
+    nav.append(h("button", { type: "button", class: prim ? null : "nav-more", "data-v": v, "aria-current": isCur(v) ? "page" : null, onclick: () => go(v) }, l));
   }
-  if (S.isST) nav.append(h("button", { type: "button", class: "st", "aria-current": ST_VIEWS.has(S.view) ? "page" : null, onclick: () => go("st") }, "Storyteller")); // Szenen und Spielabend gehören zum Storyteller-Bereich
+  if (S.isST) nav.append(h("button", { type: "button", class: "st", "data-v": "st", "aria-current": ST_VIEWS.has(S.view) ? "page" : null, onclick: () => go("st") }, "Storyteller")); // Szenen und Spielabend gehören zum Storyteller-Bereich
   // „Mehr“-Blatt: nur am Handy sichtbar (CSS). Die Reiter dahinter bleiben im DOM, damit Wischen und Tests weiter alle Bereiche erreichen.
   const sheet = document.getElementById("more-sheet");
   const moreActive = more.some(([v]) => isCur(v));
-  const mehrBtn = h("button", { type: "button", class: "nav-mehr" + (moreActive ? " active" : ""), "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "more-sheet", onclick: () => toggleMore() }, "Mehr");
+  const mehrBtn = h("button", { type: "button", class: "nav-mehr" + (moreActive ? " active" : ""), "data-v": "mehr", "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "more-sheet", onclick: () => toggleMore() }, "Mehr");
   nav.append(mehrBtn);
   if (sheet) { sheet.hidden = true; sheet.replaceChildren(...more.map(([v, l]) => h("button", { type: "button", "aria-current": isCur(v) ? "page" : null, onclick: () => { closeMore(); go(v); } }, l))); }
   // Am Handy scrollt die Reiterleiste seitlich: den aktuellen Reiter in die Mitte holen, Ränder mit Verlauf zeigen, dass es weitergeht
@@ -120,6 +120,18 @@ function fontPicker() {
   return h("label", { class: "hbtn theme-pick" }, "Schrift ", sel);
 }
 
+// Board-Ansicht (Test, seit 1.71.0): Übersicht als Kachel-Board, Seitenleiste am Desktop. Gilt nur in diesem Browser (kbn-board),
+// ausschalten stellt sofort den bisherigen Stand her; der bisherige Aufbau bleibt unverändert im Code.
+export const boardOn = () => document.documentElement.dataset.board === "1";
+function boardButton() {
+  return h("button", { class: "hbtn", type: "button", "data-board-toggle": boardOn() ? "on" : "off", title: "Testansicht: Übersicht als Board mit Seitenleiste. Gilt nur für diesen Browser.", onclick: () => {
+    const d = document.documentElement.dataset;
+    if (boardOn()) { delete d.board; store("kbn-board", null); toast("Board-Ansicht aus. Die bisherige Ansicht ist zurück."); }
+    else { d.board = "1"; store("kbn-board", "1"); toast("Board-Ansicht an (Test). Ausschalten im Menü."); }
+    closeWhoMenu(); renderWho(); renderNav(); go(S.view, S.arg, { replace: true });
+  } }, "Board-Ansicht (Test): " + (boardOn() ? "an" : "aus"));
+}
+
 // Konto-Knöpfe: am Desktop stehen sie nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
 function closeWhoMenu() {
   const who = document.getElementById("who"); if (!who) return;
@@ -138,7 +150,7 @@ function renderWho() {
   who.replaceChildren(toggle, h("div", { class: "who-items", id: "who-items" },
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
     h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
-    themeBtn, fontPicker(),
+    themeBtn, fontPicker(), boardButton(),
     appButtons(),
     h("button", { class: "hbtn", type: "button", "data-manual": "1", onclick: () => { closeWhoMenu(); go("manual"); } }, "Anleitung"),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
@@ -270,7 +282,8 @@ async function enterInner(user) {
   window.addEventListener("hashchange", syncFromHash);
   // Höhe der festen Kopfzeile für Sprungziele (scroll-margin) bereitstellen
   const top = document.querySelector("header.top");
-  const setTopH = () => document.documentElement.style.setProperty("--top-h", Math.round(top.getBoundingClientRect().height) + "px");
+  // In der Board-Ansicht steht die Kopfzeile am Desktop als feste Seitenleiste links: dann gibt es oben keinen Versatz
+  const setTopH = () => document.documentElement.style.setProperty("--top-h", (getComputedStyle(top).position === "fixed" ? 0 : Math.round(top.getBoundingClientRect().height)) + "px");
   setTopH(); try { new ResizeObserver(setTopH).observe(top); } catch (_) {}
   const nav = document.getElementById("nav");
   const tsForm = document.getElementById("top-search"), tsIn = document.getElementById("top-search-q");

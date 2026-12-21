@@ -429,6 +429,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **21.12.2026 (Version 1.71.0):** Board-Ansicht (Test): `web/css/board.css` (nur unter `html[data-board="1"]`), Schalter `boardButton()` in `app.js`, Speicher `kbn-board` im Browser (Kopf-Skript in `index.html`), Zweig `board` und `calendarBox()` in `views/overview.js`, Reiter tragen `data-v`; `--top-h` ist 0, wenn die Kopfzeile fest steht. Zurückbauen: diese Teile entfernen oder den Merge-Commit von 1.71.0 revertieren (Stand davor: `e37d4d4`). Tests U384, U385.
 - **20.12.2026 (Version 1.66.0):** Serverseitige Suche: Funktion `search_all` (Migration `20261220120000`), `search.js` ruft sie auf, Tests R601 bis R613, U267, R193 angepasst.
 - **20.12.2026 (Version 1.62.0):** Initiative-Reihenfolge im Spielabend (`play.js`, `web/js/initiative_logic.js`, Speicher `kbn-init:<Session>` im Browser des ST, keine Datenbankänderung), Test `tests/initiative_test.mjs`, Browser U377.
 - **20.12.2026 (Version 1.67.0):** Regelkarte im Spielabend: `rulescard.js`, `rules_logic.js`, `brain-proxy` v1.1 (`part: "rules"`), `brain-import` v1.1 (`rules`), Brain-Schema 1.7.0, Tests `rules_test.mjs`, F12 bis F15, F32 bis F34, U381. Keine Migration.

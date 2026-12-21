@@ -30,7 +30,9 @@ const KIND = { pool: "", reroll: " (Willenskraft-Neuwurf)", rouse: " (Rouse Chec
 // Ein Würfel im Protokoll: statt der Zahl das gewürfelte Symbol (wie auf dem 3D-Würfel), die Beschriftung nennt es in Worten.
 export const die = (v, cls, extra = "") => {
   const cap = dieCaption(cls, v), el = h("span", { class: "die " + cls + (v >= 6 ? " hit" : "") + (v === 10 ? " ten" : "") + (cls === "hunger" && v === 1 ? " one" : "") + extra, title: cap, role: "img", "aria-label": cap, "data-sym": symbolFor(cls, v) });
-  el.innerHTML = symbolSvg(symbolFor(cls, v)); // nur feste Zeichnungen aus dice_anim.js, nie Nutzereingaben
+  // Nur feste Zeichnungen aus dice_anim.js; als SVG-Dokument geparst statt per HTML-Einfügen (U158, seit 1.71.0)
+  const svg = symbolSvg(symbolFor(cls, v));
+  if (svg) el.append(document.importNode(new DOMParser().parseFromString(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "image/svg+xml").documentElement, true));
   return el;
 };
 
