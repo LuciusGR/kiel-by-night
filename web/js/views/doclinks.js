@@ -25,7 +25,7 @@ async function uploadImage(file, scope, key, label) {
 }
 
 export function docLinksBox(scope, key, label, canEdit, opts) {
-  const large = !!(opts && opts.large);
+  const large = !opts || opts.large !== false; // Vorschau in natürlichem Seitenverhältnis (seit 1.77.5), nicht mehr quadratisch zugeschnitten
   const box = h("div", { class: "stack", style: "width:100%", "data-doclinks": scope });
   async function draw() {
     const [l, d] = await Promise.all([sb.from("document_links").select("*").eq("scope", scope).eq("node_key", key), sb.from("documents").select("id, title, draft, storage_path, content_type")]);

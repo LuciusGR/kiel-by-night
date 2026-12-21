@@ -2583,6 +2583,7 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
   const d = (await db(p, "documents")).find(x => x.file_name === "aniq.png"); assert.ok(d, "Dokument fehlt"); assert.equal(d.content_type, "image/png"); assert.equal(d.draft, false); assert.equal(d.folder, "Karten-Bilder");
   const l = (await db(p, "document_links")).find(x => x.document_id === d.id); assert.equal(l.scope, "player"); assert.equal(l.label, "Prinz Aniq");
   assert.match(await p.locator("[data-doclinks=player]").innerText(), /Prinz Aniq · aniq/, "Eintrag fehlt in der Dokumentliste");
+  assert.equal(await p.locator("[data-doclinks=player] .doc-thumbs.doc-figures").count(), 1, "Vorschau nicht im natürlichen Seitenverhältnis (1.77.5)");
   return p;
 
 });
@@ -2654,7 +2655,7 @@ T("U397", "Charaktere", "1.77.5: Schnellleiste offen blendet die Statusleiste au
   assert.equal(await p.locator('[data-quick-boxes="Hunger"] span').count(), 5, "Hunger-Kästchen in der Schnellleiste");
   assert.ok((await p.locator("[data-quick-state]").evaluate(e => e.getBoundingClientRect().width)) <= 1, "Zustandstext nur für Screenreader"); return p;
 });
-T("U398", "Charaktere", "1.77.6: Keine Zahlen in den Überschriften von Zustand (Health, Willpower, Humanity) und auf den Kartenkacheln; Werte nur als Kästchen", async () => {
+T("U398", "Charaktere", "1.77.7: Keine Zahlen in den Überschriften von Zustand (Health, Willpower, Humanity) und auf den Kartenkacheln; Werte nur als Kästchen", async () => {
   const p = await openApp("st", "chars"); const kartenText = await p.locator(".pc").first().innerText(); assert.ok(!/(Health|Willpower|Hunger) \d/.test(kartenText), "Zahlen auf der Kartenkachel: " + kartenText);
   await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
   const hs = await p.locator('.sheet h4[data-max], .sheet h4[data-humanity]').allInnerTexts(); assert.ok(hs.length >= 3, "Überschriften fehlen"); assert.ok(hs.every(t => !/\d/.test(t)), "Zahl in Überschrift: " + hs); return p;
