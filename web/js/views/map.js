@@ -482,10 +482,27 @@ export function MapView(root, src) {
   }
   // Am Handy (einspaltig) erscheint das Detailfeld als Einblendung am unteren Rand über der Karte, mit "Schließen"
   const closeSheet = () => { sel = null; editing = null; resultsOn = false; if (cy) cy.elements().unselect(); highlight(); drawPanel(); };
+  // Blatt am Handy minimieren: am Griff nach unten wischen (oder tippen) klappt es auf einen schmalen Streifen, nach oben wischen holt es zurück.
+  // Auswahl und Hervorhebung auf der Karte bleiben dabei erhalten; eine neue Auswahl öffnet das Blatt wieder ganz.
+  let sheetMin = false, sheetKey = "";
+  function setSheetMin(on) { sheetMin = on; panel.classList.toggle("sheet-min", on); panel.querySelector(".sheet-grip")?.setAttribute("aria-expanded", String(!on)); if (!on) panel.scrollTop = 0; }
+  function sheetGrip() {
+    let y0 = null, moved = false;
+    const g = h("button", { class: "sheet-grip", type: "button", "aria-label": "Eintrag minimieren oder wieder öffnen", "aria-expanded": String(!sheetMin) }, h("span", { class: "grip-bar" }));
+    g.addEventListener("pointerdown", e => { y0 = e.clientY; moved = false; try { g.setPointerCapture(e.pointerId); } catch (_) {} });
+    g.addEventListener("pointermove", e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 24) { moved = true; setSheetMin(dy > 0); y0 = e.clientY; } });
+    const end = () => { y0 = null; };
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    g.addEventListener("click", () => { if (moved) { moved = false; return; } setSheetMin(!sheetMin); });
+    return g;
+  }
   function drawPanel() {
     panel.replaceChildren();
     const open = !!(editing || sel || (resultsOn && search.value.trim()));
-    panel.classList.toggle("sheet-open", open);
+    const key = open ? JSON.stringify([sel, editing && editing.kind, resultsOn]) : "";
+    if (key !== sheetKey) { sheetKey = key; sheetMin = false; }
+    panel.classList.toggle("sheet-open", open); panel.classList.toggle("sheet-min", open && sheetMin);
+    if (open) panel.append(sheetGrip());
     if (open) panel.append(h("button", { class: "btn small sheet-close", type: "button", onclick: closeSheet }, "Schließen"));
     if (editing) { panel.append(editing.kind === "node" ? nodeForm(editing.data) : edgeForm(editing.data)); return; }
     if (resultsOn && search.value.trim()) { panel.append(resultsView()); return; }

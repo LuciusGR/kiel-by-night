@@ -371,7 +371,7 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .toast-btn{background:none;border:1px solid currentColor;color:inherit;border-radius:var(--r);padding:4px 10px;cursor:pointer;font:inherit;min-height:32px}
 
 /* ---------- v1.15: Karte (Einblendung am Handy, Knotenliste, Bildvorschau) ---------- */
-.map-panel .sheet-close{display:none;align-self:flex-end}
+.map-panel .sheet-close,.map-panel .sheet-grip{display:none}.map-panel .sheet-close{align-self:flex-end}
 .node-list{margin-top:10px}
 .node-list summary{color:var(--muted)}
 .doc-thumbs:empty{display:none}
@@ -381,6 +381,10 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 @media (max-width:900px){
   .map-panel.sheet-open{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:58vh;overflow:auto;background:var(--paper);border-top:2px solid var(--line2);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 32px rgba(0,0,0,.28)}
   .map-panel.sheet-open .sheet-close{display:inline-flex}
+  .map-panel.sheet-open .sheet-grip{display:flex;justify-content:center;align-items:center;position:sticky;top:-10px;z-index:1;width:100%;height:28px;margin:-10px 0 4px;padding:0;border:0;background:var(--paper);touch-action:none;cursor:grab}
+  .sheet-grip .grip-bar{width:44px;height:5px;border-radius:3px;background:var(--line2)}
+  .map-panel.sheet-open.sheet-min,.map-grid.map-full .map-panel.sheet-open.sheet-min{max-height:none;height:auto;overflow:hidden;padding-bottom:calc(0px + env(safe-area-inset-bottom,0px))}
+  .map-panel.sheet-min>:not(.sheet-grip){display:none}
 }
 
 /* ---------- v1.15: Storyteller (Reiter, Spielabend, Szenen ziehen) ---------- */

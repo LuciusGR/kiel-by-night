@@ -2530,6 +2530,22 @@ T("U387", "Karten", "1.72.2: Vollbild am Handy: Suche öffnet das Detailfeld als
   assert.ok(r, "Detailfeld nicht offen"); assert.ok(r.h <= r.vh * 0.6, "Blatt zu hoch " + r.h + " von " + r.vh); assert.ok(r.st > 0, "Blatt nicht scrollbar");
   return p;
 });
+T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimieren und wieder öffnen, Auswahl bleibt; neue Auswahl öffnet es wieder", async () => {
+  const p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 2500 });
+  await p.locator("#map-search").fill("a"); await p.waitForTimeout(500);
+  const H = () => p.evaluate(() => document.querySelector(".map-panel").getBoundingClientRect().height);
+  const grip = p.locator(".map-panel.sheet-open .sheet-grip"); assert.equal(await grip.count(), 1, "Griff fehlt");
+  const h0 = await H(); const b = await grip.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const h1 = await H(); assert.ok(h1 < 60 && h1 < h0, "Blatt nicht minimiert " + h0 + " -> " + h1);
+  assert.equal(await p.locator("#map-search").inputValue(), "a", "Suche verloren");
+  const b2 = await grip.boundingBox(); const y2 = b2.y + b2.height / 2;
+  await p.mouse.move(x, y2); await p.mouse.down(); await p.mouse.move(x, y2 - 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(200);
+  const h2 = await H(); assert.ok(h2 > 150, "Blatt nicht wieder offen " + h2);
+  await grip.click(); await p.waitForTimeout(150); assert.ok(await H() < 60, "Tippen minimiert nicht");
+  await grip.click(); await p.waitForTimeout(150); assert.ok(await H() > 150, "Tippen öffnet nicht");
+  return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

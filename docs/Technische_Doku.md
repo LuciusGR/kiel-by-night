@@ -429,6 +429,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **21.12.2026 (Version 1.73.0):** Karte: `sheetGrip()`/`setSheetMin()` in `map.js` (Pointer-Ereignisse am Griff, Schwelle 24 px, Klick schaltet um), Klasse `sheet-min` und `.sheet-grip` in `theme.css` (nur bis 900 px).
 - **21.12.2026 (Version 1.72.2):** Vollbildkarte: `.map-full .map-panel` mit `max-height:100%`, `overflow-y:auto`; schmal `.sheet-open` wieder 58vh (`theme.css`).
 - **21.12.2026 (Version 1.72.1):** Kartenvollbild: `.legend-float` (absolut unten links in der Kartenspalte, standardmäßig zu), Filter-Chips `nowrap` mit Seitwärtsscroll (`theme.css`, `map.js` `setFull`).
 - **21.12.2026 (Version 1.72.0):** Board auf allen Seiten: `web/js/board_fold.js` (`mountFold()` in `app.js`, MutationObserver auf `<main>`, erfasst `.tile` und `.panel` mit Überschrift h2 bis h4 unter den ersten drei Kindern; Zustand `kbn-fold` im Browser), Kachel-Überschriften `.tile-title` in `overview.js`, Klasse `expl` für Erklärtexte, die das Board ausblendet. Test U386.
