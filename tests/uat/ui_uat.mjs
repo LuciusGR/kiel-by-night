@@ -306,20 +306,20 @@ T("U33", "Charaktere", "Hunger setzen speichert automatisch (Status Ungespeicher
 });
 T("U34", "Charaktere", "Stamina 5 ergibt Health (8)", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  await p.locator('button[aria-label="Stamina: 5 Punkte"]').click(); assert.ok(await p.locator("h4", { hasText: "Health (8)" }).count()); return p;
+  await p.locator('button[aria-label="Stamina: 5 Punkte"]').click(); assert.ok(await p.locator('h4[data-max="8"]').count()); return p;
 });
 T("U35", "Charaktere", "Willpower = Composure + Resolve", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   await p.locator('button[aria-label="Composure: 3 Punkte"]').click(); await p.locator('button[aria-label="Resolve: 2 Punkte"]').click();
-  assert.ok(await p.locator("h4", { hasText: "Willpower (5)" }).count()); return p;
+  assert.ok(await p.locator('h4[data-max="5"]', { hasText: "Willpower" }).count()); return p;
 });
 T("U36", "Charaktere", "Stains: Stain + zählt hoch, Humanity-Kästchen wechseln auf Stain", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   await p.getByRole("button", { name: "Stain +" }).click(); await p.getByRole("button", { name: "Stain +" }).click();
-  assert.ok(await p.locator("h4", { hasText: "Humanity 7 · Stains 2" }).count());
+  assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count());
   assert.equal(await p.locator('button.hum[aria-label^="Humanity"]').count(), 7); assert.equal(await p.locator('button.stain[aria-label^="Humanity"]').count(), 2);
   await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click();
-  assert.ok(await p.locator("h4", { hasText: "Stains 0" }).count(), "Stains nicht unter 0"); return p;
+  assert.ok(await p.locator('h4[data-stains="0"]').count(), "Stains nicht unter 0"); return p;
 });
 T("U37", "Charaktere", "Health-Kästchen wechseln leer → oberflächlich → schwer → leer", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
@@ -2309,7 +2309,7 @@ T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellle
   await p.waitForTimeout(300); assert.ok(!(await p.evaluate(() => localStorage.getItem("kbn-fold"))).includes("Attribute"), "Wahl im Speicher"); await p.goto("https://kbn.test/#chars"); await p.waitForTimeout(500); await p.locator("button.pc").first().click(); await p.waitForTimeout(500); assert.equal(await open("Attribute"), true, "Wahl bleibt");
   const nav = await p.locator("nav.tabs").evaluate(e => { const r = e.getBoundingClientRect(); return { b: Math.round(r.bottom), h: innerHeight, pos: getComputedStyle(e).position }; });
   assert.equal(nav.pos, "fixed"); assert.ok(Math.abs(nav.b - nav.h) <= 1, "Reiterleiste unten: " + JSON.stringify(nav));
-  await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); assert.match(await p.locator(".pc").first().innerText(), /willpower \d+\/\d+/i);
+  await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); { const kt = await p.locator(".pc").first().innerText(); assert.match(kt, /willpower/i); assert.doesNotMatch(kt, /willpower \d/i, "Karten ohne Zahlen seit 1.77.6"); }
   await p.goto("https://kbn.test/#st"); await p.waitForTimeout(500); await p.goto("https://kbn.test/#map"); await p.waitForTimeout(900);
   assert.equal(await p.locator("details.legend-fold").evaluate(e => e.open), false, "Legende am Handy zu");
   await p.goto("https://kbn.test/#play"); await p.waitForTimeout(1200);
@@ -2654,6 +2654,11 @@ T("U397", "Charaktere", "1.77.5: Schnellleiste offen blendet die Statusleiste au
   await det.locator(":scope > summary").click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('[data-quick-boxes="Hunger"] span').count(), 5, "Hunger-Kästchen in der Schnellleiste");
   assert.ok((await p.locator("[data-quick-state]").evaluate(e => e.getBoundingClientRect().width)) <= 1, "Zustandstext nur für Screenreader"); return p;
+});
+T("U398", "Charaktere", "1.77.7: Keine Zahlen in den Überschriften von Zustand (Health, Willpower, Humanity) und auf den Kartenkacheln; Werte nur als Kästchen", async () => {
+  const p = await openApp("st", "chars"); const kartenText = await p.locator(".pc").first().innerText(); assert.ok(!/(Health|Willpower|Hunger) \d/.test(kartenText), "Zahlen auf der Kartenkachel: " + kartenText);
+  await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  const hs = await p.locator('.sheet h4[data-max], .sheet h4[data-humanity]').allInnerTexts(); assert.ok(hs.length >= 3, "Überschriften fehlen"); assert.ok(hs.every(t => !/\d/.test(t)), "Zahl in Überschrift: " + hs); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 

@@ -57,8 +57,8 @@ export function pcCard(c) {
     h("div", { class: "pc-title" }, portraitImg(sh.portrait, "avatar"), h("h3", {}, c.name || "Unbenannt")),
     h("div", { class: "row", style: "gap:16px" },
       h("div", {}, h("div", { class: "eyebrow" }, "Hunger"), staticBoxes(5, i => i < sh.hunger ? "hunger" : "")),
-      h("div", {}, h("div", { class: "eyebrow" }, "Health " + free(sh.health, hmax) + "/" + hmax), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; })),
-      wmax ? h("div", {}, h("div", { class: "eyebrow" }, "Willpower " + free(sh.wp, wmax) + "/" + wmax), staticBoxes(wmax, i => { const v = (sh.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null));
+      h("div", {}, h("div", { class: "eyebrow", title: "Health " + free(sh.health, hmax) + " von " + hmax }, "Health"), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; })),
+      wmax ? h("div", {}, h("div", { class: "eyebrow", title: "Willpower " + free(sh.wp, wmax) + " von " + wmax }, "Willpower"), staticBoxes(wmax, i => { const v = (sh.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null));
 }
 
 const STATUS_LABEL = { draft: "Entwurf", submitted: "Zur Prüfung eingereicht", approved: "Freigegeben" };
@@ -393,8 +393,8 @@ function sheetUI(data, s, ed, save, redraw) {
   const xpText = () => "XP frei: " + (s.xpTotal - s.xpSpent), xpFree = h("div", { class: "mono muted" }, xpText());
   const num = (label, key, min, max) => { const id = "n-" + key; return h("div", { class: "field", style: "flex:0 1 110px" }, h("label", { for: id }, label), h("input", { type: "number", id, min, max, value: s[key], disabled: ed ? null : true, onchange: e => { e.target.value = s[key]; }, oninput: e => { s[key] = Math.max(min, Math.min(max, Number(e.target.value) || 0)); xpFree.textContent = xpText(); save(); } })); };
   out.append(h("div", { class: "grid3", "data-sec": "Zustand" },
-    h("div", { class: "panel stack" }, h("h4", {}, "Health (" + hmax + ")"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", {}, "Willpower (" + wmax + ")"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
-    h("div", { class: "panel stack" }, h("h4", {}, "Humanity " + s.humanity + " · Stains " + s.stains), hum,
+    h("div", { class: "panel stack" }, h("h4", { "data-max": String(hmax) }, "Health"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", { "data-max": String(wmax) }, "Willpower"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
+    h("div", { class: "panel stack" }, h("h4", { "data-humanity": String(s.humanity), "data-stains": String(s.stains) }, "Humanity · Stains"), hum,
       h("div", { class: "row" }, h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.max(0, s.stains - 1)) }, "Stain −"), h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.min(10, s.stains + 1)) }, "Stain +")),
       h("h4", {}, "Hunger"), hung),
     h("div", { class: "panel stack" }, h("div", { class: "row" }, num("Blood Potency", "bp", 0, 10), num("XP gesamt", "xpTotal", 0, 9999), num("XP ausgegeben", "xpSpent", 0, 9999)),

@@ -81,7 +81,7 @@ registerView("play", async m => {
             h("span", { class: "eyebrow" }, "Hunger"), h("span", { class: "boxes" }, ...Array.from({ length: 5 }, (_, i) => h("button", { type: "button", class: i < s.hunger ? "hunger" : "", "aria-label": c.name + ": Hunger " + (i + 1), onclick: () => patchSheet(c.id, sh => { sh.hunger = sh.hunger === i + 1 ? i : i + 1; }) }))),
             h("span", { class: "eyebrow" }, "Health"), track(s.health, hmax, "health", "Health"),
             h("span", { class: "eyebrow" }, "Willpower"), track(s.wp, wmax, "wp", "Willpower"),
-            h("span", { class: "eyebrow" }, "Humanity"), h("span", { class: "mono" }, s.humanity + (s.stains ? " · " + s.stains + " Stains" : ""))));
+            h("span", { class: "eyebrow" }, "Humanity"), h("span", { class: "boxes", role: "img", "aria-label": "Humanity " + s.humanity + (s.stains ? ", " + s.stains + " Stains" : "") }, ...Array.from({ length: 10 }, (_, i) => h("span", { class: i < s.humanity ? "hum" : (i >= 10 - (s.stains || 0) ? "stain" : "") })))));
       }),
       h("p", { class: "muted expl", style: "font-size:.84rem" }, "Klick ändert den Bogen sofort: Hunger setzen, Health und Willpower leer → oberflächlich → schwer."));
   }
