@@ -1,6 +1,6 @@
 // Charakter-Creator: Regelprüfung und Bogenableitung nach V5 (web/js/creator_logic.js). Aufruf: node tests/creator_test.mjs
 import assert from "node:assert/strict";
-import { defaultCreation, buildSheet, validate, normCreation, finalDisciplines, gensFor, predatorMerits, ATTRS, SKILL_LIST } from "../web/js/creator_logic.js";
+import { checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible, defaultCreation, buildSheet, validate, normCreation, finalDisciplines, gensFor, predatorMerits, ATTRS, SKILL_LIST } from "../web/js/creator_logic.js";
 import { CLANS, CLAN_VARIANTS, PREDATORS, ADVANTAGES, LORESHEETS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, RITUALS_L1, PATHS, THIN_MERITS, THIN_FLAWS } from "../web/js/rules_v5.js";
 
 const THIN = () => "Thin-Blood";
@@ -258,5 +258,28 @@ T("Regeldaten (Ergänzungsbände): Amalgam-, Zeremonie- und Formel-Verweise sind
   for (const p of PREDATORS) { for (const d of p.discs) assert.ok(DISCIPLINES[d], p.name); for (const [sk] of p.specs) assert.ok(SKILL_LIST.includes(sk), p.name + " " + sk); if (p.only) for (const v of Object.values(p.only)) assert.ok(Array.isArray(v), p.name); }
   for (const a of ADVANTAGES) assert.ok(a.dots[0] >= 1 && a.dots[1] <= 5 && a.dots[0] <= a.dots[1], a.name);
 });
+
+T("Sofortprüfung Attribute: zweites 4 und viertes 3 werden blockiert, 1 ist immer frei", () => {
+  const c = good();
+  assert.match(checkAttrChange(c.attr, "Dexterity", 4), /Nur ein Attribut darf 4 Punkte haben.*Strength/);
+  assert.equal(checkAttrChange(c.attr, "Strength", 4), "", "eigener Wert zählt nicht");
+  assert.match(checkAttrChange(c.attr, "Manipulation", 3), /Höchstens 3 Attribute dürfen 3 Punkte/);
+  assert.equal(checkAttrChange(c.attr, "Manipulation", 1), ""); assert.match(checkAttrChange(c.attr, "Manipulation", 5), /zwischen 1 und 4/);
+  assert.equal(checkAttrChange(defaultCreation().attr, "Strength", 4), "");
+});
+T("Sofortprüfung Fertigkeiten: Verteilung begrenzt Anzahl und Stufen", () => {
+  const c = good(); c.skillDist = "jack";
+  assert.match(checkSkillChange(c, "Stealth", 4), /keine Fertigkeit mit 4 Punkten/);
+  assert.match(checkSkillChange(c, "Stealth", 3), /nur eine Fertigkeit 3 Punkte/);
+  assert.equal(checkSkillChange(c, "Stealth", 0), "");
+  c.skillDist = "balanced"; assert.equal(checkSkillChange(c, "Medicine", 3), ""); assert.match(checkSkillChange(c, "Stealth", 3), /höchstens 3 Fertigkeiten/);
+});
+T("Sofortprüfung Vorteile: Budget 7 und 2 wird beim Hinzufügen blockiert", () => {
+  const c = good();
+  assert.match(checkAdvAdd(c, { kind: "Hintergrund", name: "Haven", dots: 3 }), /höchstens 7 Punkte, mit „Haven“ wären es 10/);
+  c.adv = []; assert.equal(checkAdvAdd(c, { kind: "Hintergrund", name: "Haven", dots: 2 }), "");
+  assert.match(checkAdvAdd(c, { kind: "Nachteil", name: "Enemy", dots: 3 }), /höchstens 2 Punkte/);
+});
+T("Path of Enlightenment: nur ST sieht ihn, solange PATH_FOR_PLAYERS aus ist", () => { assert.equal(pathVisible(true), true); assert.equal(pathVisible(false), false); });
 
 console.log("\n" + n + " Fälle bestanden");

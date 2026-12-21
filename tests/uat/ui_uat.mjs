@@ -79,7 +79,7 @@ async function openApp(role, hash = "start", o = {}) {
   // Abschnitte einer Session sind seit 1.16.0 anfangs zugeklappt. Die älteren Tests prüfen den Inhalt der Abschnitte und klappen sie
   // deshalb automatisch auf; nur mit o.entries bleibt die Voreinstellung der Seite stehen (Tests U291 und U292).
   if (!o.entries) await page.addInitScript(() => { new MutationObserver(() => document.querySelectorAll("details.entry:not([open]):not([data-auto])").forEach(d => { d.dataset.auto = "1"; d.open = true; })).observe(document, { childList: true, subtree: true }); });
-  // Seit 1.81.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
+  // Seit 1.82.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
   // Board-Tests geben o.board an (oder setzen wie früher kbn-board in o.init).
   if (!o.board && !/kbn-board/.test(o.init || "")) await page.addInitScript(() => { try { localStorage.setItem("kbn-legacy", "1"); } catch (_) {} });
   await page.addInitScript(([r, lo, mode, extra, keepStyle]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (mode) window.__NOTION_MODE = mode; if (!keepStyle) try { localStorage.setItem("kbn-style", "classic"); } catch (_) {} if (extra) eval(extra); }, [role, !!o.loggedOut, o.notion || null, o.init || null, !!o.defaultStyle]);
@@ -1807,7 +1807,7 @@ T("U296", "Creator", "Attribute und Fertigkeiten: Zähler zeigen Soll und Ist, F
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="2"]').click();
   assert.match(await p.locator("[data-counter]").innerText(), /•••• × 1 : 0[\s\S]*••• × 3 : 0[\s\S]*•• × 4 : 0[\s\S]*• × 1 : 9/, "alle Attribute starten bei 1");
   await dotBtn(p, "Strength", 4); assert.equal(await p.locator('[data-counter] [data-pts="4"]').getAttribute("class"), "chip done");
-  await dotBtn(p, "Dexterity", 4); assert.match(await p.locator('[data-counter] [data-pts="4"]').getAttribute("class"), /over/);
+  await dotBtn(p, "Dexterity", 4); assert.equal(await p.locator('[data-counter] [data-pts="4"]').getAttribute("class"), "chip done", "zweites 4 wird seit 1.80.0 blockiert");
   await p.locator('[data-step-btn="3"]').click(); assert.equal(await p.locator("#cr-spec-Science").isDisabled(), true); await dotBtn(p, "Science", 2); assert.equal(await p.locator("#cr-spec-Science").isDisabled(), false);
   await p.locator('[data-v="specialist"]').click(); assert.match(await p.locator("[data-counter]").innerText(), /•••• × 1[\s\S]*••• × 3[\s\S]*•• × 3[\s\S]*• × 3/); return p;
 });
@@ -1831,8 +1831,7 @@ T("U299", "Creator", "Vorteile: Budget 7 und 2 wird gezählt, Überschreiten ist
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="7"]').click();
   assert.match(await p.locator("[data-budget]").innerText(), /0 \/ 7[\s\S]*0 \/ 2/);
   await p.selectOption("#cr-advname", "Resources"); await p.selectOption("#cr-advdots", "5"); await p.locator("[data-add-adv]").click(); await p.selectOption("#cr-advname", "Contacts"); await p.selectOption("#cr-advdots", "3"); await p.locator("[data-add-adv]").click();
-  assert.match(await p.locator("[data-budget]").innerText(), /8 \/ 7/); assert.match(await p.locator("[data-step-problems]").innerText(), /8 Punkte ausgegeben, erlaubt sind 7/);
-  await p.locator('[data-adv="1"] [aria-label="Contacts entfernen"]').click(); assert.match(await p.locator("[data-budget]").innerText(), /5 \/ 7/);
+  assert.match(await p.locator("[data-budget]").innerText(), /5 \/ 7/, "Überschreiten wird seit 1.80.0 blockiert"); assert.equal(await p.locator("[data-adv]").count(), 1);
   await p.locator("details.panel summary").click(); await p.fill("#cr-cadvname", "Loresheet: Die Schule"); await p.selectOption("#cr-cadvkind", "Vorteil"); await p.selectOption("#cr-cadvdots", "2"); await p.locator("[data-add-custom]").click();
   assert.match(await p.locator("[data-budget]").innerText(), /7 \/ 7/); assert.equal(await p.locator("[data-adv]").count(), 2); return p;
 });
@@ -2057,17 +2056,14 @@ T("U316", "Creator", "Regelbücher: 17 Clans, Hecata zeigt Oblivion, Bane und Va
   assert.match(await p.locator("[data-step-problems]").innerText(), /Arms of Ahriman ist eine Amalgam-Kraft und braucht Potence 2/);
   await p.selectOption("#cr-pw-Oblivion2", "Shadow Cast"); assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Amalgam/); return p;
 });
-T("U317", "Creator", "Regelbücher: Sabbat-Jäger-Typen nur mit Sekte Sabbat, Reclaimer mit festem Punkt und Folgen, Path of Enlightenment mit Pfad-Conviction", async () => {
+T("U317", "Creator", "Regelbücher: Sabbat-Jäger-Typen nur mit Sekte Sabbat, Reclaimer mit festem Punkt und Folgen; Path of Enlightenment für Spieler ausgeblendet", async () => {
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Tremere"]').click();
   await p.locator('[data-step-btn="5"]').click(); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="reclaimer"]').isDisabled(), true, "ohne Sabbat gesperrt"); assert.equal(await p.locator('#lbl-cr-pred + div [data-v="trapdoor"]').isDisabled(), false);
   await p.locator('[data-step-btn="1"]').click(); await p.selectOption("#cr-sect", "Sabbat"); await p.locator('[data-step-btn="5"]').click();
   assert.equal(await p.locator('#lbl-cr-pred + div [data-v="reclaimer"]').isDisabled(), false); await p.locator('[data-v="reclaimer"]').click();
   const eff = await p.locator("[data-pred-effects]").innerText(); assert.match(eff, /-2 Humanity/); assert.match(eff, /\+1 Blood Potency/); assert.match(eff, /\+1 Blood Sorcery/); assert.match(eff, /Sweet Tooth/);
   await p.locator('[data-v="trapdoor"]').click(); assert.equal(await p.locator("#lbl-cr-palt2").count(), 1, "zweite Wahlgruppe bei Trapdoor"); assert.equal(await p.locator("#lbl-cr-palt").count(), 1);
-  await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 1); await p.selectOption("#cr-path", "Path of Caine"); await p.locator("#cr-cv0").fill("Der Pfad ist alles"); await p.locator("#cr-ts0").fill("Ritual der Asche");
-  assert.match(await p.locator("[data-step-problems]").innerText(), /mindestens eine Conviction zum Pfad/); await p.locator("#cr-cvpath0").check();
-  assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Pfad/);
-  await p.locator('[data-step-btn="1"]').click(); await p.selectOption("#cr-sect", "Camarilla"); await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 0, "Pfad nur bei Sabbat"); return p;
+  await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 0, "Path of Enlightenment ist für Spieler ausgeblendet (seit 1.81.0)"); assert.equal(await p.locator("#cr-path").count(), 0); return p;
 });
 T("U318", "Creator", "Regelbücher: Loresheets als eigene Art, nur eine pro Charakter; Caitiff-Vorteile nur für Caitiff; Ritae nur Sabbat", async () => {
   const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Tremere"]').click(); await p.locator('[data-step-btn="7"]').click();
@@ -2481,7 +2477,7 @@ T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Re
 });
 // ---------- Board-Ansicht (Test, 1.71.0) ----------
 const shot = async (p, name) => { if (process.env.KBN_SHOT) await p.screenshot({ path: path.join(process.env.KBN_SHOT, name + ".png"), fullPage: true }); };
-T("U384", "Navigation", "1.81.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
+T("U384", "Navigation", "1.82.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
   const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", board: true });
   assert.ok(await p.locator("[data-board]").count(), "Standard: Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
   assert.deepEqual(await p.locator("[data-tile]").evaluateAll(e => e.map(x => x.dataset.tile)), ["hero", "cal", "cot", "recap", "feed"], "Spieler: ohne Offene Punkte");
@@ -2688,6 +2684,28 @@ T("U400", "Charaktere", "1.78.1: Zustand ist eine einzige Karte mit allen Gruppe
   const sec = p.locator('.sheet [data-sec="Zustand"]'); assert.equal(await sec.count(), 1);
   assert.equal(await sec.locator(".zs-group .panel").count(), 0, "keine inneren Karten"); assert.equal(await sec.locator(".zs-group").count(), 3); assert.equal(await sec.locator("#n-xpTotal").count(), 0, "XP gehört in den XP-Reiter"); assert.equal(await p.locator('.sheet [data-sec="XP"] #n-xpTotal').count(), 1);
   for (const s of ['h4[data-max]', 'h4[data-humanity]', '#n-bp']) assert.equal(await sec.locator(s).count() >= 1, true, s); return p;
+});
+T("U401", "Creator", "1.81.0: Path of Enlightenment nur für den Storyteller sichtbar; mit Pfad-Conviction wie bisher", async () => {
+  const p = await openApp("st", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400);
+  await p.locator('[data-step-btn="1"]').click(); await p.locator('.clans [data-v="Tremere"]').click(); await p.selectOption("#cr-sect", "Sabbat");
+  await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 1); await p.selectOption("#cr-path", "Path of Caine"); await p.locator("#cr-cv0").fill("Der Pfad ist alles"); await p.locator("#cr-ts0").fill("Ritual der Asche");
+  assert.match(await p.locator("[data-step-problems]").innerText(), /mindestens eine Conviction zum Pfad/); await p.locator("#cr-cvpath0").check();
+  assert.doesNotMatch(await p.locator("[data-step-problems]").innerText().catch(() => ""), /Pfad/);
+  await p.locator('[data-step-btn="1"]').click(); await p.selectOption("#cr-sect", "Camarilla"); await p.locator('[data-step-btn="6"]').click(); assert.equal(await p.locator("[data-path]").count(), 0, "Pfad nur bei Sabbat"); return p;
+});
+T("U402", "Creator", "1.81.0: Punktverteilung wird sofort geprüft: zweites Attribut mit 4, zu viele Fertigkeiten einer Stufe und zu hohes Vorteil-Budget werden mit Hinweis blockiert", async () => {
+  const p = await openApp("player", "chars"); await p.locator("[data-create]").click(); await p.waitForTimeout(400); await p.locator('[data-step-btn="2"]').click();
+  await dotBtn(p, "Strength", 4); await dotBtn(p, "Dexterity", 4);
+  assert.match(await p.locator(".toast.bad").last().innerText(), /Nur ein Attribut darf 4 Punkte haben[\s\S]*Strength/);
+  assert.equal(await p.locator('button[aria-label="Dexterity: 4 Punkte"]').evaluate(b => b.classList.contains("on")), false, "Dexterity bleibt unverändert");
+  await dotBtn(p, "Dexterity", 3); await dotBtn(p, "Stamina", 3); await dotBtn(p, "Charisma", 3); await dotBtn(p, "Manipulation", 3);
+  assert.match(await p.locator(".toast.bad").last().innerText(), /Höchstens 3 Attribute dürfen 3 Punkte/);
+  await next(p); await p.locator('[data-v="jack"]').click(); await dotBtn(p, "Medicine", 3); await dotBtn(p, "Science", 3);
+  assert.match(await p.locator(".toast.bad").last().innerText(), /nur eine Fertigkeit 3 Punkte/); await dotBtn(p, "Science", 4);
+  assert.match(await p.locator(".toast.bad").last().innerText(), /keine Fertigkeit mit 4 Punkten/);
+  await p.locator('[data-step-btn="7"]').click(); await p.selectOption("#cr-advname", "Resources"); await p.selectOption("#cr-advdots", "5"); await p.locator("[data-add-adv]").click();
+  await p.selectOption("#cr-advname", "Haven"); await p.selectOption("#cr-advdots", "3"); await p.locator("[data-add-adv]").click();
+  assert.match(await p.locator(".toast.bad").last().innerText(), /höchstens 7 Punkte, mit „Haven“ wären es 8/); assert.equal(await p.locator("[data-adv]").count(), 1); return p;
 });
 T("U399", "Charaktere", "1.78.0: XP-Abbuchung: Steigerung kostet XP (Attribut neue Stufe x 5), Übernehmen bucht ab, nie ins Negative, Senken unter den gebuchten Stand geht nicht, Verlassen mit offener Buchung fragt nach, ST-Schalter gibt die Bearbeitung ohne XP frei", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);

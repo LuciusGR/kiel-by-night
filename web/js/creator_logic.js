@@ -104,6 +104,45 @@ export function predatorMerits(c) {
   return out;
 }
 
+// ---------- Sofortprüfung bei der Eingabe ----------
+// Pfade der Erleuchtung (Path of Enlightenment) sehen vorerst nur Storyteller. Auf true setzen, sobald Sabbat-Charaktere gebaut werden.
+export const PATH_FOR_PLAYERS = false;
+export const pathVisible = isST => !!isST || PATH_FOR_PLAYERS;
+
+const dotsTxt = n => "•".repeat(n);
+// Zählt, wie oft ein Punktwert unter den Werten vorkommt (ohne den Eintrag `skip`)
+const countOthers = (vals, v) => vals.filter(x => x === v).length;
+// Prüft, ob ein Attribut auf den neuen Wert gesetzt werden darf. Liefert "" (erlaubt) oder den Hinweis, warum nicht.
+export function checkAttrChange(attr, name, v) {
+  if (v < 1 || v > 4) return "Attribute liegen zwischen 1 und 4 Punkten.";
+  if (v === 1) return "";
+  const dist = ATTR_DIST.find(d => d[0] === v); if (!dist) return "";
+  const others = Object.entries(attr).filter(([k]) => k !== name).map(([, x]) => x), have = countOthers(others, v);
+  if (have >= dist[1]) {
+    const who = Object.entries(attr).filter(([k, x]) => k !== name && x === v).map(([k]) => k).join(", ");
+    return "Nicht möglich: " + (dist[1] === 1 ? "Nur ein Attribut darf " : "Höchstens " + dist[1] + " Attribute dürfen ") + v + " Punkte haben (" + dotsTxt(v) + "), vergeben ist es schon an " + who + ". Senke dort zuerst einen Punkt.";
+  }
+  return "";
+}
+// Dasselbe für Fertigkeiten, abhängig von der gewählten Verteilung
+export function checkSkillChange(c, name, v) {
+  if (v < 0 || v > 4) return "Fertigkeiten liegen zwischen 0 und 4 Punkten.";
+  if (v === 0) return "";
+  const sd = SKILL_DISTS.find(d => d.id === c.skillDist); if (!sd) return "Wähle zuerst eine Verteilung der Fertigkeiten.";
+  const dist = sd.dist.find(d => d[0] === v);
+  if (!dist) return "Nicht möglich: In der Verteilung „" + sd.label + "“ gibt es keine Fertigkeit mit " + v + " Punkten (" + sd.text + ")";
+  const others = SKILL_LIST.filter(k => k !== name).map(k => c.skills[k].v | 0);
+  if (countOthers(others, v) >= dist[1]) return "Nicht möglich: In der Verteilung „" + sd.label + "“ " + (dist[1] === 1 ? "darf nur eine Fertigkeit " : "dürfen höchstens " + dist[1] + " Fertigkeiten ") + v + " Punkte haben (" + dotsTxt(v) + "). Senke zuerst eine andere.";
+  return "";
+}
+// Prüft, ob ein Vorteil, Hintergrund oder Nachteil das Budget sprengt. `e` = { kind, name, dots }
+export function checkAdvAdd(raw, e) {
+  const c = normCreation(raw), b = validate(c).budget, d = e.dots | 0;
+  if (e.kind === "Nachteil") { if (b.flawTaken + d > b.flaw) return "Nicht möglich: Nachteile haben höchstens " + b.flaw + " Punkte, mit „" + e.name + "“ wären es " + (b.flawTaken + d) + "."; }
+  else if (b.advSpent + d > b.adv) return "Nicht möglich: Vorteile und Hintergründe haben höchstens " + b.adv + " Punkte, mit „" + e.name + "“ wären es " + (b.advSpent + d) + ".";
+  return "";
+}
+
 // ---------- Bogen ableiten ----------
 export function buildSheet(raw) {
   const c = normCreation(raw), era = eraOf(c), p = predOf(c), sheet = {};

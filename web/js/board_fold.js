@@ -1,4 +1,4 @@
-// Kiel by Night · Board-Ansicht (Standard seit 1.81.0): Kacheln und Panels per Klick auf die Überschrift einklappen (seit 1.72.0)
+// Kiel by Night · Board-Ansicht (Standard seit 1.82.0): Kacheln und Panels per Klick auf die Überschrift einklappen (seit 1.72.0)
 // Wirkt nur mit html[data-board="1"]. Erfasst jede Kachel (.tile) und jedes Panel (.panel) in <main>, dessen Überschrift (h2 bis h4)
 // unter den ersten drei Kindern steht. Der Zustand liegt je Bereich und Überschrift in diesem Browser (kbn-fold).
 const KEY = "kbn-fold";

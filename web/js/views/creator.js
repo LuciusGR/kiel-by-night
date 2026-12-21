@@ -11,6 +11,7 @@ import {
 import {
   STEPS, ATTRS, SKILL_LIST, DEFAULT_NAME, defaultCreation, normCreation, buildSheet, validate, isThin, eraOf, predOf, gensFor, allowedDisciplines,
   finalDisciplines, predatorDisc, predatorDiscs, predatorMerits, requiredSpecs, clanName, advBlock, hasThinMerit,
+  checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible,
 } from "../creator_logic.js";
 
 // Neuen Entwurf anlegen (Besitzer = angemeldete Person). Liefert die Id.
@@ -86,6 +87,8 @@ registerView("create", async m => {
   const select = (id2, opts, value, onchange) => { const s = h("select", { id: id2, onchange: e => onchange(e.target.value) }, ...opts.map(([v, l]) => h("option", { value: v, selected: v === value ? true : null }, l))); return s; };
   const choose = (opts, value, onpick, cls) => h("div", { class: "toggle wrap " + (cls || ""), role: "group" }, ...opts.map(([v, l, dis]) => h("button", { type: "button", "aria-pressed": String(v === value), disabled: dis ? true : null, "data-v": v, onclick: () => onpick(v) }, l)));
   const set = fn => { fn(); save(); draw(); };
+  // Sofortprüfung: Hinweis zeigen, Änderung verwerfen und die Anzeige auf den alten Stand zurücksetzen
+  const block = msg => { toast(msg, true); draw(); };
   const info = (...kids) => h("div", { class: "notice" }, ...kids);
   const rule = (t) => h("p", { class: "muted", style: "font-size:.88rem" }, t);
   // Zähler "Soll / Ist" je Punktwert
@@ -146,7 +149,7 @@ registerView("create", async m => {
       rule("Wähle ein Attribut mit 4 Punkten, drei mit 3, vier mit 2 und eines mit 1. Health = Stamina + 3, Willpower = Composure + Resolve."),
       counter(ATTR_DIST, Object.values(cr.attr)),
       h("div", { class: "grid3" }, ...ATTR_GROUPS.map(([g, l]) => h("div", {}, h("h4", {}, g), ...l.map(a => h("div", { class: "trait" }, h("span", { class: "name" }, a, h("span", { class: "muted" }, " · " + GER_ATTR[a])),
-        dotsUI(cr.attr[a], 4, true, v => set(() => { cr.attr[a] = Math.max(1, v); }), a)))))),
+        dotsUI(cr.attr[a], 4, true, v => { const nv = Math.max(1, v), bad = checkAttrChange(cr.attr, a, nv); if (bad) return block(bad); set(() => { cr.attr[a] = nv; }); }, a)))))),
       h("p", { class: "mono muted" }, "Health " + (cr.attr.Stamina + 3) + " · Willpower " + (cr.attr.Composure + cr.attr.Resolve)),
     ],
     // 3 Fertigkeiten
@@ -158,7 +161,7 @@ registerView("create", async m => {
         counter(sd.dist, SKILL_LIST.map(k => cr.skills[k].v | 0)),
         h("p", { class: "muted", style: "font-size:.88rem" }, "Spezialisierung nötig: " + (req.length ? req.join(", ") : "noch keine der vier Fertigkeiten hat Punkte") + " · und eine weitere frei wählbare. Der Jäger-Typ in Schritt 6 fügt später eine weitere hinzu."),
         h("div", { class: "grid3" }, ...SKILL_GROUPS.map(([g, l]) => h("div", {}, h("h4", {}, g), ...l.map(k => { const v = cr.skills[k].v | 0; return h("div", { class: "skill" }, h("span", { class: "name" }, k + (FREE_SPEC_SKILLS.includes(k) ? " *" : "")),
-          dotsUI(v, 4, true, nv => set(() => { cr.skills[k].v = nv; }), k),
+          dotsUI(v, 4, true, nv => { const bad = checkSkillChange(cr, k, nv); if (bad) return block(bad); set(() => { cr.skills[k].v = nv; }); }, k),
           h("input", { class: "spec", type: "text", id: "cr-spec-" + k.replace(/\s/g, ""), placeholder: v ? "Spezialisierung" : "", disabled: v ? null : true, value: cr.skills[k].spec || "", "aria-label": "Spezialisierung " + k, oninput: e => { cr.skills[k].spec = e.target.value; save(); } })); })))),
         rule("* Gratis-Spezialisierung bei mindestens einem Punkt."),
       ];
@@ -170,7 +173,7 @@ registerView("create", async m => {
       if (!cr.clan) return [info("Wähle zuerst in Schritt 2 deinen Clan.")];
       const discPick = (i, label) => other
         ? field(label, h("input", { type: "text", id: "cr-disc" + i, value: cr.discNames[i], placeholder: "Name der Disziplin", oninput: e => { cr.discNames[i] = e.target.value; save(); } }), "cr-disc" + i)
-        : field(label, select("cr-disc" + i, [["", "— Disziplin wählen —"], ...allowed.map(d => [d, d])], cr.discNames[i], v => set(() => { cr.discNames[i] = v; })), "cr-disc" + i);
+        : field(label, select("cr-disc" + i, [["", "— Disziplin wählen —"], ...allowed.map(d => [d, d])], cr.discNames[i], v => { if (v && v === cr.discNames[1 - i]) return block("Nicht möglich: Die beiden Disziplinen müssen verschieden sein (" + v + " ist schon gewählt)."); set(() => { cr.discNames[i] = v; }); }), "cr-disc" + i);
       const out = [
         rule(cr.clan === CAITIFF ? "Als Caitiff wählst du zwei beliebige Disziplinen: zwei Punkte in der einen, einen in der anderen." : other ? "Trage zwei Disziplinen deines Clans ein: zwei Punkte in der ersten, einen in der zweiten. Der Storyteller prüft sie." : "Wähle zwei der drei Clan-Disziplinen von " + cr.clan + ": zwei Punkte in der einen, einen in der anderen. Für jeden Punkt wählst du eine Kraft."),
         h("div", { class: "row" }, discPick(0, "Disziplin mit 2 Punkten"), discPick(1, "Disziplin mit 1 Punkt")),
@@ -220,11 +223,11 @@ registerView("create", async m => {
     // 6 Überzeugungen
     () => [
       rule("Convictions sind deine Grundsätze aus dem Leben, oft mit „nie“ oder „immer“. Zu jeder Conviction gehört ein Touchstone, ein lebender Mensch, der sie verkörpert. Eine bis drei Convictions, gleich viele Touchstones. Deine Humanity beginnt bei " + buildSheet(cr).sheet.humanity + " (7, angepasst durch Alter und Jäger-Typ)."),
-      cr.sect === "Sabbat" ? h("div", { class: "panel stack", "data-path": "1" }, h("h4", {}, "Path of Enlightenment (Sabbat)"),
+      cr.sect === "Sabbat" && pathVisible(S.isST) ? h("div", { class: "panel stack", "data-path": "1" }, h("h4", {}, "Path of Enlightenment (Sabbat)"),
         rule("Sabbat-Vampire folgen einem Path of Enlightenment (The Black Hand S. 14 bis 23). Mindestens eine Conviction gehört zum Pfad. Statt eines lebenden Touchstones trägst du dafür ein Ritual oder eine Person ein, die dein Ritual (Touchstone Ritae) trägt. Humanity bleibt bei 7 (Alter und Jäger-Typ angepasst)."),
         field("Path", select("cr-path", [["", "— kein Pfad (Humanity) —"], ...PATHS.map(x => [x, x])], cr.path, v => set(() => { cr.path = v; if (!v) cr.convictions.forEach(x => { x.path = false; }); })), "cr-path")) : null,
       ...cr.convictions.map((cv, i) => h("div", { class: "panel stack", "data-conviction": String(i) }, h("h4", {}, "Conviction " + (i + 1)),
-        cr.sect === "Sabbat" && cr.path ? h("label", { class: "row", style: "gap:8px;align-items:center" }, h("input", { type: "checkbox", id: "cr-cvpath" + i, checked: cv.path ? true : null, onchange: e => set(() => { cv.path = e.target.checked; }) }), h("span", {}, "Pfad-Conviction (gehört zu " + cr.path + ")")) : null,
+        cr.sect === "Sabbat" && cr.path && pathVisible(S.isST) ? h("label", { class: "row", style: "gap:8px;align-items:center" }, h("input", { type: "checkbox", id: "cr-cvpath" + i, checked: cv.path ? true : null, onchange: e => set(() => { cv.path = e.target.checked; }) }), h("span", {}, "Pfad-Conviction (gehört zu " + cr.path + ")")) : null,
         field("Conviction", h("input", { type: "text", id: "cr-cv" + i, list: "cr-cvlist", value: cv.text, placeholder: "z. B. Töte nie Unschuldige", oninput: e => { cv.text = e.target.value; save(); } }), "cr-cv" + i),
         h("div", { class: "row" }, field("Touchstone (lebender Mensch)", h("input", { type: "text", id: "cr-ts" + i, value: cv.touchstone, placeholder: "Name", oninput: e => { cv.touchstone = e.target.value; save(); } }), "cr-ts" + i),
           field("Wer ist das?", h("input", { type: "text", id: "cr-tn" + i, value: cv.note, placeholder: "z. B. meine Schwester, Krankenschwester", oninput: e => { cv.note = e.target.value; save(); } }), "cr-tn" + i)),
@@ -246,7 +249,7 @@ registerView("create", async m => {
         h("span", { class: "chip" + (b.flawTaken === b.flaw ? " done" : b.flawTaken > b.flaw ? " over" : "") }, "Nachteile: " + b.flawTaken + " / " + b.flaw)));
       if (thin) {
         const has = nme => cr.adv.some(a => a.tb && a.name === nme);
-        const flip = (nme, kind) => set(() => { const k = cr.adv.findIndex(a => a.tb && a.name === nme); if (k >= 0) cr.adv.splice(k, 1); else cr.adv.push({ kind, name: nme, dots: 0, tb: true, note: "" }); });
+        const flip = (nme, kind) => { if (!has(nme) && cr.adv.filter(a => a.tb && a.kind === kind).length >= 3) return toast("Nicht möglich: Höchstens 3 Thin-Blood-" + (kind === "Vorteil" ? "Vorteile" : "Nachteile") + " erlaubt.", true); set(() => { const k = cr.adv.findIndex(a => a.tb && a.name === nme); if (k >= 0) cr.adv.splice(k, 1); else cr.adv.push({ kind, name: nme, dots: 0, tb: true, note: "" }); }); };
         out.push(h("h4", {}, "Thin-Blood-Vorteile (1 bis 3)"), h("div", { class: "toggle wrap" }, ...THIN_MERITS.map(n => h("button", { type: "button", "aria-pressed": String(has(n)), "data-tb": n, onclick: () => flip(n, "Vorteil") }, n))),
           h("h4", {}, "Thin-Blood-Nachteile (genau so viele)"), h("div", { class: "toggle wrap" }, ...THIN_FLAWS.map(n => h("button", { type: "button", "aria-pressed": String(has(n)), "data-tb": n, onclick: () => flip(n, "Nachteil") }, n))));
         if (hasThinMerit(cr, "Thin-blood Alchemist")) out.push(field("Formel der Stufe 1 (Thin-Blood Alchemy, gratis)", select("cr-formula", [["", "— Formel wählen —"], ...FORMULAE_L1.map(x => [x, x])], cr.formula, v => set(() => { cr.formula = v; })), "cr-formula"));
@@ -266,14 +269,14 @@ registerView("create", async m => {
       kindSel.addEventListener("change", fillNames); nameSel.addEventListener("change", fillDots); fillNames();
       out.push(h("h4", {}, "Aus der Liste hinzufügen"),
         h("div", { class: "row", style: "align-items:flex-end" }, field("Art", kindSel, "cr-advkind"), field("Eintrag", nameSel, "cr-advname"), field("Punkte", dotSel, "cr-advdots"),
-          h("button", { class: "btn", type: "button", "data-add-adv": "1", onclick: () => set(() => { if (!nameSel.value) return; cr.adv.push({ kind: pick ? pick.kind : kindSel.value, name: nameSel.value, dots: Number(dotSel.value), note: "" }); }) }, "Hinzufügen")),
+          h("button", { class: "btn", type: "button", "data-add-adv": "1", onclick: () => { if (!nameSel.value) return; const e = { kind: pick ? pick.kind : kindSel.value, name: nameSel.value, dots: Number(dotSel.value), note: "" }, bad = checkAdvAdd(cr, e); if (bad) return toast(bad, true); set(() => { cr.adv.push(e); }); } }, "Hinzufügen")),
         pickNote);
       // eigener Eintrag
       const cName = h("input", { type: "text", id: "cr-cadvname", placeholder: "Name des Eintrags" }), cKind = h("select", { id: "cr-cadvkind", "aria-label": "Art des eigenen Eintrags" }, ...["Vorteil", "Hintergrund", "Nachteil"].map(k => h("option", { value: k }, k)));
       const cDots = h("select", { id: "cr-cadvdots", "aria-label": "Punkte des eigenen Eintrags" }, ...[1, 2, 3, 4, 5].map(n => h("option", { value: n }, dotsText(n))));
       out.push(h("details", { class: "panel" }, h("summary", { class: "muted", style: "cursor:pointer" }, "Eigener Eintrag (Blutlinie, Loresheet oder Eintrag aus einem anderen Band)"),
         h("div", { class: "row", style: "align-items:flex-end;margin-top:10px" }, field("Name", cName, "cr-cadvname"), field("Art", cKind, "cr-cadvkind"), field("Punkte", cDots, "cr-cadvdots"),
-          h("button", { class: "btn", type: "button", "data-add-custom": "1", onclick: () => { if (!cName.value.trim()) { toast("Bitte einen Namen eintragen.", true); return; } set(() => cr.adv.push({ kind: cKind.value, name: cName.value.trim(), dots: Number(cDots.value), note: "" })); } }, "Hinzufügen"))));
+          h("button", { class: "btn", type: "button", "data-add-custom": "1", onclick: () => { if (!cName.value.trim()) { toast("Bitte einen Namen eintragen.", true); return; } const e = { kind: cKind.value, name: cName.value.trim(), dots: Number(cDots.value), note: "" }, bad = checkAdvAdd(cr, e); if (bad) { toast(bad, true); return; } set(() => cr.adv.push(e)); } }, "Hinzufügen"))));
       // Liste
       const row = ({ a, i }) => h("div", { class: "disc merit", "data-adv": String(i) },
         h("span", { class: "name" }, h("span", { class: "badge" }, a.kind), " " + a.name), h("span", { class: "dots-static", "aria-label": a.dots + " Punkte" }, dotsText(a.dots) || "–"),
