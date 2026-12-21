@@ -196,3 +196,14 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] .field{min-width:min-content}
 :root[data-board="1"] .field label{overflow-wrap:normal;word-break:normal}
 .board-grid .t-hero::after{opacity:.22;right:-70px;top:auto;bottom:-60px}
+
+/* 1.77.3: Konto-Menü und Dialoge im Board-Stil, Reiterleisten am Handy mit Rand-Hinweis, kleinere Aufklapper-Titel in Sessions */
+:root[data-board="1"] .who-items{border-radius:var(--b-r-tile);padding:var(--b-gap);gap:8px}
+:root[data-board="1"] .who-items button,:root[data-board="1"] .who-items a,:root[data-board="1"] .who-items select,:root[data-board="1"] .who-items .hbtn{border-radius:var(--b-r-box)}
+:root[data-board="1"] .who-items [data-board-toggle]{letter-spacing:.02em;font-size:.72rem}
+:root[data-board="1"] dialog input:not([type=checkbox]):not([type=radio]),:root[data-board="1"] dialog select,:root[data-board="1"] dialog textarea{border-radius:12px}
+:root[data-board="1"] dialog .btn{border-radius:var(--b-r-pill)}
+.st-tabs[data-more-r="1"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.st-tabs[data-more-l="1"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+.st-tabs[data-more-l="1"][data-more-r="1"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+:root[data-board="1"][data-board] main details.session-item details>summary.muted:not(.btn),:root[data-board="1"][data-board] main details.session-item details>summary:not([class]):not(.btn){font-size:1rem}

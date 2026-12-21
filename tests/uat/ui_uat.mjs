@@ -2623,6 +2623,16 @@ T("U394", "Navigation", "1.77.2: Board: Legende der Beziehungskarte im Kasten, k
   const f = await q.evaluate(() => [...document.querySelectorAll("#main .mono")].filter(e => e.offsetParent).map(e => getComputedStyle(e).fontFamily).filter(x => /mono/i.test(x)).length);
   assert.equal(f, 0, "Monospace in der Übersicht"); return q;
 });
+T("U395", "Navigation", "1.77.3: Board am Handy: Reiterleiste im Storyteller zeigt den aktiven Reiter und markiert weitere Reiter an den Rändern; Konto-Menü und Dialoge mit runden Feldern", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "play", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(1200);
+  const t = await p.evaluate(() => { const e = document.querySelector(".st-tabs"), a = e.querySelector('[aria-pressed="true"]'), r = a.getBoundingClientRect(), b = e.getBoundingClientRect(); return { more: e.dataset.moreL + e.dataset.moreR, inView: r.left >= b.left - 1 && r.right <= b.right + 1 }; });
+  assert.ok(/1/.test(t.more), "Rand-Hinweis fehlt " + t.more); assert.ok(t.inView, "aktiver Reiter nicht im Bild");
+  await p.locator(".who-toggle").click(); await p.waitForTimeout(250);
+  const r = await p.evaluate(() => ({ item: getComputedStyle(document.querySelector(".who-items button")).borderTopLeftRadius, box: getComputedStyle(document.querySelector(".who-items")).borderTopLeftRadius }));
+  assert.equal(r.item, "14px"); assert.equal(r.box, "18px");
+  return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
