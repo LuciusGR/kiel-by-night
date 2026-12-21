@@ -50,14 +50,15 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 
 /* ---------- Desktop: Kopfzeile wird zur Seitenleiste (Pille links) ---------- */
 @media (min-width:1000px){
-  :root[data-board="1"] body{padding-left:124px}
-  :root[data-board="1"] header.top{position:fixed;left:16px;top:16px;bottom:16px;width:92px;border-radius:46px;border:1px solid #2a2a30;z-index:9}
+  :root[data-board="1"]{--b-side:112px}
+  :root[data-board="1"] body{padding-left:calc(var(--b-side) + 32px)}
+  :root[data-board="1"] header.top{position:fixed;left:16px;top:16px;bottom:16px;width:var(--b-side);border-radius:calc(var(--b-side) / 2);border:1px solid #2a2a30;z-index:9}
   :root[data-board="1"] .top-inner{height:100%;max-width:none;padding:18px 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center}
   :root[data-board="1"] .brand{display:contents}
   :root[data-board="1"] .brand h1{order:0;font-size:0;width:44px;height:48px;flex:0 0 48px;background:var(--orn) center/contain no-repeat;overflow:hidden}
   :root[data-board="1"] .brand .coords{display:none}
-  :root[data-board="1"] nav.tabs{order:1;flex-direction:column;align-items:center;gap:4px;margin:18px 0 auto;overflow-x:visible;overflow-y:auto;-webkit-mask-image:none;mask-image:none;width:100%}
-  :root[data-board="1"] nav.tabs button{width:76px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:0;border-radius:20px;font-size:.56rem;letter-spacing:.06em;white-space:normal;line-height:1.15;text-align:center}
+  :root[data-board="1"] nav.tabs{order:1;overflow-x:hidden;flex-direction:column;align-items:center;gap:4px;margin:18px 0 auto;overflow-y:auto;-webkit-mask-image:none;mask-image:none;width:100%}
+  :root[data-board="1"] nav.tabs button{width:calc(var(--b-side) - 14px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:0;border-radius:20px;font-size:.56rem;letter-spacing:.06em;white-space:normal;line-height:1.15;text-align:center}
   :root[data-board="1"] nav.tabs button:hover{background:rgba(255,255,255,.07)}
   :root[data-board="1"] nav.tabs button[aria-current="page"]{background:#9c1a2e;color:#fff;border:0}
   :root[data-board="1"] nav.tabs .nav-mehr{display:none}
@@ -170,8 +171,8 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 @media (min-width:1000px){
   :root[data-board="1"] nav.tabs{margin-bottom:0}
   :root[data-board="1"] .top-search{margin-top:auto}
-  :root[data-board="1"] .st-subnav:not([hidden]){order:1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);overflow-y:auto}
-  :root[data-board="1"] .st-subnav button{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:18px;background:none;color:var(--band-muted);cursor:pointer;font-family:var(--f-label,inherit);font-size:.52rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;text-align:center}
+  :root[data-board="1"] .st-subnav:not([hidden]){order:1;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);overflow-y:auto}
+  :root[data-board="1"] .st-subnav button{width:calc(var(--b-side) - 14px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:18px;background:none;color:var(--band-muted);cursor:pointer;font-family:var(--f-label,inherit);font-size:.52rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;text-align:center}
   :root[data-board="1"] .st-subnav button::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
   :root[data-board="1"] .st-subnav button:hover{background:rgba(255,255,255,.07);color:var(--band-ink)}
   :root[data-board="1"] .st-subnav button[aria-current="page"]{color:#fff;background:rgba(156,26,46,.55)}

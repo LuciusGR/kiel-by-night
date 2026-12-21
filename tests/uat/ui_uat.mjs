@@ -2586,11 +2586,13 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
   return p;
 
 });
-T("U391", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; ohne Board unsichtbar", async () => {
+T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; ohne Board unsichtbar", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
   const p = await openApp("st", "st", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
   const sub = p.locator("#st-subnav button"); assert.deepEqual(await sub.allTextContents(), ["Beziehungskarte", "Szenen", "Spielabend", "Spielernotizen", "Gruppe"]);
-  assert.ok(await sub.first().isVisible(), "in der Seitenleiste sichtbar"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "map");
+  assert.ok(await sub.first().isVisible(), "in der Seitenleiste sichtbar");
+  const over = await p.evaluate(() => [...document.querySelectorAll("#nav, #st-subnav, #nav button, #st-subnav button")].filter(e => getComputedStyle(e).display !== "none" && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.textContent));
+  assert.deepEqual(over, [], "1.77.1: nichts läuft über, kein Querbalken in der Seitenleiste"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "map");
   assert.equal(await p.locator("main .st-tabs").isVisible(), false, "Reiterzeile entfällt");
   await p.locator('#st-subnav [data-sub="group"]').click(); await p.waitForTimeout(700);
   assert.equal(await p.evaluate(() => location.hash), "#st/group"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "group");
