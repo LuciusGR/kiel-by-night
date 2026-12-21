@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.77.1 – 21.12.2026
+- **Seitenleiste der Board-Ansicht breiter, kein Querbalken mehr.** Die Leiste ist 112 px breit (Variable `--b-side` in `board.css`, vorher 92 px), Einträge passen sich an. Lange Namen wie „Beziehungskarte“ laufen nicht mehr über, die Leiste scrollt nur noch senkrecht. Test U392 prüft, dass nichts überläuft.
+
 ## 1.77.0 – 21.12.2026
 - **Board-Ansicht: einheitliche Maße.** Neue Maße (`--b-*` in `board.css`) für Rundungen, Innenabstand, Abstände und Pfeilknopf. Alle Aufklapper (Charakterbogen: XP, Notizen, Änderungen am Bogen, außerdem Wiki, Sessions und weitere) sehen jetzt aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, Inhalt innerhalb des Kastens. Der Pfeilknopf schneidet den Rand nicht mehr, der Knopf „Kategorie hinzufügen“ liegt nicht mehr auf der Liste. Schilder („Nicht kanonisch“) und Pillen bleiben einzeilig. Die Navigationsbeschriftung („Spielerkarte“) hat Abstand zum runden Rand. Ohne Board unverändert. Keine Datenbankänderung. Test U391.
 
