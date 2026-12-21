@@ -412,7 +412,7 @@ T("U56", "Sessions", "Eigene Notiz bearbeiten und löschen (mit Rückfrage)", as
 });
 T("U57", "Sessions", "Löschen abbrechen lässt die Notiz stehen", async () => {
   const p = await openApp("player", "sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click();
-  await p.getByRole("button", { name: "Abbrechen" }).first().click(); assert.equal((await db(p, "session_notes")).length, 1); return p;
+  assert.equal(await p.locator("dialog[data-ask][open]").count(), 1, "Popup erscheint"); await p.locator("dialog[data-ask]").getByRole("button", { name: "Abbrechen" }).click(); assert.equal((await db(p, "session_notes")).length, 1); return p;
 });
 T("U58", "Sessions", "Notiztext mit HTML/Script wird nur als Text dargestellt", async () => {
   const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click(); const x = '<img src=x onerror="window.__xss=1"><b>fett</b><script>window.__xss=2</script>';
