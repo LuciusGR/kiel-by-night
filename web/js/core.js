@@ -87,7 +87,16 @@ export function parseHash(hash) {
 }
 
 // Bereich wechseln. Jeder Wechsel legt einen Eintrag im Verlauf an (Zurück-Taste), außer mit { replace: true }.
+// Ein Bereich kann das Verlassen abfangen (z. B. offene XP-Buchung am Bogen). Die Prüfung bekommt das Ziel und gibt false zurück,
+// wenn sie das Verlassen selbst übernimmt (Dialog); sie ruft go danach mit { force: true } erneut auf.
+let leaveGuard = null;
+export function setLeaveGuard(fn) { leaveGuard = fn; }
 export function go(view, arg, opts) {
+  if (leaveGuard && !(opts && opts.force) && leaveGuard(view, arg, opts) === false) {
+    if (S.route && location.hash !== S.route) history.pushState(null, "", S.route);   // Zurück-Taste: Adresse zurücksetzen
+    return;
+  }
+  leaveGuard = null;
   for (const f of S.cleanups) { try { f(); } catch (_) {} }
   S.cleanups = [];
   S.view = view; S.arg = arg || null;

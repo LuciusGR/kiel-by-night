@@ -21,6 +21,8 @@ const rep = (a, b) => { if (!fake.includes(a)) throw new Error("Fake-Patch nicht
 // Seit 1.47.0 steht ein Charakter ohne zugeordnete Person in keiner Liste: Johana und Damien gehören im Test dem Storyteller
 rep('owner_id: null, name: "Johana Talschmidt"', 'owner_id: ST, name: "Johana Talschmidt"');
 rep('owner_id: null, name: "Steven', 'owner_id: ST, name: "Steven');
+rep('sheet: { hunger: 2, health: [1, 2] }', 'sheet: { hunger: 2, health: [1, 2], xpFree: true }');   // seit 1.78.0: Testbögen ohne XP-Abbuchung, nur U399 schaltet sie ein
+rep('clan: "Ventrue", sheet: {}', 'clan: "Ventrue", sheet: { xpFree: true }');
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
 rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
@@ -2659,6 +2661,35 @@ T("U398", "Charaktere", "1.77.7: Keine Zahlen in den Überschriften von Zustand 
   const p = await openApp("st", "chars"); const kartenText = await p.locator(".pc").first().innerText(); assert.ok(!/(Health|Willpower|Hunger) \d/.test(kartenText), "Zahlen auf der Kartenkachel: " + kartenText);
   await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
   const hs = await p.locator('.sheet h4[data-max], .sheet h4[data-humanity]').allInnerTexts(); assert.ok(hs.length >= 3, "Überschriften fehlen"); assert.ok(hs.every(t => !/\d/.test(t)), "Zahl in Überschrift: " + hs); return p;
+});
+T("U399", "Charaktere", "1.78.0: XP-Abbuchung: Steigerung kostet XP (Attribut neue Stufe x 5), Übernehmen bucht ab, nie ins Negative, Senken unter den gebuchten Stand geht nicht, Verlassen mit offener Buchung fragt nach, ST-Schalter gibt die Bearbeitung ohne XP frei", async () => {
+  const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('[data-xp-pending="free"]').count(), 1, "Testbogen ist frei"); await p.click('[data-xp-free="off"]'); await p.waitForTimeout(300);
+  await p.fill("#n-xpTotal", "99"); await p.fill("#n-xpSpent", "0"); await p.waitForTimeout(200);
+  const row = () => p.locator(".sheet .trait", { hasText: "Dexterity" }).first(), on = async () => row().locator(".dots button.on").count();
+  const cur = await on(); assert.ok(cur >= 1 && cur < 5, "Dexterity " + cur);
+  await row().locator(".dots button").nth(cur).click(); await p.waitForTimeout(250);
+  const panel = p.locator('[data-xp-pending="open"]'); assert.equal(await panel.count(), 1, "offene Buchung fehlt");
+  assert.match(await panel.innerText(), new RegExp("Dexterity " + cur + " → " + (cur + 1) + "\\s*·\\s*" + (cur + 1) * 5 + " XP"));
+  // Verlassen mit offener Buchung: Rückfrage, Hier bleiben
+  await p.evaluate(() => { location.hash = "#start"; }); await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-xp-leave]").count(), 1, "Rückfrage beim Verlassen fehlt"); await p.click("[data-xp-leave-stay]"); await p.waitForTimeout(150);
+  // Übernehmen
+  await p.click("[data-xp-book]"); await p.waitForTimeout(300);
+  assert.equal(await p.inputValue("#n-xpSpent"), String((cur + 1) * 5)); assert.equal(await p.locator('[data-xp-pending="open"]').count(), 0);
+  // Senken unter den gebuchten Stand: zurückgenommen
+  await row().locator(".dots button").nth(cur).click(); await p.waitForTimeout(250);
+  assert.equal(await on(), cur + 1, "Senken unter die Linie ging durch");
+  // Nie ins Negative: XP frei 0, Steigern geht nicht
+  await p.fill("#n-xpTotal", String((cur + 1) * 5)); await p.waitForTimeout(200);
+  await row().locator(".dots button").nth(cur + 1).click(); await p.waitForTimeout(250);
+  assert.equal(await on(), cur + 1, "Steigern ohne XP ging durch");
+  // ST-Schalter: frei bearbeiten
+  await p.click('[data-xp-free="on"]'); await p.waitForTimeout(300);
+  await row().locator(".dots button").nth(cur + 1).click(); await p.waitForTimeout(250);
+  assert.equal(await on(), cur + 2, "freie Bearbeitung greift nicht");
+  assert.equal(await p.inputValue("#n-xpSpent"), String((cur + 1) * 5)); assert.equal(await p.locator('[data-xp-pending="free"]').count(), 1); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 

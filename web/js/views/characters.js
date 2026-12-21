@@ -2,7 +2,8 @@
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.js";
 import { die, postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
-import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden } from "../core.js";
+import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden, setLeaveGuard } from "../core.js";
+import { baseOf, hasBase, pending as xpPending, canBook, book as xpBook, revert as xpRevert, xpFree as xpFreeOf } from "../xp_logic.js";
 import { validate, normCreation } from "../creator_logic.js";
 import { sheetDiff, addHistory } from "../sheet_history.js";
 import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
@@ -207,6 +208,7 @@ async function viewSheet(m, id) {
   const editable = canEdit(c) && !(cst === "submitted" && !S.isST);
   const data = { name: c.name, clan: c.clan };
   const sheet = normSheet(c.sheet);
+  if (!hasBase(sheet)) sheet.xpBase = baseOf(sheet);   // XP-Bezugslinie (seit 1.78.0): Stand, ab dem Steigerungen XP kosten
   let timer = null, pending = false, stamp = c.updated_at, conflict = false;
   let base = JSON.parse(JSON.stringify(sheet));   // Stand der letzten Speicherung, für das Änderungsprotokoll
   const conflictBox = h("div", {});
@@ -323,7 +325,31 @@ async function viewSheet(m, id) {
       wpFull || hpFull ? h("p", { class: "muted", role: "status", "data-quick-full": "1", style: "font-size:.84rem;margin:0" }, (wpFull && hpFull ? "Willpower und Health" : wpFull ? "Willpower" : "Health") + ": alle Kästchen sind schwer beschädigt, weiterer Schaden ist nicht möglich.") : null,
       h("details", { class: "quick-help", "data-quick-help": "1" }, h("summary", { class: "muted", style: "font-size:.84rem;cursor:pointer" }, "? Erklärung der Kästchen und des Heilens"), h("p", { class: "muted", style: "font-size:.8rem;margin:6px 0 0" }, "Kästchen: Querstrich = oberflächlicher Schaden, gefüllt mit Kreuz = schwerer Schaden. Ein Tipp = ein Kästchen. Oberflächlichen Schaden halbierst du vorher selbst. Voller Tracker: oberflächlich wird schwer. „Heilen“ nimmt ein oberflächliches Kästchen weg, „schwer heilen“ ein schweres (Vampire: ein Level je Nacht nach 3 Rouse Checks, V5 Grundregelwerk S. 218; die Rouse Checks würfelst du selbst).")));
   }
-  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
+  // XP-Abbuchung (seit 1.78.0): offene Steigerungen kosten XP und werden mit "Übernehmen" gebucht. Der ST schaltet das je Bogen ab (sheet.xpFree).
+  const xpOn = () => !sheet.xpFree;
+  const xpCtl = {
+    on: xpOn, clan: () => data.clan, st: S.isST,
+    book: () => { const p = xpPending(sheet, data.clan); if (!xpBook(sheet, p)) { toast("Nicht gebucht: nicht genug XP oder Werte unter dem gebuchten Stand.", true); return false; } sheet.history = addHistory(sheet.history, ["XP ausgegeben " + (sheet.xpSpent - p.total) + " → " + sheet.xpSpent], S.user.id); save(); draw(); toast(p.total + " XP gebucht."); return true; },
+    discard: () => { xpRevert(sheet); sheet.xpBase = baseOf(sheet); save(); draw(); },
+    setFree: on => { sheet.xpFree = on; sheet.xpBase = baseOf(sheet); sheet.history = addHistory(sheet.history, [on ? "Freie Bearbeitung ohne XP eingeschaltet" : "Freie Bearbeitung ohne XP ausgeschaltet"], S.user.id); save(); draw(); },
+  };
+  if (editable) {
+    setLeaveGuard((view, arg, opts) => {
+      if (!xpOn()) return true;
+      const p = xpPending(sheet, data.clan); if (!p.items.length && !p.problems.length) return true;
+      const leave = () => go(view, arg, { ...(opts || {}), force: true });
+      const dlg = h("dialog", { "data-xp-leave": "1" }, h("div", { class: "stack" }, h("h3", {}, "Offene XP-Buchung"),
+        h("p", {}, "Am Bogen sind Steigerungen nicht gebucht. Übernehmen zieht " + p.total + " XP ab (frei: " + xpFreeOf(sheet) + "), Verwerfen stellt den gebuchten Stand wieder her."),
+        h("ul", { class: "check-list" }, ...p.items.map(x => h("li", {}, x.label + " · " + x.cost + " XP")), ...p.problems.map(x => h("li", { class: "err" }, x + " (nicht erlaubt)"))),
+        !canBook(sheet, p) ? h("div", { class: "notice bad" }, p.problems.length ? "Werte unter dem gebuchten Stand lassen sich nicht übernehmen." : "Nicht genug XP für diese Buchung.") : null,
+        h("div", { class: "row" },
+          h("button", { class: "btn primary", type: "button", "data-xp-leave-book": "1", disabled: canBook(sheet, p) ? null : true, onclick: () => { if (xpCtl.book()) { dlg.close(); dlg.remove(); leave(); } } }, "Übernehmen und verlassen"),
+          h("button", { class: "btn danger", type: "button", "data-xp-leave-discard": "1", onclick: () => { xpRevert(sheet); sheet.xpBase = baseOf(sheet); save(); dlg.close(); dlg.remove(); leave(); } }, "Verwerfen und verlassen"),
+          h("button", { class: "btn", type: "button", "data-xp-leave-stay": "1", onclick: () => { dlg.close(); dlg.remove(); } }, "Hier bleiben"))));
+      document.body.append(dlg); dlg.showModal(); return false;
+    });
+  }
+  const drawSheet = () => { title.textContent = data.name || "Unbenannt"; wrap.replaceChildren(sheetUI(data, sheet, isEdit(), save, draw, xpCtl)); quickWrap.replaceChildren(editable ? fold(quickBar(), "Schnellleiste") : ""); };
   const draw = () => { drawSheet(); diceWrap.replaceChildren(dicePanel(sheet, c, apply)); };
   wrap.addEventListener("pick-portrait", async () => {
     // Porträt wählen: ein Bild aus dem Bereich Dokumente (dort hochladen, hier auswählen)
@@ -359,10 +385,25 @@ function trackUI(arr, len, editable, set, label) {
 }
 
 const meritOpen = new WeakSet();   // aufgeklappte Beschreibungen der Vorteile (nur Anzeige, nicht im Bogen gespeichert)
-function sheetUI(data, s, ed, save, redraw) {
+function sheetUI(data, s, ed, save, redraw, xp) {
+  xp = xp || { on: () => false, st: true, clan: () => "" };
+  const saveRaw = save; let xpRefresh = () => {}; save = () => { saveRaw(); xpRefresh(); };
   const txt = (label, key, obj = s, ph = "") => { const id = "f-" + key; return h("div", { class: "field" }, h("label", { for: id }, label), h("input", { type: "text", id, value: obj[key] || "", placeholder: ph, disabled: ed ? null : true, oninput: e => { obj[key] = e.target.value; save(); } })); };
   const area = (label, key, ph) => { const id = "f-" + key; return h("div", { class: "field" }, h("label", { for: id }, label), h("textarea", { id, placeholder: ph || "", disabled: ed ? null : true, oninput: e => { s[key] = e.target.value; save(); } }, s[key])); };
-  const set = fn => { fn(); save(); redraw(); };
+  const set = fn => {
+    if (!xp.on()) { fn(); save(); redraw(); return; }
+    // XP an: Eine Änderung, die unter den gebuchten Stand fällt oder mehr kostet als frei ist, wird zurückgenommen.
+    const before = JSON.stringify(s), p0 = xpPending(s, xp.clan());
+    fn();
+    const p1 = xpPending(s, xp.clan());
+    const tooMuch = p1.total > p0.total && p1.total > xpFreeOf(s), lower = p1.problems.length > p0.problems.length;
+    if (tooMuch || lower) {
+      const b = JSON.parse(before); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, b);
+      toast(lower ? "Senken unter den gebuchten Stand ist nicht möglich (V5 erstattet keine XP). Der ST kann die Bearbeitung freischalten." : "Nicht genug XP: offene Buchung " + p1.total + ", frei " + xpFreeOf(s) + ".", true);
+      redraw(); return;
+    }
+    save(); redraw();
+  };
   const hmax = (s.attr.Stamina || 0) + 3, wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   const out = h("div", { class: "sheet" });
   // Feste Statusleiste (UX-Review C2): Hunger, Willpower, Health bleiben beim Scrollen sichtbar, eine Darstellung für den Zustand am Tisch
@@ -390,14 +431,15 @@ function sheetUI(data, s, ed, save, redraw) {
   const hung = h("span", { class: "boxes" });
   for (let i = 0; i < 5; i++) hung.append(h("button", { type: "button", class: i < s.hunger ? "hunger" : "", "aria-label": "Hunger " + (i + 1), disabled: ed ? null : true, onclick: () => set(() => s.hunger = (s.hunger === i + 1 ? i : i + 1)) }));
   // Zahlenfelder zeichnen den Bogen nicht neu (sonst gehen Fokus und Eingabe im nächsten Feld verloren)
+  const xpLock = xp.on() && !xp.st;   // Mit XP-Abbuchung stellen nur ST die XP-Summen ein
   const xpText = () => "XP frei: " + (s.xpTotal - s.xpSpent), xpFree = h("div", { class: "mono muted" }, xpText());
-  const num = (label, key, min, max) => { const id = "n-" + key; return h("div", { class: "field", style: "flex:0 1 110px" }, h("label", { for: id }, label), h("input", { type: "number", id, min, max, value: s[key], disabled: ed ? null : true, onchange: e => { e.target.value = s[key]; }, oninput: e => { s[key] = Math.max(min, Math.min(max, Number(e.target.value) || 0)); xpFree.textContent = xpText(); save(); } })); };
+  const num = (label, key, min, max, locked) => { const id = "n-" + key; return h("div", { class: "field", style: "flex:0 1 110px" }, h("label", { for: id }, label), h("input", { type: "number", id, min, max, value: s[key], disabled: ed && !locked ? null : true, onchange: e => { e.target.value = s[key]; }, oninput: e => { s[key] = Math.max(min, Math.min(max, Number(e.target.value) || 0)); xpFree.textContent = xpText(); save(); } })); };
   out.append(h("div", { class: "grid3", "data-sec": "Zustand" },
     h("div", { class: "panel stack" }, h("h4", { "data-max": String(hmax) }, "Health"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", { "data-max": String(wmax) }, "Willpower"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
     h("div", { class: "panel stack" }, h("h4", { "data-humanity": String(s.humanity), "data-stains": String(s.stains) }, "Humanity · Stains"), hum,
       h("div", { class: "row" }, h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.max(0, s.stains - 1)) }, "Stain −"), h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.min(10, s.stains + 1)) }, "Stain +")),
       h("h4", {}, "Hunger"), hung),
-    h("div", { class: "panel stack" }, h("div", { class: "row" }, num("Blood Potency", "bp", 0, 10), num("XP gesamt", "xpTotal", 0, 9999), num("XP ausgegeben", "xpSpent", 0, 9999)),
+    h("div", { class: "panel stack" }, h("div", { class: "row" }, num("Blood Potency", "bp", 0, 10), num("XP gesamt", "xpTotal", 0, 9999, xpLock), num("XP ausgegeben", "xpSpent", 0, 9999, xpLock)),
       xpFree, txt("Resonanz", "resonance"))));
   const discs = h("div", {});
   s.disc.forEach((d, i) => {
@@ -454,11 +496,33 @@ function sheetUI(data, s, ed, save, redraw) {
   out.append(h("div", { class: "panel stack", "data-sec": "XP" }, h("h4", {}, "XP-Verlauf"),
     s.xplog.length ? h("div", { class: "xplog" }, ...s.xplog.slice().reverse().map((x, ri) => { const i = s.xplog.length - 1 - ri; return h("div", { class: "xprow" },
       h("span", { class: "mono muted" }, x.d ? fmtDate(x.d) : ""), h("span", { class: "mono", style: "text-align:right;color:" + (x.n < 0 ? "var(--bad)" : "var(--ok)") }, (x.n > 0 ? "+" : "") + x.n), h("span", {}, x.t || ""),
-      ed ? h("button", { class: "btn small", type: "button", "aria-label": "XP-Eintrag entfernen", onclick: () => set(() => { if (x.n > 0) s.xpTotal = Math.max(0, s.xpTotal - x.n); else s.xpSpent = Math.max(0, s.xpSpent + x.n); s.xplog.splice(i, 1); }) }, "✕") : h("span")); }))
+      ed && !xpLock ? h("button", { class: "btn small", type: "button", "aria-label": "XP-Eintrag entfernen", onclick: () => set(() => { if (x.n > 0) s.xpTotal = Math.max(0, s.xpTotal - x.n); else s.xpSpent = Math.max(0, s.xpSpent + x.n); s.xplog.splice(i, 1); }) }, "✕") : h("span")); }))
       : h("p", { class: "muted" }, "Noch keine Einträge. Jeder Eintrag rechnet XP gesamt oder XP ausgegeben mit."),
-    ed ? h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 100px" }, h("label", { for: "xl-amount" }, "XP"), xpAmount), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "xl-kind" }, "Art"), xpKind), h("div", { class: "field" }, h("label", { for: "xl-text" }, "Wofür"), xpText2),
+    ed && !xpLock ? h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 100px" }, h("label", { for: "xl-amount" }, "XP"), xpAmount), h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { for: "xl-kind" }, "Art"), xpKind), h("div", { class: "field" }, h("label", { for: "xl-text" }, "Wofür"), xpText2),
       h("button", { class: "btn small", type: "button", onclick: () => { const n = Math.floor(Number(xpAmount.value)); if (!(n >= 1 && n <= 999)) { toast("Bitte 1 bis 999 XP eintragen.", true); return; }
         set(() => { const gained = xpKind.value === "gained"; if (gained) s.xpTotal += n; else s.xpSpent += n; s.xplog.push({ d: new Date().toISOString().slice(0, 10), t: xpText2.value.trim(), n: gained ? n : -n }); }); } }, "Eintragen")) : null));
+  // XP-Buchung (seit 1.78.0): offene Steigerungen mit Kosten, Übernehmen und Verwerfen; der ST schaltet sie je Bogen ab
+  const xpPanel = () => {
+    if (!xp.on()) return h("div", { class: "panel stack", "data-xp-pending": "free" }, h("span", { class: "badge st", style: "align-self:flex-start" }, "Freie Bearbeitung"),
+      h("p", { class: "muted expl", style: "margin:0" }, "Der Storyteller hat die Bearbeitung ohne XP freigegeben. Änderungen kosten nichts und werden nicht gebucht."),
+      xp.st ? h("div", {}, h("button", { class: "btn small", type: "button", "data-xp-free": "off", disabled: ed ? null : true, onclick: () => xp.setFree(false) }, "XP-Abbuchung wieder einschalten")) : null);
+    const p = xpPending(s, xp.clan()), ok = canBook(s, p), none = !p.items.length && !p.problems.length;
+    if (none) return h("div", { "data-xp-pending": "none", class: xp.st ? "row" : null, style: xp.st ? "align-items:center;gap:10px" : null },
+      xp.st ? h("button", { class: "btn small", type: "button", "data-xp-free": "on", disabled: ed ? null : true, onclick: () => xp.setFree(true) }, "Freie Bearbeitung ohne XP einschalten") : null,
+      xp.st ? h("span", { class: "muted", style: "font-size:.84rem" }, "Sonst kostet jede Steigerung XP (frei: " + xpFreeOf(s) + ").") : null);
+    return h("div", { class: "panel stack", "data-xp-pending": "open" },
+      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Offene XP-Buchung"), h("span", { class: "mono muted", "data-xp-free-count": "1" }, "XP frei: " + xpFreeOf(s))),
+      h("div", { class: "stack", style: "gap:6px" },
+          h("ul", { class: "check-list" }, ...p.items.map(x => h("li", { "data-xp-item": "1" }, x.label + " · ", h("strong", {}, x.cost + " XP"))), ...p.problems.map(x => h("li", { class: "err" }, x + " (unter dem gebuchten Stand, nicht erlaubt)"))),
+          h("div", { class: "mono" }, "Summe " + p.total + " XP · danach frei " + (xpFreeOf(s) - p.total)),
+          !ok ? h("div", { class: "notice bad", role: "alert", "data-xp-blocked": "1" }, p.problems.length ? "Werte unter dem gebuchten Stand lassen sich nicht buchen. Verwerfen stellt ihn wieder her." : "Nicht genug XP. Verwerfen oder weniger steigern.") : null,
+          ed ? h("div", { class: "row" },
+            h("button", { class: "btn primary small", type: "button", "data-xp-book": "1", disabled: ok && p.items.length ? null : true, onclick: () => xp.book() }, "Übernehmen (" + p.total + " XP abbuchen)"),
+            h("button", { class: "btn small", type: "button", "data-xp-discard": "1", onclick: () => xp.discard() }, "Verwerfen")) : null),
+      xp.st ? h("div", {}, h("button", { class: "btn small", type: "button", "data-xp-free": "on", disabled: ed ? null : true, onclick: () => xp.setFree(true) }, "Freie Bearbeitung ohne XP einschalten")) : null);
+  };
+  let xpNode = xpPanel(); xpRefresh = () => { const nu = xpPanel(); xpNode.replaceWith(nu); xpNode = nu; };
+  out.insertBefore(xpNode, out.querySelector('[data-sec="Kopf"]'));
   out.append(historyPanel(s));
   out.append(h("div", { class: "grid3", "data-sec": "Notizen" }, area("Touchstones & Convictions", "touchstones"), area("Weitere Vorteile & Nachteile (Freitext)", "advantages", "Backgrounds, Merits, Flaws"), area("Notizen", "notes")));
   for (const el of [...out.children]) { const n = el.dataset && el.dataset.sec; if (n && el.tagName !== "DETAILS") { const next = el.nextSibling; out.insertBefore(fold(el, n), next); } }   // jeder Block aufklappbar
