@@ -596,3 +596,7 @@ nav.tabs .nav-mehr,.more-sheet{display:none}
 .ses-row .ses-title,.ses-row .ses-date{min-width:0;overflow-wrap:anywhere}
 @media (max-width:700px){.session-item>summary.ses-row{grid-template-columns:minmax(0,1fr) 6.5rem}.ses-row .ses-title{grid-column:1;grid-row:1}.ses-row .ses-count{grid-column:2;grid-row:1}.ses-row .ses-date{grid-column:1/-1;grid-row:2}.ses-row .ses-status{grid-column:1/-1;grid-row:3}.ses-row .ses-status:empty{display:none}}
 .head>.row{min-width:0;max-width:100%}
+
+/* 1.77.5: Schnellleiste offen: Statusleiste darunter entfällt (die Kästchen stehen in der Schnellleiste); Text nur für Screenreader */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+main:has(details.sec-fold[data-sec="Schnellleiste"][open]) .status-strip{display:none}

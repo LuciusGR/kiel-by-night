@@ -2643,6 +2643,17 @@ T("U396", "Charaktere", "1.77.4: Board am Handy: Charakterbogen mit gleichen Abs
   assert.ok(r.gaps.every(g => g >= 10 && g <= 16), "Abstände ungleich " + r.gaps); assert.equal(r.rad, "14px"); assert.ok(r.closed.length && r.closed.every(h => h <= 70), "eingeklappte Kacheln zu hoch " + r.closed);
   assert.ok(r.btns.length && r.btns.every(d => d <= 1), "Knopftext läuft über " + r.btns); return p;
 });
+T("U397", "Charaktere", "1.77.5: Schnellleiste offen blendet die Statusleiste aus; Statusleiste und Schnellleiste zeigen nur Kästchen ohne Zahlen (Willpower 5/5 entfällt), Hunger auch als Kästchen in der Schnellleiste", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  const det = p.locator('details.sec-fold[data-sec="Schnellleiste"]'); await det.waitFor();
+  if (!(await det.evaluate(e => e.open))) await det.locator(":scope > summary").click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator(".status-strip").isVisible(), false, "Statusleiste bei offener Schnellleiste ausgeblendet");
+  await det.locator(":scope > summary").click(); await p.waitForTimeout(300); assert.equal(await p.locator(".status-strip").isVisible(), true, "Statusleiste bei geschlossener Schnellleiste da");
+  const t = await p.locator(".status-strip").innerText(); assert.ok(!/\d/.test(t), "Statusleiste ohne Zahlen: " + t);
+  await det.locator(":scope > summary").click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-quick-boxes="Hunger"] span').count(), 5, "Hunger-Kästchen in der Schnellleiste");
+  assert.ok((await p.locator("[data-quick-state]").evaluate(e => e.getBoundingClientRect().width)) <= 1, "Zustandstext nur für Screenreader"); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

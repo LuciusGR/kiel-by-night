@@ -301,9 +301,9 @@ async function viewSheet(m, id) {
     const trk = (arr, len, label) => h("span", { class: "boxes", role: "img", "data-quick-boxes": label, "aria-label": label + ": " + trackText(arr, len) }, ...Array.from({ length: len }, (_, i) => h("span", { class: (arr[i] | 0) ? "s" + (arr[i] | 0) : "" })));
     const last = undo[undo.length - 1];
     return h("div", { class: "panel quickbar no-print", "data-quickbar": "1" },
-      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Schnellleiste"), h("span", { class: "mono", "data-quick-state": "1" }, summary(sheet, hmaxOf(), wmaxOf()))),
+      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("h4", { style: "margin:0" }, "Schnellleiste"), h("span", { class: "sr-only", "data-quick-state": "1" }, summary(sheet, hmaxOf(), wmaxOf()))),
       h("div", { class: "quick-groups" },
-        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Hunger"),
+        h("div", { class: "quick-group" }, h("span", { class: "eyebrow" }, "Hunger"), h("span", { class: "boxes", role: "img", "data-quick-boxes": "Hunger", "aria-label": "Hunger: " + clampHunger(sheet.hunger) }, ...Array.from({ length: 5 }, (_, i) => h("span", { class: i < clampHunger(sheet.hunger) ? "hunger" : "" }))),
           b("−1", "Hunger −1", step("Hunger −1", () => { sheet.hunger = clampHunger(sheet.hunger - 1); })),
           b("+1", "Hunger +1", step("Hunger +1", () => { sheet.hunger = clampHunger(sheet.hunger + 1); })),
           b("Rouse", "Rouse Check würfeln und Hunger eintragen", doRouse, " primary")),
@@ -368,9 +368,9 @@ function sheetUI(data, s, ed, save, redraw) {
   // Feste Statusleiste (UX-Review C2): Hunger, Willpower, Health bleiben beim Scrollen sichtbar, eine Darstellung für den Zustand am Tisch
   { const hm = (s.attr.Stamina || 0) + 3, wm = (s.attr.Composure || 0) + (s.attr.Resolve || 0), fr = (t, m) => { const k = counts(t, m); return m - k.agg - k.sup; };
     out.append(h("div", { class: "status-strip no-print", "data-status-strip": "1", role: "group", "aria-label": "Zustand" },
-      h("span", {}, h("span", { class: "eyebrow" }, "Hunger " + clampHunger(s.hunger)), staticBoxes(5, i => i < s.hunger ? "hunger" : "")),
-      wm ? h("span", {}, h("span", { class: "eyebrow" }, "Willpower " + fr(s.wp, wm) + "/" + wm), staticBoxes(wm, i => { const v = (s.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null,
-      h("span", {}, h("span", { class: "eyebrow" }, "Health " + fr(s.health, hm) + "/" + hm), staticBoxes(hm, i => { const v = (s.health || [])[i] | 0; return v ? "s" + v : ""; })))); }
+      h("span", {}, h("span", { class: "eyebrow" }, "Hunger"), staticBoxes(5, i => i < s.hunger ? "hunger" : "")),
+      wm ? h("span", {}, h("span", { class: "eyebrow", "aria-label": "Willpower " + fr(s.wp, wm) + " von " + wm }, "Willpower"), staticBoxes(wm, i => { const v = (s.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null,
+      h("span", {}, h("span", { class: "eyebrow", "aria-label": "Health " + fr(s.health, hm) + " von " + hm }, "Health"), staticBoxes(hm, i => { const v = (s.health || [])[i] | 0; return v ? "s" + v : ""; })))); }
   const clanField = txt("Clan", "clan", data); clanField.querySelector("input").setAttribute("list", "clan-list");
   out.append(h("datalist", { id: "clan-list" }, ...CLANS.map(c => h("option", { value: c }))));
   out.append(h("div", { class: "panel stack", "data-sec": "Kopf" },

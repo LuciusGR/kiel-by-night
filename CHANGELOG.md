@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.77.5 – 21.12.2026
+- **Schnellleiste und Statusleiste im Charakterbogen.** Ist die Schnellleiste offen, entfällt die Statusleiste (Hunger, Willpower, Health) darunter. Beide zeigen nur noch Kästchen (leer, oberflächlich, schwer, Hunger) ohne Zahlenangabe wie „Willpower 5/5“; Hunger hat jetzt auch Kästchen in der Schnellleiste. Der Zustandstext bleibt nur für Screenreader. Keine Datenbankänderung. Test U397.
+
 ## 1.77.4 – 21.12.2026
 - **Charakterbogen am Handy (Board-Ansicht).** Alle Kacheln des Bogens haben denselben Abstand (Würfeln, Würfelprotokoll, Schnellleiste und die Abschnitte). Eingeklappte Kacheln sind kompakt. Die Statusleiste (Hunger, Willpower, Health) ist eine runde Kachel mit Abstand zum Kopf. Die Knöpfe der Schnellleiste („Ausgeben“, „Schwer“, „Schwer heilen“) stehen in zwei Spalten und laufen nicht mehr über ihre Pillen. Die Reiterleiste oben blendet am Rand aus. Der Pfeil zeigt wie üblich nach unten, wenn eingeklappt, und nach oben, wenn aufgeklappt. Mehr Abstand unter der unteren Leiste, Fußzeile enger gesetzt. Keine Datenbankänderung. Test U396.
 
