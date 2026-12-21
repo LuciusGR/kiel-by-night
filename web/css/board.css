@@ -116,3 +116,21 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] .map-canvas,:root[data-board="1"] .toc{border-radius:18px}
 :root[data-board="1"] main .head{margin-bottom:18px}
 @media (prefers-reduced-motion:reduce){:root[data-board="1"] .pc{transition:none}:root[data-board="1"] .pc:hover{transform:none}}
+
+/* ---------- 1.76.0: Storyteller-Bereiche direkt in der Seitenleiste (nur Desktop mit Board) ---------- */
+.st-subnav{display:none}
+@media (min-width:1000px){
+  :root[data-board="1"] nav.tabs{margin-bottom:0}
+  :root[data-board="1"] .top-search{margin-top:auto}
+  :root[data-board="1"] .st-subnav:not([hidden]){order:1;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);overflow-y:auto}
+  :root[data-board="1"] .st-subnav button{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:18px;background:none;color:var(--band-muted);cursor:pointer;font-family:var(--f-label,inherit);font-size:.52rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;text-align:center}
+  :root[data-board="1"] .st-subnav button::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+  :root[data-board="1"] .st-subnav button:hover{background:rgba(255,255,255,.07);color:var(--band-ink)}
+  :root[data-board="1"] .st-subnav button[aria-current="page"]{color:#fff;background:rgba(156,26,46,.55)}
+  :root[data-board="1"] main .st-tabs{display:none}
+}
+:root[data-board="1"] .st-subnav button[data-sub="map"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%226%22 r=%222.5%22/%3E%3Ccircle cx=%2218%22 cy=%228%22 r=%222.5%22/%3E%3Ccircle cx=%2211%22 cy=%2218%22 r=%222.5%22/%3E%3Cpath d=%22M8.3 7 15.6 7.6M7.3 8.2 10 15.7M16.6 10.1 12.6 16%22/%3E%3C/svg%3E")}
+:root[data-board="1"] .st-subnav button[data-sub="scenes"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%226%22 width=%2212%22 height=%2215%22 rx=%222%22/%3E%3Cpath d=%22M8 3h10a2 2 0 0 1 2 2v13%22/%3E%3C/svg%3E")}
+:root[data-board="1"] .st-subnav button[data-sub="play"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2213%22 r=%228%22/%3E%3Cpath d=%22M12 9v4l2.5 2.5M9 2h6%22/%3E%3C/svg%3E")}
+:root[data-board="1"] .st-subnav button[data-sub="private"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2210%22 width=%2214%22 height=%2211%22 rx=%222%22/%3E%3Cpath d=%22M8 10V7a4 4 0 0 1 8 0v3%22/%3E%3C/svg%3E")}
+:root[data-board="1"] .st-subnav button[data-sub="group"]{--ico:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%229%22 cy=%228%22 r=%223.5%22/%3E%3Cpath d=%22M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.5 3.5 5.2%22/%3E%3C/svg%3E")}
