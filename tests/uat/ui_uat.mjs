@@ -589,7 +589,7 @@ T("U105", "Dokumente", "Spieler hat keine Entwurf-Option; Löschen nur bei eigen
 });
 T("U106", "Dokumente", "Dokument löschen: Rückfrage, Datenbank und Speicher werden bereinigt", async () => {
   const p = await openApp("player", "docs"); await upl(p, "m.pdf", "application/pdf"); await p.fill("#up-title", "Weg"); await p.getByRole("button", { name: "Hochladen" }).click(); await waitToast(p, /Hochgeladen/);
-  const card = p.locator(".doc", { hasText: "Weg" }); await card.getByRole("button", { name: "Löschen" }).click(); await card.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/);
+  const card = p.locator(".doc", { hasText: "Weg" }); await card.getByRole("button", { name: "Löschen" }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/);
   assert.equal((await db(p, "documents")).filter(d => d.title === "Weg").length, 0); return p;
 });
 T("U107", "Dokumente", "Dokumenttitel mit HTML wird nur als Text angezeigt", async () => {
@@ -939,7 +939,7 @@ T("U214", "Szenenkarten", "Status ändern, Reihenfolge tauschen, Szene löschen 
   if (!(await card("Elysium").evaluate(e => e.open))) await card("Elysium").locator("summary").click();
   await card("Elysium").getByRole("button", { name: "Szene nach oben" }).click(); await p.waitForTimeout(600);
   const o = (await scn(p)).sort((a, b) => a.position - b.position).map(s => s.title); assert.deepEqual(o, ["Elysium", "Treffen im Hafen", "Rückweg"]);
-  await card("Rückweg").locator("summary").click(); await card("Rückweg").getByRole("button", { name: "Löschen", exact: true }).click(); await card("Rückweg").getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/); await p.waitForTimeout(400);
+  await card("Rückweg").locator("summary").click(); await card("Rückweg").getByRole("button", { name: "Löschen", exact: true }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/); await p.waitForTimeout(400);
   assert.equal((await scn(p)).length, 2); return p;
 });
 T("U215", "Szenenkarten", "ST-Karte: Knoten zeigt 'Kommt vor in' mit der Motivation aus der Szene; Klick auf den NPC in der Szene springt zum Knoten", async () => {
@@ -2356,7 +2356,7 @@ T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperr
   await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /mindestens 8 Zeichen/);
   await row.locator("input[type=password]").fill("geheim123"); await row.getByRole("button", { name: "Passwort setzen" }).click(); await waitToast(p, /Passwort gesetzt\./);
   assert.deepEqual((await calls()).find(c => c.action === "set_password"), { action: "set_password", id: P1, password: "geheim123" });
-  await row.getByRole("button", { name: "Sperren" }).click(); await row.getByRole("button", { name: "Ja, sperren" }).click(); await waitToast(p, /Konto gesperrt\./);
+  await row.getByRole("button", { name: "Sperren" }).click(); await p.getByRole("button", { name: "Ja, sperren" }).click(); await waitToast(p, /Konto gesperrt\./);
   assert.match(await p.locator(`[data-acct="${P1}"] label`).innerText(), /gesperrt/); await p.locator(`[data-acct="${P1}"]`).getByRole("button", { name: "Entsperren" }).click(); await waitToast(p, /Konto entsperrt\./);
   await p.fill("#na-user", "A!"); await p.fill("#na-name", "Anna"); await p.fill("#na-pw", "geheim123"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Benutzername: 3 bis 32/);
   await p.fill("#na-user", "doppelt"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /gibt es schon/);

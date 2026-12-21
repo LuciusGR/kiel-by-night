@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.79.1 – 21.12.2026
+- **Löschen immer mit Bestätigungs-Popup.** Der Knopf `confirmBtn` (Löschen, Verwerfen, Sperren, Zum Löschen vormerken u. a.) ersetzte sich bisher selbst durch „Wirklich?“ in der Zeile. Jetzt öffnet er für alle Stellen denselben Dialog wie die übrigen Rückfragen (`ask`), mit „Abbrechen“ und „Ja, …“. Keine Datenbankänderung, Rechte unverändert.
+
 ## 1.79.0 – 21.12.2026
 - **Neuer Symbolstil „Würfel“ für die Karten.** Vierter Eintrag in der Auswahl „Symbolstil“ (neben Holzschnitt, Sigil und Spritzer): Knoten im Umriss eines Zehnerwürfels von oben mit feinen Facettenlinien. Kindred zeigt das Ankh der Würfel, Wight den Schädel mit Fangzähnen (Pfade aus `dice_anim.js`). Die übrigen Arten nutzen Zeichen aus dem Wappen-Baukasten der Regeln (Cults of the Blood Gods S. 189–190): Kelch (Ghoul), Feder (Sterblicher), Schlüssel (Ort), Auge (Organisation), Flamme (Geist), Mond (Werwolf), Sanduhr (Gegenstand), Stern (sonst). Der Standard bleibt Spritzer. Keine Migration, Rechte unverändert.
 

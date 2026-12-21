@@ -134,7 +134,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 - **Inzwischen geändert:** Hat jemand anderes denselben Eintrag gespeichert, während du geschrieben hast, fragt die Seite vor dem Speichern nach. „Abbrechen“ lässt deinen Text im Editor stehen.
 - **Rückgängig:** Nach dem Löschen einer Notiz, einer privaten Notiz oder einer Wiki-Seite bietet die Meldung acht Sekunden lang „Rückgängig“ an.
 - **Live:** Schreibt jemand anderes eine Notiz oder ändert eine Wiki-Seite, erscheint das ohne Neuladen. Bist du gerade im Editor, kommt stattdessen ein Hinweis, damit dein Text nicht verschwindet.
-- Eigene Notizen: „Bearbeiten“, dann ändern oder „Löschen“ (mit Rückfrage „Wirklich?“).
+- Eigene Notizen: „Bearbeiten“, dann ändern oder „Löschen“ (mit Bestätigungs-Popup „Wirklich?“).
 - **Nur meine** zeigt alle eigenen Notizen, **Alle** kehrt zurück.
 - Titel und Spieldatum einer Session stehen unter „… — bearbeiten“ (aufklappen, „Speichern“).
 - Oben in der Session steht die **Zusammenfassung** des Storytellers mit Chronik, Kapitel und Ingame-Datum. Alle lesen sie. Der Storyteller schreibt sie unter „Chronik, Kapitel und Zusammenfassung — bearbeiten“.
@@ -390,3 +390,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.76.0):** Board am Computer: Storyteller-Bereiche in der Seitenleiste (Abschnitt 2).
 - **21.12.2026 (Version 1.78.1):** Charakterbogen: Bereich Zustand als eine Karte.
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
+- **21.12.2026 (Version 1.79.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.

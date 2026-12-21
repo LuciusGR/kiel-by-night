@@ -520,3 +520,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Kosten: V5 Grundregelwerk S. 130, 151, Players Guide S. 65 (VTM Brain `wiki/regeln/erfahrung-und-verbesserung.md`).
 - 1.79.0: Symbolstil `wuerfel` in `STYLES` (`glyphs.js`): d10-Kite mit Facettenlinien in `deco`, Ankh (Kindred) und Schädel `SKULL` aus `dice_anim.js` (Wight), übrige Arten Wappenzeichen; Test U293.
 - 1.78.1: Bogen-Abschnitt `Zustand` ist ein `.panel` mit `.grid3.zs-groups` und drei `.zs-group`; Test U400.
+- 1.79.1: `confirmBtn` (`lib.js`) öffnet `ask()` als Popup statt der Inline-Rückfrage; Klasse `.confirm` bleibt am Wrapper, der Ja-Knopf heißt weiter „Ja, <label>“.
