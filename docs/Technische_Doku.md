@@ -511,3 +511,10 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.69.5):** Würfelsymbole im Protokoll mittig im Würfelfeld (`.die svg` absolut zentriert).
 - **21.12.2026 (Version 1.70.0):** Würfel im Protokoll mit einheitlichem Rand und Farben wie die 3D-Würfel (`.die` in `theme.css`), neuer Totenschädel mit Vampirzähnen (`SKULL` in `dice_anim.js`, genutzt von `symbolSvg()` und der Canvas-Funktion `skull()`).
 - **21.12.2026 (Version 1.75.1):** Rouse Check: Texte „Hunger bleibt“ / „Hunger steigt“; `bannerFor()` liest den Würfel aus `normal[0]` (Rückfall `hunger[0]`).
+
+
+## XP-Abbuchung am Bogen (1.78.0)
+- `web/js/xp_logic.js` (reine Funktionen, Test `tests/xp_test.mjs`): `baseOf` bildet die Bezugslinie `sheet.xpBase` (Attribute, Fertigkeiten mit Specialty, Disziplinen und Vorteile nach Namen, Blood Potency; Nachteile fehlen). `pending` liefert offene Posten, Summe und Verstöße (Werte unter der Linie). `book` bucht (xpSpent, xplog, neue Linie), `revert` verwirft, `canBook` sperrt Summen über „XP frei“.
+- `sheet.xpFree = true` schaltet die Abbuchung je Bogen ab (ST-Knopf). Beides liegt im Bogen-JSON, keine Migration. Die Sperre gilt in der Oberfläche; ein Spieler mit eigener API-Anfrage könnte sie umgehen (Datenbank-Regel wäre eine eigene Migration).
+- `core.js`: `setLeaveGuard` lässt einen Bereich `go()` abfangen (Dialog „Offene XP-Buchung“), `go(..., { force: true })` umgeht die Prüfung.
+- Kosten: V5 Grundregelwerk S. 130, 151, Players Guide S. 65 (VTM Brain `wiki/regeln/erfahrung-und-verbesserung.md`).
