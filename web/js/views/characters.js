@@ -212,7 +212,7 @@ async function viewSheet(m, id) {
   const conflictBox = h("div", {});
   const stateEl = h("span", { class: "save-state", role: "status" }, "");
   const title = h("h2", {}, c.name || "Unbenannt");
-  const wrap = h("div", {}), quickWrap = h("div", {}), diceWrap = h("div", { style: "margin:0 0 18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
+  const wrap = h("div", {}), quickWrap = h("div", { class: "sheet-slot" }), diceWrap = h("div", { class: "sheet-slot", style: "margin:0 0 18px" }); // Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar und ändert nichts
   // Zwei Modi: Ansicht (Standard, alles gesperrt) und Bearbeitung. Wer den Bogen nicht ändern darf, sieht nur die Ansicht.
   let mode = "view";
   const isEdit = () => editable && mode === "edit";
