@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 21.12.2026 · gilt für Website-Version 1.77.7
+Stand: 21.12.2026 · gilt für Website-Version 1.82.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -33,7 +33,7 @@ Die **Chroniken** erreichst du über den Knopf „Chroniken“ oben in den Sessi
 
 **Zurück-Taste und Adressen:** Die Zurück-Taste des Browsers führt zum vorigen Bereich oder Eintrag. Ein geöffneter Bogen, eine Wiki-Seite, eine Session, eine Chronik und eine Suche haben eine eigene Adresse (zum Beispiel `…/#sessions/12`). Nach einem Neuladen (F5) stehst du wieder dort, und du kannst die Adresse als Lesezeichen speichern oder der Gruppe schicken. Wer nicht angemeldet ist, landet nach der Anmeldung auf dem Eintrag.
 
-**Board-Ansicht (Test, seit 1.71.0):** Im Konto-Menü („Menü“) schaltet „Board-Ansicht (Test): aus“ eine neue Startseite ein. Die Übersicht besteht dann aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Die Einstellung gilt nur für diesen Browser. Seit 1.72.0 gilt der Board-Stil auf allen Seiten: Jede Kachel und jeder Kasten mit Überschrift klappt per Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus, der Zustand bleibt in diesem Browser. Untertitel und Erklärtexte entfallen im Board. Für den Storyteller stehen am Computer die Storyteller-Bereiche (Beziehungskarte, Szenen, Spielabend, Spielernotizen, Gruppe) direkt in der Seitenleiste. Gefällt sie nicht: im Menü wieder auf „aus“ tippen, dann ist sofort alles wie vorher.
+**Board-Ansicht (Standard seit 1.82.0):** Die Übersicht besteht aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Seit 1.72.0 gilt der Board-Stil auf allen Seiten: Jede Kachel und jeder Kasten mit Überschrift klappt per Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus, der Zustand bleibt in diesem Browser. Untertitel und Erklärtexte entfallen im Board. Für den Storyteller stehen am Computer die Storyteller-Bereiche (Beziehungskarte, Szenen, Spielabend, Spielernotizen, Gruppe) direkt in der Seitenleiste. **Legacy-Ansicht:** Im Konto-Menü („Menü“) holt „Legacy-Ansicht: aus“ den alten Aufbau ohne Kacheln und Seitenleiste zurück; „Legacy-Ansicht: an“ schaltet wieder auf das Board. Die Einstellung gilt nur für diesen Browser.
 
 ## 2a. Suche
 
@@ -393,3 +393,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.80.0):** Würfeln nur am eigenen Charakter. Gruppe: Haken „Für Spieler unsichtbar“ für Testkonten (nur ST).
 - **21.12.2026 (Version 1.81.0):** Creator prüft die Punktverteilung sofort und blockiert Verstöße mit Hinweis; Path of Enlightenment nur für den Storyteller (Abschnitt 4).
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
+- **21.12.2026 (Version 1.82.0):** Board-Ansicht ist Standard, die alte Ansicht heißt Legacy-Ansicht und steht im Konto-Menü (Abschnitt 2).

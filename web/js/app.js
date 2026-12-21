@@ -124,16 +124,16 @@ function fontPicker() {
   return h("label", { class: "hbtn theme-pick" }, "Schrift ", sel);
 }
 
-// Board-Ansicht (Test, seit 1.71.0): Übersicht als Kachel-Board, Seitenleiste am Desktop. Gilt nur in diesem Browser (kbn-board),
-// ausschalten stellt sofort den bisherigen Stand her; der bisherige Aufbau bleibt unverändert im Code.
+// Ansicht: Board ist seit 1.82.0 Standard (vorher Test-Schalter seit 1.71.0). „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau
+// zurück, nur in diesem Browser (kbn-legacy). Der alte Aufbau bleibt unverändert im Code.
 export const boardOn = () => document.documentElement.dataset.board === "1";
-function boardButton() {
-  return h("button", { class: "hbtn", type: "button", "data-board-toggle": boardOn() ? "on" : "off", title: "Testansicht: Übersicht als Board mit Seitenleiste. Gilt nur für diesen Browser.", onclick: () => {
+function legacyButton() {
+  return h("button", { class: "hbtn", type: "button", "data-legacy-toggle": boardOn() ? "off" : "on", title: "Alte Ansicht ohne Board und Seitenleiste. Gilt nur für diesen Browser.", onclick: () => {
     const d = document.documentElement.dataset;
-    if (boardOn()) { delete d.board; store("kbn-board", null); toast("Board-Ansicht aus. Die bisherige Ansicht ist zurück."); }
-    else { d.board = "1"; store("kbn-board", "1"); toast("Board-Ansicht an (Test). Ausschalten im Menü."); }
+    if (boardOn()) { delete d.board; store("kbn-legacy", "1"); toast("Legacy-Ansicht an."); }
+    else { d.board = "1"; store("kbn-legacy", null); toast("Legacy-Ansicht aus. Board-Ansicht ist zurück."); }
     closeWhoMenu(); renderWho(); renderNav(); go(S.view, S.arg, { replace: true });
-  } }, "Board-Ansicht (Test): " + (boardOn() ? "an" : "aus"));
+  } }, "Legacy-Ansicht: " + (boardOn() ? "aus" : "an"));
 }
 
 // Konto-Knöpfe: am Desktop stehen sie nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
@@ -154,7 +154,7 @@ function renderWho() {
   who.replaceChildren(toggle, h("div", { class: "who-items", id: "who-items" },
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
     h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
-    themeBtn, fontPicker(), boardButton(),
+    themeBtn, fontPicker(), legacyButton(),
     appButtons(),
     h("button", { class: "hbtn", type: "button", "data-manual": "1", onclick: () => { closeWhoMenu(); go("manual"); } }, "Anleitung"),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
@@ -303,7 +303,7 @@ async function enterInner(user) {
   tsIn.addEventListener("blur", () => { if (!tsIn.value.trim() && S.view !== "search") setSearchOpen(false); });
   nav.addEventListener("scroll", navFade, { passive: true }); window.addEventListener("resize", navFade);
   mountSwipe(nav);
-  mountFold(); // Board-Ansicht: Kacheln und Panels einklappbar (wirkt nur mit data-board)
+  mountFold(); // Board-Ansicht: Kacheln und Panels einklappbar (wirkt nur mit data-board, also nicht in der Legacy-Ansicht)
   // Sprunglink (WCAG 2.4.1): Fokus in den Inhalt setzen, ohne die Adresse (Hash-Routing) zu ändern
   document.getElementById("skip-link").addEventListener("click", e => { e.preventDefault(); const m = document.getElementById("main"); m.focus({ preventScroll: true }); m.scrollIntoView({ block: "start" }); });
   console.info("Kiel by Night v" + APP_VERSION);

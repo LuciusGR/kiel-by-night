@@ -79,6 +79,9 @@ async function openApp(role, hash = "start", o = {}) {
   // Abschnitte einer Session sind seit 1.16.0 anfangs zugeklappt. Die älteren Tests prüfen den Inhalt der Abschnitte und klappen sie
   // deshalb automatisch auf; nur mit o.entries bleibt die Voreinstellung der Seite stehen (Tests U291 und U292).
   if (!o.entries) await page.addInitScript(() => { new MutationObserver(() => document.querySelectorAll("details.entry:not([open]):not([data-auto])").forEach(d => { d.dataset.auto = "1"; d.open = true; })).observe(document, { childList: true, subtree: true }); });
+  // Seit 1.82.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
+  // Board-Tests geben o.board an (oder setzen wie früher kbn-board in o.init).
+  if (!o.board && !/kbn-board/.test(o.init || "")) await page.addInitScript(() => { try { localStorage.setItem("kbn-legacy", "1"); } catch (_) {} });
   await page.addInitScript(([r, lo, mode, extra, keepStyle]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (mode) window.__NOTION_MODE = mode; if (!keepStyle) try { localStorage.setItem("kbn-style", "classic"); } catch (_) {} if (extra) eval(extra); }, [role, !!o.loggedOut, o.notion || null, o.init || null, !!o.defaultStyle]);
   await page.route("**/*", async route => {
     const u = new URL(route.request().url());
@@ -2474,11 +2477,9 @@ T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Re
 });
 // ---------- Board-Ansicht (Test, 1.71.0) ----------
 const shot = async (p, name) => { if (process.env.KBN_SHOT) await p.screenshot({ path: path.join(process.env.KBN_SHOT, name + ".png"), fullPage: true }); };
-T("U384", "Navigation", "1.71.0: Board-Ansicht (Test) im Konto-Menü an- und ausschalten; an: Übersicht als Kachel-Board mit Kalender und Seitenleiste, aus: bisherige Übersicht unverändert, Einstellung nur im Browser", async () => {
-  const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark" });
-  assert.equal(await p.locator("[data-board]").count(), 0, "Standard: kein Board"); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header.top")).position), "sticky");
-  await acct(p); const tg = p.locator("#who-items [data-board-toggle]"); assert.equal(await tg.textContent(), "Board-Ansicht (Test): aus"); await tg.click(); await p.waitForTimeout(800);
-  assert.equal(await p.evaluate(() => [document.documentElement.dataset.board, localStorage.getItem("kbn-board")].join()), "1,1");
+T("U384", "Navigation", "1.82.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
+  const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", board: true });
+  assert.ok(await p.locator("[data-board]").count(), "Standard: Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
   assert.deepEqual(await p.locator("[data-tile]").evaluateAll(e => e.map(x => x.dataset.tile)), ["hero", "cal", "cot", "recap", "feed"], "Spieler: ohne Offene Punkte");
   assert.ok(await p.locator("[data-tile=hero] .next-session").count(), "Nächster Termin in der Hero-Kachel"); assert.ok(await p.locator("[data-tile=cot] .pc").count() >= 1, "Charakterkarten in der Coterie");
   assert.equal(await p.locator("[data-calendar] .cal-d").count() >= 28, true, "Kalender mit allen Tagen des Monats");
@@ -2486,10 +2487,14 @@ T("U384", "Navigation", "1.71.0: Board-Ansicht (Test) im Konto-Menü an- und aus
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#nav button[data-v="start"]'), "::before").content), '""', "Reiter mit Symbol");
   await shot(p, "board-spieler-desktop");
   await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator("[data-board]").count(), "bleibt nach Bereichswechsel");
-  await acct(p); await p.locator("#who-items [data-board-toggle]").click(); await p.waitForTimeout(800);
-  assert.equal(await p.locator("[data-board]").count(), 0, "aus: bisherige Übersicht"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-board")), null);
+  await acct(p); const tg = p.locator("#who-items [data-legacy-toggle]"); assert.equal(await tg.textContent(), "Legacy-Ansicht: aus"); await tg.click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator("[data-board]").count(), 0, "Legacy: bisherige Übersicht"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), "1");
   assert.equal(await p.evaluate(() => [getComputedStyle(document.querySelector("header.top")).position, document.documentElement.dataset.board || ""].join()), "sticky,");
-  assert.ok(await p.locator("main .next-session").count(), "Termin wie bisher"); return p;
+  assert.ok(await p.locator("main .next-session").count(), "Termin wie bisher");
+  await p.reload(); await p.waitForTimeout(900); assert.equal(await p.locator("[data-board]").count(), 0, "Legacy bleibt nach dem Neuladen");
+  await acct(p); assert.equal(await p.locator("#who-items [data-legacy-toggle]").textContent(), "Legacy-Ansicht: an"); await p.locator("#who-items [data-legacy-toggle]").click(); await p.waitForTimeout(800);
+  assert.ok(await p.locator("[data-board]").count(), "zurück zum Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
+  assert.equal(await p.locator("#who-items [data-board-toggle]").count(), 0, "kein Test-Schalter mehr"); return p;
 });
 T("U385", "Navigation", "1.71.0: Board-Ansicht für den Storyteller (Kachel Offene Punkte) und am Handy (Leiste unten mit Symbolen, Mehr erreichbar); Klick auf einen Spieltag im Kalender öffnet die Session", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
