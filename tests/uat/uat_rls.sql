@@ -485,7 +485,7 @@ begin
   perform pg_temp.q('R478', 'Spieler: Würfelwert 11', p1, 'authenticated', $x$insert into public.dice_rolls(pool, normal_dice) values (1, '{11}')$x$, 'err');
   perform pg_temp.q('R479', 'Spieler: Würfelzahl passt nicht zum Pool', p1, 'authenticated', $x$insert into public.dice_rolls(pool, normal_dice) values (3, '{5,6}')$x$, 'err');
   perform pg_temp.q('R480', 'Spieler: Hunger-Würfel passen nicht zum Hunger', p1, 'authenticated', $x$insert into public.dice_rolls(pool, hunger, normal_dice, hunger_dice) values (2, 1, '{5,6}', '{}')$x$, 'err');
-  perform pg_temp.q('R481', 'Fehlschlag mit Hunger-Eins ist Bestial', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, hunger, normal_dice, hunger_dice, difficulty) values ('UAT Bestial', 2, 1, '{3}', '{1}', 0)$x$, 'rows=1');
+  perform pg_temp.q('R481', 'Fehlschlag mit Hunger-Eins ist Bestial', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, hunger, normal_dice, hunger_dice, difficulty) values (%L, 'UAT Bestial', 2, 1, '{3}', '{1}', 0)$x$, ch1), 'rows=1');
   perform pg_temp.q('R482', 'Bestial wird gesetzt, kein Erfolg', p2, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT Bestial' and bestial and not win and successes = 0$x$, 'n=1');
   perform pg_temp.q('R483', 'Spieler 2 sieht Würfe aller', p2, 'authenticated', $x$select count(*) from public.dice_rolls where who like 'UAT%'$x$, 'n=2');
   perform pg_temp.q('R484', 'Spieler: Wurf ändern', p1, 'authenticated', $x$update public.dice_rolls set successes = 9$x$, 'err');
@@ -498,7 +498,7 @@ begin
   perform pg_temp.q('R491', 'ST: Anforderung für einen Charakter', st, 'authenticated', format($x$insert into public.dice_requests(label, character_id) values ('UAT Wille', %L)$x$, ch1), 'rows=1');
   perform pg_temp.q('R492', 'ST: Anforderung ohne Text', st, 'authenticated', $x$insert into public.dice_requests(label) values ('')$x$, 'err');
   perform pg_temp.q('R493', 'Spieler: sieht Anforderungen', p1, 'authenticated', $x$select count(*) from public.dice_requests where label like 'UAT%'$x$, 'n=2');
-  perform pg_temp.q('R494', 'Spieler: Wurf erfüllt Anforderung', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice, request_id) select 'UAT erfuellt', 1, '{6}', id from public.dice_requests where label = 'UAT Wahrnehmung'$x$, 'rows=1');
+  perform pg_temp.q('R494', 'Spieler: Wurf erfüllt Anforderung', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, normal_dice, request_id) select %L, 'UAT erfuellt', 1, '{6}', id from public.dice_requests where label = 'UAT Wahrnehmung'$x$, ch1), 'rows=1');
   perform pg_temp.q('R495', 'Spieler: löscht keine Anforderung', p1, 'authenticated', $x$delete from public.dice_requests$x$, 'rows=0');
   perform pg_temp.q('R496', 'ST: nimmt Anforderung zurück, Würfe bleiben (request_id leer)', st, 'authenticated', $x$delete from public.dice_requests where label = 'UAT Wahrnehmung'$x$, 'rows=1');
   perform pg_temp.q('R497', 'Wurf überlebt die gelöschte Anforderung', st, 'authenticated', $x$select count(*) from public.dice_rolls where who = 'UAT erfuellt' and request_id is null$x$, 'n=1');
@@ -615,6 +615,28 @@ begin
   perform pg_temp.q('R555', 'Absender wird ausgenommen', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L)$x$, p2), 'n=0');
   perform pg_temp.q('R556', 'Optional: löscht das eigene Gerät', p2, 'authenticated', $x$delete from public.push_subscriptions where endpoint like '%ep2-%'$x$, 'rows=1');
   perform pg_temp.q('R557', 'service_role darf Geräte lesen und löschen', null, 'postgres', $x$select (has_table_privilege('service_role','public.push_subscriptions','SELECT') and has_table_privilege('service_role','public.push_subscriptions','DELETE'))::int$x$, 'n=1');
+
+  -- v1.80: Würfeln nur für eigene Charaktere, verborgenes Testkonto
+  perform pg_temp.q('R700', 'Spieler: Wurf ohne Charakter', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice) values ('UAT frei', 1, '{6}')$x$, 'err');
+  perform pg_temp.q('R701', 'Spieler: Wurf für eigenen Charakter', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, normal_dice) values (%L, 'UAT eigen', 1, '{6}')$x$, ch1), 'rows=1');
+  perform pg_temp.q('R702', 'Spieler: ändert fremden Charakter nicht', p2, 'authenticated', format($x$update public.characters set name = 'UAT Fremd' where id = %L$x$, ch1), 'rows=0');
+  perform pg_temp.q('R703', 'ST: verbirgt Spieler 2', st, 'authenticated', format($x$update public.profiles set hidden = true where id = %L$x$, p2), 'rows=1');
+  perform pg_temp.q('R704', 'Spieler 1: sieht das Profil von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=0');
+  perform pg_temp.q('R705', 'Verborgener Spieler 2: sieht sich selbst', p2, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R706', 'ST: sieht das verborgene Profil', st, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R707', 'Spieler 1: sieht die Charaktere von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.characters where owner_id = %L$x$, p2), 'n=0');
+  perform pg_temp.q('R708', 'Spieler 1: sieht die Würfe von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.dice_rolls where user_id = %L$x$, p2), 'n=0');
+  perform pg_temp.q('R709', 'Spieler 1: sieht die Notizen von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.session_notes where author_id = %L$x$, p2), 'n=0');
+  perform pg_temp.q('R710', 'Spieler 1: sieht die Zusagen von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.session_rsvps where user_id = %L$x$, p2), 'n=0');
+  perform pg_temp.q('R711', 'ST: sieht die Würfe von Spieler 2', st, 'authenticated', format($x$select (count(*) > 0)::int from public.dice_rolls where user_id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R712', 'Verborgener Spieler 2: sieht die eigenen Notizen weiter', p2, 'authenticated', format($x$select (count(*) > 0)::int from public.session_notes where author_id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R713', 'Spieler: verbirgt niemanden', p1, 'authenticated', format($x$update public.profiles set hidden = true where id = %L$x$, p1), 'err');
+  perform pg_temp.q('R714', 'Verborgener Spieler: macht sich nicht sichtbar', p2, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'err');
+  perform pg_temp.q('R718', 'Vorbereitung Push: Gerät von Spieler 1 (Basic)', null, 'postgres', format($x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (%L, 'https://push.example/ep9-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, p1), 'rows=1');
+  perform pg_temp.q('R719', 'Push: Meldung eines sichtbaren Absenders erreicht Spieler 1', null, 'postgres', $x$select count(*) from public.push_recipients(9501, null) r join public.profiles p on p.id = r.user_id where p.role <> 'st'$x$, 'n=1');
+  perform pg_temp.q('R715', 'Push: Meldung des verborgenen Spielers geht nur an den ST', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L) r join public.profiles p on p.id = r.user_id where p.role <> 'st'$x$, p2), 'n=0');
+  perform pg_temp.q('R716', 'ST: macht Spieler 2 wieder sichtbar', st, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'rows=1');
+  perform pg_temp.q('R717', 'Spieler 1: sieht Spieler 2 wieder', p1, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))

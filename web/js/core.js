@@ -27,7 +27,7 @@ export const S = {
 
 // ---------- gemeinsame Daten ----------
 export async function loadProfiles() {
-  const { data, error } = await sb.from("profiles").select("id, display_name, role, player_kind");
+  const { data, error } = await sb.from("profiles").select("id, display_name, role, player_kind, hidden");
   if (error) throw error;
   S.profiles = new Map(data.map(p => [p.id, p]));
   const me = S.profiles.get(S.user.id);
