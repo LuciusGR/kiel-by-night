@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.70.0 – 21.12.2026
+- **Würfelfarben im Protokoll einheitlich.** Alle Würfel haben denselben einen hellgrauen Rand. Normale Würfel sind dunkel mit rotem Symbol, Hunger-Würfel rot mit schwarzem Symbol, wie die 3D-Würfel; das Ergebnis steht nur im Symbol (grüner Erfolgsrand, Invertierung der Zehn und gestrichelter Rand der Hunger-Eins entfallen). Leere Hunger-Würfel sind abgedunkelt. Test U344 angepasst.
+- **Neuer Totenschädel für die Hunger-Eins (Bestie):** zornige Augen und Vampirzähne, im Protokoll (SVG) und auf dem 3D-Würfel (`SKULL` in `dice_anim.js`, ein Pfad für beides). Keine Datenbankänderung.
+
 ## 1.69.5 – 21.12.2026
 - **Würfelsymbole sitzen mittig.** Die Symbole im Würfelprotokoll saßen etwa 4 px zu tief im Würfelfeld; sie werden jetzt absolut zentriert (`.die svg` in `theme.css`). Nur Oberfläche.
 
