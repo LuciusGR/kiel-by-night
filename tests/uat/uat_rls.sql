@@ -383,9 +383,9 @@ begin
   perform pg_temp.q('R360', 'Verlauf der gelöschten Seite ist weg', null, 'postgres', $x$select count(*) from public.wiki_page_versions where title = 'UAT Verlauf'$x$, 'n=0');
   perform pg_temp.q('R191', 'anon hat keine Tabellenrechte in public', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'$x$, 'n=0');
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
-  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=9');
+  perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe, shown_to_me)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=10');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=81');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=93');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -620,6 +620,7 @@ begin
   perform pg_temp.q('R700', 'Spieler: Wurf ohne Charakter', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice) values ('UAT frei', 1, '{6}')$x$, 'err');
   perform pg_temp.q('R701', 'Spieler: Wurf für eigenen Charakter', p1, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, normal_dice) values (%L, 'UAT eigen', 1, '{6}')$x$, ch1), 'rows=1');
   perform pg_temp.q('R702', 'Spieler: ändert fremden Charakter nicht', p2, 'authenticated', format($x$update public.characters set name = 'UAT Fremd' where id = %L$x$, ch1), 'rows=0');
+  perform pg_temp.q('R720', 'Spieler 2: würfelt für den eigenen Charakter', p2, 'authenticated', format($x$insert into public.dice_rolls(character_id, who, pool, normal_dice) values (%L, 'UAT p2', 1, '{6}')$x$, ch2), 'rows=1');
   perform pg_temp.q('R703', 'ST: verbirgt Spieler 2', st, 'authenticated', format($x$update public.profiles set hidden = true where id = %L$x$, p2), 'rows=1');
   perform pg_temp.q('R704', 'Spieler 1: sieht das Profil von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=0');
   perform pg_temp.q('R705', 'Verborgener Spieler 2: sieht sich selbst', p2, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
@@ -628,12 +629,12 @@ begin
   perform pg_temp.q('R708', 'Spieler 1: sieht die Würfe von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.dice_rolls where user_id = %L$x$, p2), 'n=0');
   perform pg_temp.q('R709', 'Spieler 1: sieht die Notizen von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.session_notes where author_id = %L$x$, p2), 'n=0');
   perform pg_temp.q('R710', 'Spieler 1: sieht die Zusagen von Spieler 2 nicht', p1, 'authenticated', format($x$select count(*) from public.session_rsvps where user_id = %L$x$, p2), 'n=0');
-  perform pg_temp.q('R711', 'ST: sieht die Würfe von Spieler 2', st, 'authenticated', format($x$select (count(*) > 0)::int from public.dice_rolls where user_id = %L$x$, p2), 'n=1');
-  perform pg_temp.q('R712', 'Verborgener Spieler 2: sieht die eigenen Notizen weiter', p2, 'authenticated', format($x$select (count(*) > 0)::int from public.session_notes where author_id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R711', 'ST: sieht die Würfe von Spieler 2', st, 'authenticated', format($x$select count(*) from public.dice_rolls where user_id = %L$x$, p2), 'n=1');
+  perform pg_temp.q('R712', 'Verborgener Spieler 2: sieht die eigenen Würfe weiter', p2, 'authenticated', format($x$select count(*) from public.dice_rolls where user_id = %L$x$, p2), 'n=1');
   perform pg_temp.q('R713', 'Spieler: verbirgt niemanden', p1, 'authenticated', format($x$update public.profiles set hidden = true where id = %L$x$, p1), 'err');
   perform pg_temp.q('R714', 'Verborgener Spieler: macht sich nicht sichtbar', p2, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'err');
   perform pg_temp.q('R718', 'Vorbereitung Push: Gerät von Spieler 1 (Basic)', null, 'postgres', format($x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (%L, 'https://push.example/ep9-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, p1), 'rows=1');
-  perform pg_temp.q('R719', 'Push: Meldung eines sichtbaren Absenders erreicht Spieler 1', null, 'postgres', $x$select count(*) from public.push_recipients(9501, null) r join public.profiles p on p.id = r.user_id where p.role <> 'st'$x$, 'n=1');
+  perform pg_temp.q('R719', 'Push: Meldung eines sichtbaren Absenders erreicht Spieler 1', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, null) r where r.user_id = %L$x$, p1), 'n=1');
   perform pg_temp.q('R715', 'Push: Meldung des verborgenen Spielers geht nur an den ST', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L) r join public.profiles p on p.id = r.user_id where p.role <> 'st'$x$, p2), 'n=0');
   perform pg_temp.q('R716', 'ST: macht Spieler 2 wieder sichtbar', st, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'rows=1');
   perform pg_temp.q('R717', 'Spieler 1: sieht Spieler 2 wieder', p1, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
