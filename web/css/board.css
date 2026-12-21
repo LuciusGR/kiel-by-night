@@ -116,3 +116,52 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] .map-canvas,:root[data-board="1"] .toc{border-radius:18px}
 :root[data-board="1"] main .head{margin-bottom:18px}
 @media (prefers-reduced-motion:reduce){:root[data-board="1"] .pc{transition:none}:root[data-board="1"] .pc:hover{transform:none}}
+
+/* 1.74.1: Wiki-Kacheln: Abstand zwischen Überschrift, Knöpfen und Listen (Pfeilknopf und Knopf „Kategorie hinzufügen“ lagen auf dem Rand der Liste darunter) */
+:root[data-board="1"] .wiki-tile{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+:root[data-board="1"] .wiki-tile>.fold-head{margin:0}
+:root[data-board="1"] .wiki-tile>.btn{align-self:flex-start}
+
+/* ---------- 1.75.0: einheitliche Maße der Board-Ansicht (Design-Tokens) ---------- */
+:root[data-board="1"]{--b-r-tile:18px;--b-r-box:14px;--b-r-pill:999px;--b-pad:16px;--b-gap:12px;--b-fold-size:32px;--b-pill-pad:3px 12px;--b-ctl-h:40px}
+/* Pillen (Schilder, Chips) bleiben einzeilig und haben überall dieselbe Füllung */
+:root[data-board="1"] .badge,:root[data-board="1"] .chip,:root[data-board="1"] .chips button,:root[data-board="1"] button.chip{white-space:nowrap;padding:var(--b-pill-pad);line-height:1.3;border-radius:var(--b-r-pill);flex:0 0 auto}
+:root[data-board="1"] .list button>span:first-child{min-width:0;overflow-wrap:anywhere}
+:root[data-board="1"] .list button{gap:var(--b-gap)}
+/* Knöpfe: Pillenform mit gleichem Innenabstand, einzeilig */
+:root[data-board="1"] main .btn{white-space:nowrap;padding-inline:16px;border-radius:var(--b-r-pill)}
+:root[data-board="1"] main .btn.small{padding-inline:14px}
+:root[data-board="1"] .panel,:root[data-board="1"] main .panel{padding:var(--b-pad)}
+:root[data-board="1"] main .panel{border-radius:var(--b-r-tile)}
+:root[data-board="1"] main .panel .panel{border-radius:var(--b-r-box)}
+/* Navigation: Beschriftung hat Luft zum runden Rand der aktiven Kachel */
+@media (min-width:1001px){
+  :root[data-board="1"] nav.tabs button{width:82px;padding-inline:6px;font-size:.54rem;letter-spacing:.02em;box-sizing:border-box}
+}
+@media (max-width:1000px){
+  :root[data-board="1"] header.top nav.tabs button{padding-inline:6px;font-size:.58rem;letter-spacing:0;box-sizing:border-box}
+}
+/* Aufklapper (details/summary) sehen aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, alles innerhalb des Kastens */
+:root[data-board="1"] main details:not(.export-menu):not(.map-more):not(.legend-fold){border:1px solid var(--line);border-radius:var(--b-r-box);padding:var(--b-pad);background:var(--surface);box-sizing:border-box}
+:root[data-board="1"] main .panel details:not(.export-menu):not(.map-more):not(.legend-fold),:root[data-board="1"] main details.panel details:not(.export-menu):not(.map-more):not(.legend-fold),:root[data-board="1"] main .tile details:not(.export-menu):not(.map-more):not(.legend-fold){background:var(--raised)}
+:root[data-board="1"] main details:not(.export-menu):not(.map-more)>summary:not(.btn){display:flex;align-items:center;justify-content:space-between;gap:var(--b-gap);min-height:var(--b-fold-size);list-style:none;cursor:pointer;user-select:none;margin:0;padding:0}
+:root[data-board="1"] main details>summary:not(.btn)::-webkit-details-marker{display:none}
+:root[data-board="1"] main details>summary:not(.btn)::marker{content:""}
+:root[data-board="1"] main details.entry>summary::before,:root[data-board="1"] main details.entry[open]>summary::before{content:none}
+:root[data-board="1"] main details:not(.export-menu):not(.map-more)>summary:not(.btn)::after{content:"";flex:0 0 var(--b-fold-size);width:var(--b-fold-size);height:var(--b-fold-size);margin-left:auto;border-radius:50%;border:1px solid var(--line);box-sizing:border-box;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 fill=%22none%22 stroke=%22%238a8a93%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 12.5l6 6 6-6%22/%3E%3C/svg%3E") center/100% no-repeat}
+:root[data-board="1"] main details:not([open])>summary:not(.btn)::after{transform:rotate(180deg)}
+:root[data-board="1"] main details[open]>summary:not(.btn){margin-bottom:var(--b-gap)}
+:root[data-board="1"] main details>summary:not(.btn):hover::after,:root[data-board="1"] main details>summary:not(.btn):focus-visible::after{border-color:var(--line2)}
+:root[data-board="1"] main details.panel{padding:var(--b-pad)}
+:root[data-board="1"] .sec-fold>summary{padding:0}
+:root[data-board="1"] main details>summary.muted,:root[data-board="1"] main details>summary.eyebrow,:root[data-board="1"] main details>summary:not([class]){font-family:var(--f-display);font-size:1.15rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--ink)}
+:root[data-board="1"] .wiki-tile>.btn{align-self:stretch;justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding-block:8px}
+:root[data-board="1"] main details[open]:not(.export-menu):not(.map-more)>summary:not(.btn){margin-bottom:var(--b-gap)}
+/* Inhalt im Aufklapper liegt flach im Kasten, kein zweiter Rahmen */
+:root[data-board="1"] main details>.panel,:root[data-board="1"] main details>.stack>.panel:only-child{border:0;background:none;padding:0;border-radius:0}
+:root[data-board="1"] main details>summary:not(.btn) .eyebrow{font-family:var(--f-display);font-size:1.15rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--ink)}
+:root[data-board="1"] main details>summary:not(.btn) .muted{font-size:.9rem;white-space:nowrap}
+:root[data-board="1"][data-board] main details>summary:not(.btn) .eyebrow,:root[data-board="1"][data-board] main details>summary.eyebrow,:root[data-board="1"][data-board] main details>summary.muted{font-family:var(--f-display);font-size:1.15rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--ink)}
+:root[data-board="1"][data-board] main details>summary:not(.btn) .muted{font-family:inherit;font-size:.9rem;color:var(--muted)}
+:root[data-board="1"][data-board] main details>summary:not(.btn) :is(h2,h3,h4,h5){display:inline;margin:0;font-family:var(--f-display);font-size:1.15rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--ink)}
+:root[data-board="1"][data-board] main details>summary:not(.btn) .muted{margin-left:auto !important}

@@ -429,6 +429,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **21.12.2026 (Version 1.75.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U390.
 - **21.12.2026 (Version 1.74.0):** Wiki: in `views/wiki.js` Kacheln (`.wiki-tile`, `data-fold-default="narrow"`) nur mit Board; `board_fold.js` klappt sie bei Breite ≤ 1000 px standardmäßig zu, solange kein Zustand in `kbn-fold` liegt (ausgeklappt wird als 0 gespeichert). Test U389.
 - **21.12.2026 (Version 1.73.0):** Karte: `sheetGrip()`/`setSheetMin()` in `map.js` (Pointer-Ereignisse am Griff, Schwelle 24 px, Klick schaltet um), Klasse `sheet-min` und `.sheet-grip` in `theme.css` (nur bis 900 px).
 - **21.12.2026 (Version 1.72.2):** Vollbildkarte: `.map-full .map-panel` mit `max-height:100%`, `overflow-y:auto`; schmal `.sheet-open` wieder 58vh (`theme.css`).
