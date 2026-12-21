@@ -518,3 +518,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - `sheet.xpFree = true` schaltet die Abbuchung je Bogen ab (ST-Knopf). Beides liegt im Bogen-JSON, keine Migration. Die Sperre gilt in der Oberfläche; ein Spieler mit eigener API-Anfrage könnte sie umgehen (Datenbank-Regel wäre eine eigene Migration).
 - `core.js`: `setLeaveGuard` lässt einen Bereich `go()` abfangen (Dialog „Offene XP-Buchung“), `go(..., { force: true })` umgeht die Prüfung.
 - Kosten: V5 Grundregelwerk S. 130, 151, Players Guide S. 65 (VTM Brain `wiki/regeln/erfahrung-und-verbesserung.md`).
+- 1.78.1: Bogen-Abschnitt `Zustand` ist ein `.panel` mit `.grid3.zs-groups` und drei `.zs-group`; Test U400.
