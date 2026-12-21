@@ -3,8 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.76.0 – 21.12.2026
+## 1.77.0 – 21.12.2026
 - **Board-Ansicht: einheitliche Maße.** Neue Maße (`--b-*` in `board.css`) für Rundungen, Innenabstand, Abstände und Pfeilknopf. Alle Aufklapper (Charakterbogen: XP, Notizen, Änderungen am Bogen, außerdem Wiki, Sessions und weitere) sehen jetzt aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, Inhalt innerhalb des Kastens. Der Pfeilknopf schneidet den Rand nicht mehr, der Knopf „Kategorie hinzufügen“ liegt nicht mehr auf der Liste. Schilder („Nicht kanonisch“) und Pillen bleiben einzeilig. Die Navigationsbeschriftung („Spielerkarte“) hat Abstand zum runden Rand. Ohne Board unverändert. Keine Datenbankänderung. Test U391.
+
+## 1.76.0 – 21.12.2026
+- **Board-Ansicht am PC: Storyteller-Bereiche direkt in der Seitenleiste.** Für den Storyteller stehen unter „Storyteller“ die Einträge Beziehungskarte, Szenen, Spielabend, Spielernotizen und Gruppe mit Symbol, der aktive ist markiert. Die Reiterzeile oben im Storyteller-Bereich entfällt dort. Nur im Board und ab 1000 px Breite; am Handy und ohne Board bleibt alles wie bisher. Neu: `stSubnav()` in `views/sttabs.js`, Element `#st-subnav` in `index.html`. Keine Datenbankänderung. Test U391.
 
 ## 1.75.1 – 21.12.2026
 - **Rouse Check kann nicht misslingen:** Die Texte lauten jetzt „Hunger bleibt“ und „Hunger steigt“ (Einblendung, Protokoll, Charakterbogen, Schnellleiste). Außerdem behoben: Die Einblendung las den Würfel am falschen Platz und zeigte bei einem Erfolg „misslungen“. - **Kachel im Charakterbogen heißt „Würfeln“** (stand „Würfeln und Protokoll“, enthielt aber kein Protokoll). Die Poolzeile („Pool 1 · davon 1 Hunger-Würfel“) steht nicht mehr in Monospace, sondern in der Schrift der übrigen Hinweise.

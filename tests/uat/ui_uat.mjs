@@ -2586,6 +2586,20 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
   return p;
 
 });
+T("U391", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; ohne Board unsichtbar", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "st", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  const sub = p.locator("#st-subnav button"); assert.deepEqual(await sub.allTextContents(), ["Beziehungskarte", "Szenen", "Spielabend", "Spielernotizen", "Gruppe"]);
+  assert.ok(await sub.first().isVisible(), "in der Seitenleiste sichtbar"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "map");
+  assert.equal(await p.locator("main .st-tabs").isVisible(), false, "Reiterzeile entfällt");
+  await p.locator('#st-subnav [data-sub="group"]').click(); await p.waitForTimeout(700);
+  assert.equal(await p.evaluate(() => location.hash), "#st/group"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "group");
+  await p.locator('#st-subnav [data-sub="play"]').click(); await p.waitForTimeout(700); assert.ok((await p.evaluate(() => location.hash)).startsWith("#play"));
+  await shot(p, "board-st-subnav");
+  const q = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, init }); assert.equal(await q.locator("#st-subnav button").count(), 0, "Spieler: keine");
+  const r = await openApp("st", "st", { defaultStyle: true }); assert.equal(await r.locator("#st-subnav").isVisible(), false, "ohne Board unsichtbar"); assert.ok(await r.locator("main .st-tabs").isVisible(), "ohne Board: Reiterzeile wie bisher");
+  await p.close(); await q.close(); return r;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
