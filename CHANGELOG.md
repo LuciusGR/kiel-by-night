@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.71.0 – 21.12.2026
+- **Board-Ansicht (Test), nur auf Wunsch.** Im Konto-Menü schaltet „Board-Ansicht (Test): aus/an“ eine neue Startseite ein: Die Übersicht wird ein Kachel-Raster (nächste Session mit Zu- und Absagen, Monatskalender mit Spieltagen, Coterie, Zur Erinnerung, für den ST Offene Punkte, Letzte Änderungen). Am Desktop wird die Kopfzeile zur Seitenleiste links mit Symbolen, am Handy die Reiterleiste zur schwebenden Leiste mit Symbolen. Vorlage: Mockups „Board-Startseite v1.0.0“.
+- **Zurück zum bisherigen Stand:** Schalter wieder auf „aus“. Die Einstellung liegt nur im Browser (`kbn-board`), Standard ist aus; der bisherige Aufbau der Übersicht ist unverändert. Alle Regeln stehen in `web/css/board.css` und greifen nur mit `html[data-board="1"]`. Code-Stand vorher: Git-Tag `v1.70.0-vor-board`. Keine Datenbankänderung. Tests U384, U385.
+
 ## 1.70.0 – 21.12.2026
 - **Würfelfarben im Protokoll einheitlich.** Alle Würfel haben denselben einen hellgrauen Rand. Normale Würfel sind dunkel mit rotem Symbol, Hunger-Würfel rot mit schwarzem Symbol, wie die 3D-Würfel; das Ergebnis steht nur im Symbol (grüner Erfolgsrand, Invertierung der Zehn und gestrichelter Rand der Hunger-Eins entfallen). Leere Hunger-Würfel sind abgedunkelt. Test U344 angepasst.
 - **Neuer Totenschädel für die Hunger-Eins (Bestie):** zornige Augen und Vampirzähne, im Protokoll (SVG) und auf dem 3D-Würfel (`SKULL` in `dice_anim.js`, ein Pfad für beides). Keine Datenbankänderung.

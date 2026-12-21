@@ -107,18 +107,43 @@ function todoBox(sessions, info, notes, scenes) {
     rows.length ? h("div", { class: "stack", style: "gap:6px" }, ...rows) : h("p", { class: "muted" }, "Nichts offen. Alle gespielten Sessions haben Titel, Datum, Chronik und Zusammenfassung."));
 }
 
+// Board-Ansicht (Test, seit 1.71.0): dieselben Bausteine als Kacheln eines Rasters (CSS in board.css). Schalter im Konto-Menü, kbn-board im Browser.
+const boardOn = () => document.documentElement.dataset.board === "1";
+const MONTH = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+// Monatskalender der Board-Ansicht: Spieltage des laufenden Monats, ein Klick öffnet die Session
+export function calendarBox(sessions, now = today()) {
+  const [y, mo] = now.split("-").map(Number), first = new Date(Date.UTC(y, mo - 1, 1)), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // Montag zuerst
+  const byDay = new Map(sessions.filter(s => s.play_date && s.play_date.startsWith(now.slice(0, 7))).map(s => [+s.play_date.slice(8, 10), s]));
+  const cells = [...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(w => h("span", { class: "cal-wd", "aria-hidden": "true" }, w)), ...Array.from({ length: lead }, () => h("span", {}))];
+  for (let d = 1; d <= days; d++) {
+    const iso = now.slice(0, 8) + String(d).padStart(2, "0"), s = byDay.get(d);
+    const cls = "cal-d" + (iso === now ? " today" : "") + (s ? (iso >= now ? " sess" : " played") : "") + (iso < now ? " past" : "");
+    cells.push(s ? h("button", { type: "button", class: cls, "data-cal-session": String(s.number), title: "Session " + s.number + (s.title ? " · " + s.title : ""), "aria-label": d + ". " + MONTH[mo - 1] + ": Session " + s.number, onclick: () => go("sessions", { session: s.number }) }, String(d)) : h("span", { class: cls }, String(d)));
+  }
+  return h("div", { class: "stack", style: "gap:10px", "data-calendar": now.slice(0, 7) },
+    h("h3", {}, MONTH[mo - 1] + " " + y),
+    h("div", { class: "cal-grid" }, ...cells),
+    h("div", { class: "muted cal-legend" }, h("span", { class: "cal-key sess" }), " Session ", h("span", { class: "cal-key today" }), " heute ", h("span", { class: "cal-key played" }), " gespielt"));
+}
+
 registerView("start", async m => {
+  const board = boardOn();
   m.append(head("Übersicht", "Die Coterie auf einen Blick, darunter alles, was sich zuletzt geändert hat."));
   const top = h("div", { class: "stack", style: "margin-bottom:18px" });
   const cards = h("div", { class: "cards" });
   const feedHead = h("h3", {}, "Letzte Änderungen");
   const feed = h("div", { class: "feed panel", style: "margin-top:10px" }, h("div", { class: "muted" }, "Wird geladen …"));
-  m.append(top, cards, h("div", { style: "height:28px" }), feedHead, feed);
+  const tile = (k, ...kids) => h("section", { class: "tile t-" + k, "data-tile": k }, ...kids);
+  const T = board ? { hero: tile("hero"), cal: tile("cal"), cot: tile("cot", h("h3", {}, "Die Coterie"), cards), recap: tile("recap"), todo: tile("todo"), feed: tile("feed", feedHead, feed) } : null;
+  if (board) { m.append(h("div", { class: "board-grid", "data-board": "1" }, T.hero, T.cal, T.cot, T.recap, T.todo, T.feed)); }
+  else m.append(top, cards, h("div", { style: "height:28px" }), feedHead, feed);
 
   await loadChars();
-  // Handy (UX-Review Ü1): eigener Charakter gleich unter dem nächsten Termin, die übrigen Karten darunter
-  const phone = matchMedia("(max-width:600px)").matches, own = phone && !S.isST ? S.chars.filter(c => c.owner_id === S.user.id) : [];
-  cards.replaceChildren(...(S.chars.length ? S.chars.filter(c => !own.includes(c)).map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
+  // Handy (UX-Review Ü1): eigener Charakter gleich unter dem nächsten Termin, die übrigen Karten darunter (im Board: eigener Charakter zuerst in der Coterie)
+  const phone = matchMedia("(max-width:600px)").matches, own = phone && !S.isST && !board ? S.chars.filter(c => c.owner_id === S.user.id) : [];
+  const ordered = board ? [...S.chars.filter(c => c.owner_id === S.user.id), ...S.chars.filter(c => c.owner_id !== S.user.id)] : S.chars;
+  cards.replaceChildren(...(S.chars.length ? ordered.filter(c => !own.includes(c)).map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
 
   const [wiki, docs, notes, sess, info, scenes] = await Promise.all([
     sb.from("wiki_pages").select("id, title, category_id, updated_at, updated_by").order("updated_at", { ascending: false }).limit(30),
@@ -128,7 +153,13 @@ registerView("start", async m => {
     sb.from("session_info").select("*"),
     S.isST ? sb.from("scenes").select("id, session_number, status") : { data: [] },
   ]);
-  top.replaceChildren(nextBox(sess.data || []), ...own.map(pcCard), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
+  if (board) {
+    const recap = recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), todo = S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null;
+    T.hero.replaceChildren(nextBox(sess.data || [])); T.cal.replaceChildren(calendarBox(sess.data || []));
+    if (recap) T.recap.replaceChildren(recap); else T.recap.remove();
+    if (todo) T.todo.replaceChildren(todo); else T.todo.remove();
+    T.feed.classList.toggle("wide", !todo);
+  } else top.replaceChildren(nextBox(sess.data || []), ...own.map(pcCard), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
 
   // Neu seit dem letzten Besuch: Zeitpunkt des vorigen Besuchs liegt je Konto in diesem Browser (app.js setzt S.lastVisit)
   const since = S.lastVisit ? Date.parse(S.lastVisit) : null;

@@ -2470,6 +2470,36 @@ T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Re
   const m = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); await m.locator("#nav .nav-mehr").click();
   assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); return m;
 });
+// ---------- Board-Ansicht (Test, 1.71.0) ----------
+const shot = async (p, name) => { if (process.env.KBN_SHOT) await p.screenshot({ path: path.join(process.env.KBN_SHOT, name + ".png"), fullPage: true }); };
+T("U384", "Navigation", "1.71.0: Board-Ansicht (Test) im Konto-Menü an- und ausschalten; an: Übersicht als Kachel-Board mit Kalender und Seitenleiste, aus: bisherige Übersicht unverändert, Einstellung nur im Browser", async () => {
+  const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark" });
+  assert.equal(await p.locator("[data-board]").count(), 0, "Standard: kein Board"); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header.top")).position), "sticky");
+  await acct(p); const tg = p.locator("#who-items [data-board-toggle]"); assert.equal(await tg.textContent(), "Board-Ansicht (Test): aus"); await tg.click(); await p.waitForTimeout(800);
+  assert.equal(await p.evaluate(() => [document.documentElement.dataset.board, localStorage.getItem("kbn-board")].join()), "1,1");
+  assert.deepEqual(await p.locator("[data-tile]").evaluateAll(e => e.map(x => x.dataset.tile)), ["hero", "cal", "cot", "recap", "feed"], "Spieler: ohne Offene Punkte");
+  assert.ok(await p.locator("[data-tile=hero] .next-session").count(), "Nächster Termin in der Hero-Kachel"); assert.ok(await p.locator("[data-tile=cot] .pc").count() >= 1, "Charakterkarten in der Coterie");
+  assert.equal(await p.locator("[data-calendar] .cal-d").count() >= 28, true, "Kalender mit allen Tagen des Monats");
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header.top")).position), "fixed", "Seitenleiste am Desktop");
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#nav button[data-v="start"]'), "::before").content), '""', "Reiter mit Symbol");
+  await shot(p, "board-spieler-desktop");
+  await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator("[data-board]").count(), "bleibt nach Bereichswechsel");
+  await acct(p); await p.locator("#who-items [data-board-toggle]").click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator("[data-board]").count(), 0, "aus: bisherige Übersicht"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-board")), null);
+  assert.equal(await p.evaluate(() => [getComputedStyle(document.querySelector("header.top")).position, document.documentElement.dataset.board || ""].join()), "sticky,");
+  assert.ok(await p.locator("main .next-session").count(), "Termin wie bisher"); return p;
+});
+T("U385", "Navigation", "1.71.0: Board-Ansicht für den Storyteller (Kachel Offene Punkte) und am Handy (Leiste unten mit Symbolen, Mehr erreichbar); Klick auf einen Spieltag im Kalender öffnet die Session", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  assert.ok(await p.locator("[data-tile=todo] [data-st-todo]").count(), "Offene Punkte als Kachel"); await shot(p, "board-st-desktop");
+  const day = p.locator("[data-cal-session]").first();
+  if (await day.count()) { const n = await day.getAttribute("data-cal-session"); await day.click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash), "#sessions/" + n); }
+  const m = await openApp("player", "start", { viewport: PHONE, defaultStyle: true, scheme: "dark", init });
+  assert.equal(await m.evaluate(() => getComputedStyle(document.querySelector("#nav")).position), "fixed", "Leiste unten");
+  assert.ok(await m.locator("[data-tile=hero]").isVisible()); await shot(m, "board-spieler-handy");
+  await m.locator("#nav .nav-mehr").click(); assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); await p.close(); return m;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
