@@ -41,9 +41,9 @@ export function dieCaption(kind, v) {
   return who + ": " + what;
 }
 
-// Text und Farbe der Einblendung: nur Erfolg oder Fehlschlag, kritisch, messy, bestial. Rouse Check: bestanden oder misslungen.
+// Text und Farbe der Einblendung: nur Erfolg oder Fehlschlag, kritisch, messy, bestial. Rouse Check: Hunger bleibt oder steigt (ein Rouse Check kann nicht misslingen). Der Würfel steht im Protokoll unter normal, ältere Aufrufe unter hunger.
 export function bannerFor(roll, difficulty = 0, kind = "pool") {
-  if (kind === "rouse") { const ok = (roll.hunger[0] || 0) >= 6; return { text: ok ? "Rouse bestanden" : "Rouse misslungen", tone: ok ? "win" : "fail" }; }
+  if (kind === "rouse") { const ok = ((roll.normal[0] ?? roll.hunger[0]) || 0) >= 6; return { text: ok ? "Hunger bleibt" : "Hunger steigt", tone: ok ? "win" : "fail" }; }
   const r = evaluate(roll, difficulty), text = verdictText(r, difficulty);
   return { text, tone: r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail" };
 }

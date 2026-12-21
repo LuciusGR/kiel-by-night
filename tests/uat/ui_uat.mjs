@@ -1415,7 +1415,7 @@ T("U275", "Charaktere", "Würfeln: Pool aus Attribut und Modifikator, Hunger-Wü
   await dice.locator(".btn.primary").click(); assert.equal(await dice.locator(".die").count(), 4); assert.equal(await dice.locator(".die.hunger").count(), 2); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Messy Critical"); assert.match(await dice.locator("[data-dice-out]").innerText(), /8 Erfolge/);
   await p.evaluate(() => { window.__die = 0; }); await p.fill("#dice-diff", "2"); await dice.locator(".btn.primary").click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Bestialischer Fehlschlag"); assert.match(await dice.locator("[data-dice-out]").innerText(), /gegen Schwierigkeit 2 \(Differenz -2\)/);
   await p.evaluate(() => { window.__die = 9; }); await dice.getByRole("button", { name: /Willenskraft/ }).click(); assert.equal(await dice.locator(".die.re").count(), 2, "zwei normale Würfel neu"); assert.equal(await dice.locator(".die.hunger.one").count(), 2, "Hunger-Würfel bleiben"); assert.equal(await dice.getByRole("button", { name: /Willenskraft/ }).count(), 0, "nur einmal je Wurf");
-  await dice.getByRole("button", { name: "Rouse Check" }).click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Rouse Check bestanden");
+  await dice.getByRole("button", { name: "Rouse Check" }).click(); assert.equal(await dice.locator("[data-dice-verdict]").innerText(), "Hunger bleibt");
   await p.waitForTimeout(1200); const sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.hunger, 2, "bestandener Rouse: Hunger bleibt"); assert.deepEqual(sh.wp, [1, 0], "Neuwurf kostet 1 Willpower (oberflächlich)"); assert.equal(await p.locator(".save-state").innerText(), "Gespeichert"); return p;
 });
 T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kacheln mit Punkten, XP-Verlauf rechnet XP mit und zurück, Sprungmarken, Clan-Vorschläge", async () => {
@@ -2108,7 +2108,7 @@ T("U324", "Charaktere", "Schnellleiste: Hunger ±1, Rouse trägt Hunger ein und 
   assert.equal(await state(), "Hunger 2 · Willpower 2/2 · Health 2/4");
   await q.getByRole("button", { name: "Hunger +1" }).click(); assert.match(await state(), /^Hunger 3/);
   await p.evaluate(() => { window.__die = 0; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300);
-  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /misslungen, Hunger jetzt 4/);
+  assert.match(await state(), /^Hunger 4/, "misslungener Rouse erhöht Hunger"); assert.match(await q.locator("[data-quick-msg]").innerText(), /Hunger steigt auf 4/);
   assert.deepEqual((await db(p, "dice_rolls")).map(r => r.kind), ["rouse"]);
   await p.evaluate(() => { window.__die = 9; }); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(300); assert.match(await state(), /^Hunger 4/, "bestandener Rouse hält Hunger");
   await q.getByRole("button", { name: "Hunger +1" }).click(); await q.getByRole("button", { name: /Rouse Check würfeln/ }).click(); await p.waitForTimeout(200);
