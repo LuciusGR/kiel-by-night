@@ -92,16 +92,19 @@ async function stGroup(root) {
         h("option", { value: "player", selected: p.role !== "st" ? true : null }, "Spieler"), h("option", { value: "st", selected: p.role === "st" ? true : null }, "Storyteller"));
       const kind = h("select", { "aria-label": "Spielerart", "data-kind": p.id, disabled: p.role === "st" ? true : null, title: "Optionale Spieler sehen nur Sessions, zu denen du sie hinzufügst" },
         h("option", { value: "basic", selected: p.player_kind !== "optional" ? true : null }, "Basic"), h("option", { value: "optional", selected: p.player_kind === "optional" ? true : null }, "Optional"));
+      const hid = h("input", { type: "checkbox", checked: p.hidden ? true : null, "data-hidden": p.id, style: "width:auto", disabled: self ? true : null });
       return h("div", { class: "row", "data-profile": p.id, style: "align-items:flex-end" },
         h("div", { class: "field" }, h("label", {}, "Anzeigename" + (self ? " (du)" : "")), name),
         h("div", { class: "field", style: "flex:0 1 170px" }, h("label", {}, "Rolle"), role),
         h("div", { class: "field", style: "flex:0 1 140px" }, h("label", {}, "Spielerart"), kind),
+        h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { title: "Testkonto: Person und alle Inhalte sind für andere Spieler unsichtbar. Du siehst alles." }, "Für Spieler unsichtbar"), h("div", { style: "padding:7px 0" }, hid)),
         h("div", { class: "field" }, h("label", {}, "Charakter"), h("div", { style: "padding:7px 0" }, h("div", { class: c ? "" : "muted" }, c ? c.name : "keiner zugeordnet"), c ? visibilityToggle(c) : null)),
         accts ? acctCell(p, self, accts.get(p.id)) : null,
         h("button", { class: "btn", type: "button", onclick: async () => {
           const patch = {};
           if (name.value.trim() !== (p.display_name || "")) patch.display_name = name.value.trim();
           if (!self && role.value !== p.role) patch.role = role.value;
+          if (!self && hid.checked !== !!p.hidden) patch.hidden = hid.checked;
           if (p.role !== "st" && kind.value !== (p.player_kind || "basic")) patch.player_kind = kind.value;
           if (!Object.keys(patch).length) { toast("Nichts geändert."); return; }
           await guard(sb.from("profiles").update(patch).eq("id", p.id), "Gespeichert.");

@@ -79,7 +79,7 @@ async function openApp(role, hash = "start", o = {}) {
   // Abschnitte einer Session sind seit 1.16.0 anfangs zugeklappt. Die älteren Tests prüfen den Inhalt der Abschnitte und klappen sie
   // deshalb automatisch auf; nur mit o.entries bleibt die Voreinstellung der Seite stehen (Tests U291 und U292).
   if (!o.entries) await page.addInitScript(() => { new MutationObserver(() => document.querySelectorAll("details.entry:not([open]):not([data-auto])").forEach(d => { d.dataset.auto = "1"; d.open = true; })).observe(document, { childList: true, subtree: true }); });
-  // Seit 1.80.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
+  // Seit 1.81.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
   // Board-Tests geben o.board an (oder setzen wie früher kbn-board in o.init).
   if (!o.board && !/kbn-board/.test(o.init || "")) await page.addInitScript(() => { try { localStorage.setItem("kbn-legacy", "1"); } catch (_) {} });
   await page.addInitScript(([r, lo, mode, extra, keepStyle]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (mode) window.__NOTION_MODE = mode; if (!keepStyle) try { localStorage.setItem("kbn-style", "classic"); } catch (_) {} if (extra) eval(extra); }, [role, !!o.loggedOut, o.notion || null, o.init || null, !!o.defaultStyle]);
@@ -2481,7 +2481,7 @@ T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Re
 });
 // ---------- Board-Ansicht (Test, 1.71.0) ----------
 const shot = async (p, name) => { if (process.env.KBN_SHOT) await p.screenshot({ path: path.join(process.env.KBN_SHOT, name + ".png"), fullPage: true }); };
-T("U384", "Navigation", "1.80.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
+T("U384", "Navigation", "1.81.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
   const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", board: true });
   assert.ok(await p.locator("[data-board]").count(), "Standard: Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
   assert.deepEqual(await p.locator("[data-tile]").evaluateAll(e => e.map(x => x.dataset.tile)), ["hero", "cal", "cot", "recap", "feed"], "Spieler: ohne Offene Punkte");
@@ -2640,6 +2640,22 @@ T("U395", "Navigation", "1.77.3: Board am Handy: Reiterleiste im Storyteller zei
   const r = await p.evaluate(() => ({ item: getComputedStyle(document.querySelector(".who-items button")).borderTopLeftRadius, box: getComputedStyle(document.querySelector(".who-items")).borderTopLeftRadius }));
   assert.equal(r.item, "14px"); assert.equal(r.box, "18px");
   return p;
+});
+T("U420", "Charaktere", "1.80.0: Würfelbereich nur am eigenen Charakterbogen; der ST würfelt für jeden", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator('[data-sec="Würfeln"]').count(), 0, "fremder Bogen: kein Würfelbereich");
+  await p.evaluate(() => { location.hash = "#chars"; }); await p.waitForTimeout(500); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator('[data-sec="Würfeln"]').count(), 1, "eigener Bogen: Würfelbereich");
+  const q = await openApp("st", "chars"); await q.locator(".pc", { hasText: "Johana" }).click(); await q.waitForTimeout(600);
+  assert.equal(await q.locator('[data-sec="Würfeln"]').count(), 1, "ST würfelt für jeden"); return q;
+});
+T("U421", "Storyteller", "1.80.0: Gruppe: Haken „Für Spieler unsichtbar“ je Mitglied wird mit Speichern gesetzt; die eigene Zeile ist gesperrt", async () => {
+  const BEA = "33333333-3333-3333-3333-333333333333";
+  const p = await openApp("st", "start"); await p.evaluate(id => { window.__db.profiles.push({ id, display_name: "Testspieler", role: "player" }); }, BEA);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  assert.equal(await p.locator('[data-hidden="' + STID + '"]').isDisabled(), true, "eigene Zeile gesperrt");
+  await p.locator('[data-hidden="' + BEA + '"]').check(); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  assert.equal((await db(p, "profiles")).find(x => x.id === BEA).hidden, true); return p;
 });
 T("U396", "Charaktere", "1.77.4: Board am Handy: Charakterbogen mit gleichen Abständen zwischen allen Kacheln, runde Statusleiste, Schnellleiste-Knöpfe laufen nicht aus ihrer Spalte, eingeklappte Kacheln kompakt", async () => {
   const p = await openApp("st", "chars", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(1200);

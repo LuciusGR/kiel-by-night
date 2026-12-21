@@ -124,7 +124,7 @@ function fontPicker() {
   return h("label", { class: "hbtn theme-pick" }, "Schrift ", sel);
 }
 
-// Ansicht: Board ist seit 1.80.0 Standard (vorher Test-Schalter seit 1.71.0). „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau
+// Ansicht: Board ist seit 1.81.0 Standard (vorher Test-Schalter seit 1.71.0). „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau
 // zurück, nur in diesem Browser (kbn-legacy). Der alte Aufbau bleibt unverändert im Code.
 export const boardOn = () => document.documentElement.dataset.board === "1";
 function legacyButton() {

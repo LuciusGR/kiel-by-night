@@ -22,7 +22,7 @@
   let kbnStyle = null; try { kbnStyle = localStorage.getItem("kbn-style"); } catch (_) {}
   if (kbnStyle !== "classic") document.documentElement.dataset.style = "rulebook";
   // Schriftgröße (seit 1.32.0): "l" groß, "xl" sehr groß, sonst normal
-  // Board-Ansicht ist seit 1.80.0 der Standard. Nur wer im Menü die Legacy-Ansicht wählt (kbn-legacy = "1"), bekommt den alten Aufbau.
+  // Board-Ansicht ist seit 1.81.0 der Standard. Nur wer im Menü die Legacy-Ansicht wählt (kbn-legacy = "1"), bekommt den alten Aufbau.
   let kbnLegacy = null; try { kbnLegacy = localStorage.getItem("kbn-legacy"); } catch (_) {}
   if (kbnLegacy !== "1") document.documentElement.dataset.board = "1";
   try { const f = localStorage.getItem("kbn-fs"); if (f === "l" || f === "xl") document.documentElement.dataset.fs = f; } catch (_) {}

@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.75.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.81.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -439,7 +439,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.77.4):** `board.css`: Bogenabstände über `.sheet{gap}` und Klasse `.sheet-slot` (`views/characters.js`), `.status-strip` als Kachel, `tabHints()` auch für `.sheet-nav`, Pfeilrichtung getauscht (offen = oben). Test U396.
 - **21.12.2026 (Version 1.77.3):** `board_fold.js` `tabHints()`: `.st-tabs` bekommt `data-more-l/-r` und scrollt den aktiven Reiter ins Bild, Maske in `board.css`; Konto-Menü und Dialoge mit Board-Radien. Test U395.
 - **21.12.2026 (Version 1.77.2):** Sessions: `summary.ses-row` als Grid (`theme.css`, Board-Variante mit Pfeilspalte in `board.css`), Zellen `.ses-title/.ses-date/.ses-status/.ses-count` in `views/sessions.js`. Test U393.
-- **21.12.2026 (Version 1.80.0):** Board ist Standard: Kopf-Skript in `index.html` setzt `data-board="1"`, außer `kbn-legacy` = "1"; Schalter `legacyButton()` in `app.js` (Attribut `data-legacy-toggle`). Browser-Tests setzen `kbn-legacy` per Init-Skript, Board-Tests mit `openApp(…, { board: true })` oder `kbn-board` in `o.init`.
+- **21.12.2026 (Version 1.81.0):** Board ist Standard: Kopf-Skript in `index.html` setzt `data-board="1"`, außer `kbn-legacy` = "1"; Schalter `legacyButton()` in `app.js` (Attribut `data-legacy-toggle`). Browser-Tests setzen `kbn-legacy` per Init-Skript, Board-Tests mit `openApp(…, { board: true })` oder `kbn-board` in `o.init`.
 - **21.12.2026 (Version 1.77.1):** Breite der Board-Seitenleiste als `--b-side` (112 px), Leisten nur senkrecht scrollbar. Test U392.
 - **21.12.2026 (Version 1.76.0):** Seitenleiste der Board-Ansicht mit Storyteller-Bereichen: `#st-subnav` (index.html), befüllt in `renderNav()` über `stSubnav()`/`stActive()` aus `views/sttabs.js`; sichtbar nur mit Board ab 1000 px, dann ist `.st-tabs` ausgeblendet. Test U391.
 - **21.12.2026 (Version 1.72.0):** Board auf allen Seiten: `web/js/board_fold.js` (`mountFold()` in `app.js`, MutationObserver auf `<main>`, erfasst `.tile` und `.panel` mit Überschrift h2 bis h4 unter den ersten drei Kindern; Zustand `kbn-fold` im Browser), Kachel-Überschriften `.tile-title` in `overview.js`, Klasse `expl` für Erklärtexte, die das Board ausblendet. Test U386.
@@ -519,5 +519,6 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - `sheet.xpFree = true` schaltet die Abbuchung je Bogen ab (ST-Knopf). Beides liegt im Bogen-JSON, keine Migration. Die Sperre gilt in der Oberfläche; ein Spieler mit eigener API-Anfrage könnte sie umgehen (Datenbank-Regel wäre eine eigene Migration).
 - `core.js`: `setLeaveGuard` lässt einen Bereich `go()` abfangen (Dialog „Offene XP-Buchung“), `go(..., { force: true })` umgeht die Prüfung.
 - Kosten: V5 Grundregelwerk S. 130, 151, Players Guide S. 65 (VTM Brain `wiki/regeln/erfahrung-und-verbesserung.md`).
+- 1.80.0: `profiles.hidden` (Testkonto unsichtbar), Funktion `shown_to_me(uid)` und restriktive SELECT-Policies `hide_*` auf profiles, characters, dice_rolls, session_notes, session_rsvps, session_attendees, documents, document_links, wiki_pages, wiki_page_versions, player_map_nodes und -edges; `push_recipients` schickt Meldungen verborgener Absender nur an ST; `profiles_guard` sperrt `hidden` für Nicht-ST; `dice_rolls_insert` verlangt für Spieler einen eigenen Charakter; Würfelbereich im Bogen nur für Besitzer und ST. Migration `20261221200000_wuerfeln_testkonto_v1_80`, Tests R700 bis R719, U420 und U421.
 - 1.79.0: Symbolstil `wuerfel` in `STYLES` (`glyphs.js`): d10-Kite mit Facettenlinien in `deco`, Ankh (Kindred) und Schädel `SKULL` aus `dice_anim.js` (Wight), übrige Arten Wappenzeichen; Test U293.
 - 1.78.1: Bogen-Abschnitt `Zustand` ist ein `.panel` mit `.grid3.zs-groups` und drei `.zs-group`; Test U400.
