@@ -232,3 +232,7 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 :root[data-board="1"] .site-foot{letter-spacing:.03em;font-size:.72rem}
 :root[data-board="1"] main details.stack:not([open]){display:block}
 :root[data-board="1"] main details.stack:not([open])>summary{margin:0}
+
+/* 1.78.1 Zustand: eine Karte, die Gruppen darin getrennt durch eine feine Linie */
+:root[data-board="1"] .zs-group{min-width:0}
+@media (max-width:760px){:root[data-board="1"] .zs-group+.zs-group{border-top:1px solid var(--line,rgba(255,255,255,.12));padding-top:var(--b-gap,12px)}}

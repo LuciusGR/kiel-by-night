@@ -434,13 +434,12 @@ function sheetUI(data, s, ed, save, redraw, xp) {
   const xpLock = xp.on() && !xp.st;   // Mit XP-Abbuchung stellen nur ST die XP-Summen ein
   const xpText = () => "XP frei: " + (s.xpTotal - s.xpSpent), xpFree = h("div", { class: "mono muted" }, xpText());
   const num = (label, key, min, max, locked) => { const id = "n-" + key; return h("div", { class: "field", style: "flex:0 1 110px" }, h("label", { for: id }, label), h("input", { type: "number", id, min, max, value: s[key], disabled: ed && !locked ? null : true, onchange: e => { e.target.value = s[key]; }, oninput: e => { s[key] = Math.max(min, Math.min(max, Number(e.target.value) || 0)); xpFree.textContent = xpText(); save(); } })); };
-  out.append(h("div", { class: "grid3", "data-sec": "Zustand" },
-    h("div", { class: "panel stack" }, h("h4", { "data-max": String(hmax) }, "Health"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", { "data-max": String(wmax) }, "Willpower"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
-    h("div", { class: "panel stack" }, h("h4", { "data-humanity": String(s.humanity), "data-stains": String(s.stains) }, "Humanity · Stains"), hum,
+  out.append(h("div", { class: "panel", "data-sec": "Zustand" }, h("div", { class: "grid3 zs-groups" },
+    h("div", { class: "stack zs-group" }, h("h4", { "data-max": String(hmax) }, "Health"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", { "data-max": String(wmax) }, "Willpower"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
+    h("div", { class: "stack zs-group" }, h("h4", { "data-humanity": String(s.humanity), "data-stains": String(s.stains) }, "Humanity · Stains"), hum,
       h("div", { class: "row" }, h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.max(0, s.stains - 1)) }, "Stain −"), h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.min(10, s.stains + 1)) }, "Stain +")),
       h("h4", {}, "Hunger"), hung),
-    h("div", { class: "panel stack" }, h("div", { class: "row" }, num("Blood Potency", "bp", 0, 10), num("XP gesamt", "xpTotal", 0, 9999, xpLock), num("XP ausgegeben", "xpSpent", 0, 9999, xpLock)),
-      xpFree, txt("Resonanz", "resonance"))));
+    h("div", { class: "stack zs-group" }, h("div", { class: "row" }, num("Blood Potency", "bp", 0, 10)), txt("Resonanz", "resonance")))));
   const discs = h("div", {});
   s.disc.forEach((d, i) => {
     discs.append(h("div", { class: "disc" },
@@ -494,6 +493,7 @@ function sheetUI(data, s, ed, save, redraw, xp) {
   const xpAmount = h("input", { type: "number", id: "xl-amount", min: 1, max: 999, value: 1, style: "max-width:100px" }), xpText2 = h("input", { type: "text", id: "xl-text", placeholder: "wofür, z. B. Auspex 2" });
   const xpKind = h("select", { id: "xl-kind", "aria-label": "Art des Eintrags" }, h("option", { value: "spent" }, "ausgegeben"), h("option", { value: "gained" }, "erhalten"));
   out.append(h("div", { class: "panel stack", "data-sec": "XP" }, h("h4", {}, "XP-Verlauf"),
+    h("div", { class: "row" }, num("XP gesamt", "xpTotal", 0, 9999, xpLock), num("XP ausgegeben", "xpSpent", 0, 9999, xpLock)), xpFree,
     s.xplog.length ? h("div", { class: "xplog" }, ...s.xplog.slice().reverse().map((x, ri) => { const i = s.xplog.length - 1 - ri; return h("div", { class: "xprow" },
       h("span", { class: "mono muted" }, x.d ? fmtDate(x.d) : ""), h("span", { class: "mono", style: "text-align:right;color:" + (x.n < 0 ? "var(--bad)" : "var(--ok)") }, (x.n > 0 ? "+" : "") + x.n), h("span", {}, x.t || ""),
       ed && !xpLock ? h("button", { class: "btn small", type: "button", "aria-label": "XP-Eintrag entfernen", onclick: () => set(() => { if (x.n > 0) s.xpTotal = Math.max(0, s.xpTotal - x.n); else s.xpSpent = Math.max(0, s.xpSpent + x.n); s.xplog.splice(i, 1); }) }, "✕") : h("span")); }))

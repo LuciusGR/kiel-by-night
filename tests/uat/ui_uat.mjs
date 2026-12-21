@@ -2662,6 +2662,12 @@ T("U398", "Charaktere", "1.77.7: Keine Zahlen in den Überschriften von Zustand 
   await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
   const hs = await p.locator('.sheet h4[data-max], .sheet h4[data-humanity]').allInnerTexts(); assert.ok(hs.length >= 3, "Überschriften fehlen"); assert.ok(hs.every(t => !/\d/.test(t)), "Zahl in Überschrift: " + hs); return p;
 });
+T("U400", "Charaktere", "1.78.1: Zustand ist eine einzige Karte mit allen Gruppen (Health, Willpower, Humanity, Hunger, Blood Potency, Resonanz); XP-Felder im XP-Reiter", async () => {
+  const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  const sec = p.locator('.sheet [data-sec="Zustand"]'); assert.equal(await sec.count(), 1);
+  assert.equal(await sec.locator(".zs-group .panel").count(), 0, "keine inneren Karten"); assert.equal(await sec.locator(".zs-group").count(), 3); assert.equal(await sec.locator("#n-xpTotal").count(), 0, "XP gehört in den XP-Reiter"); assert.equal(await p.locator('.sheet [data-sec="XP"] #n-xpTotal').count(), 1);
+  for (const s of ['h4[data-max]', 'h4[data-humanity]', '#n-bp']) assert.equal(await sec.locator(s).count() >= 1, true, s); return p;
+});
 T("U399", "Charaktere", "1.78.0: XP-Abbuchung: Steigerung kostet XP (Attribut neue Stufe x 5), Übernehmen bucht ab, nie ins Negative, Senken unter den gebuchten Stand geht nicht, Verlassen mit offener Buchung fragt nach, ST-Schalter gibt die Bearbeitung ohne XP frei", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
   await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.waitForTimeout(200);
