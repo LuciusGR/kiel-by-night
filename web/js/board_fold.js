@@ -33,8 +33,18 @@ export function enhanceFold(el) {
   return true;
 }
 
+// Reiterleisten (.st-tabs) am Handy: aktiven Reiter ins Bild holen, Ränder mit weiteren Reitern per data-more-l/-r markieren (CSS blendet aus)
+function tabHints(main) {
+  main.querySelectorAll(".st-tabs").forEach(t => {
+    const paint = () => { t.dataset.moreL = t.scrollLeft > 4 ? "1" : "0"; t.dataset.moreR = t.scrollLeft + t.clientWidth < t.scrollWidth - 4 ? "1" : "0"; };
+    if (!t._hint) { t._hint = true; t.addEventListener("scroll", paint, { passive: true }); const a = t.querySelector('[aria-pressed="true"],[aria-current]'); if (a && t.scrollWidth > t.clientWidth) t.scrollLeft = Math.max(0, a.offsetLeft - 24); }
+    paint();
+  });
+}
+
 function scan() {
   if (!on()) return;
+  const mainEl = document.getElementById("main"); if (mainEl) tabHints(mainEl);
   const main = document.getElementById("main"); if (!main) return;
   main.querySelectorAll(".tile, .panel").forEach(el => { if (el.closest("dialog") || (el.classList.contains("panel") && el.closest(".tile"))) return; enhanceFold(el); });
 }
