@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.2 – 21.12.2026
+- **„Verknüpfung lösen“ fragt per Popup nach.** Das ✕ an Dokumenten und Bildern (Karteneinträge, Dokumentliste) löste die Verknüpfung bisher sofort; ein versehentlicher Klick ließ ein Bild am Eintrag verschwinden. Jetzt kommt wie bei jedem Löschen ein Bestätigungs-Popup. Keine Datenbankänderung.
+
 ## 1.82.1 – 21.12.2026
 - **Löschen immer mit Bestätigungs-Popup.** Der Knopf `confirmBtn` (Löschen, Verwerfen, Sperren, Zum Löschen vormerken u. a.) ersetzte sich bisher selbst durch „Wirklich?“ in der Zeile. Jetzt öffnet er für alle Stellen denselben Dialog wie die übrigen Rückfragen (`ask`), mit „Abbrechen“ und „Ja, …“. Keine Datenbankänderung, Rechte unverändert.
 

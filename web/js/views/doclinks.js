@@ -1,7 +1,7 @@
 // Kiel by Night · Dokumente an Karten-Elementen: Liste und Verknüpfen im Detailfeld der Spielerkarte und der Storytellerkarte
 // scope "wiki": node_key = ID der Wiki-Seite (Bilder erscheinen groß unter dem Text, Dokumente als Liste).
 // scope "player": node_key = Knoten-ID der Spielerkarte. scope "st": node_key = Notion-ID des NPC (nur Storyteller).
-import { h, toast, guard, errMsg } from "../lib.js";
+import { h, toast, guard, errMsg, ask } from "../lib.js";
 import { sb, S, go } from "../core.js";
 import { portraitImg } from "./characters.js";
 
@@ -40,7 +40,7 @@ export function docLinksBox(scope, key, label, canEdit, opts) {
       h("div", { class: "row doc-thumbs" + (large ? " doc-figures" : "") }, ...linked.map(x => docs.get(x.document_id)).filter(d => /^image\//.test(d.content_type || "")).map(d => portraitImg({ path: d.storage_path }, large ? "doc-thumb doc-thumb-large" : "doc-thumb"))),
       ...linked.map(x => { const t = docs.get(x.document_id).title; return h("div", { class: "conn" }, h("div", { class: "c" },
         h("button", { class: "linkbtn", type: "button", title: "Im Bereich Dokumente zeigen", onclick: () => go("docs", { focus: x.document_id }) }, t),
-        canEdit ? h("button", { class: "btn small", type: "button", style: "margin-left:8px", "aria-label": "Verknüpfung lösen: " + t, onclick: async () => { await guard(sb.from("document_links").delete().eq("id", x.id), "Verknüpfung gelöst."); await draw(); } }, "×") : null)); }),
+        canEdit ? h("button", { class: "btn small", type: "button", style: "margin-left:8px", "aria-label": "Verknüpfung lösen: " + t, onclick: async () => { if (!(await ask("Verknüpfung lösen?", "Das Dokument bleibt erhalten, ist aber nicht mehr hier verknüpft.", "Ja, lösen"))) return; await guard(sb.from("document_links").delete().eq("id", x.id), "Verknüpfung gelöst."); await draw(); } }, "×") : null)); }),
       canEdit ? h("div", { class: "row", style: "align-items:center" },
         h("label", { class: "btn small", style: "cursor:pointer", "data-img-upload": scope }, "Bild hinzufügen",
           h("input", { type: "file", accept: Object.values(IMG_TYPES).join(","), hidden: true, "aria-label": "Bild hinzufügen", onchange: async e => {
