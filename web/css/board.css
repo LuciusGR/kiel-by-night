@@ -254,3 +254,8 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
   :root[data-board="1"] .boxes button{width:32px;height:32px}
   :root[data-board="1"] button.linkbtn,:root[data-board="1"] .wlink{padding-block:7px}
 }
+
+/* 1.82.4: Listen (Wiki-Einträge, Kategorien): Schilder („versteckt“, „nicht kanonisch“) wurden in der schmalen Spalte auf Zeilenhöhe gestreckt und zu Ovalen. Jetzt oben ausgerichtet, bei Platzmangel unter dem Titel. */
+.list button{align-items:flex-start;flex-wrap:wrap}
+.list button>span:first-child{flex:1 1 5em;min-width:0}
+.list button>.badge{align-self:flex-start;margin-left:0 !important}

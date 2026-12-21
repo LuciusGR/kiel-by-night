@@ -526,3 +526,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - 1.82.1: `confirmBtn` (`lib.js`) öffnet `ask()` als Popup statt der Inline-Rückfrage; Klasse `.confirm` bleibt am Wrapper, der Ja-Knopf heißt weiter „Ja, <label>“.
 - 1.82.2: `doclinks.js` und `docs.js` fragen vor dem Lösen einer Verknüpfung per `ask()`; Tests U-Verknüpfungen klicken „Ja, lösen“.
 - 1.82.3: `board.css`: Block `@media (min-width:1000px) and (max-height:900px)` verdichtet die Seitenleiste; `@media (pointer:coarse)` vergrößert `.boxes button`, `.linkbtn`, `.wlink`.
+- 1.82.4: `board.css` Listen: `.list button` mit `align-items:flex-start;flex-wrap:wrap`, Schilder `align-self:flex-start`; `.wiki-grid` Mittelspalte `clamp(290px,26vw,520px)`.

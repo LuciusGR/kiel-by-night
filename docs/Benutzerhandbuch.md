@@ -397,3 +397,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.82.0):** Board-Ansicht ist Standard, die alte Ansicht heißt Legacy-Ansicht und steht im Konto-Menü (Abschnitt 2).
 - **21.12.2026 (Version 1.82.2):** Auch „Verknüpfung lösen“ (✕) fragt per Popup nach.
 - **21.12.2026 (Version 1.82.3):** Seitenleiste passt auch auf dem iPad im Querformat; größere Treffer bei Fingerbedienung.
+- **21.12.2026 (Version 1.82.4):** Im Wiki sind die Schilder „versteckt“ und „nicht kanonisch“ auf dem iPad keine gestreckten Ovale mehr; die Einträge-Spalte ist breiter.
