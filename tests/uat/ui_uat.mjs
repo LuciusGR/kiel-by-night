@@ -2546,6 +2546,17 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   await grip.click(); await p.waitForTimeout(150); assert.ok(await H() > 150, "Tippen öffnet nicht");
   return p;
 });
+T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und Einträge als Kacheln, anfangs eingeklappt, aufklappbar, Zustand bleibt; ohne Board keine Kacheln", async () => {
+  const p = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true, init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(800);
+  const t = p.locator(".wiki-tile"); assert.ok((await t.count()) >= 2, "Kacheln fehlen");
+  const kat = t.filter({ has: p.locator("h3", { hasText: /^Kategorien$/ }) });
+  assert.equal(await kat.getAttribute("data-folded"), "1", "am Handy anfangs eingeklappt"); assert.equal(await kat.locator(".cat-list").isVisible(), false);
+  await kat.locator(".fold-head").click(); await p.waitForTimeout(200); assert.equal(await kat.locator(".cat-list").isVisible(), true, "aufgeklappt");
+  await kat.locator(".cat-list button").first().click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator(".wiki-tile", { has: p.locator("h3", { hasText: /^Kategorien$/ }) }).getAttribute("data-folded"), "0", "bleibt offen nach Auswahl");
+  const q = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true }); await q.waitForTimeout(600); assert.equal(await q.locator(".wiki-tile").count(), 0, "ohne Board keine Kacheln");
+  await p.close(); return q;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

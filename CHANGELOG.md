@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.74.0 – 21.12.2026
+- **Wiki am Handy als Kacheln (Board-Ansicht).** Kategorien, Tags und die Eintragsliste sind einklappbare Kacheln (Überschrift antippen). Am schmalen Bildschirm sind sie zunächst eingeklappt, bis man sie selbst öffnet; der Zustand bleibt im Browser. Ohne Board unverändert. Keine Datenbankänderung. Test U389.
+
 ## 1.73.0 – 21.12.2026
 - **Detailblatt der Karte am Handy minimieren.** Am Griff oben im Blatt (Karte, Spielerkarte und Storytellerkarte, auch im Vollbild) nach unten wischen oder tippen klappt es auf einen schmalen Streifen, nach oben wischen oder tippen holt es zurück. Auswahl, Suche und Hervorhebung auf der Karte bleiben erhalten, eine neue Auswahl öffnet das Blatt wieder ganz. Keine Datenbankänderung. Test U388.
 
