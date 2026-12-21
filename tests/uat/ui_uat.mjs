@@ -2557,6 +2557,19 @@ T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und E
   const q = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true }); await q.waitForTimeout(600); assert.equal(await q.locator(".wiki-tile").count(), 0, "ohne Board keine Kacheln");
   await p.close(); return q;
 });
+T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerkarte (nur in Bearbeitung) legt Dokument und Verknüpfung an, Vorschau erscheint; falscher Dateityp wird abgelehnt", async () => {
+  const p = await openApp("player", "map", { wait: 1800 });
+  await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(400); assert.equal(await p.locator("[data-img-upload]").count(), 0, "in Ansicht kein Bild-Knopf");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.waitForTimeout(500); await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(500);
+  const inp = p.locator("[data-img-upload=player] input[type=file]");
+  await inp.setInputFiles({ name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(5) }); await waitToast(p, /Bitte ein Bild/);
+  await inp.setInputFiles({ name: "aniq.png", mimeType: "image/png", buffer: Buffer.alloc(20, 1) }); await waitToast(p, /Bild hinzugefügt/); await p.waitForTimeout(500);
+  const d = (await db(p, "documents")).find(x => x.file_name === "aniq.png"); assert.ok(d, "Dokument fehlt"); assert.equal(d.content_type, "image/png"); assert.equal(d.draft, false); assert.equal(d.folder, "Karten-Bilder");
+  const l = (await db(p, "document_links")).find(x => x.document_id === d.id); assert.equal(l.scope, "player"); assert.equal(l.label, "Prinz Aniq");
+  assert.match(await p.locator("[data-doclinks=player]").innerText(), /Prinz Aniq · aniq/, "Eintrag fehlt in der Dokumentliste");
+  return p;
+
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
