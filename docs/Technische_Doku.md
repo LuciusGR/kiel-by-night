@@ -429,6 +429,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **21.12.2026 (Version 1.72.2):** Vollbildkarte: `.map-full .map-panel` mit `max-height:100%`, `overflow-y:auto`; schmal `.sheet-open` wieder 58vh (`theme.css`).
 - **21.12.2026 (Version 1.72.1):** Kartenvollbild: `.legend-float` (absolut unten links in der Kartenspalte, standardmäßig zu), Filter-Chips `nowrap` mit Seitwärtsscroll (`theme.css`, `map.js` `setFull`).
 - **21.12.2026 (Version 1.72.0):** Board auf allen Seiten: `web/js/board_fold.js` (`mountFold()` in `app.js`, MutationObserver auf `<main>`, erfasst `.tile` und `.panel` mit Überschrift h2 bis h4 unter den ersten drei Kindern; Zustand `kbn-fold` im Browser), Kachel-Überschriften `.tile-title` in `overview.js`, Klasse `expl` für Erklärtexte, die das Board ausblendet. Test U386.
 - **21.12.2026 (Version 1.71.0):** Board-Ansicht (Test): `web/css/board.css` (nur unter `html[data-board="1"]`), Schalter `boardButton()` in `app.js`, Speicher `kbn-board` im Browser (Kopf-Skript in `index.html`), Zweig `board` und `calendarBox()` in `views/overview.js`, Reiter tragen `data-v`; `--top-h` ist 0, wenn die Kopfzeile fest steht. Zurückbauen: diese Teile entfernen oder den Merge-Commit von 1.71.0 revertieren (Stand davor: `e37d4d4`). Tests U384, U385.

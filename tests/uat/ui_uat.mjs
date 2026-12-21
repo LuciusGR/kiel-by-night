@@ -1923,6 +1923,10 @@ T("U308", "Karten", "Vollbild: Knopf auf Spielerkarte und Storytellerkarte, Kart
     assert.ok(Math.abs(r.cyw - r.cw) < 3 && Math.abs(r.cyh - r.ch) < 3, role + ": Cytoscape nicht neu bemessen");
     assert.equal(await p.getByRole("button", { name: "Vollbild beenden" }).count(), 1);
     assert.equal(await p.locator(".map-grid.map-full .shape-legend").count(), 1, role + ": Legende fehlt im Vollbild"); assert.ok(!(await p.locator(".map-grid.map-full .shape-legend").isVisible()), role + ": Legende belegt im Vollbild Platz (sollte eingeklappt sein)"); await p.locator(".map-grid.map-full .legend-float > summary").click(); assert.ok(await p.locator(".map-grid.map-full .shape-legend").isVisible(), role + ": Legende nicht aufklappbar");
+    // Suche im Vollbild: Trefferliste muss im Fenster bleiben und scrollbar sein (1.72.2)
+    await p.locator("#map-search").fill("a"); await p.waitForTimeout(500);
+    const sc = await p.evaluate(() => { const el = document.querySelector(".map-panel"), b = el.getBoundingClientRect(); el.style.minHeight = "0"; const tall = document.createElement("div"); tall.style.height = "3000px"; tall.style.flex = "none"; el.append(tall); el.scrollTop = 500; const st = el.scrollTop; tall.remove(); const cs = getComputedStyle(el); return { bottom: b.bottom, h: innerHeight, ov: cs.overflowY, st}; });
+    assert.ok(sc.bottom <= sc.h + 1, role + ": Detailfeld ragt im Vollbild über das Fenster " + sc.bottom + " von " + sc.h); assert.ok(sc.ov === "auto" && sc.st > 0, role + ": Detailfeld im Vollbild nicht scrollbar ");
     await p.keyboard.press("Escape"); await p.waitForTimeout(400);
     const r2 = await p.evaluate(() => ({ full: document.querySelector(".map-grid").classList.contains("map-full"), lock: document.body.classList.contains("map-lock") })); assert.ok(!r2.full && !r2.lock, role + ": Esc beendet das Vollbild nicht");
     assert.equal(await p.locator(".map-grid .shape-legend").count(), 0, role + ": Legende bleibt im Vollbildbereich"); assert.equal(await p.locator(".legend-fold + .map-grid").count(), 1, role + ": Legende kehrt nicht an ihren Platz über der Karte zurück");
@@ -2517,6 +2521,14 @@ T("U386", "Navigation", "1.72.0: Board-Ansicht: Kacheln und Panels klappen per K
   await shot(p, "board-st-gruppe");
   const q = await openApp("player", "start", { defaultStyle: true }); assert.equal(await q.locator(".fold-btn").count(), 0, "ohne Board keine Klapp-Knöpfe"); assert.ok(await q.locator("main .head p").first().isVisible(), "ohne Board: Untertitel wie bisher");
   await p.close(); return q;
+});
+T("U387", "Karten", "1.72.2: Vollbild am Handy: Suche öffnet das Detailfeld als Blatt (höchstens 58 % der Höhe) und es scrollt in sich", async () => {
+  const p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 2500 });
+  await p.getByRole("button", { name: "Vollbild", exact: true }).click(); await p.waitForTimeout(500);
+  await p.locator("#map-search").fill("a"); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { const el = document.querySelector(".map-panel.sheet-open"); if (!el) return null; const tall = document.createElement("div"); tall.style.cssText = "height:3000px;flex:none"; el.append(tall); el.scrollTop = 400; const st = el.scrollTop, h = el.getBoundingClientRect().height; tall.remove(); return { st, h, vh: innerHeight }; });
+  assert.ok(r, "Detailfeld nicht offen"); assert.ok(r.h <= r.vh * 0.6, "Blatt zu hoch " + r.h + " von " + r.vh); assert.ok(r.st > 0, "Blatt nicht scrollbar");
+  return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 
