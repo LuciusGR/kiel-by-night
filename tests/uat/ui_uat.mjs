@@ -2583,6 +2583,7 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
   const d = (await db(p, "documents")).find(x => x.file_name === "aniq.png"); assert.ok(d, "Dokument fehlt"); assert.equal(d.content_type, "image/png"); assert.equal(d.draft, false); assert.equal(d.folder, "Karten-Bilder");
   const l = (await db(p, "document_links")).find(x => x.document_id === d.id); assert.equal(l.scope, "player"); assert.equal(l.label, "Prinz Aniq");
   assert.match(await p.locator("[data-doclinks=player]").innerText(), /Prinz Aniq · aniq/, "Eintrag fehlt in der Dokumentliste");
+  assert.equal(await p.locator("[data-doclinks=player] .doc-thumbs.doc-figures").count(), 1, "Vorschau nicht im natürlichen Seitenverhältnis (1.77.5)");
   return p;
 
 });
