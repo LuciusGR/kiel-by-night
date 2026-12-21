@@ -359,7 +359,7 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .die.hunger{background:#9e161e;color:#140909}
 .die.hunger:not(.hit):not(.one){opacity:.6}
 .die.re{outline:2px dotted var(--brass);outline-offset:2px}
-@media (max-width:1100px){.disc.merit{grid-template-columns:minmax(0,1fr) auto}.disc.merit .dots{grid-column:1}}
+@media (max-width:1100px){.disc.merit{grid-template-columns:minmax(0,1fr) 6.5rem}.disc.merit .dots{grid-column:1}}
 
 /* ---------- v1.15: Formatierung in Texten, Meldung mit Knopf ---------- */
 .fmt-h{scroll-margin-top:calc(var(--top-h,110px) + 12px);display:block;font-family:var(--f-display);line-height:1.2;margin:.5em 0 .15em}
@@ -588,3 +588,11 @@ nav.tabs .nav-mehr,.more-sheet{display:none}
 }
 
 @media (max-width:600px){:root header.top nav.tabs .nav-mehr.active{color:var(--band-ink);border-top-color:var(--brass)}}
+
+/* 1.77.2: Sessions-Liste: feste, bündige Spalten (Titel, Datum, Status, Notizen) statt umbrechender Reihe */
+.session-item>summary.ses-row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.4fr) 6.5rem;gap:4px 16px;align-items:center}
+.ses-row .ses-status{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.ses-row .ses-count{text-align:right;white-space:nowrap}
+.ses-row .ses-title,.ses-row .ses-date{min-width:0;overflow-wrap:anywhere}
+@media (max-width:700px){.session-item>summary.ses-row{grid-template-columns:minmax(0,1fr) 6.5rem}.ses-row .ses-title{grid-column:1/-1}.ses-row .ses-date{grid-column:1}.ses-row .ses-status{grid-column:1/-1}.ses-row .ses-count{grid-column:2;grid-row:2}}
+.head>.row{min-width:0;max-width:100%}

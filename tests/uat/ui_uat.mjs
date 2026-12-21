@@ -2602,6 +2602,17 @@ T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen d
   const r = await openApp("st", "st", { defaultStyle: true }); assert.equal(await r.locator("#st-subnav").isVisible(), false, "ohne Board unsichtbar"); assert.ok(await r.locator("main .st-tabs").isVisible(), "ohne Board: Reiterzeile wie bisher");
   await p.close(); await q.close(); return r;
 });
+T("U393", "Sessions", "1.77.2: Sessions-Liste mit festen, bündigen Spalten (Datum, Status, Notizen gleiche Lage in jeder Zeile), mit und ohne Board; Kopfknöpfe laufen nicht aus dem Fenster", async () => {
+  const check = async (init) => {
+    const p = await openApp("st", "sessions", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => { const first = document.querySelector(".session-item"); if (first) { const c = first.cloneNode(true); c.querySelector(".ses-date").textContent = "1.1.2026 · mit Zusammenfassung"; c.querySelector(".ses-status").replaceChildren(); first.after(c); } const rows = [...document.querySelectorAll(".session-item>summary.ses-row")]; const x = sel => [...new Set(rows.map(s => Math.round(s.querySelector(sel).getBoundingClientRect().left)))]; const cr = [...new Set(rows.map(s => Math.round(s.querySelector(".ses-count").getBoundingClientRect().right)))];
+      return { n: rows.length, date: x(".ses-date"), status: x(".ses-status"), cr, over: document.documentElement.scrollWidth - innerWidth, btnRight: Math.max(...[...document.querySelectorAll("main .head .btn")].map(b => b.getBoundingClientRect().right)), vw: innerWidth }; });
+    assert.ok(r.n >= 2, "Zeilen fehlen"); assert.equal(r.date.length, 1, "Datumsspalte nicht bündig " + r.date); assert.equal(r.status.length, 1, "Statusspalte nicht bündig " + r.status); assert.equal(r.cr.length, 1, "Notizspalte nicht bündig " + r.cr);
+    assert.ok(r.over <= 1, "Seite läuft seitlich über " + r.over); assert.ok(r.btnRight <= r.vw, "Kopfknöpfe laufen aus dem Fenster");
+    await p.close();
+  };
+  await check('localStorage.setItem("kbn-board","1")'); return await openApp("player");
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

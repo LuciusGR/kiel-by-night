@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 21.12.2026 · gilt für Website-Version 1.77.0
+Stand: 21.12.2026 · gilt für Website-Version 1.77.2
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -374,6 +374,7 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **20.12.2026 (Version 1.69.0):** Chroniken über die Sessions erreichbar, Anleitung im Konto-Menü (Abschnitt 2).
 - **20.12.2026 (Version 1.69.2):** Knopf „App installieren“ meldet immer ein Ergebnis (Skriptfehler im Hilfeknopf behoben, `install()` liefert accepted, dismissed oder error).
 - **21.12.2026 (Version 1.71.0):** Board-Ansicht (Test) im Konto-Menü (Abschnitt 2).
+- **21.12.2026 (Version 1.77.2):** Sessions-Liste: Datum, Status und Notizenzahl stehen in festen Spalten, in jeder Zeile an derselben Stelle.
 - **21.12.2026 (Version 1.77.0):** Board-Ansicht: einheitliche Maße. Alle Aufklapper (Bogen, Wiki, Sessions) sehen aus wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts. Schilder bleiben einzeilig, Knöpfe und Navigation haben Randabstand.
 - **21.12.2026 (Version 1.74.0):** Wiki in der Board-Ansicht: Kategorien, Tags und Einträge sind einklappbare Kacheln, am Handy zunächst eingeklappt.
 - **21.12.2026 (Version 1.73.0):** Karte am Handy: Detailblatt per Wischen am Griff minimieren und wieder öffnen.

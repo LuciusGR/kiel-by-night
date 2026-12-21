@@ -185,12 +185,12 @@ registerView("sessions", async m => {
     const badge = h("span", { class: "badge", "data-draft": "1", title: "In diesem Browser liegt ungespeicherter Text" }, "Entwurf");
     const paintBadge = () => { badge.hidden = !hasDraft(num); };
     paintBadge();
-    det.append(h("summary", { style: "cursor:pointer;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline" },
-      h("strong", {}, "Session " + num + (md.title ? " · " + md.title : "")),
-      h("span", { class: "muted" }, [md.play_date ? fmtDate(md.play_date) : "", i.summary ? "mit Zusammenfassung" : ""].filter(Boolean).join(" · ")),
-      badge,
-      S.isST && !i.summary && (c > 0 || (md.play_date && md.play_date <= new Date().toISOString().slice(0, 10))) ? h("span", { class: "badge st", "data-nosummary": "1", title: "Nur du siehst diesen Hinweis" }, "Zusammenfassung fehlt") : null,
-      h("span", { class: "muted mono", style: "margin-left:auto" }, c + (c === 1 ? " Notiz" : " Notizen"))), body);
+    det.append(h("summary", { class: "ses-row", style: "cursor:pointer" },
+      h("strong", { class: "ses-title" }, "Session " + num + (md.title ? " · " + md.title : "")),
+      h("span", { class: "muted ses-date" }, [md.play_date ? fmtDate(md.play_date) : "", i.summary ? "mit Zusammenfassung" : ""].filter(Boolean).join(" · ")),
+      h("span", { class: "ses-status" }, badge,
+        S.isST && !i.summary && (c > 0 || (md.play_date && md.play_date <= new Date().toISOString().slice(0, 10))) ? h("span", { class: "badge st", "data-nosummary": "1", title: "Nur du siehst diesen Hinweis" }, "Zusammenfassung fehlt") : null),
+      h("span", { class: "muted mono ses-count" }, c + (c === 1 ? " Notiz" : " Notizen"))), body);
     if (num === cur) body.append(...sessionBody(num).filter(Boolean));
     badgePainters.push(paintBadge);
     det.addEventListener("toggle", () => {
