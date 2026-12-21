@@ -162,7 +162,7 @@ function charAdmin(c) {
     h("div", { class: "stack", style: "margin-top:10px" },
       h("div", { class: "row" }, h("div", { class: "field", style: "flex:0 1 320px" }, h("label", { for: "ca-owner" }, "Gehört zu Spieler"), owner),
         h("button", { class: "btn", type: "button", onclick: async () => { await guard(sb.from("characters").update({ owner_id: owner.value || null }).eq("id", c.id), "Zuordnung gespeichert."); await loadChars(); go("chars", { id: c.id }, { replace: true }); } }, "Zuordnung speichern")),
-      h("p", { class: "muted" }, "Löschen entfernt den Bogen endgültig. Notizen und Kartenknoten der Person bleiben erhalten."),
+      h("p", { class: "muted expl" }, "Löschen entfernt den Bogen endgültig. Notizen und Kartenknoten der Person bleiben erhalten."),
       h("div", {}, confirmBtn("Charakter löschen", async () => { await guard(sb.from("characters").delete().eq("id", c.id), "Charakter gelöscht."); await loadChars(); go("chars", null, { replace: true }); }))));
 }
 
@@ -331,7 +331,7 @@ async function viewSheet(m, id) {
     const imgs = (docs || []).filter(d => /^image\//.test(d.content_type || "") && !d.draft);
     const sel = h("select", { id: "portrait-doc" }, h("option", { value: "" }, "— kein Bild —"), ...imgs.map(d => h("option", { value: d.id, selected: sheet.portrait && sheet.portrait.id === d.id ? true : null }, d.title)));
     const dlg = h("dialog", {}, h("div", { class: "stack" }, h("h3", {}, "Porträt wählen"),
-      h("p", { class: "muted" }, imgs.length ? "Bilder aus dem Bereich Dokumente. Ein neues Bild lädst du dort hoch." : "Im Bereich Dokumente liegt noch kein Bild. Lade dort eines hoch und wähle es dann hier aus."),
+      h("p", { class: "muted expl" }, imgs.length ? "Bilder aus dem Bereich Dokumente. Ein neues Bild lädst du dort hoch." : "Im Bereich Dokumente liegt noch kein Bild. Lade dort eines hoch und wähle es dann hier aus."),
       h("div", { class: "field" }, h("label", { for: "portrait-doc" }, "Bild"), sel),
       h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: () => { const d = imgs.find(x => x.id === sel.value); sheet.portrait = d ? { id: d.id, path: d.storage_path } : null; save(); draw(); dlg.close(); dlg.remove(); } }, "Übernehmen"),
         h("button", { class: "btn", type: "button", onclick: () => { dlg.close(); dlg.remove(); } }, "Abbrechen"))));
@@ -393,7 +393,7 @@ function sheetUI(data, s, ed, save, redraw) {
   const xpText = () => "XP frei: " + (s.xpTotal - s.xpSpent), xpFree = h("div", { class: "mono muted" }, xpText());
   const num = (label, key, min, max) => { const id = "n-" + key; return h("div", { class: "field", style: "flex:0 1 110px" }, h("label", { for: id }, label), h("input", { type: "number", id, min, max, value: s[key], disabled: ed ? null : true, onchange: e => { e.target.value = s[key]; }, oninput: e => { s[key] = Math.max(min, Math.min(max, Number(e.target.value) || 0)); xpFree.textContent = xpText(); save(); } })); };
   out.append(h("div", { class: "grid3", "data-sec": "Zustand" },
-    h("div", { class: "panel stack" }, h("h4", {}, "Health (" + hmax + ")"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", {}, "Willpower (" + wmax + ")"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
+    h("div", { class: "panel stack" }, h("h4", {}, "Health (" + hmax + ")"), trackUI(s.health, hmax, ed, a => set(() => s.health = a), "Health"), h("h4", {}, "Willpower (" + wmax + ")"), trackUI(s.wp, wmax, ed, a => set(() => s.wp = a), "Willpower"), h("p", { class: "muted expl", style: "font-size:.82rem" }, "Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.")),
     h("div", { class: "panel stack" }, h("h4", {}, "Humanity " + s.humanity + " · Stains " + s.stains), hum,
       h("div", { class: "row" }, h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.max(0, s.stains - 1)) }, "Stain −"), h("button", { class: "btn small", type: "button", disabled: ed ? null : true, onclick: () => set(() => s.stains = Math.min(10, s.stains + 1)) }, "Stain +")),
       h("h4", {}, "Hunger"), hung),
@@ -489,7 +489,7 @@ function historyPanel(s) {
     list.length ? h("div", { class: "stack", style: "margin-top:8px;gap:8px" }, ...list.map(e => h("div", { class: "hist-entry" },
       h("div", { class: "mono muted", style: "font-size:.84rem" }, fmtDateTime(e.d) + " · " + (S.profiles.get(e.by)?.role === "st" ? "Storyteller" : personName(e.by))),
       h("ul", { style: "margin:2px 0 0;padding-left:20px" }, ...(e.ch || []).map(t => h("li", {}, t))))))
-      : h("p", { class: "muted", style: "margin:8px 0 0" }, "Hier erscheint, wer Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat. Hunger, Health und Willpower stehen nicht im Protokoll."));
+      : h("p", { class: "muted expl", style: "margin:8px 0 0" }, "Hier erscheint, wer Attribute, Fertigkeiten, Disziplinen, Vorteile, Humanity oder XP geändert hat. Hunger, Health und Willpower stehen nicht im Protokoll."));
 }
 
 // Sprungmarken zu den Abschnitten des Bogens (am Handy ist der Bogen lang)

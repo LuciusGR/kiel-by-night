@@ -4,6 +4,7 @@ import { sb, S, go, parseHash, loadProfiles, loadChars, setNavRenderer, personNa
 import { SUPABASE_URL, APP_VERSION } from "./config.js";
 import { mountFooter } from "./legal.js";
 import { mountSwipe } from "./swipe.js";
+import { mountFold } from "./board_fold.js";
 import { registerSW, pushSupported, pushState, enablePush, disablePush, pushNeedsInstall, canInstall, install, installHelpText, isStandalone } from "./push.js";
 import "./views/overview.js";
 import "./views/characters.js";
@@ -299,6 +300,7 @@ async function enterInner(user) {
   tsIn.addEventListener("blur", () => { if (!tsIn.value.trim() && S.view !== "search") setSearchOpen(false); });
   nav.addEventListener("scroll", navFade, { passive: true }); window.addEventListener("resize", navFade);
   mountSwipe(nav);
+  mountFold(); // Board-Ansicht: Kacheln und Panels einklappbar (wirkt nur mit data-board)
   // Sprunglink (WCAG 2.4.1): Fokus in den Inhalt setzen, ohne die Adresse (Hash-Routing) zu ändern
   document.getElementById("skip-link").addEventListener("click", e => { e.preventDefault(); const m = document.getElementById("main"); m.focus({ preventScroll: true }); m.scrollIntoView({ block: "start" }); });
   console.info("Kiel by Night v" + APP_VERSION);

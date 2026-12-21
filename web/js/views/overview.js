@@ -122,7 +122,7 @@ export function calendarBox(sessions, now = today()) {
     cells.push(s ? h("button", { type: "button", class: cls, "data-cal-session": String(s.number), title: "Session " + s.number + (s.title ? " · " + s.title : ""), "aria-label": d + ". " + MONTH[mo - 1] + ": Session " + s.number, onclick: () => go("sessions", { session: s.number }) }, String(d)) : h("span", { class: cls }, String(d)));
   }
   return h("div", { class: "stack", style: "gap:10px", "data-calendar": now.slice(0, 7) },
-    h("h3", {}, MONTH[mo - 1] + " " + y),
+    h("div", { class: "cal-month" }, MONTH[mo - 1] + " " + y),
     h("div", { class: "cal-grid" }, ...cells),
     h("div", { class: "muted cal-legend" }, h("span", { class: "cal-key sess" }), " Session ", h("span", { class: "cal-key today" }), " heute ", h("span", { class: "cal-key played" }), " gespielt"));
 }
@@ -132,10 +132,11 @@ registerView("start", async m => {
   m.append(head("Übersicht", "Die Coterie auf einen Blick, darunter alles, was sich zuletzt geändert hat."));
   const top = h("div", { class: "stack", style: "margin-bottom:18px" });
   const cards = h("div", { class: "cards" });
-  const feedHead = h("h3", {}, "Letzte Änderungen");
+  const feedHead = board ? h("span", {}, "Letzte Änderungen") : h("h3", {}, "Letzte Änderungen");
   const feed = h("div", { class: "feed panel", style: "margin-top:10px" }, h("div", { class: "muted" }, "Wird geladen …"));
-  const tile = (k, ...kids) => h("section", { class: "tile t-" + k, "data-tile": k }, ...kids);
-  const T = board ? { hero: tile("hero"), cal: tile("cal"), cot: tile("cot", h("h3", {}, "Die Coterie"), cards), recap: tile("recap"), todo: tile("todo"), feed: tile("feed", feedHead, feed) } : null;
+  // Kachel: feste Überschrift (einklappbar über board_fold.js), darunter der Inhalt
+  const tile = (k, title, ...kids) => { const body = h("div", { class: "tile-body" }, ...kids), el = h("section", { class: "tile t-" + k, "data-tile": k }, h("h3", { class: "tile-title" }, title), body); el.body = body; return el; };
+  const T = board ? { hero: tile("hero", "Nächste Session"), cal: tile("cal", "Kalender"), cot: tile("cot", "Die Coterie", cards), recap: tile("recap", "Zur Erinnerung"), todo: tile("todo", "Offene Punkte"), feed: tile("feed", feedHead, feed) } : null;
   if (board) { m.append(h("div", { class: "board-grid", "data-board": "1" }, T.hero, T.cal, T.cot, T.recap, T.todo, T.feed)); }
   else m.append(top, cards, h("div", { style: "height:28px" }), feedHead, feed);
 
@@ -155,9 +156,9 @@ registerView("start", async m => {
   ]);
   if (board) {
     const recap = recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), todo = S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null;
-    T.hero.replaceChildren(nextBox(sess.data || [])); T.cal.replaceChildren(calendarBox(sess.data || []));
-    if (recap) T.recap.replaceChildren(recap); else T.recap.remove();
-    if (todo) T.todo.replaceChildren(todo); else T.todo.remove();
+    T.hero.body.replaceChildren(nextBox(sess.data || [])); T.cal.body.replaceChildren(calendarBox(sess.data || []));
+    if (recap) T.recap.body.replaceChildren(recap); else T.recap.remove();
+    if (todo) T.todo.body.replaceChildren(todo); else T.todo.remove();
     T.feed.classList.toggle("wide", !todo);
   } else top.replaceChildren(nextBox(sess.data || []), ...own.map(pcCard), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
 

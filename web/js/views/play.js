@@ -83,7 +83,7 @@ registerView("play", async m => {
             h("span", { class: "eyebrow" }, "Willpower"), track(s.wp, wmax, "wp", "Willpower"),
             h("span", { class: "eyebrow" }, "Humanity"), h("span", { class: "mono" }, s.humanity + (s.stains ? " · " + s.stains + " Stains" : ""))));
       }),
-      h("p", { class: "muted", style: "font-size:.84rem" }, "Klick ändert den Bogen sofort: Hunger setzen, Health und Willpower leer → oberflächlich → schwer."));
+      h("p", { class: "muted expl", style: "font-size:.84rem" }, "Klick ändert den Bogen sofort: Hunger setzen, Health und Willpower leer → oberflächlich → schwer."));
   }
   const tick = setInterval(async () => { try { await loadChars(); drawCoterie(); } catch (_) {} }, 30000);
   onCleanup(() => clearInterval(tick));

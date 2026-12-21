@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.72.0 – 21.12.2026
+- **Board-Ansicht (Test) auf der ganzen Seite.** Mit eingeschaltetem Board tragen alle Bereiche den Board-Stil: runde Kacheln und Panels, Pillen-Knöpfe, -Felder und -Schilder, abgerundete Dialoge und Hinweise.
+- **Einklappen per Überschrift:** Jede Kachel der Übersicht und jedes Panel mit Überschrift in allen Bereichen klappt per Klick oder Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus. Der Zustand bleibt je Bereich und Überschrift in diesem Browser (`kbn-fold`). Neu: `web/js/board_fold.js`.
+- **Kurze Texte:** Im Board entfallen die Untertitel unter den Seitentiteln, die Formatierungshinweise unter den Editoren und 17 reine Erklärtexte (Klasse `expl`). Leere Listen, Fehler und Hinweise mit Information bleiben.
+- Ohne Board ändert sich nichts; Rückweg wie bei 1.71.0: Schalter im Menü aus. Keine Datenbankänderung. Test U386.
+
 ## 1.71.0 – 21.12.2026
 - **Board-Ansicht (Test), nur auf Wunsch.** Im Konto-Menü schaltet „Board-Ansicht (Test): aus/an“ eine neue Startseite ein: Die Übersicht wird ein Kachel-Raster (nächste Session mit Zu- und Absagen, Monatskalender mit Spieltagen, Coterie, Zur Erinnerung, für den ST Offene Punkte, Letzte Änderungen). Am Desktop wird die Kopfzeile zur Seitenleiste links mit Symbolen, am Handy die Reiterleiste zur schwebenden Leiste mit Symbolen. Vorlage: Mockups „Board-Startseite v1.0.0“.
 - **Zurück zum bisherigen Stand:** Schalter wieder auf „aus“. Die Einstellung liegt nur im Browser (`kbn-board`), Standard ist aus; der bisherige Aufbau der Übersicht ist unverändert. Alle Regeln stehen in `web/css/board.css` und greifen nur mit `html[data-board="1"]`. Code-Stand vorher: Commit `e37d4d4` (1.70.0); notfalls den Merge-Commit von 1.71.0 per Revert zurücknehmen. Keine Datenbankänderung. Tests U384, U385.

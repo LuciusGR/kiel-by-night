@@ -83,6 +83,6 @@ export function rulesCard() {
     h("div", { class: "field" }, h("label", { for: "rules-q" }, "V5-Regeln nachschlagen"), input),
     h("div", { class: "chips", role: "group", "aria-label": "Häufige Stichworte" }, ...CHIPS.map(c => h("button", { class: "chip", type: "button", "data-rules-chip": c, onclick: async () => { input.value = c; await ensure(); run(); } }, c))),
     out,
-    h("p", { class: "muted", id: "rules-hint", style: "font-size:.84rem;margin:0" }, "Nur für dich. Die Seiten stammen aus dem Brain, jede mit Buch und Seite."));
+    h("p", { class: "muted expl", id: "rules-hint", style: "font-size:.84rem;margin:0" }, "Nur für dich. Die Seiten stammen aus dem Brain, jede mit Buch und Seite."));
   return box;
 }

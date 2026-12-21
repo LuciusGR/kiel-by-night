@@ -97,7 +97,7 @@ export function changesPanel({ onChange, onApplied }) {
     const n = rows.length;
     root.replaceChildren(
       h("h3", {}, "Änderungen fürs Brain" + (n ? " (" + n + ")" : "")),
-      h("p", { class: "muted" }, "Hier sammelt sich, was du auf der Karte geändert hast. Das Brain bleibt unberührt, bis du „Ins Brain übernehmen“ drückst: Der Workflow im Brain-Repo setzt die Änderungen in den Seiten um (Konflikte bleiben mit Hinweis offen) und lädt die Karte danach neu. Notlösung ohne Workflow: „Stapel kopieren“, im Chat einfügen, danach „Als übernommen markieren“."),
+      h("p", { class: "muted expl" }, "Hier sammelt sich, was du auf der Karte geändert hast. Das Brain bleibt unberührt, bis du „Ins Brain übernehmen“ drückst: Der Workflow im Brain-Repo setzt die Änderungen in den Seiten um (Konflikte bleiben mit Hinweis offen) und lädt die Karte danach neu. Notlösung ohne Workflow: „Stapel kopieren“, im Chat einfügen, danach „Als übernommen markieren“."),
       n ? h("div", { class: "conn", "data-changes-list": "1" }, ...rows.map(item)) : h("p", { class: "muted", "data-changes-empty": "1" }, "Keine offenen Änderungen. Im Modus „Bearbeitung“ vorgemerkte Änderungen erscheinen hier."),
       n ? h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", "data-act": "apply", disabled: waiting || undefined, onclick: applyNow }, waiting ? "Übernahme läuft …" : "Ins Brain übernehmen"),

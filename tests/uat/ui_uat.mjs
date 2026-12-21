@@ -2500,6 +2500,24 @@ T("U385", "Navigation", "1.71.0: Board-Ansicht für den Storyteller (Kachel Offe
   assert.ok(await m.locator("[data-tile=hero]").isVisible()); await shot(m, "board-spieler-handy");
   await m.locator("#nav .nav-mehr").click(); assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); await p.close(); return m;
 });
+T("U386", "Navigation", "1.72.0: Board-Ansicht: Kacheln und Panels klappen per Klick auf die Überschrift ein und aus, der Zustand bleibt nach dem Neuladen; Untertitel und Erklärtexte entfallen; ohne Board keine Klapp-Knöpfe", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  const cot = p.locator("[data-tile=cot]"); assert.equal(await cot.locator(".fold-btn").getAttribute("aria-expanded"), "true");
+  await cot.locator(".tile-title").click(); await p.waitForTimeout(200);
+  assert.equal(await cot.getAttribute("data-folded"), "1"); assert.equal(await cot.locator(".pc").first().isVisible(), false, "eingeklappt: Karten verborgen");
+  assert.equal(await p.locator("main .head p").first().isVisible(), false, "Untertitel ausgeblendet");
+  await p.reload(); await p.waitForTimeout(900); assert.equal(await p.locator("[data-tile=cot]").getAttribute("data-folded"), "1", "bleibt eingeklappt");
+  await p.locator("[data-tile=cot] .fold-btn").click(); await p.waitForTimeout(200); assert.equal(await p.locator("[data-tile=cot] .pc").first().isVisible(), true, "wieder offen");
+  await shot(p, "board-st-desktop-2");
+  await nav(p, "Storyteller", 900); await p.getByRole("button", { name: "Gruppe", exact: true }).click().catch(() => {}); await p.waitForTimeout(700);
+  const pan = p.locator("main .panel[data-folded]").first(); assert.ok(await pan.count(), "Panels im Storyteller-Bereich einklappbar");
+  await pan.locator(":scope > .fold-head").click(); await p.waitForTimeout(200); assert.equal(await pan.getAttribute("data-folded"), "1");
+  assert.equal(await p.locator(".expl").evaluateAll(e => e.filter(x => x.offsetParent !== null).length), 0, "Erklärtexte ausgeblendet");
+  await shot(p, "board-st-gruppe");
+  const q = await openApp("player", "start", { defaultStyle: true }); assert.equal(await q.locator(".fold-btn").count(), 0, "ohne Board keine Klapp-Knöpfe"); assert.ok(await q.locator("main .head p").first().isVisible(), "ohne Board: Untertitel wie bisher");
+  await p.close(); return q;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
