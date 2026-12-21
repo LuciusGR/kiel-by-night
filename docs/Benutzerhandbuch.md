@@ -395,3 +395,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.79.0):** Karten: vierter Symbolstil „Würfel“ (Abschnitt 7).
 - **21.12.2026 (Version 1.82.1):** Löschen, Verwerfen und Sperren fragen immer per Popup nach.
 - **21.12.2026 (Version 1.82.0):** Board-Ansicht ist Standard, die alte Ansicht heißt Legacy-Ansicht und steht im Konto-Menü (Abschnitt 2).
+- **21.12.2026 (Version 1.82.2):** Auch „Verknüpfung lösen“ (✕) fragt per Popup nach.

@@ -1,6 +1,6 @@
 // Kiel by Night · Dokumente (Supabase Storage, privater Bucket "documents")
 // Alle laden hoch, Spieler löschen nur eigene Dateien. ST-Entwürfe sind für Spieler unsichtbar (RLS + Storage-Policy).
-import { h, toast, errMsg, guard, head, fmtDate, confirmBtn } from "../lib.js";
+import { h, toast, errMsg, guard, head, fmtDate, confirmBtn, ask } from "../lib.js";
 import { sb, S, go, registerView, authorName } from "../core.js";
 import { parseTags, docMatches } from "../doc_filter.js";
 
@@ -120,7 +120,7 @@ registerView("docs", async m => {
       const st = l.scope === "st", wk = l.scope === "wiki", name = (st ? l.label : wk ? wTitles.get(l.node_key) : pLabels.get(l.node_key)) || l.label || "Knoten";
       return h("span", { class: "chip", style: "cursor:default" },
         h("button", { class: "linkbtn", type: "button", title: st ? "Auf der Storytellerkarte zeigen" : wk ? "Wiki-Seite öffnen" : "Auf der Spielerkarte zeigen", onclick: () => st ? go("st", { tab: "map", focus: l.node_key }) : wk ? go("wiki", { page: l.node_key }) : go("map", { focus: l.node_key }) }, (st ? "ST: " : wk ? "Wiki: " : "") + name),
-        h("button", { class: "linkbtn", type: "button", style: "margin-left:6px", "aria-label": "Verknüpfung lösen: " + name, onclick: async () => { await guard(sb.from("document_links").delete().eq("id", l.id), "Verknüpfung gelöst."); await load(); draw(); } }, "×"));
+        h("button", { class: "linkbtn", type: "button", style: "margin-left:6px", "aria-label": "Verknüpfung lösen: " + name, onclick: async () => { if (!(await ask("Verknüpfung lösen?", "Das Dokument bleibt erhalten, ist aber nicht mehr hier verknüpft.", "Ja, lösen"))) return; await guard(sb.from("document_links").delete().eq("id", l.id), "Verknüpfung gelöst."); await load(); draw(); } }, "×"));
     }));
   }
 

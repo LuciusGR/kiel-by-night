@@ -503,7 +503,7 @@ T("U355", "Wiki", "Dokumente an Wiki-Seiten: Verknüpfen und Lösen am Eintrag, 
   assert.match(await p.locator("article [data-doclinks=wiki]").innerText(), /Porträt Prinz/);
   await nav(p, "Dokumente", 700); const chip = p.locator(".doc", { hasText: "Porträt Prinz" }).locator("[data-doc-links] .chip"); assert.match(await chip.innerText(), /Wiki: Prinz/);
   await chip.locator(".linkbtn").first().click(); await p.waitForTimeout(900); assert.match(await p.locator("article h2").innerText(), /Prinz/);
-  await p.getByRole("button", { name: "Verknüpfung lösen: Porträt Prinz" }).click(); await waitToast(p, /Verknüpfung gelöst/); assert.equal((await db(p, "document_links")).length, 0); return p;
+  await p.getByRole("button", { name: "Verknüpfung lösen: Porträt Prinz" }).click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Ja, lösen" }).click(); await waitToast(p, /Verknüpfung gelöst/); assert.equal((await db(p, "document_links")).length, 0); return p;
 });
 T("U326", "Wiki", "Verlinkt von: Seite nennt alle Seiten, die auf sie verweisen, ein Klick öffnet sie; ohne Verweise ein Hinweis. Ab drei Zwischenüberschriften steht eine Gliederung über dem Text", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".list button", { hasText: "Prinz" }).click();
@@ -624,14 +624,14 @@ T("U230", "Dokument-Verknüpfung", "Spielerkarte: Dokumente am Knoten verknüpfe
   await nav(p, "Dokumente", 700); const chip = p.locator(".doc", { hasText: "Handout" }).locator("[data-doc-links] .chip"); assert.equal(await chip.count(), 1); assert.match(await chip.innerText(), /Prinz Aniq/);
   await chip.locator(".linkbtn").first().click(); await p.waitForTimeout(2200); assert.ok(await p.locator(".map-panel h3", { hasText: "Prinz Aniq" }).count(), "Sprung zum Knoten");
   await p.locator("[data-doclinks=player] .linkbtn", { hasText: "Handout" }).click(); await p.waitForTimeout(700); assert.match(await p.locator("main h2").first().innerText(), /Dokumente/); assert.ok((await p.locator('.doc[data-doc]', { hasText: "Handout" }).getAttribute("style") || "").includes("outline"), "Dokument ist hervorgehoben");
-  await p.locator(".doc", { hasText: "Handout" }).getByRole("button", { name: /Verknüpfung lösen/ }).click(); await waitToast(p, /Verknüpfung gelöst/); await p.waitForTimeout(300); assert.equal((await db(p, "document_links")).length, 0); return p;
+  await p.locator(".doc", { hasText: "Handout" }).getByRole("button", { name: /Verknüpfung lösen/ }).click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Ja, lösen" }).click(); await waitToast(p, /Verknüpfung gelöst/); await p.waitForTimeout(300); assert.equal((await db(p, "document_links")).length, 0); return p;
 });
 T("U231", "Dokument-Verknüpfung", "Spielerkarte: Verknüpfung im Detailfeld lösen (Bearbeitung); Knoten ohne Dokumente zeigt in Ansicht nichts", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); const id = await addDoc(p, "Karte der Stadt");
   const nodeId = await cyEval(p, cy => cy.nodes().filter(n => n.data("label") === "Prinz Aniq")[0].id()); await p.evaluate(([d, k]) => window.__db.document_links.push({ id: crypto.randomUUID(), document_id: d, scope: "player", node_key: k, label: "Prinz Aniq" }), [id, nodeId]);
   await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(500); assert.match(await p.locator("[data-doclinks=player]").innerText(), /Karte der Stadt/); assert.equal(await p.getByRole("button", { name: /Verknüpfung lösen/ }).count(), 0, "in Ansicht kein Lösen");
   await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.waitForTimeout(500); await tapNode(p, "Prinz Aniq"); await p.waitForTimeout(500);
-  await p.getByRole("button", { name: "Verknüpfung lösen: Karte der Stadt" }).click(); await waitToast(p, /Verknüpfung gelöst/); await p.waitForTimeout(300); assert.equal((await db(p, "document_links")).length, 0);
+  await p.getByRole("button", { name: "Verknüpfung lösen: Karte der Stadt" }).click(); await p.locator("dialog[data-ask]").getByRole("button", { name: "Ja, lösen" }).click(); await waitToast(p, /Verknüpfung gelöst/); await p.waitForTimeout(300); assert.equal((await db(p, "document_links")).length, 0);
   await tapNode(p, "Johana Talschmidt"); await p.waitForTimeout(400); assert.equal(await p.getByLabel("Dokument verknüpfen").count(), 1, "Bearbeitung bietet das Verknüpfen an"); return p;
 });
 T("U232", "Dokument-Verknüpfung", "Storytellerkarte: NPC mit Dokument verknüpfen, am Dokument sichtbar (nur ST), Klick springt zum NPC; Spieler sehen keine Verknüpfungen der Storytellerkarte", async () => {
