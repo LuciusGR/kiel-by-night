@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.5 – 21.12.2026
+- **Merge-Tor prüft alle Einzeltests.** `npm test` führt jetzt jede Datei `tests/*_test.mjs` aus (bisher nur `version` und `gate`); ein roter Einzeltest macht den Lauf rot. Testangaben in `CLAUDE.md`, `Technische_Doku.md` und `tests/uat/README.md` berichtigt. Keine Änderung an Funktionen oder Datenbank.
+
 ## 1.82.4 – 21.12.2026
 - **Wiki auf dem iPad (Safari, quer): Schilder „versteckt“ und „nicht kanonisch“ waren in der Einträge-Liste zu hohen Ovalen gestreckt** und quetschten die Titel. In Listen (`.list button`) sind Schilder jetzt oben ausgerichtet und rutschen bei Platzmangel unter den Titel; die Einträge-Spalte ist etwas breiter (mindestens 290 statt 260 px). Keine Datenbankänderung.
 
