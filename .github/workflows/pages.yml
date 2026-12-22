@@ -1,4 +1,4 @@
-# Kiel by Night · Veröffentlicht den Ordner web/ auf GitHub Pages
+# Kiel by Night · Baut die Website (web/, Vite) und veröffentlicht web/dist auf GitHub Pages
 # Einmalig: Settings → Pages → Source: "GitHub Actions"
 # Seit 1.83.0: veröffentlicht nur, wenn der Gesamtlauf (tests.yml) auf dem Stand von main grün ist.
 name: Deploy Pages
@@ -6,7 +6,7 @@ name: Deploy Pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", "tools/stamp-version.mjs", ".github/workflows/pages.yml", ".github/workflows/tests.yml"]
+    paths: ["web/**", "tools/keep-live-assets.mjs", ".github/workflows/pages.yml", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,10 +31,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      # Versionsnummer als Query in alle Importe, damit ein Update ohne Neuladen ankommt (Quelle: APP_VERSION in web/js/config.js)
-      - run: node tools/stamp-version.mjs web _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Dateinamen tragen einen Inhalts-Hash, damit ein Update ohne Neuladen ankommt (web/vite.config.ts)
+      - name: Website bauen
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Dateien der bisherigen Fassung behalten
+        run: node tools/keep-live-assets.mjs https://luciusgr.github.io/kiel-by-night/ web/dist
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: web/dist
       - id: deployment
         uses: actions/deploy-pages@v4

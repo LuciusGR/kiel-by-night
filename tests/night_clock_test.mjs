@@ -1,6 +1,6 @@
-// Nachtuhr (web/js/night_clock.js). Aufruf: node tests/night_clock_test.mjs
+// Nachtuhr (web/src/night_clock.js). Aufruf: node tests/night_clock_test.mjs
 import assert from "node:assert/strict";
-import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../web/js/night_clock.js";
+import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../web/src/night_clock.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 T("Uhr dreht über Mitternacht", () => {

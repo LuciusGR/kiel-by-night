@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-const src = fs.readFileSync(new URL("../web/sw.js", import.meta.url), "utf8");
+const src = fs.readFileSync(new URL("../web/public/sw.js", import.meta.url), "utf8");
 function boot(clients = []) {
   const h = {}, shown = [], opened = [], focused = [];
   const self = {

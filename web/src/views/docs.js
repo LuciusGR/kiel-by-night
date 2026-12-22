@@ -1,5 +1,6 @@
 // Kiel by Night · Dokumente (Supabase Storage, privater Bucket "documents")
 // Alle laden hoch, Spieler löschen nur eigene Dateien. ST-Entwürfe sind für Spieler unsichtbar (RLS + Storage-Policy).
+import { pdfJs } from "../pdf.ts";
 import { h, toast, errMsg, guard, head, fmtDate, confirmBtn, ask } from "../lib.js";
 import { sb, S, go, registerView, authorName } from "../core.js";
 import { parseTags, docMatches } from "../doc_filter.js";
@@ -154,12 +155,7 @@ registerView("docs", async m => {
     filterBox.replaceChildren(...rows);
   }
 
-  // PDF-Vorschau (seit 1.58.0): erste Seite per pdf.js (lokal unter vendor/pdfjs) auf eine Leinwand; schlägt das fehl, bleibt die Marke „PDF“.
-  let pdfLib = null;
-  async function pdfJs() {
-    if (!pdfLib) { pdfLib = import("../../vendor/pdfjs/pdf.min.mjs"); }
-    const lib = await pdfLib; lib.GlobalWorkerOptions.workerSrc = new URL("../../vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href; return lib;
-  }
+  // PDF-Vorschau (seit 1.58.0): erste Seite per pdf.js (pdf.ts) auf eine Leinwand; schlägt das fehl, bleibt die Marke „PDF“.
   async function pdfPreview(box, url) {
     try {
       const lib = await pdfJs();

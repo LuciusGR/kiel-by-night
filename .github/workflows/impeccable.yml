@@ -21,14 +21,15 @@ jobs:
       - name: Quelltext prüfen (Exit-Code 2 = Befunde, kein Abbruch)
         run: |
           set +e
-          npx --yes impeccable detect web/ | tee impeccable.txt
+          npx --yes impeccable detect web/index.html web/src web/css | tee impeccable.txt
           code=${PIPESTATUS[0]}
           { echo '### Impeccable: Quelltext'; echo '```'; cat impeccable.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           [ "$code" -le 2 ] || exit "$code"
       - name: Gerenderte Seite prüfen
         run: |
           set +e
-          python3 -m http.server 8765 -d web >/dev/null 2>&1 &
+          (cd web && npm ci && npm run build) >/dev/null 2>&1
+          python3 -m http.server 8765 -d web/dist >/dev/null 2>&1 &
           sleep 2
           npx --yes impeccable detect http://localhost:8765/ | tee impeccable-page.txt
           { echo '### Impeccable: gerenderte Startseite'; echo '```'; cat impeccable-page.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

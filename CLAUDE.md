@@ -29,12 +29,14 @@ Die Tests sind keine bloße Arbeitsregel mehr: Der Workflow `tests.yml` („Test
 - **Vor dem Merge nach `main`:** der volle Lauf ist Sache von GitHub (`tests.yml`, Prüfungen „Tests“ und „Echte Datenbank“ am Pull Request, Pages veröffentlicht erst danach). Lokal genügen die gezielten Tests zur geänderten Stelle. Den ganzen Lauf `npm test` lokal nur, wenn der Thread ihn selbst braucht, etwa zum Eingrenzen eines roten Laufs in GitHub.
 - Shards: 8 sind das Optimum (12 waren langsamer, 193 s gegen 155 s). Jeder Browser-Fall hat ein Zeitlimit von 120 s. U231 braucht unter Last bis zu 50 s.
 
-Aufrufe (aus `tests/uat`, Abhängigkeiten einmalig mit `npm install`):
+Aufrufe (aus `tests/uat`, Abhängigkeiten einmalig mit `npm ci` in `tests/uat` **und** in `web`; die Browser-Fälle bauen die Website selbst):
 
 | Suite | Aufruf | Dauer |
 |---|---|---|
-| **Standard: Rechte, Function, Browser und alle `tests/*_test.mjs` parallel** | `npm test` (= `node run_parallel.mjs`, 8 Browser-Shards, Exit-Code 1 bei Fehlern) | rund 2,5 Minuten |
+| **Standard: Build, Typprüfung, Datenbanktypen, Rechte, Function, Browser und alle `tests/*_test.mjs` parallel** | `npm test` (= `node run_parallel.mjs`, 8 Browser-Shards, Exit-Code 1 bei Fehlern) | rund 2,5 Minuten |
 | Browser einzeln (seriell) | `node ui_uat.mjs` (optional mit Muster, z. B. `"^U(31\|39)$"`) | rund 13 Minuten |
+| Typprüfung | `npm run typecheck` in `web` | Sekunden |
+| Datenbanktypen | `node tools/db-types.mjs --check` (ohne `--check` neu schreiben, nach jeder Migration) | Sekunden |
 | Rechte | `node run_rls.mjs` | unter 1 Minute |
 | Edge Function | `node fn_uat.mjs` | unter 1 Minute |
 | Würfelregeln | `node ../dice_test.mjs` | Sekunden |

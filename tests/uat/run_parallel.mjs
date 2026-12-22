@@ -6,16 +6,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gateProblems } from "./gate.mjs";
+import { build, WEB } from "../site.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out";
 fs.mkdirSync(OUT, { recursive: true });
 const N = Math.max(1, Number(process.argv[2] || process.env.SHARDS || 8));
 const t0 = Date.now();
 
-function run(name, script, env = {}) {
+function run(name, script, env = {}, args = []) {
   return new Promise(resolve => {
     let buf = "";
-    const p = spawn(process.execPath, [script], { cwd: HERE, env: { ...process.env, ...env } });
+    const p = spawn(process.execPath, [script, ...args], { cwd: HERE, env: { ...process.env, ...env } });
     p.stdout.on("data", d => buf += d); p.stderr.on("data", d => buf += d);
     p.on("close", code => { console.log(`[${name}] fertig nach ${((Date.now() - t0) / 1000).toFixed(0)} s (Exit ${code})`); resolve({ name, code, out: buf }); });
   });
@@ -26,7 +27,12 @@ for (const f of fs.readdirSync(OUT)) if (/^ui_results\.\d+\.json$/.test(f)) fs.r
 // Jede Datei tests/*_test.mjs läuft mit, neue Dateien ohne Eintrag hier. version und gate laufen unten schon einzeln.
 const UNITS = fs.readdirSync(HERE + "/..").filter(f => f.endsWith("_test.mjs") && !["version_test.mjs", "gate_test.mjs"].includes(f)).sort();
 
+// Website einmal bauen, dann prüfen alle Shards denselben Stand. Scheitert der Build oder die Typprüfung, ist der Lauf rot.
+build(); process.env.KBN_BUILT = "1";
+
 const jobs = [
+  run("typen", WEB + "/node_modules/typescript/bin/tsc", {}, ["-p", WEB]),
+  run("dbtypen", "../../tools/db-types.mjs", {}, ["--check"]),
   run("version", "../version_test.mjs"),
   run("gate", "../gate_test.mjs"),
   run("rls", "run_rls.mjs"),
@@ -62,8 +68,9 @@ const fn = (byName("function").out.match(/SUMMARY total=\d+ pass=\d+ fail=\d+/) 
 console.log(`\nRechte:   ${rls}\nFunction: ${fn}\nUI:       total=${uiTotal} pass=${uiPass} fail=${uiFail}${uiMissing ? " nicht ausgeführt=" + uiMissing : ""}`);
 const units = all.filter(r => r.name.startsWith("unit "));
 for (const r of units.filter(r => r.code !== 0)) console.log(`FAIL ${r.name}\n${r.out}`);
+for (const n of ["typen", "dbtypen", "version", "gate"]) if (byName(n).code !== 0) console.log(`FAIL ${n}\n${byName(n).out}`);
 console.log(`Einzeltests: ${units.filter(r => r.code === 0).length} von ${units.length} Dateien grün`);
 console.log(`Gesamtdauer: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-const problems = gateProblems({ version: byName("version"), gate: byName("gate"), rls: byName("rls"), fn: byName("function"), units, ui, uiFail, uiMissing });
+const problems = gateProblems({ version: byName("version"), gate: byName("gate"), types: byName("typen"), dbTypes: byName("dbtypen"), rls: byName("rls"), fn: byName("function"), units, ui, uiFail, uiMissing });
 if (problems.length) console.log("\nROT:\n - " + problems.join("\n - "));
 process.exit(problems.length ? 1 : 0);

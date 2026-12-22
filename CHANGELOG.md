@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.89.0 – 22.12.2026
+- **Die Website wird jetzt gebaut (Vite) und auf Typen geprüft (TypeScript).** An Aussehen, Funktionen und Adressen ändert sich nichts. Das ist der erste Schritt des Umbaus auf TypeScript und Komponenten (Preact), die Bereiche folgen einzeln.
+- **Datenbanktypen aus den Migrationen:** `tools/db-types.mjs` erzeugt `web/src/db.types.ts`; passen Datei und Migrationen nicht zusammen, ist `npm test` rot.
+- **Updates kommen über Dateinamen mit Inhalts-Hash an** statt über `?v=`. Beim Veröffentlichen bleiben die Dateien der Vorfassung erhalten, damit niemand kurz nach einem Update eine leere Seite sieht. `tools/stamp-version.mjs` entfällt.
+- Bibliotheken (supabase-js, Cytoscape, pdf.js) kommen in denselben Versionen aus npm statt aus `web/vendor`. `web/js` heißt `web/src`.
+- **Tests** laufen gegen den fertigen Build (`tests/site.mjs`). Typprüfung und Datenbanktypen sind Teil der Pflichtprüfung „Tests“. Die Prüfung „Echte Datenbank“ wiederholt Downloads, die an Limits von GitHub oder Docker scheitern.
+
 ## 1.88.0 – 22.12.2026
 - **Die Suche findet Figuren der ST-Karte.** Neue Trefferart „ST-Karte“ (Name, Kurzname, Wesen, Clan, Sekte, Status, Rang, Fraktion, Tags, Notizen; Archivierte nie). Nur der Storyteller sieht sie, für Spieler und Anonyme bleibt die Gruppe leer (RLS plus `is_st()`). Ein Klick springt zur Figur auf der ST-Karte. Ursache des Fehlers: `search_all` kannte `st_figures` nicht.
 - **Umlaute:** „Mueller“ findet „Müller“ und umgekehrt (ae/oe/ue/ss).

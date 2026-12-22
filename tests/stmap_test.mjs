@@ -1,6 +1,6 @@
-// Kiel by Night · Tests der Logik der ST-Karte (web/js/stmap_logic.js). Aufruf: node tests/stmap_test.mjs
+// Kiel by Night · Tests der Logik der ST-Karte (web/src/stmap_logic.js). Aufruf: node tests/stmap_test.mjs
 import assert from "node:assert/strict";
-import { buildGraph, figureSet, relationSet, relationName, openCount } from "../web/js/stmap_logic.js";
+import { buildGraph, figureSet, relationSet, relationName, openCount } from "../web/src/stmap_logic.js";
 
 let n = 0; const t = (name, fn) => { try { fn(); n++; console.log("ok  " + name); } catch (e) { console.log("FAIL " + name + ": " + e.message); process.exitCode = 1; } };
 const SEKTEN = ["Camarilla", "Anarch", "Sabbat", "Unabhängig", "Second Inquisition"];

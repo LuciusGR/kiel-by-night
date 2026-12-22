@@ -1,4 +1,4 @@
-# Kiel by Night · Merge-Tor: der ganze parallele Testlauf (Rechte, Edge Functions, Browser, Einzeltests)
+# Kiel by Night · Merge-Tor: der ganze parallele Testlauf (Build, Typprüfung, Datenbanktypen, Rechte, Edge Functions, Browser, Einzeltests)
 # Läuft bei jedem Pull Request gegen main (ohne Pfadfilter, damit die Pflichtprüfung "Tests" nie hängen bleibt)
 # und wird von pages.yml vor jeder Veröffentlichung aufgerufen. Rot = nicht mergen, nicht veröffentlichen.
 # Kosten: keine (öffentliches Repo, Standard-Runner). Die Tests brauchen keine Zugangsdaten, keine echte Datenbank.
@@ -28,14 +28,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tests/uat/package-lock.json
+          cache-dependency-path: |
+            tests/uat/package-lock.json
+            web/package-lock.json
       - name: Abhängigkeiten
-        working-directory: tests/uat
-        run: npm ci
+        run: npm ci --prefix tests/uat && npm ci --prefix web
       - name: Chromium für Playwright
         working-directory: tests/uat
         run: npx playwright install --with-deps chromium
-      - name: Gesamtlauf (npm test)
+      - name: Build, Typprüfung und Gesamtlauf (npm test)
         working-directory: tests/uat
         run: npm test
       - name: Ausgabe der Browser-Fälle sichern
@@ -58,18 +59,36 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tests/uat/package-lock.json
+          cache-dependency-path: |
+            tests/uat/package-lock.json
+            web/package-lock.json
       - name: Abhängigkeiten
-        working-directory: tests/uat
-        run: npm ci
+        run: npm ci --prefix tests/uat && npm ci --prefix web
       - name: Chromium für Playwright
         working-directory: tests/uat
         run: npx playwright install --with-deps chromium
-      - uses: supabase/setup-cli@v1
+      # Beide Schritte laden aus dem Netz und waren schon ohne Codefehler rot (Limits von GitHub und Docker): deshalb mit Anmeldung und Wiederholung
+      - name: Supabase-CLI
+        id: cli
+        continue-on-error: true
+        uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
+      - name: Supabase-CLI, zweiter Versuch
+        if: steps.cli.outcome == 'failure'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+          github-token: ${{ github.token }}
       - name: Lokale Supabase starten (Migrationen laufen dabei)
-        run: supabase start -x studio,imgproxy,logflare,vector
+        run: |
+          for i in 1 2 3 4; do
+            if supabase start -x studio,imgproxy,logflare,vector; then exit 0; fi
+            echo "::warning::supabase start, Versuch $i gescheitert"; supabase stop --no-backup || true
+            [ "$i" = 4 ] || sleep $((i * 30))
+          done
+          exit 1
       - name: Verbindung der lokalen Supabase
         run: |
           supabase status -o env > /tmp/sb.env

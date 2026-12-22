@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { REPO, WEB, SRC, SITE, build, isConfig, isSupabase, configJs, siteFile, walk } from "../site.mjs";
+build();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, "../..");
-const WEB = REPO + "/web";
 const BR = REPO + "/tests/browser";
 const OUT = HERE + "/out";
 const SHOTS = OUT + "/shots";
@@ -69,8 +69,6 @@ rep('...(this.t === "st_map_changes" ?', '...(this.t === "st_relations" ? { from
 rep("channel: () => { const c = { on: () => c, subscribe: () => c }; return c; },", "channel: () => { const c = { on: (ev, flt, cb) => { (window.__rt = window.__rt || []).push(cb); return c; }, subscribe: () => c }; return c; },");
 // restore_backup (seit 1.65.0): Aufrufe merken, Antwort wie die Datenbankfunktion (window.__RESTORE_FAIL setzt einen Fehler)
 rep('if (name === "return_character") {', 'if (name === "restore_backup") { (window.__rpcs = window.__rpcs || []).push({ name, apply: args.p_apply, format: args.p_data && args.p_data.format }); if (window.__RESTORE_FAIL) return { data: null, error: { message: window.__RESTORE_FAIL } }; return { data: { applied: args.p_apply, tables: { wiki_pages: { in_file: 3, new: 1, changed: 1, same: 1, examples: [{ art: "neu", name: "Seite A" }, { art: "geändert", name: "Seite B" }] }, sessions: { in_file: 0, new: 0, changed: 0, same: 0, examples: [] } }, skipped: ["scenes"] }, error: null }; } if (name === "return_character") {');
-const cyto = fs.readFileSync(HERE + "/node_modules/cytoscape/dist/cytoscape.min.js", "utf8");
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
 const MANUAL_FILE = fs.readFileSync(REPO + "/docs/Benutzerhandbuch.md", "utf8");
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -97,12 +95,11 @@ async function openApp(role, hash = "start", o = {}) {
     const u = new URL(route.request().url());
     if (u.hostname === "kbn.test") {
       const p = u.pathname === "/" ? "/index.html" : u.pathname;
-      if (p === "/js/config.js") return route.fulfill({ contentType: "text/javascript", body: `export const SUPABASE_URL="${o.url || "https://x.supabase.co"}";export const SUPABASE_ANON_KEY="k";export const APP_VERSION="uat";` });
+      if (isConfig(p)) return route.fulfill({ contentType: "text/javascript", body: configJs(o.url || "https://x.supabase.co", "k", "uat") });
       if (p === "/__test.pdf") return route.fulfill({ contentType: "application/pdf", body: MINI_PDF });
-      if (p === "/vendor/supabase-js.js") return route.fulfill({ contentType: "text/javascript", body: fake });
-      if (p === "/vendor/cytoscape.min.js") return route.fulfill({ contentType: "text/javascript", body: cyto });
-      const f = path.join(WEB, p);
-      if (fs.existsSync(f)) return route.fulfill({ contentType: types[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f) });
+      if (isSupabase(p)) return route.fulfill({ contentType: "text/javascript", body: fake });
+      const f = siteFile(p);
+      if (f) return route.fulfill({ contentType: f.type, body: f.body });
       return route.fulfill({ status: 404, body: "" });
     }
     if (u.hostname === "raw.githubusercontent.com") {
@@ -110,8 +107,6 @@ async function openApp(role, hash = "start", o = {}) {
       if (page.manualFail) return route.abort();
       return route.fulfill({ contentType: "text/plain; charset=utf-8", headers: { "access-control-allow-origin": "*" }, body: page.manualBody ?? MANUAL_FILE });
     }
-    if (u.href.includes("supabase-js")) return route.fulfill({ contentType: "text/javascript", body: fake });
-    if (u.href.includes("cytoscape")) return route.fulfill({ contentType: "text/javascript", body: cyto });
     if (o.blockApi && u.hostname.endsWith(".supabase.co")) return route.abort();
     return route.fulfill({ status: 204, body: "" });
   });
@@ -248,8 +243,8 @@ T("U15", "Konto", "Abmelden ruft signOut auf und lädt neu", async () => {
   const p = await openApp("player"); await acct(p); await Promise.all([p.waitForNavigation({ waitUntil: "load" }).catch(() => {}), p.getByRole("button", { name: "Abmelden" }).click()]);
   assert.ok(p.logs.includes("signOut")); return p;
 });
-T("U16", "Konfiguration", "Platzhalter in config.js: verständliche Fehlermeldung statt leerer Seite", async () => {
-  const p = await openApp("st", "start", { url: "https://DEIN-PROJECT-REF.supabase.co" }); assert.match(await p.locator("main").innerText(), /config\.js ist noch nicht ausgefüllt/); return p;
+T("U16", "Konfiguration", "Platzhalter in config.ts: verständliche Fehlermeldung statt leerer Seite", async () => {
+  const p = await openApp("st", "start", { url: "https://DEIN-PROJECT-REF.supabase.co" }); assert.match(await p.locator("main").innerText(), /config\.ts ist noch nicht ausgefüllt/); return p;
 });
 
 // =====================================================================
@@ -1077,16 +1072,16 @@ T("U156", "Leistung", "Start bis Übersicht sichtbar in unter 2 Sekunden (lokal,
   const p = await openApp("player", "start", { wait: 0 }); const t0 = Date.now(); await p.locator(".cards .pc").first().waitFor({ timeout: 4000 }); assert.ok(Date.now() - t0 < 2000, "Dauer " + (Date.now() - t0)); return p;
 });
 T("U157", "Sicherheit", "Keine Geheimnisse im ausgelieferten Frontend (service_role, secret, Notion-Token, JWT)", async () => {
-  const bad = []; const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const s = fs.readFileSync(f, "utf8"); for (const [n, re] of [["secret-key", /sb_secret_/], ["service_role-JWT", /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./], ["Notion-Token", /\b(ntn_|secret_)[A-Za-z0-9]{20,}/], ["privater Schlüssel", /BEGIN (RSA )?PRIVATE KEY/]]) if (re.test(s)) bad.push(n + " in " + f); } }); walk(WEB); assert.deepEqual(bad, []); return null;
+  const bad = []; for (const f of [...walk(SRC), WEB + "/index.html", ...walk(SITE)]) { const s = fs.readFileSync(f, "utf8"); for (const [n, re] of [["secret-key", /sb_secret_/], ["service_role-JWT", /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./], ["Notion-Token", /\b(ntn_|secret_)[A-Za-z0-9]{20,}/], ["privater Schlüssel", /BEGIN (RSA )?PRIVATE KEY/]]) if (re.test(s)) bad.push(n + " in " + f); } assert.deepEqual(bad, []); return null;
 });
 T("U158", "Sicherheit", "Kein innerHTML/eval/document.write im Frontend-Code außer der festen SVG-Legende", async () => {
-  const hits = []; const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (f.endsWith(".js") || f.endsWith(".html")) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/.test(l)) hits.push(path.basename(f) + ":" + (i + 1) + " " + l.trim().slice(0, 90)); }); }); walk(WEB);
+  const hits = []; for (const f of [...walk(SRC), WEB + "/index.html"]) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/i.test(l)) hits.push(path.basename(f) + ":" + (i + 1) + " " + l.trim().slice(0, 90)); });
   live.push({ innerHTML: hits }); assert.ok(hits.length <= 1 && hits.every(h => /shape-legend|SVG_SHAPE|s\.innerHTML/.test(h) || /map\.js/.test(h)), hits.join(" | ")); return null;
 });
-T("U159", "Sicherheit", "Keine externen Skripte, ESM-Importe oder Google Fonts: alles liegt lokal in vendor/ und fonts/", async () => {
-  const html = fs.readFileSync(WEB + "/index.html", "utf8"); const scripts = [...html.matchAll(/<script[^>]+src="(https:[^"]+)"[^>]*>/g)].map(m => ({ src: m[1], sri: /integrity=/.test(m[0]) }));
-  const core = fs.readFileSync(WEB + "/js/core.js", "utf8"); const esm = [...core.matchAll(/from "(https:[^"]+)"/g)].map(m => m[1]); const fonts = /fonts\.googleapis\.com/.test(html); const csp = /Content-Security-Policy/i.test(html);
-  live.push({ scripts, esm, googleFonts: fonts, csp }); const css = fs.readFileSync(WEB + "/css/theme.css", "utf8"); assert.equal(scripts.length, 0, "keine externen Skripte"); assert.equal(esm.length, 0, "keine externen ESM-Importe"); assert.ok(!fonts && !/fonts\.g(oogleapis|static)\.com/.test(css), "keine Google Fonts"); return null;
+T("U159", "Sicherheit", "Keine externen Skripte, ESM-Importe oder Google Fonts: alles liegt in der gebauten Website", async () => {
+  const html = fs.readFileSync(SITE + "/index.html", "utf8"); const scripts = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="((?:https?:)?\/\/[^"]+)"[^>]*>/g)].map(m => ({ src: m[1], sri: /integrity=/.test(m[0]) }));
+  const js = walk(SITE).filter(f => /\.m?js$/.test(f)); assert.ok(js.length >= 5, "gebaute Skripte gefunden"); const esm = js.flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'`](https?:[^"'`]+)["'`]/g)].map(m => m[1])); const fonts = /fonts\.googleapis\.com/.test(html); const csp = /Content-Security-Policy/i.test(html);
+  live.push({ scripts, esm, googleFonts: fonts, csp }); const css = walk(SITE).filter(f => f.endsWith(".css")).map(f => fs.readFileSync(f, "utf8")).join("\n"); assert.ok(css.length > 10000, "Stylesheet gefunden"); assert.equal(scripts.length, 0, "keine externen Skripte"); assert.equal(esm.length, 0, "keine externen ESM-Importe"); assert.ok(!fonts && !/fonts\.g(oogleapis|static)\.com/.test(css), "keine Google Fonts"); return null;
 });
 
 // =====================================================================
@@ -1208,7 +1203,7 @@ T("U251", "Stil Rulebook", "Handy (390 px): kein seitliches Scrollen in allen Be
 });
 T("U252", "Stil Rulebook", "Schriften kommen von der eigenen Domain (woff2 lokal), keine Anfrage an Google oder andere Fremdserver", async () => {
   const p = await openApp("player", "start", { wait: 0 }); const seen = []; p.on("request", r => seen.push(new URL(r.url()))); await p.reload(); await p.waitForTimeout(1500);
-  const names = seen.map(u => u.pathname); assert.ok(names.some(n => n.endsWith("/BodoniModa-var.woff2")), "Bodoni Moda geladen"); assert.ok(names.some(n => n.endsWith("/EBGaramond-var.woff2")), "EB Garamond geladen"); assert.ok(names.some(n => n.endsWith("/Montserrat-var.woff2")), "Montserrat geladen");
+  const names = seen.map(u => u.pathname), font = f => names.some(n => new RegExp("/" + f + "-var-[\\w-]{8}\\.woff2$").test(n)); assert.ok(font("BodoniModa"), "Bodoni Moda geladen"); assert.ok(font("EBGaramond"), "EB Garamond geladen"); assert.ok(font("Montserrat"), "Montserrat geladen");
   const ext = [...new Set(seen.map(u => u.hostname))].filter(h => h !== "kbn.test" && !h.endsWith("supabase.co")); assert.deepEqual(ext, [], "Fremdserver: " + ext.join(", "));
   return p;
 });
@@ -1913,7 +1908,7 @@ T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id ze
 });
 
 T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await p.evaluate(async () => ({ ST_CLUSTER_LAYOUT: (await import("./js/views/stlayout.js")).ST_CLUSTER_LAYOUT }));
+  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await import("../../web/src/views/stlayout.js");
   await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
   await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
@@ -2406,9 +2401,9 @@ const FAKE_SW = `Object.defineProperty(navigator, "serviceWorker", { value: { re
 T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
   const p = await openApp("st", "sessions", { wait: 1000, init: FAKE_SW });
   const man = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { href: l.getAttribute("href"), j: await r.json(), theme: document.querySelector('meta[name="theme-color"]').content, apple: !!document.querySelector('link[rel="apple-touch-icon"]') }; });
-  assert.equal(man.href, "manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
-  for (const i of man.j.icons) assert.ok(fs.existsSync(path.join(WEB, i.src)), "Datei " + i.src); assert.ok(fs.existsSync(path.join(WEB, "icons/apple-touch-icon.png")));
-  assert.ok(fs.existsSync(path.join(WEB, man.j.start_url === "./" ? "index.html" : man.j.start_url)));
+  assert.equal(man.href, "./manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
+  for (const i of man.j.icons) assert.ok(fs.existsSync(path.join(SITE, i.src)), "Datei " + i.src); assert.ok(fs.existsSync(path.join(SITE, "icons/apple-touch-icon.png")));
+  assert.ok(fs.existsSync(path.join(SITE, man.j.start_url === "./" ? "index.html" : man.j.start_url)));
   const sw = await p.evaluate(async () => { const r = await fetch("sw.js"); return { ok: r.ok, t: await r.text() }; }); assert.ok(sw.ok && /addEventListener\("push"/.test(sw.t) && /notificationclick/.test(sw.t));
   await p.locator(".who-toggle").click(); await p.waitForTimeout(500);
   assert.ok((await p.locator('[data-app="push-on"], [data-app="denied"], [data-app="push-off"], [data-app="ios-hint"]').count()) >= 1, "Menü zeigt Benachrichtigungen");
