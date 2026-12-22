@@ -9,7 +9,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 - **Behoben:** Scheitert das Speichern des Bogens (z. B. ohne Netz), bleibt die Änderung vorgemerkt und wird beim nächsten Anlass erneut geschrieben. Bisher ging sie ohne weitere Eingabe verloren.
 - **Behoben:** Wurde ein Bogen geändert, während noch gespeichert wurde, fehlten diese Änderungen im Änderungsprotokoll.
 - Der Würfelbereich am Bogen zählt die Hunger-Würfel sofort neu, wenn sich der Hunger ändert. Auswahl und Ergebnis bleiben stehen, wenn du nebenbei den Bogen änderst.
-- Keine Migration. **Tests:** U372 prüft den neuen Speicherplatz.
+- Keine Migration. **Tests:** U372 prüft den neuen Speicherplatz, U432 neu (Speichern scheitert, wird nachgeholt).
 
 ## 1.91.0 – 22.12.2026
 - **Dritter Schritt des Umbaus auf TypeScript und Komponenten:** Sessions, Chroniken, Szenen (Vorrat, Fäden, Import) und Spielabend. Aussehen, Funktionen und Adressen bleiben gleich.

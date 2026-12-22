@@ -1443,6 +1443,15 @@ T("U276", "Charaktere", "Vorteile, Hintergründe und Nachteile in eigenen Kachel
   await p.locator('.xprow button[aria-label="XP-Eintrag entfernen"]').last().click(); await p.waitForTimeout(1200); sh = (await db(p, "characters"))[0].sheet; assert.equal(sh.xpSpent, 0, "Entfernen rechnet zurück"); assert.equal(sh.xplog.length, 1);
   await p.locator(".sheet-nav .chip", { hasText: "XP" }).click(); await p.waitForTimeout(900); assert.ok(await p.evaluate(() => { const r = document.querySelector('[data-sec="XP"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }), "Sprungmarke bringt den Abschnitt ins Bild"); return p;
 });
+T("U432", "Charaktere", "1.92.0: Scheitert das Speichern des Bogens, bleibt die Änderung vorgemerkt und wird beim Verlassen erneut geschrieben, mit genau einem Eintrag im Änderungsprotokoll", async () => {
+  const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  await p.evaluate(() => { window.__FAIL = ["characters"]; });
+  await p.fill("#f-concept", "Ohne Netz"); await p.locator('button[aria-label="Dexterity: 3 Punkte"]').click(); await p.waitForTimeout(1300);
+  assert.equal(await p.locator(".save-state").innerText(), "Nicht gespeichert"); assert.notEqual((await db(p, "characters"))[0].sheet.concept, "Ohne Netz");
+  await p.evaluate(() => { window.__FAIL = []; });
+  await nav(p, "Sessions"); const sheet = (await db(p, "characters"))[0].sheet;
+  assert.equal(sheet.concept, "Ohne Netz", "beim Verlassen nachgeholt"); assert.deepEqual(sheet.history.map(e => e.ch), [["Dexterity 1 → 3"]], "genau ein Protokolleintrag"); return p;
+});
 T("U277", "Charaktere", "Gleichzeitiges Bearbeiten: Bogen speichert nicht über eine fremde Änderung (Hinweis, Überschreiben möglich); Notiz fragt vor dem Überschreiben nach", async () => {
   const p = await openApp("player", "chars"); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   await p.evaluate(() => { const c = window.__db.characters[0]; c.sheet = { ...c.sheet, hunger: 4 }; c.updated_at = new Date(Date.now() + 9000).toISOString(); });
