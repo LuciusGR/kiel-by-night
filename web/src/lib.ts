@@ -1,20 +1,24 @@
 // Kiel by Night · DOM- und Hilfsfunktionen (aus v1 übernommen, ohne window.claude)
 
 import { SUPABASE_URL } from "./config.ts";
+import { ask, toast } from "./dialogs.tsx";
+export { ask, toast };
 
 // Leere Kinder (null, undefined, false) überspringen: replaceChildren/append/prepend schrieben sonst den Text "null" in die Seite.
-for (const m of ["append", "prepend", "replaceChildren"]) {
+type Kid = Node | string | number | null | undefined | false;
+for (const m of ["append", "prepend", "replaceChildren"] as const) {
   const orig = Element.prototype[m];
-  Element.prototype[m] = function (...kids) { return orig.apply(this, kids.filter(k => k != null && k !== false)); };
+  Element.prototype[m] = function (this: Element, ...kids: (Node | string)[]) { return orig.apply(this, (kids as Kid[]).filter(k => k != null && k !== false) as Node[]); };
 }
 
-export function h(tag, props, ...kids) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function h(tag: string, props?: Record<string, any> | null, ...kids: (Kid | Kid[])[]): any {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k === "class") el.className = v;
     else if (k === "text") el.textContent = v;
-    else if (k === "value") el.value = v;
+    else if (k === "value") (el as HTMLInputElement).value = v;
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? "" : v);
   }
@@ -25,27 +29,9 @@ export function h(tag, props, ...kids) {
   return el;
 }
 
-// action = { label, run }: Knopf in der Meldung (z. B. "Rückgängig"), die Meldung bleibt dann 8 Sekunden stehen
-export function toast(msg, bad, action) {
-  const t = h("div", { class: "toast" + (bad ? " bad" : "") + (action ? " has-action" : ""), role: "status" }, msg);
-  if (action) t.append(h("button", { class: "toast-btn", type: "button", onclick: () => { t.remove(); action.run(); } }, action.label));
-  document.body.append(t);
-  setTimeout(() => t.remove(), action ? 8000 : bad ? Math.max(5200, String(msg).length * 80) : 2600);
-}
-
-// Rückfrage als Dialog. Liefert true bei Bestätigung.
-export function ask(title, text, yes, no = "Abbrechen") {
-  return new Promise(res => {
-    const done = v => { dlg.close(); dlg.remove(); res(v); };
-    const dlg = h("dialog", { "data-ask": "1" }, h("div", { class: "stack" }, h("h3", {}, title), h("p", {}, text),
-      h("div", { class: "row" }, h("button", { class: "btn danger", type: "button", onclick: () => done(true) }, yes), h("button", { class: "btn", type: "button", onclick: () => done(false) }, no))));
-    dlg.addEventListener("cancel", ev => { ev.preventDefault(); done(false); });
-    document.body.append(dlg); dlg.showModal();
-  });
-}
-
 // Supabase-/PostgREST-Fehler in verständliche Meldungen übersetzen
-export function errMsg(e) {
+export function errMsg(err: unknown): string {
+  const e = err as { code?: string; status?: string | number; message?: string } | null | undefined;
   const c = e && (e.code || e.status);
   const m = (e && e.message) || "";
   if (c === "42501" || /row-level security|permission denied/i.test(m)) return "Keine Berechtigung für diese Aktion.";
@@ -58,9 +44,9 @@ export function errMsg(e) {
 
 // Ursache eines Netzfehlers eingrenzen, damit der Hinweis nur kommt, wenn er stimmt:
 // kein Internet, Server (supabase.co) von diesem Gerät aus nicht erreichbar oder Server erreichbar.
-export async function diagnoseNetwork() {
+export async function diagnoseNetwork(): Promise<string> {
   if (navigator.onLine === false) return "Kein Internet. WLAN oder mobile Daten prüfen und erneut versuchen.";
-  const reach = async url => {
+  const reach = async (url: string) => {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
     try { await fetch(url, { mode: "no-cors", cache: "no-store", signal: ac.signal }); return true; } catch (_) { return false; } finally { clearTimeout(t); }
   };
@@ -70,20 +56,20 @@ export async function diagnoseNetwork() {
 }
 
 // Supabase-Antwort {data,error} auswerten; Fehler als Toast, dann werfen
-export async function guard(p, okMsg) {
-  let r;
+export async function guard<R extends { data: unknown; error: unknown }>(p: PromiseLike<R>, okMsg?: string): Promise<NonNullable<R["data"]>> {
+  let r: R;
   try { r = await p; } catch (e) { toast(errMsg(e), true); throw e; }
-  if (r && r.error) { toast(errMsg(r.error), true); throw r.error; }
+  if (r.error) { toast(errMsg(r.error), true); throw r.error; }
   if (okMsg) toast(okMsg);
-  return r ? r.data : r;
+  return r.data as NonNullable<R["data"]>;
 }
 
-export const fmtDate = ts => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
-export const fmtShort = ts => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
-export const fmtDateTime = ts => ts ? new Date(ts).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+export const fmtDate = (ts: string | null | undefined): string => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+export const fmtShort = (ts: string | null | undefined): string => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
+export const fmtDateTime = (ts: string | number | null | undefined): string => ts ? new Date(ts).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 // Gefährliche Aktion (Löschen, Verwerfen, Sperren ...): Der Knopf öffnet ein Bestätigungs-Popup (ask), erst „Ja, ..." führt aus.
-export function confirmBtn(label, onYes) {
+export function confirmBtn(label: string, onYes: () => unknown) {
   const wrap = h("span", { class: "confirm" });
   wrap.append(h("button", {
     class: "btn small danger", type: "button", onclick: async () => {
@@ -93,35 +79,37 @@ export function confirmBtn(label, onYes) {
   return wrap;
 }
 
-export function tok(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+export function tok(name: string): string { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
-export const themeListeners = new Set();
+export const themeListeners = new Set<() => void>();
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => themeListeners.forEach(f => f())); } catch (_) {}
 new MutationObserver(() => themeListeners.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-export function store(k, v) {
-  try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+// store(k) liest, store(k, null) löscht, store(k, wert) schreibt. Ohne Speicher (privater Modus) liefert Lesen null.
+export function store(k: string, v?: string | null): string | null | undefined {
+  try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return undefined; }
   catch (_) { return null; }
 }
 
-export function head(title, text, ...right) {
+export function head(title: string, text?: string | null, ...right: Kid[]) {
   return h("div", { class: "head" }, h("div", {}, h("h2", {}, title), text ? h("p", {}, text) : null), h("div", { class: "row" }, ...right));
 }
 
-export const splitTags = s => String(s || "").split(",").map(x => x.trim().replace(/^#/, "")).filter(Boolean);
+export const splitTags = (s: string | null | undefined): string[] => String(s || "").split(",").map(x => x.trim().replace(/^#/, "")).filter(Boolean);
 
 // ---------- Entwürfe ----------
 // Ungespeicherter Text aus Editoren (Session-Notiz, Wiki-Seite, private Notiz, Szene) bleibt in diesem Browser liegen,
 // bis er gespeichert oder verworfen wird. Wer den Editor verlässt, findet den Text beim nächsten Öffnen wieder.
 const DRAFT = "kbn-draft:";
 export const drafts = {
-  get(key) { try { const v = JSON.parse(store(DRAFT + key) || "null"); return v && typeof v === "object" ? v : null; } catch (_) { return null; } },
-  set(key, val) { store(DRAFT + key, JSON.stringify({ ...val, _ts: Date.now() })); },
-  clear(key) { store(DRAFT + key, null); },
-  has(key) { return !!this.get(key); },
+  get(key: string): (Record<string, unknown> & { _ts?: number }) | null { try { const v = JSON.parse(store(DRAFT + key) || "null"); return v && typeof v === "object" ? v : null; } catch (_) { return null; } },
+  set(key: string, val: Record<string, unknown>): void { store(DRAFT + key, JSON.stringify({ ...val, _ts: Date.now() })); },
+  clear(key: string): void { store(DRAFT + key, null); },
+  has(key: string): boolean { return !!this.get(key); },
 };
-const bound = new Set();
-let draftWatch = null;
+interface Bound { anchor: Element; done: boolean; seen?: boolean; dirty: () => boolean }
+const bound = new Set<Bound>();
+let draftWatch: MutationObserver | null = null;
 function watchDrafts() {
   if (draftWatch || typeof MutationObserver === "undefined") return;
   draftWatch = new MutationObserver(() => {
@@ -136,17 +124,17 @@ function watchDrafts() {
 }
 // fields: { name: Eingabefeld }. Liefert { notice, clear }: notice ist ein Hinweis mit "Verwerfen", wenn ein Entwurf
 // wiederhergestellt wurde (sonst null). clear() nach Speichern oder Abbrechen aufrufen.
-export function bindDraft(key, fields) {
+export function bindDraft(key: string, fields: Record<string, HTMLInputElement | HTMLTextAreaElement>) {
   watchDrafts();
   const names = Object.keys(fields), read = () => Object.fromEntries(names.map(n => [n, fields[n].value]));
   const original = read();
-  const b = { anchor: fields[names[0]], done: false, dirty: () => names.some(n => fields[n].value !== original[n]) };
-  let notice = null;
+  const b: Bound = { anchor: fields[names[0]], done: false, dirty: () => names.some(n => fields[n].value !== original[n]) };
+  let notice: HTMLElement | null = null;
   const saved = drafts.get(key);
   if (saved && names.some(n => typeof saved[n] === "string" && saved[n] !== original[n])) {
-    for (const n of names) if (typeof saved[n] === "string") fields[n].value = saved[n];
+    for (const n of names) if (typeof saved[n] === "string") fields[n].value = saved[n] as string;
     notice = h("div", { class: "notice draft-notice", role: "status" }, "Ungespeicherter Entwurf vom " + fmtDateTime(saved._ts) + " wiederhergestellt. ",
-      h("button", { class: "btn small", type: "button", onclick: () => { for (const n of names) fields[n].value = original[n]; drafts.clear(key); notice.remove(); } }, "Entwurf verwerfen"));
+      h("button", { class: "btn small", type: "button", onclick: () => { for (const n of names) fields[n].value = original[n]; drafts.clear(key); notice?.remove(); } }, "Entwurf verwerfen"));
   } else if (saved) drafts.clear(key);
   const onInput = () => { if (b.done) return; if (b.dirty()) drafts.set(key, read()); else drafts.clear(key); };
   for (const n of names) { fields[n].addEventListener("input", onInput); fields[n].addEventListener("change", onInput); }
@@ -156,7 +144,7 @@ export function bindDraft(key, fields) {
 
 // ---------- Schmale Bildschirme ----------
 // Liegt ein Detailbereich unter der Liste oder Karte (einspaltig), dorthin scrollen, damit die Auswahl sichtbar wird.
-export function revealOnNarrow(el, maxWidth, block = "start") {
+export function revealOnNarrow(el: Element | null | undefined, maxWidth: number, block: ScrollLogicalPosition = "start"): void {
   try {
     if (!el) return;
     const narrow = matchMedia("(max-width:" + maxWidth + "px)").matches;
@@ -172,11 +160,11 @@ export function revealOnNarrow(el, maxWidth, block = "start") {
 }
 
 // Wiki-Schreibweise aus Kurztexten entfernen: "[[Prinz]]" wird "Prinz"
-export const plainLinks = s => String(s || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
+export const plainLinks = (s: string | null | undefined): string => String(s || "").replace(/\[\[([^\]]+)\]\]/g, "$1");
 
 // fn läuft, sobald die Seite verborgen wird (Tab schließen oder wechseln, App wechseln, Handy sperren). Zuverlässiger als
 // beforeunload, besonders am Handy. Liefert eine Funktion zum Abmelden (für onCleanup).
-export function onHide(fn) {
+export function onHide(fn: () => unknown): () => void {
   const vis = () => { if (document.visibilityState === "hidden") fn(); };
   document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", fn);
   return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", fn); };

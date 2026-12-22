@@ -3,8 +3,8 @@
 // für dieselben Arten. Der ganze Knoten ist ein SVG-Bild (Umriss, Rand, Symbol, Bruchlinie, Rahmen), weil Cytoscape 3.33
 // bei `shape: polygon` mit `border-width` einen Fehler wirft (hasMiterBounds).
 // Symbole: Pfade im 24×24-Raster, `§` steht für die Farbe, die der Aufrufer einsetzt.
-import { h, store } from "./lib.js";
-import { SKULL } from "./dice_anim.js";
+import { h, store } from "./lib.ts";
+import { SKULL } from "./dice_anim.ts";
 
 const F = d => `<path fill-rule="evenodd" d="${d}" fill="§"/>`;
 const L = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="8" stroke-linecap="square"/>`;

@@ -1,13 +1,15 @@
 // Kiel by Night · Spielabend (nur Storyteller): die Szenen einer Session der Reihe nach, die Coterie im Blick, Notizen nur für den ST
-import { h, toast, guard, head, bindDraft, store } from "../lib.js";
+import { h, toast, guard, head, bindDraft, store } from "../lib.ts";
 import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.ts";
 import { damage, heal, counts } from "../quick_logic.ts";
 import { initValue, order, active, finish, pass, nextRound, add } from "../initiative_logic.ts";
-import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.js";
-import { normSheet } from "./characters.js";
+import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.ts";
+import { normSheet } from "../sheet.ts";
 import { STATUS } from "./scenes.js";
-import { stTabs } from "./sttabs.js";
-import { rulesCard } from "./rulescard.js";
+import { stTabs } from "./sttabs.tsx";
+import { RulesCard } from "./rulescard.tsx";
+import { h as jsx } from "preact";
+import { mount } from "../bridge.tsx";
 
 registerView("play", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
@@ -182,7 +184,7 @@ registerView("play", async m => {
   }
   drawInit();
 
-  side.append(clockBox, coterie, initBox, rulesCard(), foeBox, noteBox);
+  side.append(clockBox, coterie, initBox, mount(jsx(RulesCard, {})), foeBox, noteBox);
   await Promise.all([loadScenes(), loadChars()]);
   cur = Math.max(0, scenes.findIndex(x => x.status === "open"));
   drawScenes(); drawCoterie(); await drawNote();

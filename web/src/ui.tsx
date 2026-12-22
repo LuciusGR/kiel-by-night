@@ -1,0 +1,131 @@
+// Kiel by Night · Bausteine der Oberfläche, die mehrere Bereiche nutzen: Seitenrahmen, Kopf, Felder, einklappbare Kacheln, Reiter, Entwürfe
+import { createContext, render } from "preact";
+import type { ComponentChildren, ComponentType, JSX, RefObject, TargetedEvent } from "preact";
+import { useContext, useEffect, useErrorBoundary, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { onCleanup, registerView, startBusy, subscribeTables } from "./core.ts";
+import { ask, drafts, fmtDateTime, store, toast } from "./lib.ts";
+import type { TableName } from "./types.ts";
+
+// ---------- Bereiche ----------
+const FailContext = createContext<(e: unknown) => void>(() => {});
+function Page({ view: View }: { view: ComponentType }) {
+  const [error, setError] = useState<unknown>(null);
+  useErrorBoundary(e => { console.error(e); setError(e); });
+  return <FailContext.Provider value={setError}><View />
+    {error != null && <div class="notice bad">{"Bereich konnte nicht geladen werden: " + ((error as Error).message || String(error))}</div>}</FailContext.Provider>;
+}
+// Meldet eine Komponente als Bereich an. go() baut sie bei jedem Wechsel neu auf.
+export function registerPage(name: string, view: ComponentType): void {
+  registerView(name, main => { render(<Page view={view} />, main); onCleanup(() => render(null, main)); });
+}
+// Lädt die Daten eines Bereichs beim ersten Zeichnen: Ladebalken an, Fehler als Hinweis im Bereich. Liefert true, sobald geladen ist.
+export function useLoad(load: () => Promise<unknown>): boolean {
+  const [ready, setReady] = useState(false), fail = useContext(FailContext);
+  useEffect(() => {
+    const done = startBusy(); let gone = false;
+    load().then(() => { if (!gone) setReady(true); }, e => { console.error(e); if (!gone) fail(e); }).finally(done);
+    return () => { gone = true; done(); };
+  }, []);
+  return ready;
+}
+// Neu zeichnen, wenn sich ein Zustand außerhalb der Komponente geändert hat (S, ein Bogen in Bearbeitung …)
+export function useRedraw(): () => void { const [, redraw] = useReducer((n: number) => n + 1, 0); return redraw as unknown as () => void; }
+// Live-Änderungen anderer, solange die Komponente steht. onChange sieht immer den aktuellen Stand der Komponente.
+export function useTables(name: string, tables: TableName[], onChange: () => unknown): void {
+  const latest = useRef(onChange); latest.current = onChange;
+  useEffect(() => subscribeTables(name, tables, () => latest.current()), []);
+}
+
+// ---------- Kopf, Felder, Knöpfe ----------
+export function Head({ title, text, children }: { title: ComponentChildren; text?: ComponentChildren; children?: ComponentChildren }) {
+  return <div class="head"><div><h2>{title}</h2>{text ? <p>{text}</p> : null}</div><div class="row">{children}</div></div>;
+}
+type DivProps = JSX.IntrinsicElements["div"];
+// Beschriftetes Feld; id verbindet die Beschriftung mit der Eingabe darin
+export function Field({ label, id, children, ...rest }: Omit<DivProps, "label" | "id"> & { label: ComponentChildren; id?: string }) {
+  return <div class="field" {...rest}><label for={id}>{label}</label>{children}</div>;
+}
+export const Empty = ({ children }: { children: ComponentChildren }) => <div class="empty">{children}</div>;
+export const StBadge = ({ children, ...rest }: JSX.IntrinsicElements["span"]) => <span class="badge st" {...rest}>{children}</span>;
+
+// Gefährliche Aktion (Löschen, Verwerfen, Sperren ...): Der Knopf öffnet ein Bestätigungs-Popup (ask), erst „Ja, ..." führt aus.
+export function ConfirmButton({ label, onYes }: { label: string; onYes: () => unknown }) {
+  return <span class="confirm"><button class="btn small danger" type="button" onClick={async () => {
+    if (await ask(label + "?", "Wirklich? Bitte bestätigen.", "Ja, " + label.toLowerCase())) await onYes();
+  }}>{label}</button></span>;
+}
+
+// Umschalter aus mehreren Knöpfen, genau einer ist gedrückt
+export function Toggle<K extends string>({ label, options, value, onPick, data, class: cls = "toggle" }: { label: string; options: readonly (readonly [K, string])[]; value: K | null; onPick: (k: K) => void; data?: string; class?: string }) {
+  return <div class={cls} role="group" aria-label={label}>
+    {options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} {...(data ? { [data]: k } : {})} onClick={() => onPick(k)}>{l}</button>)}</div>;
+}
+
+// Seitlich scrollende Reiterleiste: aktiven Reiter ins Bild holen, Ränder mit weiteren Reitern per data-more-l/-r markieren (CSS blendet aus)
+export function useScrollHints(ref: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const t = ref.current; if (!t) return;
+    const paint = () => { t.dataset.moreL = t.scrollLeft > 4 ? "1" : "0"; t.dataset.moreR = t.scrollLeft + t.clientWidth < t.scrollWidth - 4 ? "1" : "0"; };
+    const center = () => { const a = t.querySelector<HTMLElement>('[aria-pressed="true"],[aria-current="true"],[aria-current="page"]'); if (a && t.scrollWidth > t.clientWidth) t.scrollLeft = Math.max(0, a.offsetLeft - 24); paint(); };
+    center(); t.addEventListener("scroll", paint, { passive: true });
+    const size = new ResizeObserver(paint); size.observe(t);
+    return () => { t.removeEventListener("scroll", paint); size.disconnect(); };
+  }, []);
+}
+
+// ---------- Einklappbare Kacheln und Panels ----------
+// Klick auf die Überschrift klappt den Rest ein. Der Zustand liegt je Bereich und Überschrift in diesem Browser (kbn-fold).
+const FOLD = "kbn-fold";
+const foldState = (): Record<string, 0 | 1> => { try { return JSON.parse(store(FOLD) || "{}") || {}; } catch (_) { return {}; } };
+type FoldProps = Omit<DivProps, "title"> & {
+  title: ComponentChildren;
+  name?: string;                          // Schlüssel und Name für Screenreader, wenn title kein reiner Text ist
+  as?: "div" | "section"; level?: 2 | 3 | 4; headClass?: string;
+  before?: ComponentChildren;             // steht über der Überschrift und bleibt eingeklappt sichtbar (Klasse fold-keep selbst setzen)
+  narrow?: boolean;                       // am schmalen Bildschirm eingeklappt, solange nichts gespeichert ist
+  tile?: string;                          // Kennung einer Kachel der Übersicht, ersetzt die Überschrift im Schlüssel
+};
+export function Fold({ title, name, as = "div", level = 3, headClass, before, narrow, tile, class: cls = "panel", children, ...rest }: FoldProps) {
+  const label = (name ?? String(title)).trim(), H = `h${level}` as const, Tag = as as "div";
+  const key = useMemo(() => ((location.hash.split("/")[0] || "#start").slice(1) || "start") + "|" + (tile || label.slice(0, 60)), []);
+  const [folded, setFolded] = useState(() => { const st = foldState()[key]; return st === undefined ? !!narrow && matchMedia("(max-width:1000px)").matches : !!st; });
+  const flip = (ev: MouseEvent) => {
+    const t = ev.target as Element;
+    if (t.closest("a,input,select,textarea,label") || (t.closest("button") && !t.closest(".fold-btn"))) return; // Knöpfe und Links in der Überschrift behalten ihre Wirkung
+    const o = foldState(); if (!folded) o[key] = 1; else if (narrow) o[key] = 0; else delete o[key];
+    store(FOLD, JSON.stringify(o)); setFolded(!folded);
+  };
+  return <Tag {...rest} class={cls + (folded ? " folded" : "")} data-tile={tile} data-fold-default={narrow ? "narrow" : undefined} data-folded={folded ? "1" : "0"}>
+    {before}
+    <H class={(headClass ? headClass + " " : "") + "fold-keep fold-head"} onClick={flip}>{title}
+      <button type="button" class="fold-btn" aria-expanded={!folded} aria-label={(folded ? "Ausklappen: " : "Einklappen: ") + label} /></H>
+    {children}
+  </Tag>;
+}
+
+// ---------- Entwürfe ----------
+// Ungespeicherter Text aus Editoren bleibt in diesem Browser liegen, bis er gespeichert oder verworfen wird (drafts in lib.ts).
+// original: Werte beim Öffnen. Liefert die aktuellen Werte, set(name, wert), clear() für Speichern und Abbrechen sowie den Hinweis „wiederhergestellt“.
+export function useDraft<F extends Record<string, string>>(key: string, original: F) {
+  const base = useRef(original).current, names = Object.keys(base) as (keyof F & string)[];
+  const dirty = (v: F) => names.some(n => v[n] !== base[n]);
+  const start = useMemo(() => {
+    const saved = drafts.get(key), values = { ...base };
+    if (saved) for (const n of names) if (typeof saved[n] === "string") values[n] = saved[n] as F[typeof n];
+    if (saved && !dirty(values)) drafts.clear(key);
+    return { values, restored: dirty(values) ? saved?._ts : undefined };
+  }, []);
+  const [values, setValues] = useState(start.values), [restored, setRestored] = useState(start.restored);
+  const now = useRef(values), done = useRef(false);
+  const apply = (next: F) => { now.current = next; setValues(next); if (!done.current) { if (dirty(next)) drafts.set(key, next); else drafts.clear(key); } };
+  useEffect(() => () => { if (!done.current && dirty(now.current)) toast("Dein Text ist als Entwurf gesichert. Er steht wieder da, sobald du die Bearbeitung erneut öffnest."); }, []);
+  return {
+    values,
+    set: (name: keyof F & string, value: string) => apply({ ...now.current, [name]: value }),
+    // Eigenschaften für <input> und <textarea>
+    bind: (name: keyof F & string) => ({ value: values[name], onInput: (ev: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => apply({ ...now.current, [name]: ev.currentTarget.value }) }),
+    clear: () => { done.current = true; drafts.clear(key); },
+    notice: restored === undefined ? null : <div class="notice draft-notice" role="status">{"Ungespeicherter Entwurf vom " + fmtDateTime(restored) + " wiederhergestellt. "}
+      <button class="btn small" type="button" onClick={() => { apply({ ...base }); setRestored(undefined); }}>Entwurf verwerfen</button></div>,
+  };
+}

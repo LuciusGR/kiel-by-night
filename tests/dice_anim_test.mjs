@@ -1,6 +1,6 @@
 // Symbole und Einblendung der Würfelanimation (web/src/dice_anim.js). Aufruf: node tests/dice_anim_test.mjs
 import assert from "node:assert/strict";
-import { symbolFor, symbolSvg, dieCaption, bannerFor, detailFor, rollAnimation } from "../web/src/dice_anim.js";
+import { symbolFor, symbolSvg, dieCaption, bannerFor, detailFor, rollAnimation } from "../web/src/dice_anim.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 

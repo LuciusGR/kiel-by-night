@@ -6,8 +6,8 @@ const MIN_X = 70;     // Mindestweg in Pixeln
 const MAX_MS = 700;   // schneller Wisch, kein langsames Ziehen
 const EDGE = 24;      // Bildschirmrand gehört den Gesten des Browsers (Zurück)
 
-function blocked(target) {
-  for (let e = target; e && e !== document.body && e.nodeType === 1; e = e.parentElement) {
+function blocked(target: EventTarget | null) {
+  for (let e = target as Element | null; e && e !== document.body && e.nodeType === 1; e = e.parentElement) {
     if (e.matches("input, textarea, select, [contenteditable], .map-canvas, nav.tabs, dialog, .who-items, .more-sheet, .no-swipe")) return true;
     const st = getComputedStyle(e);
     if ((st.overflowX === "auto" || st.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 1) return true;
@@ -19,16 +19,16 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FOLLOW = 0.55;  // Der Inhalt folgt dem Finger mit Widerstand
 const COMMIT = 70;    // ab diesem Weg rastet der Wechsel ein
 
-export function mountSwipe(nav) {
-  let s = null, busy = false;
+export function mountSwipe(nav: HTMLElement): void {
+  let s: { x: number; y: number; t: number; drag: boolean } | null = null, busy = false;
   const mainEl = () => document.getElementById("main");
-  const target = dir => {
-    const btns = [...nav.querySelectorAll("button:not(.nav-mehr)")], i = btns.findIndex(b => b.getAttribute("aria-current") === "page");
+  const target = (dir: number) => {
+    const btns = [...nav.querySelectorAll<HTMLElement>("button:not(.nav-mehr)")], i = btns.findIndex(b => b.getAttribute("aria-current") === "page");
     return i < 0 ? null : btns[i + dir] || null;
   };
-  const clear = main => { main.style.transition = ""; main.style.transform = ""; main.style.opacity = ""; main.classList.remove("swiping"); };
+  const clear = (main: HTMLElement | null) => { if (!main) return; main.style.transition = ""; main.style.transform = ""; main.style.opacity = ""; main.classList.remove("swiping"); };
   // Ausblenden in Wischrichtung, Bereich wechseln, von der Gegenseite einrasten. Mit „Bewegung reduzieren“ wird nur gewechselt.
-  const step = dir => {
+  const step = (dir: number) => {
     const next = target(dir), main = mainEl();
     if (!next || !main) { if (main) { main.style.transition = "transform .18s ease-out"; main.style.transform = ""; setTimeout(() => clear(main), 200); } return; }
     if (reduced() || busy) { next.click(); clear(main); return; }

@@ -1,9 +1,10 @@
 // Kiel by Night · Storyteller-Bereich: ST-Karte (views/stmap.js), private Spielernotizen, Gruppe mit Konten und Sicherung
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, ask } from "../lib.js";
-import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.js";
-import { normSheet, visibilityToggle, ownerSelect } from "./characters.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, ask } from "../lib.ts";
+import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.ts";
+import { normSheet } from "../sheet.ts";
+import { visibilityToggle, ownerSelect } from "./characters.js";
 import { richText } from "../wikilinks.js";
-import { stTabs } from "./sttabs.js";
+import { stTabs } from "./sttabs.tsx";
 import { download, stamp } from "../export.ts";
 import { stMap } from "./stmap.js";
 

@@ -1,8 +1,8 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.ts";
 import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.ts";
 import { die, postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
-import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden, setLeaveGuard } from "../core.js";
+import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden, setLeaveGuard } from "../core.ts";
 import { baseOf, hasBase, pending as xpPending, canBook, book as xpBook, revert as xpRevert, xpFree as xpFreeOf } from "../xp_logic.ts";
 import { validate, normCreation } from "../creator_logic.ts";
 import { sheetDiff, addHistory } from "../sheet_history.ts";
@@ -10,57 +10,15 @@ import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.ts";
 import { download } from "../export.ts";
 import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary, counts } from "../quick_logic.ts";
 import { newDraft, deleteDraft } from "./creator.js";
+import { h as jsx } from "preact";
+import { mount } from "../bridge.tsx";
+import { ATTR, SKILLS, CLANS, normSheet, canEdit } from "../sheet.ts";
+import { PcCard, StoredImage } from "./pccard.tsx";
 
-export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
-export const SKILLS = [["Körperlich", ["Athletics", "Brawl", "Craft", "Drive", "Firearms", "Larceny", "Melee", "Stealth", "Survival"]],
-  ["Sozial", ["Animal Ken", "Etiquette", "Insight", "Intimidation", "Leadership", "Performance", "Persuasion", "Streetwise", "Subterfuge"]],
-  ["Geistig", ["Academics", "Awareness", "Finance", "Investigation", "Medicine", "Occult", "Politics", "Science", "Technology"]]];
-
-export function normSheet(s) {
-  s = JSON.parse(JSON.stringify(s || {}));
-  s.attr = s.attr || {}; for (const [, l] of ATTR) for (const a of l) if (s.attr[a] == null) s.attr[a] = 1;
-  s.skills = s.skills || {}; for (const [, l] of SKILLS) for (const k of l) if (!s.skills[k]) s.skills[k] = { v: 0, spec: "" };
-  s.disc = Array.isArray(s.disc) ? s.disc : [];
-  s.merits = Array.isArray(s.merits) ? s.merits : [];   // { name, kind: Vorteil | Hintergrund | Nachteil, dots, note? }
-  s.xplog = Array.isArray(s.xplog) ? s.xplog : [];
-  s.history = Array.isArray(s.history) ? s.history : [];
-  s.goals = Array.isArray(s.goals) ? s.goals : [];      // { t, kind: Ambition | Desire | Ziel, done, d: erledigt am } (seit 1.32.0)  // { d, by, ch: [Text] }: Änderungsprotokoll (sheet_history.js, seit 1.32.0)      // { d: Datum, t: Grund, n: Betrag (positiv erhalten, negativ ausgegeben) }
-  s.portrait = s.portrait && s.portrait.path ? s.portrait : null; // { id, path }: ein Bild aus dem Bereich Dokumente
-  s.health = Array.isArray(s.health) ? s.health : []; s.wp = Array.isArray(s.wp) ? s.wp : [];
-  const humMissing = s.humanity == null || s.humanity === "";
-  for (const k of ["hunger", "humanity", "stains", "bp", "xpTotal", "xpSpent"]) s[k] = Number(s[k] || 0);
-  if (humMissing) s.humanity = 7;
-  for (const k of ["concept", "ambition", "desire", "predator", "sire", "generation", "resonance", "touchstones", "advantages", "notes"]) s[k] = s[k] || "";
-  return s;
-}
-
-export const canEdit = c => S.isST || (c.owner_id && c.owner_id === S.user.id);
-
-// Clans des Grundregelwerks und der Ergänzungen, als Vorschlag (freie Eingabe bleibt möglich)
-export const CLANS = ["Banu Haqim", "Brujah", "Gangrel", "Hecata", "Lasombra", "Malkavian", "Ministry", "Nosferatu", "Ravnos", "Salubri", "Toreador", "Tremere", "Tzimisce", "Ventrue", "Caitiff", "Thin-Blood"];
-
-// Porträt: Bild aus dem Bereich Dokumente (signierte Adresse, eine Stunde gültig). Fehlt die Datei, bleibt der Platz leer.
-export function portraitImg(p, cls) {
-  if (!p || !p.path) return null;
-  const img = h("img", { class: cls, alt: "", hidden: true, onerror: () => img.remove(), onload: () => { img.hidden = false; } });
-  sb.storage.from("documents").createSignedUrl(p.path, 3600).then(r => { if (r.data && /^https?:/.test(r.data.signedUrl || "")) img.src = r.data.signedUrl; else img.remove(); }).catch(() => img.remove());
-  return img;
-}
+const portraitImg = (p, cls) => p && p.path ? mount(jsx(StoredImage, { path: p.path, class: cls })) : null;
+const pcCard = c => mount(jsx(PcCard, { c }));
 
 function staticBoxes(n, cls) { const b = h("span", { class: "boxes" }); for (let i = 0; i < n; i++) b.append(h("span", { class: cls(i) })); return b; }
-
-export function pcCard(c) {
-  const sh = normSheet(c.sheet);
-  const hmax = (sh.attr.Stamina || 1) + 3, wmax = (sh.attr.Composure || 0) + (sh.attr.Resolve || 0);
-  const free = (track, max) => { const k = counts(track, max); return max - k.agg - k.sup; };
-  return h("button", { class: "pc", type: "button", onclick: () => go("chars", { id: c.id }) },
-    h("span", { class: "eyebrow" }, [c.clan || "Clan offen", c.owner_id ? personName(c.owner_id) : "ohne Spieler"].join(" · "), isHidden(c) ? " " : null, isHidden(c) ? h("span", { class: "badge st", "data-hidden-badge": "1" }, S.isST ? "ausgeblendet" : "für andere ausgeblendet") : null),
-    h("div", { class: "pc-title" }, portraitImg(sh.portrait, "avatar"), h("h3", {}, c.name || "Unbenannt")),
-    h("div", { class: "row", style: "gap:16px" },
-      h("div", {}, h("div", { class: "eyebrow" }, "Hunger"), staticBoxes(5, i => i < sh.hunger ? "hunger" : "")),
-      h("div", {}, h("div", { class: "eyebrow", title: "Health " + free(sh.health, hmax) + " von " + hmax }, "Health"), staticBoxes(hmax, i => { const v = (sh.health || [])[i] | 0; return v ? "s" + v : ""; })),
-      wmax ? h("div", {}, h("div", { class: "eyebrow", title: "Willpower " + free(sh.wp, wmax) + " von " + wmax }, "Willpower"), staticBoxes(wmax, i => { const v = (sh.wp || [])[i] | 0; return v ? "s" + v : ""; })) : null));
-}
 
 const STATUS_LABEL = { draft: "Entwurf", submitted: "Zur Prüfung eingereicht", approved: "Freigegeben" };
 // Karte für einen Charakter, der noch nicht freigegeben ist (Entwurf oder eingereicht)

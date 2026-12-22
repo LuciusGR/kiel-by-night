@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.90.0 – 22.12.2026
+- **Zweiter Schritt des Umbaus auf TypeScript und Komponenten.** Kopfzeile, Bereichsleiste, Anmeldung, Übersicht, Wiki, Dokumente, Suche, private Notizen, Anleitung und Regelkarte bestehen jetzt aus typgeprüften Komponenten mit gemeinsamen Bausteinen (`web/src/ui.tsx`). Aussehen, Funktionen und Adressen bleiben gleich.
+- **Reine Logik in TypeScript:** Würfel, XP, Regeldaten, Creator, Karten, Szenen, Export, Kalender. Typen für Bogen, Karten und Tabellenzeilen stehen in `web/src/types.ts`.
+- Sessions, Chroniken, Szenen, Spielabend, Charakterbogen, Creator, Karten und Storyteller-Bereich folgen.
+- Keine Migration. **Tests:** unverändert, nur die Pfade der Logik-Dateien angepasst.
+
 ## 1.89.0 – 22.12.2026
 - **Die Website wird jetzt gebaut (Vite) und auf Typen geprüft (TypeScript).** An Aussehen, Funktionen und Adressen ändert sich nichts. Das ist der erste Schritt des Umbaus auf TypeScript und Komponenten (Preact), die Bereiche folgen einzeln.
 - **Datenbanktypen aus den Migrationen:** `tools/db-types.mjs` erzeugt `web/src/db.types.ts`; passen Datei und Migrationen nicht zusammen, ist `npm test` rot.

@@ -7,7 +7,17 @@
 // geklickt oder getippt wird (kein Timer); dieser Klick wird abgefangen und löst darunter nichts aus. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
 import { evaluate, verdictText, isOpenResult } from "./dice.ts";
+import type { Roll } from "./dice.ts";
 import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.ts";
+import type { Quat, Vec } from "./dice_geo.ts";
+
+export type DieKind = "normal" | "hunger";
+export type DieSymbol = "blank" | "ankh" | "crit" | "messy" | "beast";
+export type RollKind = "pool" | "rouse" | "reroll";
+type Tone = "win" | "fail" | "crit" | "messy" | "bestial";
+type Ctx = CanvasRenderingContext2D;
+type RGB = [number, number, number];
+type P2 = [number, number, ...number[]];
 
 // Totenschädel mit Vampirzähnen (Hunger-Eins, Bestie): Pfade in einem 24er-Raster, gemeinsam für Protokoll (SVG) und 3D-Würfel (Canvas).
 export const SKULL = {
@@ -17,7 +27,7 @@ export const SKULL = {
 };
 
 // Welches Symbol zu welchem Würfel gehört. kind: "normal" | "hunger", v: 1 bis 10.
-export function symbolFor(kind, v) {
+export function symbolFor(kind: DieKind, v: number): DieSymbol {
   if (v === 10) return kind === "hunger" ? "messy" : "crit";
   if (v >= 6) return "ankh";
   if (kind === "hunger" && v === 1) return "beast";
@@ -25,7 +35,7 @@ export function symbolFor(kind, v) {
 }
 
 // Kleine SVG-Zeichnung des Symbols für das Protokoll (gleiche Form wie auf dem 3D-Würfel; Farbe = currentColor). Fehlschlag: leer.
-export function symbolSvg(sym) {
+export function symbolSvg(sym: DieSymbol): string {
   if (sym === "blank") return "";
   const ankhPath = '<circle cx="12" cy="6" r="3.9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6.3 12h11.4M12 10.5v12.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
   const body = sym === "beast"
@@ -35,29 +45,29 @@ export function symbolSvg(sym) {
 }
 
 // Beschriftung eines Würfels im Protokoll (Tooltip und Screenreader): was gewürfelt wurde, in Worten.
-export function dieCaption(kind, v) {
+export function dieCaption(kind: DieKind, v: number): string {
   const sym = symbolFor(kind, v), who = kind === "hunger" ? "Hunger-Würfel" : "Normaler Würfel";
   const what = sym === "crit" ? "Kritischer Erfolg (Ankh mit Sternen)" : sym === "messy" ? "Kritischer Erfolg, bei zwei Zehnen messy (Ankh mit Sternen)" : sym === "ankh" ? "Erfolg (Ankh)" : sym === "beast" ? "Bestie, bei Fehlschlag bestial (Totenschädel)" : "Fehlschlag (leer)";
   return who + ": " + what;
 }
 
 // Text und Farbe der Einblendung: nur Erfolg oder Fehlschlag, kritisch, messy, bestial. Rouse Check: Hunger bleibt oder steigt (ein Rouse Check kann nicht misslingen). Der Würfel steht im Protokoll unter normal, ältere Aufrufe unter hunger.
-export function bannerFor(roll, difficulty = 0, kind = "pool") {
+export function bannerFor(roll: Roll, difficulty = 0, kind: RollKind = "pool"): { text: string; tone: Tone } {
   if (kind === "rouse") { const ok = ((roll.normal[0] ?? roll.hunger[0]) || 0) >= 6; return { text: ok ? "Hunger bleibt" : "Hunger steigt", tone: ok ? "win" : "fail" }; }
   const r = evaluate(roll, difficulty), text = verdictText(r, difficulty);
   return { text, tone: r.bestial ? "bestial" : r.messy ? "messy" : r.critical ? "crit" : r.win ? "win" : "fail" };
 }
 
 // Zweite Zeile der Einblendung wie im Protokoll, ohne die einzelnen Würfel: Erfolge gegen Schwierigkeit mit Differenz. Rouse Check: leer.
-export function detailFor(roll, difficulty = 0, kind = "pool") {
+export function detailFor(roll: Roll, difficulty = 0, kind: RollKind = "pool"): string {
   if (kind === "rouse") return "";
   const r = evaluate(roll, difficulty); if (isOpenResult(r, difficulty)) return ""; // das Urteil nennt dann schon die Erfolge
-  return r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (difficulty > 0 ? " gegen Schwierigkeit " + difficulty + " (Differenz " + (r.margin >= 0 ? "+" : "") + r.margin + ")" : "");
+  return r.successes + (r.successes === 1 ? " Erfolg" : " Erfolge") + (difficulty > 0 ? " gegen Schwierigkeit " + difficulty + " (Differenz " + ((r.margin ?? 0) >= 0 ? "+" : "") + r.margin + ")" : "");
 }
 
-const TONE = { win: "#f1ead8", fail: "#a8a8b0", crit: "#e3bd62", messy: "#ff6a5a", bestial: "#ff3b30" };
+const TONE: Record<Tone, string> = { win: "#f1ead8", fail: "#a8a8b0", crit: "#e3bd62", messy: "#ff6a5a", bestial: "#ff3b30" };
 // Vorlage sind die echten V5-Würfel: matt, deckend, die Symbole eingraviert. Hunger: rot mit schwarzen Symbolen, normal: schwarz mit roten.
-const COL = {
+const COL: Record<DieKind, { rgb: RGB; lift: number; ink: string; hl: string }> = {
   normal: { rgb: [26, 26, 31], lift: 16, ink: "#c4271c", hl: "rgba(255,255,255,.10)" },
   hunger: { rgb: [158, 22, 30], lift: 22, ink: "#140909", hl: "rgba(255,200,190,.16)" },
 };
@@ -65,18 +75,18 @@ const LIGHT = norm([-0.35, -0.5, 0.8]);
 
 // Symbole (eigene Zeichnung, s = Größe in Pixeln bei frontaler Ansicht): Ankh = Erfolg, Ankh mit Sternen = Kritisch (normal und Hunger,
 // nur die Würfelfarbe unterscheidet), Totenschädel mit Vampirzähnen = Hunger-Eins (Bestie), leer = Fehlschlag.
-function ankh(ctx, s) {
+function ankh(ctx: Ctx, s: number) {
   ctx.lineWidth = s * 0.085; ctx.beginPath(); ctx.ellipse(0, -s * 0.2, s * 0.11, s * 0.15, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-s * 0.19, -s * 0.0); ctx.lineTo(s * 0.19, -s * 0.0); ctx.moveTo(0, -s * 0.05); ctx.lineTo(0, s * 0.36); ctx.stroke();
 }
-function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
-function skull(ctx, s, hole) {
+function star(ctx: Ctx, x: number, y: number, r: number) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+function skull(ctx: Ctx, s: number, hole: string | null) {
   const k = s / 30; ctx.save(); ctx.translate(-12 * k, -12.2 * k); ctx.scale(k, k);
   ctx.fill(new Path2D(SKULL.body)); ctx.fill(new Path2D(SKULL.teeth));
   if (hole) { ctx.fillStyle = hole; ctx.fill(new Path2D(SKULL.holes)); }
   ctx.restore();
 }
-function drawSymbol(ctx, sym, s, ink, hole) {
+function drawSymbol(ctx: Ctx, sym: DieSymbol, s: number, ink: string, hole: string | null) {
   if (sym === "blank") return;
   ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = ink; ctx.fillStyle = ink;
   if (sym === "beast") { skull(ctx, s, hole); return; }
@@ -84,16 +94,16 @@ function drawSymbol(ctx, sym, s, ink, hole) {
   if (sym === "crit" || sym === "messy") { star(ctx, -s * 0.24, s * 0.18, s * 0.08); star(ctx, s * 0.24, s * 0.18, s * 0.08); } // Hunger-Zehn sieht aus wie die normale Zehn, nur die Farbe des Würfels unterscheidet sie
 }
 
-const mix = (rgb, k, add = 0) => "rgb(" + rgb.map(x => Math.max(0, Math.min(255, Math.round(x * k + add)))).join(",") + ")";
-const shrink = (pts, k) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
-const poly = (ctx, pts) => { ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
+const mix = (rgb: RGB, k: number, add = 0) => "rgb(" + rgb.map(x => Math.max(0, Math.min(255, Math.round(x * k + add)))).join(",") + ")";
+const shrink = (pts: P2[], k: number): P2[] => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]); };
+const poly = (ctx: Ctx, pts: P2[]) => { ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
 
 // Würfel zeichnen: Flächen nach hinten abgewandt weglassen (konvexer Körper, die sichtbaren überdecken sich nicht). Jede Fläche:
 // dunkler, abgerundeter Rand (Kante), darauf die matte Fläche mit Licht und leichtem Verlauf, darauf das eingravierte Symbol.
 // d: x, y (Mitte), q (Lage), h (Hüpfhöhe).
-function drawDie(ctx, d, S) {
+function drawDie(ctx: Ctx, d: Pick<Die, "kind" | "x" | "y" | "q" | "h">, S: number) {
   const c = COL[d.kind], m = qmat(d.q), sc = S * (1 + d.h * 0.32);
-  const P = p => { const w = mvec(m, p), k = 1 / (1 - 0.1 * w[2]); return [d.x + w[0] * sc * k, d.y + w[1] * sc * k, w[2]]; };
+  const P = (p: Vec): [number, number, number] => { const w = mvec(m, p), k = 1 / (1 - 0.1 * w[2]); return [d.x + w[0] * sc * k, d.y + w[1] * sc * k, w[2]]; };
   ctx.save(); ctx.lineJoin = "round";
   const sx = d.x + S * (0.2 + d.h * 0.35), sy = d.y + S * (0.3 + d.h * 0.45), sr = sc * 1.05, g = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 1.15); // weicher Schatten
   const sa = 0.5 - Math.min(0.25, d.h * 0.15); g.addColorStop(0, "rgba(0,0,0," + sa + ")"); g.addColorStop(0.65, "rgba(0,0,0," + sa * 0.55 + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
@@ -117,49 +127,49 @@ function drawDie(ctx, d, S) {
   ctx.restore();
 }
 
-let current = null;
+// Ein Würfel in Bewegung: x, y Mitte, vx, vy Geschwindigkeit, q Lage, w Drehung, h Hüpfhöhe, q0 → qt Einrasten (blend 0 bis 1, −1 = rollt)
+interface Die { kind: DieKind; v: number; x: number; y: number; vx: number; vy: number; q: Quat; w: Vec; h: number; vh: number; blend: number; settled: boolean; q0: Quat; qt: Quat }
+let current: { cv: HTMLCanvasElement; stop: () => void } | null = null;
 function stop() { if (current) { current.stop(); current = null; } }
 
 // roll: { normal: [..], hunger: [..] } wie von rollPool(). opts: { difficulty, kind: "pool" | "rouse" | "reroll" }.
-export function rollAnimation(roll, opts = {}) {
+export function rollAnimation(roll: Roll, opts: { difficulty?: number; kind?: RollKind } = {}): void {
   stop();
   if (typeof document === "undefined" || !document.body || !roll) return;
   if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const dice = [...roll.normal.map(v => ({ kind: "normal", v })), ...roll.hunger.map(v => ({ kind: "hunger", v }))];
-  if (!dice.length) return;
-  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), n = dice.length;
+  const values: { kind: DieKind; v: number }[] = [...roll.normal.map(v => ({ kind: "normal" as const, v })), ...roll.hunger.map(v => ({ kind: "hunger" as const, v }))];
+  if (!values.length) return;
+  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), n = values.length;
   const size = Math.max(34, Math.min(96, Math.sqrt(W * H * 0.2 / n) * 0.66)), S = size * 0.58, rad = S * 1.05;
   const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.setAttribute("aria-hidden", "true"); cv.setAttribute("data-dice-anim", "1");
   cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:9000;pointer-events:auto;touch-action:none;transition:opacity .25s";
   document.body.append(cv);
-  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  const ctx = cv.getContext("2d")!; ctx.scale(dpr, dpr);
   const cx = W / 2, cy = H / 2, from = Math.random() * Math.PI * 2;
-  for (const d of dice) { // Wurf von einem Rand schräg über den Bildschirm, hoher Anfangsschwung, jeder Würfel mit eigener Streuung
-    const ang = from + (Math.random() - 0.5) * 1.1, sp = Math.min(W, H) * (3.2 + Math.random() * 1.8) + 700;
-    d.x = cx - Math.cos(ang) * (Math.max(W, H) * 0.5 + rad) + (Math.random() - 0.5) * H * 0.4; d.y = cy - Math.sin(ang) * (Math.max(W, H) * 0.5 + rad) + (Math.random() - 0.5) * H * 0.4;
-    d.x = Math.max(rad, Math.min(W - rad, d.x)); d.y = Math.max(rad, Math.min(H - rad, d.y));
-    d.vx = Math.cos(ang) * sp + (Math.random() - 0.5) * 300; d.vy = Math.sin(ang) * sp + (Math.random() - 0.5) * 300;
-    d.q = qrand(); d.w = [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 18];
-    d.h = 0; d.vh = 0; d.blend = -1; d.settled = false; d.qt = faceUpQuat(d.v);
-  }
+  const jitter = (k: number) => (Math.random() - 0.5) * k, within = (v: number, max: number) => Math.max(rad, Math.min(max - rad, v));
+  const dice = values.map(({ kind, v }): Die => { // Wurf von einem Rand schräg über den Bildschirm, hoher Anfangsschwung, jeder Würfel mit eigener Streuung
+    const ang = from + jitter(1.1), sp = Math.min(W, H) * (3.2 + Math.random() * 1.8) + 700, away = Math.max(W, H) * 0.5 + rad, q = qrand(), qt = faceUpQuat(v);
+    return { kind, v, x: within(cx - Math.cos(ang) * away + jitter(H * 0.4), W), y: within(cy - Math.sin(ang) * away + jitter(H * 0.4), H),
+      vx: Math.cos(ang) * sp + jitter(300), vy: Math.sin(ang) * sp + jitter(300), q, w: [jitter(16), jitter(16), jitter(18)], h: 0, vh: 0, blend: -1, settled: false, q0: q, qt };
+  });
   const banner = bannerFor(roll, opts.difficulty || 0, opts.kind), detail = detailFor(roll, opts.difficulty || 0, opts.kind);
-  let t = 0, last = performance.now(), raf = 0, doneAt = null, dead = false;
+  let t = 0, last = performance.now(), raf = 0, doneAt: number | null = null, dead = false;
   const finish = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); document.removeEventListener("keydown", onKey, true); if (current && current.cv === cv) current = null; };
   // Ausblenden erst bei erneutem Klick oder Tipp auf das Overlay (kein Timer). Das Overlay fängt die ganze Geste ab (Drücken, Loslassen,
   // Klick, Touch), darunter wird nichts ausgelöst. Es bleibt während des Ausblendens noch kurz stehen, damit kein später Klick durchfällt.
   let closing = false;
   function dismiss() { if (dead || closing) return; closing = true; cv.style.opacity = "0"; setTimeout(finish, 250); }
-  const swallow = e => { e.preventDefault(); e.stopPropagation(); };
+  const swallow = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
   for (const ev of ["pointerdown", "mousedown", "mouseup", "touchstart", "touchmove", "contextmenu", "dblclick"]) cv.addEventListener(ev, swallow, { passive: false });
   // Schließen beim Loslassen (pointerup/touchend): preventDefault auf touchstart/touchend unterdrückt auf Android den Klick.
   // Der folgende Klick wird von der noch sichtbaren Fläche (0,25 s Ausblenden) geschluckt.
   for (const ev of ["pointerup", "touchend", "click"]) cv.addEventListener(ev, e => { swallow(e); dismiss(); }, { passive: false });
-  const onKey = e => { if (e.key === "Escape") { swallow(e); dismiss(); } };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { swallow(e); dismiss(); } };
   document.addEventListener("keydown", onKey, true);
   current = { cv, stop: finish };
-  const hop = (d, k) => { d.vh = Math.max(d.vh, 1.2 + Math.min(2.2, k / 900)); };
-  function step(dt) {
+  const hop = (d: Die, k: number) => { d.vh = Math.max(d.vh, 1.2 + Math.min(2.2, k / 900)); };
+  function step(dt: number) {
     const slow = t > 1.5 ? 3.6 : 1.1, damp = Math.exp(-slow * dt);
     for (const d of dice) {
       if (d.settled) continue;
@@ -173,7 +183,7 @@ export function rollAnimation(roll, opts = {}) {
         const tx = -d.vy / (S * 1.1), ty = d.vx / (S * 1.1), k = Math.min(1, 5 * dt), fr = Math.exp(-1.3 * dt);
         d.w[0] = (d.w[0] + (tx - d.w[0]) * k) * fr; d.w[1] = (d.w[1] + (ty - d.w[1]) * k) * fr; d.w[2] *= Math.exp(-1.8 * dt);
         d.q = qstep(d.q, d.w, dt);
-        if (sp < 240 || t > 2.8) { d.blend = 0; d.q0 = d.q.slice(); }
+        if (sp < 240 || t > 2.8) { d.blend = 0; d.q0 = d.q; }
       } else {
         d.blend = Math.min(1, d.blend + dt / 0.7); const e = d.blend * d.blend * (3 - 2 * d.blend); d.q = slerp(d.q0, d.qt, e);
         d.vx *= Math.exp(-5 * dt); d.vy *= Math.exp(-5 * dt);
@@ -186,10 +196,10 @@ export function rollAnimation(roll, opts = {}) {
       const nx = dx / dist, ny = dy / dist, push = (min - dist) / 2;
       if (!p.settled) { p.x -= nx * push; p.y -= ny * push; } if (!q.settled) { q.x += nx * push; q.y += ny * push; }
       const rel = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
-      if (rel < 0) { const k = -rel * 0.85; for (const [e, sg] of [[p, -1], [q, 1]]) { if (e.settled) continue; if (e.blend >= 0) { e.blend = -1; } e.vx += sg * nx * k; e.vy += sg * ny * k; hop(e, k); for (let a = 0; a < 3; a++) e.w[a] += (Math.random() - 0.5) * 8; } }
+      if (rel < 0) { const k = -rel * 0.85; for (const [e, sg] of [[p, -1], [q, 1]] as [Die, number][]) { if (e.settled) continue; if (e.blend >= 0) { e.blend = -1; } e.vx += sg * nx * k; e.vy += sg * ny * k; hop(e, k); for (let a = 0; a < 3; a++) e.w[a] += (Math.random() - 0.5) * 8; } }
     }
   }
-  function frame(now) {
+  function frame(now: number) {
     if (dead) return;
     const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt;
     step(dt / 2); step(dt / 2);

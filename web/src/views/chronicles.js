@@ -1,7 +1,7 @@
 // Kiel by Night · Chroniken: Chronik → Kapitel → Sessions als Zeitleiste. Der Storyteller pflegt, alle lesen.
 // Entwürfe sieht nur der ST (Datenbank-Rechte, nicht nur die Anzeige).
-import { h, toast, guard, head, fmtDate, confirmBtn, store } from "../lib.js";
-import { sb, S, go, registerView } from "../core.js";
+import { h, toast, guard, head, fmtDate, confirmBtn, store } from "../lib.ts";
+import { sb, S, go, registerView } from "../core.ts";
 
 export const CHRON_STATUS = { draft: "Entwurf", running: "Laufend", done: "Abgeschlossen" };
 const ORDER = { running: 0, draft: 1, done: 2 };
