@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sb } from "./core.ts";
 import { diagnoseNetwork, errMsg, toast } from "./lib.ts";
-import { Field, Fold } from "./ui.tsx";
+import { Pickers } from "./shell.tsx";
+import { Field } from "./ui.tsx";
 
 // Supabase Auth braucht eine E-Mail als Kennung. Die Gruppe meldet sich mit einem Benutzernamen an, intern wird
 // daraus name@kbn.invalid (".invalid" kann nie eine echte Adresse sein, es werden keine Mails verschickt).
@@ -29,10 +30,13 @@ export function Login({ message }: { message?: string }) {
     }
     setBusy(""); // nach Erfolg geht es über onAuthStateChange weiter
   };
-  return <Fold as="form" level={2} title="Anmelden" class="panel stack login" onSubmit={e => { e.preventDefault(); submit(); }}>
-    <p class="muted">Zugang nur für die Chronik-Gruppe. Konten vergibt der Storyteller.</p>
-    {message && <div class="notice bad">{message}</div>}
-    <Field label="Benutzername" id="login-user"><input type="text" id="login-user" ref={field} autocomplete="username" autocapitalize="none" autocorrect={false as unknown as string} spellcheck={false} required value={user} onInput={e => setUser(e.currentTarget.value)} /></Field>
-    <Field label="Passwort" id="login-pw"><input type="password" id="login-pw" autocomplete="current-password" required value={password} onInput={e => setPassword(e.currentTarget.value)} /></Field>
-    <div><button class="btn primary" type="submit" disabled={!!busy}>{busy || "Anmelden"}</button></div></Fold>;
+  return <div class="login-wrap"><h1 class="login-brand">Kiel by Night<small>Chronik · Vampire: Die Maskerade</small></h1>
+    <form class="stack login" onSubmit={e => { e.preventDefault(); submit(); }}>
+      <h2>Anmelden</h2>
+      <p class="muted">Zugang nur für die Chronik-Gruppe. Konten vergibt der Storyteller.</p>
+      {message && <div class="notice bad" role="alert">{message}</div>}
+      <Field label="Benutzername" id="login-user"><input type="text" id="login-user" ref={field} autocomplete="username" autocapitalize="none" autocorrect={false as unknown as string} spellcheck={false} required value={user} onInput={e => setUser(e.currentTarget.value)} /></Field>
+      <Field label="Passwort" id="login-pw"><input type="password" id="login-pw" autocomplete="current-password" required value={password} onInput={e => setPassword(e.currentTarget.value)} /></Field>
+      <div><button class="btn primary" type="submit" disabled={!!busy}>{busy || "Anmelden"}</button></div>
+      <div class="login-prefs"><Pickers /></div></form></div>;
 }

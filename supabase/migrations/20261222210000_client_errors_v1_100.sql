@@ -1,4 +1,4 @@
--- Kiel by Night · Browserfehler erfassen (v1.99)
+-- Kiel by Night · Browserfehler erfassen (v1.100)
 -- Die Seite meldet nicht abgefangene Fehler (window.onerror, unhandledrejection, Ladefehler) an diese Tabelle.
 -- Kein fremder Dienst: Die Zeilen liegen in der eigenen Datenbank, lesen und löschen darf nur der Storyteller.
 -- Jede angemeldete Person darf nur eigene Meldungen anlegen (user_id = auth.uid()). Der Trigger begrenzt Menge und Alter.
