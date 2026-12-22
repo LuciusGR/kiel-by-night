@@ -80,7 +80,7 @@ const foldState = (): Record<string, 0 | 1> => { try { const v = JSON.parse(stor
 type FoldProps = Omit<DivProps, "title"> & {
   title: ComponentChildren;
   name?: string;                          // Schlüssel und Name für Screenreader, wenn title kein reiner Text ist
-  as?: "div" | "section"; level?: 2 | 3 | 4; headClass?: string; headStyle?: string;
+  as?: "div" | "section" | "form"; level?: 2 | 3 | 4; headClass?: string; headStyle?: string;
   before?: ComponentChildren;             // steht über der Überschrift und bleibt eingeklappt sichtbar (Klasse fold-keep selbst setzen)
   narrow?: boolean;                       // am schmalen Bildschirm eingeklappt, solange nichts gespeichert ist
   tile?: string;                          // Kennung einer Kachel der Übersicht, ersetzt die Überschrift im Schlüssel

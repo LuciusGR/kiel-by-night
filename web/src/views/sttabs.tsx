@@ -1,8 +1,6 @@
 // Kiel by Night · Reiter des Storyteller-Bereichs. Szenen und Spielabend sind eigene Ansichten, gehören aber hierher:
 // In der Kopfleiste steht dafür nur noch "Storyteller".
-import { h } from "preact";
 import { useRef } from "preact/hooks";
-import { mount } from "../bridge.tsx";
 import { S, go } from "../core.ts";
 import { useScrollHints } from "../ui.tsx";
 
@@ -21,5 +19,3 @@ export function StTabs({ active }: { active: StTab }) {
   const ref = useRef<HTMLDivElement>(null); useScrollHints(ref);
   return <div class="toggle wrap st-tabs" role="group" aria-label="Storyteller-Bereich" ref={ref}>{TABS.map(([k, label, , open]) => <button key={k} type="button" aria-pressed={active === k} onClick={open}>{label}</button>)}</div>;
 }
-// Übergang für noch nicht umgestellte Bereiche
-export const stTabs = (active: StTab) => mount(h(StTabs, { active }));

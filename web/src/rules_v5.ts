@@ -57,7 +57,6 @@ export const DISCIPLINES: Record<string, string[][]> = {
   "Presence": [["Awe", "Daunt", "Eyes of the Serpent"], ["Lingering Kiss", "Dread Gaze", "Melpominee"], ["Entrancement", "Irresistible Voice", "Thrown Voice"]],
   "Protean": [["Eyes of the Beast", "Weight of the Feather"], ["Feral Weapons", "Vicissitude"], ["Earth Meld", "Shapechange", "Fleshcrafting"]],
 };
-export const DISCIPLINE_NAMES = Object.keys(DISCIPLINES);
 // Amalgam-Kräfte: gehören zu einer Disziplin, brauchen aber Punkte in einer zweiten (amalgam: [Disziplin, Stufe]).
 // pre: Kräfte derselben Disziplin, die du ebenfalls haben musst. preAny: eine aus der Liste (Disziplin, Kräfte).
 export const AMALGAM: Record<string, Amalgam> = {

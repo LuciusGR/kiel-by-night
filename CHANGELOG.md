@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.94.0 – 22.12.2026
+- **Letzter Schritt des Umbaus auf TypeScript und Komponenten:** Der alte Code und die Übergangslösungen sind entfernt. Aussehen, Funktionen und Adressen bleiben gleich.
+- Keine Migration. **Tests:** U434 neu (jede Kachel mit Überschrift lässt sich einklappen), U158 lässt keine Ausnahme mehr zu, `version_test.mjs` prüft, dass in `web/src` kein ungeprüftes JavaScript liegt.
+
 ## 1.93.0 – 22.12.2026
 - **Fünfter Schritt des Umbaus auf TypeScript und Komponenten:** Spielerkarte, Beziehungskarte, private Spielernotizen, Gruppe und Sicherung. Damit bestehen alle Bereiche aus typgeprüften Komponenten. Aussehen, Funktionen und Adressen bleiben gleich.
 - **Behoben:** Namen auf den Karten standen beim ersten Öffnen manchmal in einer zu breiten Ersatzschrift.

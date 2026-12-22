@@ -1082,9 +1082,9 @@ T("U156", "Leistung", "Start bis Übersicht sichtbar in unter 2 Sekunden (lokal,
 T("U157", "Sicherheit", "Keine Geheimnisse im ausgelieferten Frontend (service_role, secret, Notion-Token, JWT)", async () => {
   const bad = []; for (const f of [...walk(SRC), WEB + "/index.html", ...walk(SITE)]) { const s = fs.readFileSync(f, "utf8"); for (const [n, re] of [["secret-key", /sb_secret_/], ["service_role-JWT", /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./], ["Notion-Token", /\b(ntn_|secret_)[A-Za-z0-9]{20,}/], ["privater Schlüssel", /BEGIN (RSA )?PRIVATE KEY/]]) if (re.test(s)) bad.push(n + " in " + f); } assert.deepEqual(bad, []); return null;
 });
-T("U158", "Sicherheit", "Kein innerHTML/eval/document.write im Frontend-Code außer der festen SVG-Legende", async () => {
+T("U158", "Sicherheit", "Kein innerHTML/eval/document.write im Frontend-Code", async () => {
   const hits = []; for (const f of [...walk(SRC), WEB + "/index.html"]) fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/i.test(l)) hits.push(path.basename(f) + ":" + (i + 1) + " " + l.trim().slice(0, 90)); });
-  live.push({ innerHTML: hits }); assert.ok(hits.length <= 1 && hits.every(h => /shape-legend|SVG_SHAPE|s\.innerHTML/.test(h) || /map\.js/.test(h)), hits.join(" | ")); return null;
+  live.push({ innerHTML: hits }); assert.deepEqual(hits, []); return null;
 });
 T("U159", "Sicherheit", "Keine externen Skripte, ESM-Importe oder Google Fonts: alles liegt in der gebauten Website", async () => {
   const html = fs.readFileSync(SITE + "/index.html", "utf8"); const scripts = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="((?:https?:)?\/\/[^"]+)"[^>]*>/g)].map(m => ({ src: m[1], sri: /integrity=/.test(m[0]) }));
@@ -2739,6 +2739,17 @@ T("U431", "Spielerkarte", "1.88.0: Tippen im Kartensuchfeld startet höchstens e
   await p.locator("#map-search").pressSequentially("prinz", { delay: 60 }); await p.waitForTimeout(900);
   assert.ok(await p.evaluate(() => window.__anim) <= 1, "Animationen: " + await p.evaluate(() => window.__anim));
   assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/); return p;
+});
+T("U434", "Board", "1.94.0: Jede Kachel und jedes Panel mit eigener Überschrift lässt sich einklappen, in allen Bereichen", async () => {
+  const missing = p => p.evaluate(() => [...document.querySelectorAll("#main .tile, #main .panel")].filter(e => !e.closest("dialog") && !(e.classList.contains("panel") && e.closest(".tile")))
+    .map(e => [...e.children].slice(0, 3).find(k => /^H[2-4]$/.test(k.tagName))).filter(h => h && !h.querySelector(".fold-btn")).map(h => h.textContent));
+  let last; for (const [role, views] of [["player", ["start", "chars", "sessions", "chronicles", "map", "wiki", "docs", "private", "manual"]], ["st", ["start", "chars", "sessions", "chronicles", "wiki", "docs", "st", "st/private", "st/group", "scenes", "play"]]]) {
+    const p = await openApp(role, "start"); for (const v of views) { await p.evaluate(x => { location.hash = x; }, v); await p.waitForTimeout(500); assert.deepEqual(await missing(p), [], role + " " + v); }
+    await p.evaluate(() => { location.hash = "search/prinz"; }); await p.waitForTimeout(900); assert.ok(await p.locator("[data-group] .fold-btn").count() > 0, "Suchergebnisse"); assert.deepEqual(await missing(p), []);
+    await p.evaluate(() => { location.hash = "chars"; }); await p.waitForTimeout(500); await p.locator("main .pc-wrap .pc").first().click(); await p.waitForTimeout(700);
+    for (const n of ["Attribute", "Fertigkeiten", "Disziplinen", "Ziele und Vorhaben", "XP-Verlauf"]) assert.equal(await p.locator('.sheet .fold-btn[aria-label$="klappen: ' + n + '"]').count(), 1, role + " Bogen " + n);
+    if (last) await last.close(); last = p; }
+  return last;
 });
 // ---------- Ende Würfelprotokoll ----------
 

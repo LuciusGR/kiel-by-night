@@ -1,33 +1,8 @@
-// Kiel by Night · DOM- und Hilfsfunktionen (aus v1 übernommen, ohne window.claude)
+// Kiel by Night · Hilfsfunktionen: Fehlertexte, Datum, Browserspeicher, Entwürfe, Scrollen, Verlassen der Seite
 
 import { SUPABASE_URL } from "./config.ts";
 import { ask, toast } from "./dialogs.tsx";
 export { ask, toast };
-
-// Leere Kinder (null, undefined, false) überspringen: replaceChildren/append/prepend schrieben sonst den Text "null" in die Seite.
-type Kid = Node | string | number | null | undefined | false;
-for (const m of ["append", "prepend", "replaceChildren"] as const) {
-  const orig = Element.prototype[m];
-  Element.prototype[m] = function (this: Element, ...kids: (Node | string)[]) { return orig.apply(this, (kids as Kid[]).filter(k => k != null && k !== false) as Node[]); };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function h(tag: string, props?: Record<string, any> | null, ...kids: (Kid | Kid[])[]): any {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
-    else if (k === "text") el.textContent = v;
-    else if (k === "value") (el as HTMLInputElement).value = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of kids.flat()) {
-    if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return el;
-}
 
 // Supabase-/PostgREST-Fehler in verständliche Meldungen übersetzen
 export function errMsg(err: unknown): string {
@@ -68,17 +43,6 @@ export const fmtDate = (ts: string | null | undefined): string => ts ? new Date(
 export const fmtShort = (ts: string | null | undefined): string => ts ? new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
 export const fmtDateTime = (ts: string | number | null | undefined): string => ts ? new Date(ts).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
-// Gefährliche Aktion (Löschen, Verwerfen, Sperren ...): Der Knopf öffnet ein Bestätigungs-Popup (ask), erst „Ja, ..." führt aus.
-export function confirmBtn(label: string, onYes: () => unknown) {
-  const wrap = h("span", { class: "confirm" });
-  wrap.append(h("button", {
-    class: "btn small danger", type: "button", onclick: async () => {
-      if (await ask(label + "?", "Wirklich? Bitte bestätigen.", "Ja, " + label.toLowerCase())) await onYes();
-    }
-  }, label));
-  return wrap;
-}
-
 export function tok(name: string): string { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 export const themeListeners = new Set<() => void>();
@@ -89,10 +53,6 @@ new MutationObserver(() => themeListeners.forEach(f => f())).observe(document.do
 export function store(k: string, v?: string | null): string | null | undefined {
   try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return undefined; }
   catch (_) { return null; }
-}
-
-export function head(title: string, text?: string | null, ...right: Kid[]) {
-  return h("div", { class: "head" }, h("div", {}, h("h2", {}, title), text ? h("p", {}, text) : null), h("div", { class: "row" }, ...right));
 }
 
 export const splitTags = (s: string | null | undefined): string[] => String(s || "").split(",").map(x => x.trim().replace(/^#/, "")).filter(Boolean);
@@ -107,41 +67,6 @@ export const drafts = {
   clear(key: string): void { store(DRAFT + key, null); },
   has(key: string): boolean { return !!this.get(key); },
 };
-interface Bound { anchor: Element; done: boolean; seen?: boolean; dirty: () => boolean }
-const bound = new Set<Bound>();
-let draftWatch: MutationObserver | null = null;
-function watchDrafts() {
-  if (draftWatch || typeof MutationObserver === "undefined") return;
-  draftWatch = new MutationObserver(() => {
-    for (const b of [...bound]) {
-      if (b.anchor.isConnected) { b.seen = true; continue; }
-      if (!b.seen) continue; // noch nicht in die Seite eingesetzt
-      bound.delete(b);
-      if (!b.done && b.dirty()) toast("Dein Text ist als Entwurf gesichert. Er steht wieder da, sobald du die Bearbeitung erneut öffnest.");
-    }
-  });
-  draftWatch.observe(document.body, { childList: true, subtree: true });
-}
-// fields: { name: Eingabefeld }. Liefert { notice, clear }: notice ist ein Hinweis mit "Verwerfen", wenn ein Entwurf
-// wiederhergestellt wurde (sonst null). clear() nach Speichern oder Abbrechen aufrufen.
-export function bindDraft(key: string, fields: Record<string, HTMLInputElement | HTMLTextAreaElement>) {
-  watchDrafts();
-  const names = Object.keys(fields), read = () => Object.fromEntries(names.map(n => [n, fields[n].value]));
-  const original = read();
-  const b: Bound = { anchor: fields[names[0]], done: false, dirty: () => names.some(n => fields[n].value !== original[n]) };
-  let notice: HTMLElement | null = null;
-  const saved = drafts.get(key);
-  if (saved && names.some(n => typeof saved[n] === "string" && saved[n] !== original[n])) {
-    for (const n of names) if (typeof saved[n] === "string") fields[n].value = saved[n] as string;
-    notice = h("div", { class: "notice draft-notice", role: "status" }, "Ungespeicherter Entwurf vom " + fmtDateTime(saved._ts) + " wiederhergestellt. ",
-      h("button", { class: "btn small", type: "button", onclick: () => { for (const n of names) fields[n].value = original[n]; drafts.clear(key); notice?.remove(); } }, "Entwurf verwerfen"));
-  } else if (saved) drafts.clear(key);
-  const onInput = () => { if (b.done) return; if (b.dirty()) drafts.set(key, read()); else drafts.clear(key); };
-  for (const n of names) { fields[n].addEventListener("input", onInput); fields[n].addEventListener("change", onInput); }
-  bound.add(b);
-  return { notice, clear() { b.done = true; bound.delete(b); drafts.clear(key); } };
-}
-
 // ---------- Schmale Bildschirme ----------
 // Liegt ein Detailbereich unter der Liste oder Karte (einspaltig), dorthin scrollen, damit die Auswahl sichtbar wird.
 export function revealOnNarrow(el: Element | null | undefined, maxWidth: number, block: ScrollLogicalPosition = "start"): void {
@@ -149,7 +74,7 @@ export function revealOnNarrow(el: Element | null | undefined, maxWidth: number,
     if (!el) return;
     const narrow = matchMedia("(max-width:" + maxWidth + "px)").matches;
     // Sofort springen (kein weiches Scrollen): Der Inhalt wird gleichzeitig ersetzt, ein weicher Lauf endet sonst in der Mitte.
-    // Zwei Bilder warten: Kacheln klappen (board_fold.js) erst nach dem Zeichnen ein, davor wäre die Zielhöhe noch falsch.
+    // Zwei Bilder warten: Der neue Inhalt muss gezeichnet sein, davor wäre die Zielhöhe noch falsch.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!el.isConnected) return;
       // Breit: nur scrollen, wenn der Anfang oberhalb der sichtbaren Fläche liegt (z. B. Link tief in einem langen Eintrag)
