@@ -1203,7 +1203,7 @@ T("U251", "Stil Rulebook", "Handy (390 px): kein seitliches Scrollen in allen Be
 });
 T("U252", "Stil Rulebook", "Schriften kommen von der eigenen Domain (woff2 lokal), keine Anfrage an Google oder andere Fremdserver", async () => {
   const p = await openApp("player", "start", { wait: 0 }); const seen = []; p.on("request", r => seen.push(new URL(r.url()))); await p.reload(); await p.waitForTimeout(1500);
-  const names = seen.map(u => u.pathname); assert.ok(names.some(n => n.endsWith("/BodoniModa-var.woff2")), "Bodoni Moda geladen"); assert.ok(names.some(n => n.endsWith("/EBGaramond-var.woff2")), "EB Garamond geladen"); assert.ok(names.some(n => n.endsWith("/Montserrat-var.woff2")), "Montserrat geladen");
+  const names = seen.map(u => u.pathname), font = f => names.some(n => new RegExp("/" + f + "-var-[\\w-]{8}\\.woff2$").test(n)); assert.ok(font("BodoniModa"), "Bodoni Moda geladen"); assert.ok(font("EBGaramond"), "EB Garamond geladen"); assert.ok(font("Montserrat"), "Montserrat geladen");
   const ext = [...new Set(seen.map(u => u.hostname))].filter(h => h !== "kbn.test" && !h.endsWith("supabase.co")); assert.deepEqual(ext, [], "Fremdserver: " + ext.join(", "));
   return p;
 });
