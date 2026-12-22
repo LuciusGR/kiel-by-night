@@ -163,7 +163,7 @@ function StTools({ after }: { after: () => Promise<void> }) {
 
 // Teilpools wie am Charakterbogen: Attribut und Fertigkeit aus der Auswahl, je mit eigenem Wert (bei einem Charakter aus dem Bogen vorbelegt, änderbar)
 const NO_REQUEST = { attr: "", va: "", skill: "", vs: "", mod: "0", label: "", diff: "" };
-function RequestRoll({ after }: { after: () => Promise<void> }) {
+export function RequestRoll({ after }: { after: () => Promise<void> }) {
   const f = useFields({ who: "", ...NO_REQUEST }), v = f.values, mod = Math.max(-10, Math.min(10, int(v.mod)));
   const choose = (patch: Partial<typeof v>) => {
     const n = { ...v, ...patch }, sh = sheetOf(n.who);

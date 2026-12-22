@@ -198,7 +198,7 @@ function SceneForm({ scene, home, chronicles, chronicle, onDone, onCancel }: { s
       <button class="btn small" type="button" style="margin-top:8px" onClick={() => setRows([...rows, ["", "", ""]])}>NPC hinzufügen</button></div>
     {area("sc-out", "Mögliche Ausgänge (eine Zeile je Ausgang)")}{line("sc-thr", "Fäden (durch Komma getrennt)")}<ThreadHints value={v["sc-thr"]} onChange={t => draft.set("sc-thr", t)} />
     {area("sc-body", "Ablauf")}{area("sc-det", "Weitere Details und Infos")}
-    <div class="row"><button class="btn primary" type="button" onClick={save}>Speichern</button><button class="btn" type="button" onClick={() => { draft.clear(); onCancel(); }}>Abbrechen</button></div></Fold>;
+    <div class="row form-actions"><button class="btn primary" type="button" onClick={save}>Speichern</button><button class="btn" type="button" onClick={() => { draft.clear(); onCancel(); }}>Abbrechen</button></div></Fold>;
 }
 
 // ---------- Import ----------

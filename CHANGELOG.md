@@ -3,6 +3,16 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.102.0 – 22.12.2026
+- **Bedienung, Abläufe gezählt** (Test-Browser mit erfundenen Daten, Handy 390 px, iPad 820 px, PC 1440 px; Taps bis zum Ziel, dazu ob gescrollt werden muss).
+- **Session-Notiz:** Das Formular springt ins Bild und das Textfeld ist sofort aktiv (Handy vorher: 230 px scrollen, dann antippen). Speichern und Abbrechen bleiben beim Schreiben im Bild.
+- **Szene anlegen:** Speichern und Abbrechen bleiben im Bild (Handy vorher: 892 px scrollen bis „Speichern“, PC 626 px).
+- **Wurf anfordern im Spielabend:** neuer, eingeklappter Kasten „Wurf anfordern“ mit demselben Formular wie im Würfelprotokoll. Der ST muss den Spielabend dafür nicht mehr verlassen (vorher Handy: Mehr, Würfel, Anfordern, dann zurück zum Spielabend).
+- **Dokumente:** ST-Entwürfe stehen vor den freigegebenen Dokumenten; „Freigeben“ liegt höher (Handy vorher 367 px scrollen).
+- **Session-Ansicht:** „Session 1“ steht nur noch einmal als sichtbare Überschrift (Zeile der Liste); die Überschrift im Inhalt bleibt für Screenreader.
+- Kurz genug, nichts geändert: Termin zusagen (1 Tap an Handy, iPad und PC ohne Scrollen).
+- Keine Migration. **Tests:** U443 neu.
+
 ## 1.101.0 – 22.12.2026
 - **Bedienung, Abläufe am Handy.** Spielabend (ST): Die Coterie (Hunger, Schaden, Willenskraft) steht jetzt ganz oben, dann Nachtuhr, Szenen, Initiative, Regelkarte, Gegner, Notizen. Vorher standen Initiative und Regelkarte vor der Coterie, für Hunger oder Schaden musste man erst über zwei lange Kacheln scrollen.
 - **Würfelfeld im Bogen:** Attribut, Fertigkeit, Disziplin und Modifikator stehen am Handy je zu zweit nebeneinander (vorher fünf Felder untereinander, rund 250 px weniger Höhe bis zum Knopf „Würfeln“).

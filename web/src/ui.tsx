@@ -83,6 +83,7 @@ type FoldProps = Omit<DivProps, "title"> & {
   name?: string;                          // Schlüssel und Name für Screenreader, wenn title kein reiner Text ist
   as?: "div" | "section" | "form"; level?: 2 | 3 | 4; headClass?: string; headStyle?: string;
   before?: ComponentChildren;             // steht über der Überschrift und bleibt eingeklappt sichtbar (Klasse fold-keep selbst setzen)
+  closed?: boolean;                       // anfangs eingeklappt, solange nichts gespeichert ist (auch am PC)
   narrow?: boolean;                       // am schmalen Bildschirm eingeklappt, solange nichts gespeichert ist
   tile?: string;                          // Kennung einer Kachel der Übersicht, ersetzt die Überschrift im Schlüssel
 };
@@ -94,10 +95,10 @@ const boxNow = (el: HTMLElement) => { const c = getComputedStyle(el); return { h
 const foldKids = (el: HTMLElement) => [...el.children].filter((k): k is HTMLElement => k instanceof HTMLElement && !k.classList.contains("fold-keep") && !k.classList.contains("fold-ghost"));
 const motionOk = (el: HTMLElement) => typeof el.animate === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
 type FoldRun = { from: ReturnType<typeof boxNow>; ghost?: HTMLElement; anim?: Animation };
-export function Fold({ title, name, as = "div", level = 3, headClass, headStyle, before, narrow, tile, class: cls = "panel", children, ...rest }: FoldProps) {
+export function Fold({ title, name, as = "div", level = 3, headClass, headStyle, before, narrow, closed, tile, class: cls = "panel", children, ...rest }: FoldProps) {
   const label = (name ?? String(title)).trim(), H = `h${level}` as const, Tag = as as "div";
   const key = useMemo(() => ((location.hash.split("/")[0] || "#start").slice(1) || "start") + "|" + (tile || label.slice(0, 60)), []);
-  const [folded, setFolded] = useState(() => { const st = foldState()[key]; return st === undefined ? !!narrow && matchMedia("(max-width:1000px)").matches : !!st; });
+  const [folded, setFolded] = useState(() => { const st = foldState()[key]; return st === undefined ? !!closed || (!!narrow && matchMedia("(max-width:1000px)").matches) : !!st; });
   const box = useRef<HTMLElement>(null), run = useRef<FoldRun | null>(null);
   const settle = () => { const r = run.current; if (!r) return; r.anim?.cancel(); r.ghost?.remove(); const el = box.current; if (el) { el.style.overflow = ""; el.style.position = ""; } run.current = null; };
   useLayoutEffect(() => {

@@ -189,8 +189,9 @@ function Docs() {
     <Head title="Dokumente" text="Handouts, Karten, Bilder und Recherchen. Alle laden hoch, gelöscht wird nur, was man selbst hochgeladen hat." />
     <Upload folders={folders} onDone={reload} />
     <FilterBar docs={visible} folders={folders} tags={tags} flt={active} onFilter={setFlt} />
-    <div class="docs" ref={grid}>{ready && (shared.length ? cards(shared) : <Empty>{active.folder || active.tags.length ? "Keine Dokumente mit diesem Filter." : "Noch keine Dokumente."}</Empty>)}</div>
-    <div>{ready && S.isST && <><h3 style="margin:28px 0 12px">ST-Entwürfe <StBadge>versteckt</StBadge></h3>
-      {drafts.length ? <div class="docs">{cards(drafts)}</div> : <Empty>Keine Entwürfe. Beim Hochladen „Als ST-Entwurf“ anhaken.</Empty>}</>}</div></>;
+    {ready && S.isST && drafts.length > 0 && <div data-drafts="1"><h3 style="margin:0 0 12px">ST-Entwürfe <StBadge>versteckt</StBadge></h3><div class="docs">{cards(drafts)}</div></div>}
+    <div class="docs" ref={grid} style={ready && S.isST && drafts.length ? "margin-top:28px" : undefined}>{ready && (shared.length ? cards(shared) : <Empty>{active.folder || active.tags.length ? "Keine Dokumente mit diesem Filter." : "Noch keine Dokumente."}</Empty>)}</div>
+    <div>{ready && S.isST && !drafts.length && <><h3 style="margin:28px 0 12px">ST-Entwürfe <StBadge>versteckt</StBadge></h3>
+      <Empty>Keine Entwürfe. Beim Hochladen „Als ST-Entwurf“ anhaken.</Empty></>}</div></>;
 }
 registerPage("docs", Docs);

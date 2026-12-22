@@ -36,12 +36,15 @@ function NoteForm({ note, session, reload, onSaved, onClose }: NoteFormProps) {
     else await guard(sb.from("session_notes").insert({ session_number, body: draft.values.body }), "Notiz angelegt.");
     draft.clear(); await onSaved(session_number);
   };
-  return <div class="panel stack" style="margin-top:12px">
+  const box = useRef<HTMLDivElement>(null);
+  // Neues oder geöffnetes Formular ins Bild holen und das Textfeld aktivieren (am Handy lag es sonst außerhalb des Bildschirms)
+  useEffect(() => { const el = box.current; if (!el) return; el.scrollIntoView({ block: "center", behavior: "auto" }); el.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true }); }, []);
+  return <div class="panel stack" style="margin-top:12px" ref={box}>
     {n && n.author_id !== S.user.id && <div class="notice">{"Du bearbeitest als Storyteller den Abschnitt von " + authorName(n.author_id) + " (" + personName(n.author_id) + ")."}</div>}{draft.notice}
     <div class="row"><Field label="Session Nr." id="note-session" style="flex:0 1 120px"><input type="number" id="note-session" min={1} value={number} onInput={e => setNumber(e.currentTarget.value)} /></Field></div>
     <Field label="Notiz" id="note-body"><textarea id="note-body" placeholder="Was ist passiert? Wer war dabei? Was ist offen?" {...draft.bind("body")} />
       <span class="muted fmt-hint">Formatierung: **fett**, *kursiv*, [[Wiki-Seite]], Zeilenanfang „# “ für eine Zwischenüberschrift, „- “ für einen Aufzählungspunkt. Ein \ davor zeigt das Zeichen selbst, z. B. \*.</span></Field>
-    <div class="row"><button class="btn primary" type="button" onClick={save}>Speichern</button><button class="btn" type="button" onClick={() => { draft.clear(); onClose(); }}>Abbrechen</button>
+    <div class="row form-actions"><button class="btn primary" type="button" onClick={save}>Speichern</button><button class="btn" type="button" onClick={() => { draft.clear(); onClose(); }}>Abbrechen</button>
       {n && <ConfirmButton label="Löschen" onYes={async () => { await deleteWithUndo("session_notes", n, reload); draft.clear(); onClose(); await reload(); }} />}</div></div>;
 }
 
@@ -160,7 +163,7 @@ function Sessions() {
     // eigene Abschnitte zuerst, dann die anderen in Reihenfolge des Anlegens
     const notes = data.notes.filter(x => x.session_number === num).sort((a, b) => (a.author_id === me ? 0 : 1) - (b.author_id === me ? 0 : 1) || Date.parse(a.created_at) - Date.parse(b.created_at)), info = data.info.get(num), meta = data.meta.get(num);
     // Nach dem Speichern stehen die Formulare mit dem neuen Stand wieder zugeklappt da (key)
-    return <><div class="article"><span class="eyebrow">Session</span><h2>{"Session " + num}</h2>
+    return <><div class="article"><h2 class="sr-only">{"Session " + num}</h2>
         <MetaForm key={"m" + JSON.stringify(meta)} num={num} meta={meta} fresh={num === fresh} reload={reload} />
         {S.isST ? <div class="stack"><InfoView info={info} data={data} /><InfoForm key={"i" + JSON.stringify(info)} num={num} info={info} data={data} reload={reload} /></div> : <InfoView info={info} data={data} />}
         {notes.map(n => editing?.id === n.id ? form(n, n.session_number) : <Entry key={n.id} note={n} unfolded={unfolded} onEdit={() => edit(n)} />)}
