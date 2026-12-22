@@ -1925,7 +1925,7 @@ T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id ze
 });
 
 T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await import("../../web/src/views/stlayout.js");
+  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await import("../../web/src/views/stlayout.ts");
   await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
   await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
@@ -2725,6 +2725,13 @@ T("U430", "Suche", "1.88.0: Suche findet ST-Figuren der ST-Karte (Teilname, Umla
   const s = await openApp("st", "start"); await s.click("#top-search-btn"); await s.fill("#top-search-q", "Aniq"); await s.press("#top-search-q", "Enter"); await s.waitForTimeout(500); await s.fill("#search-q", "Aniq"); await s.waitForTimeout(500);
   assert.ok((await groups(s)).includes("ST-Karte")); await s.fill("#search-q", "jaeger"); await s.waitForTimeout(500); assert.deepEqual(await groups(s), ["ST-Karte"], "ae findet ä");
   await s.locator('[data-group="ST-Karte"] .hit .linkbtn').click(); await s.waitForTimeout(500); assert.match(await hashOf(s), /^#st\b/); return s;
+});
+T("U433", "Spielerkarte", "1.93.0: Suchen lässt ein offenes Formular mit seinen Eingaben stehen; Abbrechen stellt Typ und Sekte am Knoten wieder her", async () => {
+  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await cyEval(p, cy => cy.nodes().filter(n => n.data("label") === "Prinz Aniq")[0].emit("tap")); await p.waitForTimeout(200);
+  await p.locator(".map-panel button", { hasText: /^Bearbeiten$/ }).click(); await p.fill("#nf-label", "Halb getippt"); await p.selectOption("#nf-sect", "Anarch");
+  const sect = () => cyEval(p, cy => cy.nodes().filter(n => n.data("label") === "Prinz Aniq")[0].data("sect")); assert.equal(await sect(), "Anarch", "Vorschau am Knoten");
+  await p.fill("#map-search", "johana"); await p.waitForTimeout(700); assert.equal(await p.inputValue("#nf-label"), "Halb getippt");
+  await p.locator(".map-panel").getByRole("button", { name: "Abbrechen", exact: true }).click(); await p.waitForTimeout(200); assert.equal(await sect(), "", "gespeicherter Stand"); assert.match(await p.locator(".map-panel").innerText(), /Johana/); return p;
 });
 T("U431", "Spielerkarte", "1.88.0: Tippen im Kartensuchfeld startet höchstens eine Zoom-Animation (keine überlagerten Animationen, kein Rein- und Rauszoomen)", async () => {
   const p = await openApp("player", "map", { wait: 1800 });

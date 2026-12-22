@@ -3,18 +3,20 @@
 // für dieselben Arten. Der ganze Knoten ist ein SVG-Bild (Umriss, Rand, Symbol, Bruchlinie, Rahmen), weil Cytoscape 3.33
 // bei `shape: polygon` mit `border-width` einen Fehler wirft (hasMiterBounds).
 // Symbole: Pfade im 24×24-Raster, `§` steht für die Farbe, die der Aufrufer einsetzt.
-import { h, store } from "./lib.ts";
+import { store } from "./lib.ts";
 import { SKULL } from "./dice_anim.ts";
 
-const F = d => `<path fill-rule="evenodd" d="${d}" fill="§"/>`;
-const L = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="8" stroke-linecap="square"/>`;
+type Point = number[];
+export interface GlyphStyle { name: string; box: [number, number, number]; pts: Point[]; deco: (ink: string) => string; g: Record<string, string> }
+const F = (d: string) => `<path fill-rule="evenodd" d="${d}" fill="§"/>`;
+const L = (d: string, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="8" stroke-linecap="square"/>`;
 // Würfel: runde Linienenden, damit die Zeichen zu den Würfelsymbolen passen
-const LR = (d, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const pts = s => s.trim().split(/\s+/).map(p => p.split(",").map(Number));
+const LR = (d: string, w = 1.9) => `<path d="${d}" fill="none" stroke="§" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const pts = (s: string): Point[] => s.trim().split(/\s+/).map(p => p.split(",").map(Number));
 
 // Spritzer: Körper mit kurzen, schiefen Zacken (Spitzen 17,6 bis 19,4, Täler um 15), damit das Symbol Platz behält
-function splat() {
-  const n = 14, tip = [19, 18, 19.4, 17.6, 19, 18.2, 19.4, 17.8, 19, 18, 19.2, 17.6, 19.2, 18.4], out = [];
+function splat(): Point[] {
+  const n = 14, tip = [19, 18, 19.4, 17.6, 19, 18.2, 19.4, 17.8, 19, 18, 19.2, 17.6, 19.2, 18.4], out: Point[] = [];
   for (let i = 0; i < n; i++) {
     const a = i * 2 * Math.PI / n - Math.PI / 2, step = 2 * Math.PI / n, j = ((i * 7) % 5 - 2) * .025;
     const rv = 14.8 + (i % 3) * .45;
@@ -24,7 +26,7 @@ function splat() {
   return out.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
 }
 
-export const STYLES = {
+export const STYLES: Record<string, GlyphStyle> = {
   holzschnitt: {
     name: "Holzschnitt", box: [9, 9, 22],
     pts: pts("4,6 14,3.5 26,5 36,3.5 37,15 35.5,27 37,36.5 25,37.5 13,35.5 3.5,37 5,25 3,14"),
@@ -46,7 +48,7 @@ export const STYLES = {
   sigil: {
     name: "Sigil", box: [10, 10, 20],
     pts: pts("20,0.8 36.8,20 20,39.2 3.2,20"),
-    deco: (fill, edge, ink) => `<polygon points="20,5.5 32,20 20,34.5 8,20" fill="none" stroke="${ink}" stroke-opacity=".55" stroke-width=".8"/>`,
+    deco: ink => `<polygon points="20,5.5 32,20 20,34.5 8,20" fill="none" stroke="${ink}" stroke-opacity=".55" stroke-width=".8"/>`,
     g: {
       Kindred: L("M5 5.5h14L12 16.5ZM12 16.5V22M8.5 20h7", 1.7),
       Ghoul: L("M5 5h14v14H5ZM5 5l14 14M12 2v3M12 19v3", 1.6),
@@ -80,10 +82,10 @@ export const STYLES = {
     },
   },
   wuerfel: {
-    // Umriss des d10 von oben, Symbole: Ankh und Schädel von den Würfeln (dice_anim.js), sonst Wappenzeichen aus Cults of the Blood Gods S. 189-190
+    // Umriss des d10 von oben, Symbole: Ankh und Schädel von den Würfeln (dice_anim.ts), sonst Wappenzeichen aus Cults of the Blood Gods S. 189-190
     name: "Würfel", box: [11, 9.5, 18],
     pts: pts("20,1.5 36,15 20,38.5 4,15"),
-    deco: (fill, edge, ink) => `<polygon points="20,7 31.5,16 20,32.5 8.5,16" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width=".8" stroke-linejoin="round"/><path d="M20 1.5V7M36 15 31.5 16M4 15 8.5 16M20 38.5V32.5" stroke="${ink}" stroke-opacity=".35" stroke-width=".8"/>`,
+    deco: ink => `<polygon points="20,7 31.5,16 20,32.5 8.5,16" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width=".8" stroke-linejoin="round"/><path d="M20 1.5V7M36 15 31.5 16M4 15 8.5 16M20 38.5V32.5" stroke="${ink}" stroke-opacity=".35" stroke-width=".8"/>`,
     g: {
       Kindred: `<circle cx="12" cy="6" r="3.9" fill="none" stroke="§" stroke-width="2.4"/>` + LR("M6.3 12h11.4M12 10.5v12.3", 2.4),
       Ghoul: F("M5 2.5h14c0 7-2.6 10.5-7 10.5S5 9.5 5 2.5Z") + LR("M12 13v7M7.5 21.3h9", 2),
@@ -102,46 +104,47 @@ export const STYLES = {
 export const STYLE_IDS = Object.keys(STYLES);
 export const DEFAULT_STYLE = "spritzer";
 const KEY = "kbn_symstyle";
-let current = (() => { const v = store(KEY); return STYLES[v] ? v : DEFAULT_STYLE; })();
-export const getStyleId = () => current;
-export function setStyleId(id) { if (STYLES[id]) { current = id; store(KEY, id); } }
+let current = (() => { const v = store(KEY); return v && STYLES[v] ? v : DEFAULT_STYLE; })();
+export const getStyleId = (): string => current;
+export function setStyleId(id: string): void { if (STYLES[id]) { current = id; store(KEY, id); } }
 
 // Bruchlinie für Tote: zackiger Riss in der Farbe der Fläche (wirkt wie eine Lücke im Symbol)
-const crackSvg = col => `<path d="M1.5 2.6 10.6 9.4 6.8 13 15.4 17.2 12.6 23.6" fill="none" stroke="${col}" stroke-width="1.7" stroke-linejoin="miter"/>`;
-const P = a => a.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
-const cache = new Map();
+const crackSvg = (col: string) => `<path d="M1.5 2.6 10.6 9.4 6.8 13 15.4 17.2 12.6 23.6" fill="none" stroke="${col}" stroke-width="1.7" stroke-linejoin="miter"/>`;
+const P = (a: Point[]) => a.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+const cache = new Map<string, string>();
 
-/** Knotenbild als Data-URI. o: { type (Schlüssel in g), fill, ink (Symbolfarbe), edge (Randfarbe), pc, dead, sel, inkTheme, sea } */
-export function nodeFaceUri(o, styleId = current) {
+// type: Schlüssel in g, fill: Fläche, ink: Symbol, edge: Rand; inkTheme und sea: Rahmen für Spielercharaktere und Auswahl
+export interface NodeFace { type: string; fill: string; ink: string; edge: string; pc: boolean; dead: boolean; sel: boolean; inkTheme: string; sea: string }
+/** Knotenbild als Data-URI */
+export function nodeFaceUri(o: NodeFace, styleId = current): string {
   const key = [styleId, o.type, o.fill, o.pc, o.dead, o.sel, o.inkTheme, o.sea].join("|");
-  if (cache.has(key)) return cache.get(key);
+  const known = cache.get(key); if (known) return known;
   const st = STYLES[styleId], [bx, by, bs] = st.box, k = o.pc ? .92 : 1;
   const g = (st.g[o.type] || st.g.sonst).replace(/§/g, o.ink) + (o.dead ? crackSvg(o.fill) : "");
-  const frame = (sc, extra) => `<g transform="translate(20 20) scale(${sc}) translate(-20 -20)"><polygon points="${P(st.pts)}" ${extra} stroke-linejoin="miter" stroke-miterlimit="8"/></g>`;
+  const frame = (sc: number, extra: string) => `<g transform="translate(20 20) scale(${sc}) translate(-20 -20)"><polygon points="${P(st.pts)}" ${extra} stroke-linejoin="miter" stroke-miterlimit="8"/></g>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">`
     + (o.sel ? frame(1.1, `fill="none" stroke="${o.sea}" stroke-width="3"`) : "")
     + (o.pc ? frame(1.1, `fill="none" stroke="${o.inkTheme}" stroke-width="1.5"`) : "")
     + frame(k, `fill="${o.fill}" fill-opacity="${o.dead ? .6 : 1}" stroke="${o.edge}" stroke-width="2.6"${o.dead ? ' stroke-dasharray="4 2.2"' : ""}`)
-    + `<g transform="translate(20 20) scale(${k}) translate(-20 -20)">${st.deco(o.fill, o.edge, o.ink)}</g>`
+    + `<g transform="translate(20 20) scale(${k}) translate(-20 -20)">${st.deco(o.ink)}</g>`
     + `<svg x="${bx}" y="${by}" width="${bs}" height="${bs}" viewBox="0 0 24 24">${g}</svg></svg>`;
   const uri = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
   cache.set(key, uri); return uri;
 }
 
-/** Symbol für Legende und Filter: Maske, nimmt die Textfarbe an (nur DOM-Knoten, kein HTML-Text) */
-export function glyphIcon(type, cls, styleId = current) {
+/** Symbol für Legende und Filter als CSS-Maske, nimmt die Textfarbe an */
+export function glyphMask(type: string, styleId = current): string {
   const st = STYLES[styleId], g = (st.g[type] || st.g.sonst).replace(/§/g, "#000");
-  const u = `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">${g}</svg>`)}")`;
-  return h("span", { class: "glyph " + (cls || ""), "aria-hidden": "true", style: `-webkit-mask-image:${u};mask-image:${u}` });
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">${g}</svg>`)}")`;
 }
 
 /** Umriss des aktuellen Stils als CSS-Polygon (Prozent), für die Sektenpunkte der Legende */
-export function frameClip(styleId = current) {
+export function frameClip(styleId = current): string {
   return "polygon(" + STYLES[styleId].pts.map(([x, y]) => (x / .4).toFixed(1) + "% " + (y / .4).toFixed(1) + "%").join(",") + ")";
 }
 
 /** Umriss des Stils für Cytoscape (`shape-polygon-points`, Koordinaten −1…1): Kanten enden damit am sichtbaren Rand des Knotenbilds,
  *  nicht am umgebenden Rechteck. Nur ohne `border-width`, sonst wirft Cytoscape 3.33 einen Fehler (hasMiterBounds). */
-export function framePolygon(styleId = current) {
+export function framePolygon(styleId = current): string {
   return STYLES[styleId].pts.map(([x, y]) => ((x - 20) / 20).toFixed(3) + " " + ((y - 20) / 20).toFixed(3)).join(" ");
 }

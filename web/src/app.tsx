@@ -16,12 +16,12 @@ import "./views/chronicles.tsx";
 import "./views/sessions.tsx";
 import "./views/scenepool.tsx";
 import "./views/private.tsx";
-import "./views/playermap.js";
+import "./views/playermap.tsx";
 import "./views/wiki.tsx";
 import "./views/docs.tsx";
 import "./views/search.tsx";
 import "./views/manual.tsx";
-import "./views/storyteller.js";
+import "./views/storyteller.tsx";
 import "./views/play.tsx";
 import "./views/dicelog.tsx";
 

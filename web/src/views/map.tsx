@@ -1,0 +1,290 @@
+// Kiel by Night · Kartenansicht (gemeinsam für Spielerkarte und ST-Karte): Werkzeuge, Filter, Suche, Detailfeld, Vollbild.
+// Die Zeichenfläche selbst steht in ../map_graph.ts, das Aussehen in ../map_look.ts, die Formulare in mapforms.tsx.
+import type { ComponentChildren } from "preact";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { MIME, download, mapTables, stamp, toCsv, toXlsx } from "../export.ts";
+import { STYLES, STYLE_IDS, frameClip, getStyleId, glyphMask, setStyleId } from "../glyphs.ts";
+import { onHide, themeListeners, toast } from "../lib.ts";
+import { createGraph, drawnEdge } from "../map_graph.ts";
+import type { MapGraph, Placed, Positions, Selection } from "../map_graph.ts";
+import { mapPng } from "../map_image.ts";
+import { LEGEND_TYPES, SEKTEN, fontReady, glyphKey, legendName, normSect, normType, sectColor, typeName } from "../map_look.ts";
+import type { EdgeInput, NodeInput } from "../stmap_logic.ts";
+import type { Graph, MapEdge, MapNode } from "../types.ts";
+import { ConfirmButton, Fold, Toggle, useRedraw } from "../ui.tsx";
+import { EdgeForm, NodeForm } from "./mapforms.tsx";
+
+export interface NodeFieldDef { key: string; label: string; options?: string[]; get: (n: { raw?: unknown }) => string }
+// Woher eine Karte ihre Daten bekommt und was sie zusätzlich kann. Schreibende Aufrufe melden Fehler selbst und werfen sie weiter.
+export interface MapSource {
+  exportName: string; focus: string | null;                          // focus: Knoten, der nach dem Laden gewählt wird
+  load(): Promise<Graph & { positions: Positions }>;
+  savePositions(list: Placed[]): Promise<void>;
+  watch(onChange: () => void): () => void;                           // Änderungen anderer; liefert die Abmeldung
+  addNode(b: NodeInput): Promise<string | undefined>; updateNode(id: string, b: NodeInput): Promise<unknown>; deleteNode(id: string): Promise<unknown>;
+  addEdge(b: EdgeInput): Promise<unknown>; updateEdge(id: string, b: EdgeInput): Promise<unknown>; deleteEdge(id: string): Promise<unknown>;
+  metaRows(n: MapNode): [string, string][];
+  nodeExtras?(n: MapNode, id: string, editing: boolean): ComponentChildren; edgeExtras?(e: MapEdge, nodes: Graph["nodes"]): ComponentChildren;
+  canEditNode?(n: MapNode): boolean; canDeleteNode?(n: MapNode): boolean; noDeleteText: string; deleteLabel?: string;
+  freeLayout?: boolean;                                              // Knoten auch in der Ansicht verschiebbar (Positionen sind keine Inhalte)
+  presetLayouts?: { label: string; title: string; positions: Positions }[];
+  types?: string[]; nodeFields?: NodeFieldDef[]; descLabel?: string; // Formular: feste Typen, Zusatzfelder, Beschriftung
+}
+type Editing = { kind: "node"; id?: string; node?: MapNode } | { kind: "edge"; id?: string; edge: Partial<MapEdge> };
+
+const isNarrow = () => matchMedia("(max-width:600px)").matches;
+const Glyph = ({ type }: { type: string }) => <span class="glyph " aria-hidden="true" style={`-webkit-mask-image:${glyphMask(type)};mask-image:${glyphMask(type)}`} />;
+
+// Am Handy eingeklappt, damit die Karte früher beginnt. Im Vollbild liegt sie als eingeklapptes Feld über der Karte.
+function Legend({ float }: { float: boolean }) {
+  const [open] = useState(() => !float && !isNarrow());
+  return <details class={"legend-fold" + (float ? " legend-float" : "")} open={open}><summary class="muted">Legende</summary>
+    <div class="shape-legend" aria-label="Symbole und Farben">
+      <div class="lg-row"><strong>Symbol = Art:</strong>{LEGEND_TYPES.map(k => <span key={k}><Glyph type={k} />{legendName(k)}</span>)}</div>
+      <div class="lg-row"><strong>Farbe = Sekte:</strong>{[...SEKTEN, ""].map(s => <span key={s}><span class="dot" style={`background:${sectColor(s)};clip-path:${frameClip()}`} />{s || "ohne Sekte"}</span>)}</div>
+    </div></details>;
+}
+
+// Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
+function ExportMenu({ graph, name, image }: { graph: Graph | null; name: string; image: () => Promise<Blob> | null }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const save = async (kind: "png" | "xlsx" | "nodes" | "edges") => {
+    const { nodeRows, edgeRows } = mapTables(graph?.nodes || new Map(), graph?.edges || new Map()), base = name + "_" + stamp();
+    if (kind === "png") {
+      const png = image(); if (!png) { toast("Die Karte ist noch nicht geladen.", true); return; }
+      try { download(base + ".png", await png, "image/png"); } catch (e) { toast("Bild konnte nicht erzeugt werden: " + ((e as Error).message || e), true); }
+    } else if (kind === "xlsx") download(base + ".xlsx", toXlsx([["Knoten", nodeRows], ["Verbindungen", edgeRows]]), MIME.xlsx);
+    else download(base + (kind === "nodes" ? "_knoten" : "_verbindungen") + ".csv", toCsv(kind === "nodes" ? nodeRows : edgeRows), MIME.csv);
+    if (menu.current) menu.current.open = false;
+  };
+  return <details class="export-menu" ref={menu}><summary class="btn" aria-label="Karte herunterladen">Herunterladen</summary>
+    <div class="row" style="margin-top:6px">{([["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]] as const)
+      .map(([label, kind]) => <button key={kind} class="btn small" type="button" onClick={() => save(kind)}>{label}</button>)}</div></details>;
+}
+
+// Positionen: Verschobenes sammeln und kurz danach speichern; beim Verlassen und Schließen sofort
+function usePositions(save: MapSource["savePositions"]) {
+  const s = useRef({ at: {} as Positions, queue: new Map<string, Placed>(), timer: 0 }).current;
+  const flush = () => {
+    clearTimeout(s.timer); if (!s.queue.size) return;
+    const list = [...s.queue.values()]; s.queue.clear();
+    save(list).catch(e => toast("Positionen nicht gespeichert: " + ((e as Error).message || e), true));
+  };
+  useLayoutEffect(() => { const off = onHide(flush); return () => { off(); flush(); }; }, []);
+  return {
+    get at() { return s.at; }, flush,
+    move(list: Placed[]) {
+      for (const [id, x, y] of list) { const p: Placed = [id, Math.round(x), Math.round(y)]; s.queue.set(id, p); s.at[id] = [p[1], p[2]]; }
+      clearTimeout(s.timer); s.timer = window.setTimeout(flush, 700);
+    },
+    // frisch geladen; noch nicht gespeicherte Züge behalten
+    loaded(at: Positions) { s.at = { ...at }; for (const [id, x, y] of s.queue.values()) s.at[id] = [x, y]; },
+  };
+}
+
+// Vollbild: Der Kartenbereich füllt das Fenster, dazu der Vollbildmodus des Browsers, wo er möglich ist (am iPhone nicht).
+// Beenden: Knopf, Esc oder Browser-Vollbild verlassen.
+function useFullscreen(): [boolean, (on: boolean) => void] {
+  const [full, setFull] = useState(false);
+  const flip = (on: boolean) => {
+    setFull(on);
+    try { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
+  };
+  useLayoutEffect(() => {
+    if (!full) return;
+    let seen = !!document.fullscreenElement;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") flip(false); };
+    const onChange = () => { if (seen && !document.fullscreenElement) setFull(false); seen = !!document.fullscreenElement; };
+    document.addEventListener("keydown", onKey); document.addEventListener("fullscreenchange", onChange); document.body.classList.add("map-lock");
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onChange); document.body.classList.remove("map-lock"); };
+  }, [full]);
+  useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, []);
+  return [full, flip];
+}
+
+function Canvas({ start }: { start: (box: HTMLElement) => () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => start(box.current!), []);
+  return <div class="map-canvas" ref={box} />;
+}
+
+// Detailfeld. Am Handy ist es ein Blatt am unteren Rand: am Griff nach unten wischen (oder tippen) klappt es auf einen schmalen Streifen,
+// nach oben wischen holt es zurück. Auswahl und Hervorhebung bleiben dabei; eine neue Auswahl (anderer key) öffnet es wieder ganz.
+function Panel({ open, onClose, children }: { open: boolean; onClose: () => void; children: ComponentChildren }) {
+  const panel = useRef<HTMLElement>(null), drag = useRef<{ y: number | null; moved: boolean }>({ y: null, moved: false }).current, [min, setMin] = useState(false);
+  const size = (small: boolean) => { setMin(small); if (!small && panel.current) panel.current.scrollTop = 0; };
+  const end = () => { drag.y = null; };
+  return <aside class={"map-panel no-swipe" + (open ? " sheet-open" : "") + (open && min ? " sheet-min" : "")} ref={panel}>
+    {open && <button class="sheet-grip" type="button" aria-label="Eintrag minimieren oder wieder öffnen" aria-expanded={!min}
+      onPointerDown={e => { drag.y = e.clientY; drag.moved = false; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }}
+      onPointerMove={e => { if (drag.y == null) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 24) { drag.moved = true; size(dy > 0); drag.y = e.clientY; } }}
+      onPointerUp={end} onPointerCancel={end} onClick={() => { if (drag.moved) { drag.moved = false; return; } size(!min); }}><span class="grip-bar" /></button>}
+    {open && <button class="btn small sheet-close" type="button" onClick={onClose}>Schließen</button>}
+    {children}
+  </aside>;
+}
+
+export function MapView({ src }: { src: MapSource }) {
+  const [graph, setGraph] = useState<Graph | null>(null), [problem, setProblem] = useState("");
+  const [mode, setMode] = useState<"view" | "edit">("view"), [sel, setSel] = useState<Selection | null>(null), [editing, setEditing] = useState<{ form: Editing; key: number } | null>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()), [query, setQuery] = useState("");          // query: angewendete Suche, solange die Trefferliste offen ist
+  const [link, setLink] = useState<{ from: string | null } | null>(null);                                          // Verbindungsmodus: zwei Knoten nacheinander antippen
+  const [full, setFull] = useFullscreen(), [symbols, setSymbols] = useState(getStyleId), [tools] = useState(isNarrow);
+  const redraw = useRedraw(), pos = usePositions(src.savePositions), map = useRef<MapGraph | null>(null), alive = useRef(true), search = useRef<HTMLInputElement>(null), typing = useRef(0), forms = useRef(0);
+  const edit = mode === "edit", nodes: Graph["nodes"] = graph?.nodes || new Map(), edges: Graph["edges"] = graph?.edges || new Map();
+  const nodeLabel = (id: string) => nodes.get(id)?.label ?? "?";
+  const find = (q: string) => { const s = q.toLowerCase(); return s ? [...nodes].filter(([, n]) => (n.label || "").toLowerCase().includes(s) || (n.alt || "").toLowerCase().includes(s)).map(([id]) => id) : []; };
+  const hits = useMemo(() => find(query), [graph, query]);
+
+  // ---------- Daten ----------
+  const refresh = async () => {
+    try {
+      const [r] = await Promise.all([src.load(), fontReady()]);
+      if (!alive.current) return;
+      pos.loaded(r.positions); setProblem(""); setGraph(r);
+      setSel(s => s && (s.kind === "node" ? r.nodes.has(s.id) : drawnEdge(r, s.id)) ? s : null);
+    } catch (e) {
+      if (!alive.current) return;
+      const msg = (e as Error)?.message || String(e);
+      if (map.current) toast(msg, true); else setProblem(msg);
+    }
+  };
+  const written = async () => { await refresh(); setEditing(null); };
+  const openForm = (form: Editing) => setEditing({ form, key: ++forms.current });
+
+  // ---------- Auswahl ----------
+  const select = (next: Selection | null) => { setSel(next); setEditing(null); setQuery(""); };
+  const jump = (id: string) => { if (!nodes.has(id)) return; setSel({ kind: "node", id }); setQuery(""); map.current?.focus(id); };
+  const applySearch = () => {
+    const q = (search.current?.value || "").trim(), ids = find(q);
+    clearTimeout(typing.current); setQuery(q); setSel(ids.length === 1 ? { kind: "node", id: ids[0] } : null); map.current?.focusHits(ids);
+  };
+  const pick = (next: Selection | null) => {
+    if (!next) { setSel(null); setQuery(""); return; }               // Tippen ins Leere lässt ein offenes Formular stehen
+    if (!link || !edit || next.kind !== "node") { select(next); return; }
+    if (!link.from) { setLink({ from: next.id }); return; }
+    setLink({ from: null }); if (link.from === next.id) return;     // derselbe Knoten nochmal: abgebrochen
+    setSel(null); setQuery(""); openForm({ kind: "edge", edge: { from: link.from, to: next.id } });
+  };
+  const now = { pick, refresh, editing, jump, applySearch, nodes }, live = useRef(now); live.current = now;
+
+  // Start: Daten und Positionen zuerst laden, dann zeichnen
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let off = () => {};
+    refresh().then(() => { if (!alive.current) return; setLoaded(true); off = src.watch(() => { if (!live.current.editing) live.current.refresh(); }); });
+    return () => { alive.current = false; clearTimeout(typing.current); off(); };
+  }, []);
+  useEffect(() => { if (loaded && src.focus) live.current.jump(src.focus); }, [loaded]);
+  const start = (box: HTMLElement) => {
+    const m = createGraph(box, graph!, pos.at, { onPick: s => live.current.pick(s), onMoved: pos.move }); map.current = m;
+    return () => { map.current = null; m.destroy(); };
+  };
+
+  // ---------- Diagramm nachführen ----------
+  const free = edit || !!src.freeLayout, lasting = useRef(full);
+  useLayoutEffect(() => { if (graph) map.current?.update(graph, pos.at); }, [graph]);
+  useLayoutEffect(() => { map.current?.movable(free); }, [graph, free]);
+  useLayoutEffect(() => { map.current?.hide(id => { const n = nodes.get(id); return !!n && (hidden.has("t:" + normType(n.type)) || (!!n.cat && hidden.has("c:" + n.cat))); }); }, [graph, hidden]);
+  useLayoutEffect(() => { map.current?.show(sel, sel ? [] : hits); }, [graph, sel, hits]);
+  useLayoutEffect(() => { map.current?.linking(!!link, link?.from ?? null); }, [graph, link]);
+  useEffect(() => { const paint = () => { map.current?.restyle(); redraw(); }; themeListeners.add(paint); return () => { themeListeners.delete(paint); }; }, []);
+  useEffect(() => { if (lasting.current === full) return; lasting.current = full; const t = setTimeout(() => map.current?.refit(), 80); return () => clearTimeout(t); }, [full]);
+
+  // ---------- Werkzeuge ----------
+  const chooseMode = (next: "view" | "edit") => { if (next === mode) return; setMode(next); if (next === "view") { setEditing(null); setLink(null); pos.flush(); } };
+  const chooseSymbols = (id: string) => { setStyleId(id); setSymbols(id); map.current?.restyle(); };
+  const preset = (p: NonNullable<MapSource["presetLayouts"]>[number]) => {
+    if (!map.current) return;
+    const rest = map.current.applyPreset(p.positions, nodes);
+    toast("„" + p.label + "“ angewendet" + (rest ? " (" + rest + " Knoten ohne Eintrag neben ihre Nachbarn gesetzt)." : "."));
+  };
+  const layoutTools = <>
+    {free && <button class="btn" type="button" onClick={() => map.current?.relayout(true)}>Neu anordnen</button>}
+    {free && src.presetLayouts?.map(p => <button key={p.label} class="btn" type="button" title={p.title} onClick={() => preset(p)}>{p.label}</button>)}
+    <label class="symstyle">{"Symbolstil "}<select id="map-symstyle" aria-label="Symbolstil" value={symbols} onChange={e => chooseSymbols(e.currentTarget.value)}>{STYLE_IDS.map(id => <option key={id} value={id}>{STYLES[id].name}</option>)}</select></label>
+    <ExportMenu graph={graph} name={src.exportName} image={() => map.current && mapPng(map.current.cy)} />
+  </>;
+  const status = link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen.")
+    : nodes.size ? nodes.size + " Knoten · " + edges.size + " Verbindungen" : "";
+  const message = problem && !map.current ? problem : !graph ? "Karte wird geladen …" : !nodes.size ? "Die Karte ist leer. Oben auf „Bearbeitung“ umschalten und „Person/Ort hinzufügen“ wählen." : "";
+
+  // ---------- Filter und Liste ----------
+  const list = [...nodes.values()], types = [...new Set(list.map(n => normType(n.type)))].sort((a, b) => a.localeCompare(b, "de")), cats = [...new Set(list.flatMap(n => n.cat || []))];
+  const chip = (key: string, label: ComponentChildren) => <button key={key} type="button" class="chip" aria-pressed={!hidden.has(key)} onClick={() => { const next = new Set(hidden); if (!next.delete(key)) next.add(key); setHidden(next); }}>{label}</button>;
+  // Alle Knoten als Liste: Weg für Tastatur und Screenreader, die die gezeichnete Karte nicht bedienen können
+  const nodeList = useMemo(() => <details class="node-list"><summary style="cursor:pointer">{"Alle Knoten als Liste (" + nodes.size + ")"}</summary>
+    <div class="list" style="margin-top:8px;max-height:320px;overflow:auto">{[...nodes].sort((a, b) => String(a[1].label || "").localeCompare(String(b[1].label || ""), "de"))
+      .map(([id, n]) => <button key={id} type="button" data-node={id} onClick={() => live.current.jump(id)}><span>{n.label || "?"}</span><span class="muted">{typeName(n.type)}</span></button>)}</div></details>, [graph]);
+
+  // ---------- Detailfeld ----------
+  const body = (id: string, n: MapNode, titled: boolean) => <NodeBody src={src} id={id} n={n} graph={graph!} titled={titled} edit={edit}
+    onOpen={other => { setSel({ kind: "node", id: other }); setQuery(""); }} onEdit={() => openForm({ kind: "node", id, node: n })} onDelete={async () => { await src.deleteNode(id); setSel(null); await written(); }} />;
+  const details = () => {
+    const f = editing?.form;
+    if (f?.kind === "node") return <NodeForm key={editing!.key} src={src} graph={graph || { nodes, edges }} id={f.id} node={f.node} close={() => setEditing(null)}
+      preview={look => { const n = f.id && live.current.nodes.get(f.id); if (n) map.current?.preview(f.id!, look || { type: normType(n.type), sect: normSect(n.sect) }); }}
+      onSave={async b => { if (f.id) await src.updateNode(f.id, b); else { const id = await src.addNode(b); if (id) setSel({ kind: "node", id }); } await written(); }} />;
+    if (f?.kind === "edge") return <EdgeForm key={editing!.key} graph={graph || { nodes, edges }} id={f.id} edge={f.edge} close={() => setEditing(null)}
+      onSave={async b => { if (f.id) await src.updateEdge(f.id, b); else await src.addEdge(b); await written(); }} />;
+    // Trefferliste: mehrere Treffer zugeklappt, genau ein Treffer aufgeklappt (dann hat die Suche schon hingezoomt)
+    if (query) return <div class="stack" key={query}><span class="eyebrow" role="status">{hits.length ? hits.length + " Treffer" : "Keine Treffer"}</span>
+      {hits.map(id => <details key={id} class="panel hit" open={hits.length === 1} onToggle={e => { if (e.currentTarget.open && hits.length > 1) map.current?.focus(id); }}>
+        <summary style="cursor:pointer"><strong>{nodeLabel(id)}</strong>{" "}<span class="muted">{typeName(nodes.get(id)!.type)}</span></summary>
+        <div class="stack" style="margin-top:8px">{body(id, nodes.get(id)!, false)}</div></details>)}</div>;
+    if (!sel) return <div class="panel"><p class="muted expl">Knoten oder Verbindung antippen, um Details zu sehen. Die Suche zeigt alle Treffer als Liste.</p></div>;
+    if (sel.kind === "node") { const n = nodes.get(sel.id); return n && <div class="panel stack" key={sel.id}>{body(sel.id, n, true)}</div>; }
+    const e = edges.get(sel.id), id = sel.id;
+    return e && <Fold key={id} class="panel stack" before={<span class="eyebrow fold-keep">Verbindung</span>} title={nodeLabel(e.from) + (e.direction === "undirected" ? " — " : e.direction === "mutual" ? " ↔ " : " → ") + nodeLabel(e.to)}>
+      {e.label && <p>{e.label}</p>}{e.description && <div class="pre muted">{e.description}</div>}
+      <div class="row">{edit && <><button class="btn small" type="button" onClick={() => openForm({ kind: "edge", id, edge: e })}>Bearbeiten</button>
+        <ConfirmButton label={src.deleteLabel || "Löschen"} onYes={async () => { await src.deleteEdge(id); setSel(null); await written(); }} /></>}{src.edgeExtras?.(e, nodes)}</div></Fold>;
+  };
+  const legend = <Legend key={full ? "full" : "page"} float={full} />;
+
+  return <>
+    <div class="row" style="margin-bottom:10px">
+      <Toggle label="Modus" value={mode} options={[["view", "Ansicht"], ["edit", "Bearbeitung"]]} onPick={chooseMode} />
+      {edit && <button class="btn primary" type="button" onClick={() => openForm({ kind: "node" })}>Person/Ort hinzufügen</button>}
+      {edit && <button class="btn" type="button" onClick={() => openForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })}>Verbindung hinzufügen</button>}
+      {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={() => setLink(link ? null : { from: null })}>Verbinden</button>}
+      {tools ? <details class="map-more" style="flex:1 1 100%"><summary class="btn">Werkzeuge</summary><div class="row" style="margin-top:8px">{layoutTools}</div></details> : layoutTools}
+      <span class="muted" style="font-size:.86rem">{status}</span>
+    </div>
+    {!full && legend}
+    <div class={"map-grid" + (full ? " map-full" : "")}>
+      <div style="min-width:0">
+        <div class="map-tools">
+          <input type="search" id="map-search" placeholder="Name suchen …" aria-label="Name suchen" ref={search}
+            onInput={() => { clearTimeout(typing.current); typing.current = window.setTimeout(() => live.current.applySearch(), 300); }} onKeyDown={e => { if (e.key === "Enter") applySearch(); }} />
+          <div class="chips">{types.map(t => chip("t:" + t, <><Glyph type={glyphKey(t)} />{typeName(t)}</>))}{cats.map(c => chip("c:" + c, c))}</div>
+          <button class="btn small full-btn" type="button" aria-pressed={full} onClick={() => setFull(!full)}>{full ? "Vollbild beenden" : "Vollbild"}</button>
+        </div>
+        {message ? <div key="text" class="map-canvas"><div class="state">{message}</div></div> : <Canvas key="graph" start={start} />}
+        {nodeList}{full && legend}
+      </div>
+      <Panel key={editing ? "form" + editing.key : JSON.stringify([sel, !!query])} open={!!(editing || sel || query)} onClose={() => select(null)}>{details()}</Panel>
+    </div>
+  </>;
+}
+
+// Inhalt eines Knotens: für die Einzelansicht (mit Titel) und für die Trefferliste (Titel steht in der Kopfzeile des Eintrags)
+interface NodeBodyProps { src: MapSource; id: string; n: MapNode; graph: Graph; titled: boolean; edit: boolean; onOpen: (id: string) => void; onEdit: () => void; onDelete: () => Promise<void> }
+function NodeBody({ src, id, n, graph, titled, edit, onOpen, onEdit, onDelete }: NodeBodyProps) {
+  const conn = [...graph.edges.entries()].filter(([, e]) => e.from === id || e.to === id), rows = [...src.metaRows(n), ...(n.tags?.length ? [["Tags", n.tags.join(", ")]] : [])];
+  const kind = <span class="eyebrow">{typeName(n.type)}</span>;
+  return <>
+    {titled ? <div>{kind}<h3>{n.label}</h3></div> : kind}
+    {rows.length > 0 && <dl class="kv">{rows.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>}
+    {n.description && <div class="pre" style="font-size:.94rem">{n.description}</div>}
+    {conn.length > 0 && <div><h4 class="eyebrow" style="margin:0 0 6px">{"Verbindungen (" + conn.length + ")"}</h4><div class="conn">{conn.map(([key, e]) => {
+      const other = e.from === id ? e.to : e.from;
+      return <div class="c" key={key}>{(e.direction === "undirected" ? "—" : e.direction === "mutual" ? "↔" : e.from === id ? "→" : "←") + " "}
+        <button class="linkbtn" type="button" onClick={() => onOpen(other)}>{graph.nodes.get(other)?.label ?? "?"}</button>
+        {e.label && <div class="muted">{e.label}</div>}{e.description && <div class="pre muted" style="font-size:.88rem;margin-top:2px">{e.description}</div>}</div>;
+    })}</div></div>}
+    <div class="row">{edit && (!src.canEditNode || src.canEditNode(n)) && <button class="btn small" type="button" onClick={onEdit}>Bearbeiten</button>}
+      {edit && (!src.canDeleteNode || src.canDeleteNode(n) ? <ConfirmButton label={src.deleteLabel || "Löschen"} onYes={onDelete} /> : <span class="muted" style="font-size:.86rem" data-nodelete="1">{src.noDeleteText}</span>)}
+      {src.nodeExtras?.(n, id, edit)}</div>
+  </>;
+}
