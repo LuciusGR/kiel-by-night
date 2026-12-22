@@ -1,11 +1,12 @@
 # Kiel by Night · Veröffentlicht den Ordner web/ auf GitHub Pages
 # Einmalig: Settings → Pages → Source: "GitHub Actions"
+# Seit 1.83.0: veröffentlicht nur, wenn der Gesamtlauf (tests.yml) auf dem Stand von main grün ist.
 name: Deploy Pages
 
 on:
   push:
     branches: [main]
-    paths: ["web/**", "tools/stamp-version.mjs", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tools/stamp-version.mjs", ".github/workflows/pages.yml", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   deploy:
+    needs: tests
     runs-on: ubuntu-latest
     environment:
       name: github-pages

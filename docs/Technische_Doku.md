@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.82.9 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.83.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -407,6 +407,8 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 | Migrationen und RLS gegen echtes Postgres | `tests/run_tests.sh` (PostgreSQL 16 mit Nachbau von auth/storage, `tests/mock_supabase.sql`) | Rechte aller Rollen |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
 
+**Merge-Tor in GitHub (seit 1.83.0):** Workflow `.github/workflows/tests.yml` (Job „Tests“) führt `npm test` bei jedem Pull Request gegen `main` aus. `pages.yml` ruft ihn vor der Veröffentlichung auf (`needs: tests`), rote Tests veröffentlichen also nichts. Das Ruleset „main schützen“ (Settings → Rules → Rulesets) verlangt die Prüfung „Tests“ und einen Pull Request, aber keine Freigabe durch eine zweite Person; so kann Claude grüne PRs selbst mergen. Ein roter Test blockiert den Merge-Knopf. Kosten: keine (öffentliches Repo).
+
 Aufruf und Voraussetzungen stehen in `tests/uat/README.md`. Fallzahlen stehen hier bewusst nicht, sie veralten; die Ausgabe des Laufs und das CHANGELOG nennen sie.
 
 ## 11. Bekannte Einschränkungen
@@ -430,6 +432,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **22.12.2026 (Version 1.83.0):** Merge-Tor in GitHub: `tests.yml`, `pages.yml` mit `needs: tests`, Ruleset für `main` (Abschnitt 10).
 - **21.12.2026 (Version 1.77.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U391.
 - **21.12.2026 (Version 1.74.0):** Wiki: in `views/wiki.js` Kacheln (`.wiki-tile`, `data-fold-default="narrow"`) nur mit Board; `board_fold.js` klappt sie bei Breite ≤ 1000 px standardmäßig zu, solange kein Zustand in `kbn-fold` liegt (ausgeklappt wird als 0 gespeichert). Test U389.
 - **21.12.2026 (Version 1.73.0):** Karte: `sheetGrip()`/`setSheetMin()` in `map.js` (Pointer-Ereignisse am Griff, Schwelle 24 px, Klick schaltet um), Klasse `sheet-min` und `.sheet-grip` in `theme.css` (nur bis 900 px).
