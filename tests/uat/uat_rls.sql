@@ -597,6 +597,18 @@ begin
   perform pg_temp.q('R611', 'Suche: höchstens per_group Treffer je Gruppe', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=1');
   perform pg_temp.q('R612', 'Suche: Wortstamm findet Mehrzahl (Haus findet Häuser)', p1, 'authenticated', $x$select count(*) from public.search_all('Haus Hafen') where title = 'Suchtest Offen'$x$, 'n=1');
   perform pg_temp.q('R613', 'Suche: Gesamtzahl je Gruppe wird mitgeliefert', st, 'authenticated', $x$select max(total) from public.search_all('Suchtest', 1) where grp = 'Szenen'$x$, 'n=2');
+  -- Suche nach ST-Karten-Figuren (1.88.0): nur Storyteller, Archivierte nie, Umlaut-Faltung, Spielerkarte für alle Mitglieder
+  insert into public.st_figures(id, name, label, clan, notes) values ('uat-s1', 'Suchtest Müller', 'Müllerchen', 'Ventrue', 'Hafenmeisterin'), ('uat-s2', 'Suchtest Archiv', '', '', '');
+  update public.st_figures set archived_at = now() where id = 'uat-s2';
+  insert into public.player_map_nodes(label, description) values ('Suchtest Knoten', 'Spielerwissen');
+  perform pg_temp.q('R614', 'Suche: ST findet ST-Figur', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Müller') where grp = 'ST-Karte'$x$, 'n=1');
+  perform pg_temp.q('R615', 'Suche: ST findet ST-Figur über Teilnamen und Notiz', st, 'authenticated', $x$select count(*) from public.search_all('Hafenmeister') where grp = 'ST-Karte'$x$, 'n=1');
+  perform pg_temp.q('R616', 'Suche: ST findet ST-Figur mit ue statt ü', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Mueller') where grp = 'ST-Karte'$x$, 'n=1');
+  perform pg_temp.q('R617', 'Suche: archivierte ST-Figur wird nicht gefunden', st, 'authenticated', $x$select count(*) from public.search_all('Suchtest Archiv') where grp = 'ST-Karte'$x$, 'n=0');
+  perform pg_temp.q('R618', 'Suche: Spieler findet keine ST-Figur (Name)', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Müller')$x$, 'n=0');
+  perform pg_temp.q('R619', 'Suche: Spieler findet keine ST-Figur (Notiz)', p1, 'authenticated', $x$select count(*) from public.search_all('Hafenmeisterin') where grp = 'ST-Karte'$x$, 'n=0');
+  perform pg_temp.q('R620', 'Suche: Spieler findet Knoten der Spielerkarte', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Knoten') where grp = 'Spielerkarte'$x$, 'n=1');
+  perform pg_temp.q('R621', 'Suche: Spielerkarte zeigt dem Spieler keine ST-Figuren der Gruppe ST-Karte', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest') where grp = 'ST-Karte'$x$, 'n=0');
 
   -- Push (1.68.0)
   perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');

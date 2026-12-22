@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 22.12.2026 · gilt für Website-Version 1.87.0
+Stand: 22.12.2026 · gilt für Website-Version 1.88.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -37,7 +37,7 @@ Die **Chroniken** erreichst du über den Knopf „Chroniken“ oben in den Sessi
 
 ## 2a. Suche
 
-Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klappt das Suchfeld aus, Begriff eingeben und Enter, Esc klappt es ein) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Die Suche versteht Wortanfänge und Beugung („Haus“ findet auch „Häuser“, „Hafen“ findet „Hafenamt“). Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Der Storyteller findet zusätzlich Szenenkarten und die privaten Notizen der Spieler.
+Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klappt das Suchfeld aus, Begriff eingeben und Enter, Esc klappt es ein) öffnet die Suche. Sie durchsucht alles auf einmal: Charaktere, Sessions und Zusammenfassungen, Session-Notizen, Wiki, Dokumente, die Spielerkarte und deine privaten Notizen. Ab zwei Zeichen erscheinen die Treffer nach Bereich sortiert, mit einem Ausschnitt und hervorgehobenem Suchwort. Mehrere Wörter müssen alle vorkommen. Die Suche versteht Wortanfänge und Beugung („Haus“ findet auch „Häuser“, „Hafen“ findet „Hafenamt“). Ein Klick auf den Titel springt zum Eintrag, die Zurück-Taste bringt dich zur Trefferliste zurück. Du findest nur, was du auch sehen darfst. Auch „ae“, „oe“, „ue“ und „ss“ finden Umlaute und ß („Mueller“ findet „Müller“). Der Storyteller findet zusätzlich Szenenkarten, die Figuren der ST-Karte und die privaten Notizen der Spieler; Spieler bekommen die ST-Karte nie zu sehen, auch nicht in der Suche.
 
 ## 2b. App und Benachrichtigungen (seit 1.68.0)
 

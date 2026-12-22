@@ -161,7 +161,9 @@ await T("I11", "ST-Karte: Spieler, Konto ohne Profil und Anonyme lesen und schre
     const u = await c.from("st_figures").update({ name: "Unbefugt" }).eq("id", "it-a").select(); ok(u.error || u.data.length === 0, who + " durfte ändern");
     for (const [f, p] of [["st_sync_export", {}], ["st_sync_apply", { p: { format: SYNC } }]]) { const r = await c.rpc(f, p); ok(r.error, `${who} durfte ${f} aufrufen`); }
     const s = await c.rpc("search_all", { q: "Geheimnis" }); ok(!JSON.stringify(s.data || "").includes("Geheimnis A"), who + " findet ST-Notizen in der Suche");
+    const s2 = await c.rpc("search_all", { q: "Testfigur" }); ok(!JSON.stringify(s2.data || "").includes("Testfigur"), who + " findet ST-Figuren in der Suche");
   }
+  const sts = await (await login("st")).rpc("search_all", { q: "Testfigur A" }); ok(!sts.error && (sts.data || []).some(r => r.grp === "ST-Karte" && r.ref === "it-a"), "ST findet ST-Figur in der Suche: " + JSON.stringify(sts.error || sts.data));
   const chk = await (await login("st")).from("st_figures").select("name").eq("id", "it-a").single(); eq(chk.data.name, "Testfigur A", "Figur nach den Versuchen");
 });
 await T("I12", "ST-Karte: Änderungen lösen bei einer Spielerin keine Live-Meldung aus", async () => {
