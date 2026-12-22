@@ -2767,6 +2767,21 @@ T("U435", "Board", "1.96.2: Lange erfundene Texte (mit und ohne Leerzeichen) ver
   }
   return last;
 });
+T("U436", "Board", "1.98.0: Kacheln klappen mit Bewegung auf und zu, Zustand sofort, Geist verschwindet, ohne Bewegung keine Animation", async () => {
+  const init = 'localStorage.setItem("kbn-board","1")';
+  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, scheme: "dark", init, motion: true });
+  const cot = p.locator("[data-tile=cot]"); await cot.waitFor();
+  const probe = () => cot.evaluate(el => ({ ghost: !!el.querySelector(".fold-ghost"), anims: el.getAnimations().length, overflow: el.style.overflow }));
+  await cot.locator(".fold-btn").click();
+  assert.equal(await cot.getAttribute("data-folded"), "1", "Zustand sofort");
+  const mid = await probe(); assert.ok(mid.anims > 0 && mid.ghost && mid.overflow === "hidden", "Zuklappen läuft animiert mit Geist: " + JSON.stringify(mid));
+  await p.waitForTimeout(500); const end = await probe(); assert.deepEqual([end.ghost, end.anims, end.overflow], [false, 0, ""], "danach aufgeräumt");
+  await cot.locator(".fold-btn").click(); assert.equal(await cot.getAttribute("data-folded"), "0");
+  assert.ok((await probe()).anims > 0, "Aufklappen animiert"); await cot.locator(".fold-btn").click(); await cot.locator(".fold-btn").click(); await p.waitForTimeout(500);
+  assert.deepEqual(await probe().then(r => [r.ghost, r.anims, r.overflow]), [false, 0, ""], "schnelles Mehrfachklicken räumt auf"); assert.equal(await cot.locator(".pc").first().isVisible(), true);
+  await p.emulateMedia({ reducedMotion: "reduce" }); await cot.locator(".fold-btn").click(); assert.deepEqual(await probe().then(r => [r.ghost, r.anims]), [false, 0], "mit reduzierter Bewegung keine Animation");
+  await p.close();
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

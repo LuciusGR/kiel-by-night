@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.98.0 – 22.12.2026
+- **Bewegung in der Oberfläche.** Einklappbare Kacheln und Panels (`Fold`) fahren beim Öffnen und Schließen weich auf und zu (Höhe samt Innenabstand, Inhalt blendet ein; beim Zuklappen steht kurz ein Abbild der Inhalte im Kasten). Aufklapper (`details`) bewegen den Inhalt, wo der Browser `::details-content` und `interpolate-size` kann; sonst bleibt nur der Pfeil animiert. Pfeile drehen sich.
+- **Knöpfe:** Farben, Rahmen und Schatten laufen weich; Drücken senkt Knöpfe, Chips, Umschalter und Pillen leicht ein. Mehr-Menü am Handy, Export-Menü und Dialoge (samt Hintergrund) blenden ein.
+- Alles nur ohne „Bewegung reduzieren“ am Gerät; der Zustand ändert sich immer sofort, nur die Darstellung läuft weich. Die Tests laufen mit reduzierter Bewegung, ein eigener Fall prüft die Bewegung.
+- Keine Migration. **Tests:** U436 neu.
+
 ## 1.97.0 – 22.12.2026
 - **Sicherheitsprüfung, erste Härtungen.** Geprüft wurden Tabellenrechte und Richtlinien in der Produktion (nur lesend), Edge Functions, Workflows und Frontend. Rollen-, Besitz- und Sichtbarkeitsregeln hielten stand.
 - **Tabellenrechte:** `anon` und `authenticated` verlieren die nicht benötigten Rechte TRUNCATE, REFERENCES und TRIGGER auf allen Tabellen in `public` (auch als Voreinstellung für neue Tabellen); die Triggerfunktion `wiki_pages_guard_visibility` ist nicht mehr über die Daten-API aufrufbar.

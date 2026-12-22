@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.97.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.98.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -595,3 +595,8 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
 - Skill-Befehle (1.82.7): `.claude/` im Repo enthält den Impeccable-Skill (`/impeccable audit`, `critique`, `polish`, `document` usw.) und fünf Hilfs-Agenten, installiert mit `npx impeccable install --providers=claude --scope=project` (Skill-Version 4.13.16). Erneuern mit demselben Befehl; dabei `.claude/settings.local.json` (Design-Hook) wieder löschen. Der Design-Hook ist bewusst nicht installiert. Die Befehle brauchen `impeccable.style` (in der Cloud-Umgebung freigegeben).
 - **22.12.2026 (Version 1.96.2):** Prüfung der ganzen Oberfläche mit langen erfundenen Texten (Handy, iPad, Desktop, hell/dunkel, ST und Spieler) und mit Impeccable. Lange Titel, Schilder und Wörter ohne Leerzeichen verbreitern keine Seite mehr (Regeln am Ende von `board.css`), Umschalter brechen am Handy um, die Handy-Navigation kürzt keine Beschriftung mehr. Test U435.
+
+## Bewegung (1.98.0)
+- Alles Bewegte steht unter `@media (prefers-reduced-motion:no-preference)` am Ende von `board.css`; Zustände ändern sich sofort, nur die Darstellung läuft weich.
+- `Fold` (`ui.tsx`): `prepare()` merkt Höhe und Innenabstand vor dem Umschalten (beim Zuklappen zusätzlich ein Abbild `.fold-ghost` der Inhalte), `useLayoutEffect` startet danach `el.animate()` von alt nach neu mit `overflow:hidden`. Schnelles Mehrfachklicken bricht die laufende Bewegung ab (`settle`). Ohne `Element.animate` oder bei reduzierter Bewegung entfällt alles.
+- `details`: nur CSS (`::details-content`, `interpolate-size`) unter `@supports`.

@@ -85,17 +85,51 @@ type FoldProps = Omit<DivProps, "title"> & {
   narrow?: boolean;                       // am schmalen Bildschirm eingeklappt, solange nichts gespeichert ist
   tile?: string;                          // Kennung einer Kachel der Übersicht, ersetzt die Überschrift im Schlüssel
 };
+// Weiches Auf- und Zuklappen: Höhe des Kastens (samt Innenabstand) läuft von alt nach neu, die Inhalte blenden ein.
+// Beim Zuklappen steht für die Dauer ein Abbild der Inhalte (Geist) im Kasten, weil die echten Inhalte sofort verschwinden.
+// Bei prefers-reduced-motion oder ohne Web Animations entfällt alles; der Zustand selbst ändert sich immer sofort.
+const FOLD_MS = 220, FOLD_EASE = "cubic-bezier(.2,.7,.2,1)";
+const boxNow = (el: HTMLElement) => { const c = getComputedStyle(el); return { height: c.height, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom }; };
+const foldKids = (el: HTMLElement) => [...el.children].filter((k): k is HTMLElement => k instanceof HTMLElement && !k.classList.contains("fold-keep") && !k.classList.contains("fold-ghost"));
+const motionOk = (el: HTMLElement) => typeof el.animate === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+type FoldRun = { from: ReturnType<typeof boxNow>; ghost?: HTMLElement; anim?: Animation };
 export function Fold({ title, name, as = "div", level = 3, headClass, headStyle, before, narrow, tile, class: cls = "panel", children, ...rest }: FoldProps) {
   const label = (name ?? String(title)).trim(), H = `h${level}` as const, Tag = as as "div";
   const key = useMemo(() => ((location.hash.split("/")[0] || "#start").slice(1) || "start") + "|" + (tile || label.slice(0, 60)), []);
   const [folded, setFolded] = useState(() => { const st = foldState()[key]; return st === undefined ? !!narrow && matchMedia("(max-width:1000px)").matches : !!st; });
+  const box = useRef<HTMLElement>(null), run = useRef<FoldRun | null>(null);
+  const settle = () => { const r = run.current; if (!r) return; r.anim?.cancel(); r.ghost?.remove(); const el = box.current; if (el) { el.style.overflow = ""; el.style.position = ""; } run.current = null; };
+  useLayoutEffect(() => {
+    const el = box.current, r = run.current; if (!el || !r || r.anim) return;
+    const to = boxNow(el); if (to.height === r.from.height && to.paddingTop === r.from.paddingTop) return settle();
+    const prevOverflow = el.style.overflow; el.style.overflow = "hidden";
+    r.anim = el.animate([r.from, to], { duration: FOLD_MS, easing: FOLD_EASE });
+    if (r.ghost) r.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_MS * .7, easing: "ease-out", fill: "forwards" });
+    else foldKids(el).forEach(k => k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FOLD_MS, easing: "ease-out" }));
+    const done = () => { if (run.current === r) { r.ghost?.remove(); el.style.overflow = prevOverflow; el.style.position = ""; run.current = null; } };
+    r.anim.onfinish = done; r.anim.oncancel = done;
+  }, [folded]);
+  useEffect(() => settle, []);
+  const prepare = () => {
+    settle(); const el = box.current; if (!el || !motionOk(el)) return;
+    const r: FoldRun = { from: boxNow(el) }; run.current = r;
+    const kids = foldKids(el); if (folded || !kids.length) return;
+    // zuklappen: Abbild der Inhalte an derselben Stelle
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    const er = el.getBoundingClientRect(), first = kids[0].getBoundingClientRect(), last = kids[kids.length - 1].getBoundingClientRect();
+    const g = document.createElement("div"); g.className = "fold-keep fold-ghost"; g.setAttribute("aria-hidden", "true"); g.inert = true;
+    Object.assign(g.style, { position: "absolute", pointerEvents: "none", top: first.top - er.top - el.clientTop + "px", left: first.left - er.left - el.clientLeft + "px", width: first.width + "px", height: last.bottom - first.top + "px", overflow: "hidden" });
+    kids.forEach(k => { const c = k.cloneNode(true) as HTMLElement; c.removeAttribute("id"); g.append(c); });
+    el.append(g); r.ghost = g;
+  };
   const flip = (ev: MouseEvent) => {
     const t = ev.target as Element;
     if (t.closest("a,input,select,textarea,label") || (t.closest("button") && !t.closest(".fold-btn"))) return; // Knöpfe und Links in der Überschrift behalten ihre Wirkung
+    prepare();
     const o = foldState(); if (!folded) o[key] = 1; else if (narrow) o[key] = 0; else delete o[key];
     store(FOLD, JSON.stringify(o)); setFolded(!folded);
   };
-  return <Tag {...rest} class={cls + (folded ? " folded" : "")} data-tile={tile} data-fold-default={narrow ? "narrow" : undefined} data-folded={folded ? "1" : "0"}>
+  return <Tag {...rest} ref={box as never} class={cls + (folded ? " folded" : "")} data-tile={tile} data-fold-default={narrow ? "narrow" : undefined} data-folded={folded ? "1" : "0"}>
     {before}
     <H class={(headClass ? headClass + " " : "") + "fold-keep fold-head"} style={headStyle} onClick={flip}>{title}
       <button type="button" class="fold-btn" aria-expanded={!folded} aria-label={(folded ? "Ausklappen: " : "Einklappen: ") + label} /></H>

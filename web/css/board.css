@@ -480,3 +480,37 @@ main .toggle button{flex:1 1 auto;min-width:0}
   main .toggle button{padding-inline:8px;letter-spacing:.06em}
 }
 main .row>.btn,main .row>.field{min-width:0;max-width:100%}
+/* ---------- 1.98.0: Bewegung – Knöpfe, Reiter, Aufklapper, Dialoge. Alles nur ohne prefers-reduced-motion:reduce; Zustandswechsel bleiben sofort, nur die Darstellung läuft weich ---------- */
+@media (prefers-reduced-motion:no-preference){
+  /* Knöpfe: Farben laufen weich, beim Drücken sinkt der Knopf ein */
+  .btn,.hbtn,.chip,.chips button,.toggle button,.dots button,.boxes button,.list button,.linkbtn,.wlink,.fold-btn,.more-sheet button,.sheet-nav button,.sheet-nav a,nav.tabs button,.who-toggle{
+    transition: color .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease,filter .15s ease,transform .12s ease;
+  }
+  .btn:not(:disabled):active,.hbtn:active,.chip:active,.chips button:active,.toggle button:active,.sheet-nav button:active,.sheet-nav a:active,.who-toggle:active{transform:scale(.95)}
+  .dots button:active,.boxes button:active{transform:scale(.85)}
+  .list button:active,.more-sheet button:active{transform:scale(.99)}
+  .fold-btn:active{transform:scale(.88)}
+  .btn.primary:not(:disabled):hover{box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  nav.tabs button{transition-property:color,border-color,background-color,transform}
+  /* Pfeile an Kacheln und Aufklappern drehen sich */
+  .fold-btn::before{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
+  main details>summary:not(.btn)::after{transition:transform .22s cubic-bezier(.2,.7,.2,1),border-color .15s ease}
+  main details>summary:not(.btn){transition:margin-bottom .22s cubic-bezier(.2,.7,.2,1)}
+  /* Mehr-Menü am Handy und Toasts gleiten ein */
+  .more-sheet:not([hidden]){animation:sheet-rise .2s cubic-bezier(.2,.7,.2,1)}
+  @keyframes sheet-rise{from{opacity:0;transform:translateY(12px)}}
+  .export-menu[open]>:not(summary){animation:menu-drop .18s ease-out}
+  @keyframes menu-drop{from{opacity:0;transform:translateY(-4px)}}
+  /* Dialog: Einblenden von Kasten und Hintergrund (Schließen entfällt, der Dialog wird aus dem Baum genommen) */
+  dialog[open]{animation:dialog-in .2s cubic-bezier(.2,.7,.2,1)}
+  dialog[open]::backdrop{animation:backdrop-in .2s ease-out}
+  @keyframes dialog-in{from{opacity:0;transform:translateY(10px) scale(.97)}}
+  @keyframes backdrop-in{from{opacity:0}}
+  /* Aufklapper (details): Inhalt fährt auf und zu, wo der Browser es kann (Chrome ab 131, Safari und Firefox sonst ohne Bewegung des Inhalts) */
+  @supports (interpolate-size:allow-keywords) and selector(::details-content){
+    main details{interpolate-size:allow-keywords}
+    main details::details-content{block-size:0;overflow:hidden;opacity:0;transition:block-size .22s cubic-bezier(.2,.7,.2,1),opacity .18s ease,content-visibility .22s allow-discrete}
+    main details[open]::details-content{block-size:auto;opacity:1}
+  }
+}
+.fold-ghost{pointer-events:none}
