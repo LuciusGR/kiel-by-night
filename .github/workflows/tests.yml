@@ -84,7 +84,7 @@ jobs:
           echo "EXPORT_TOKEN=$token" > /tmp/functions.env; echo "KBN_LOCAL_EXPORT_TOKEN=$token" >> "$GITHUB_ENV"
           nohup supabase functions serve --no-verify-jwt --env-file /tmp/functions.env > /tmp/functions.log 2>&1 &
           for i in $(seq 1 40); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$KBN_LOCAL_URL/functions/v1/brain-proxy" -H "apikey: $KBN_LOCAL_ANON_KEY" -H 'content-type: application/json' -d '{}' || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$KBN_LOCAL_URL/functions/v1/brain-apply" -H "apikey: $KBN_LOCAL_ANON_KEY" -H 'content-type: application/json' -d '{}' || true)
             if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "503" ]; then echo "Functions bereit (HTTP $code)"; echo "KBN_LOCAL_FUNCTIONS=1" >> "$GITHUB_ENV"; exit 0; fi
             sleep 3
           done

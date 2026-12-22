@@ -1,33 +1,22 @@
-// Kiel by Night · Storyteller-Bereich: ST-Karte aus Notion (über Edge Function notion-proxy) + private Spielernotizen
-import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, ask } from "../lib.js";
+// Kiel by Night · Storyteller-Bereich: ST-Karte (views/stmap.js), private Spielernotizen, Gruppe mit Konten und Sicherung
+import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, ask } from "../lib.js";
 import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.js";
 import { normSheet, visibilityToggle, ownerSelect } from "./characters.js";
 import { richText } from "../wikilinks.js";
 import { stTabs } from "./sttabs.js";
 import { download, stamp } from "../export.js";
-import { MapView, normType, normSect, SEKTEN } from "./map.js";
-import { savePositions, loadPositions } from "./playermap.js";
-import { sceneMentions } from "./scenes.js";
-import { docLinksBox } from "./doclinks.js";
-import { ST_CLUSTER_LAYOUT } from "./stlayout.js";
-import { splitPipes, brToNl, npcValues, npcBefore, diffProps, relValues, relDiff, overlay, WESEN, STATUS, KATEGORIE, CLANS } from "../mapchanges_logic.js";
-import { changesPanel, loadChanges, queueCreate, replaceCreate, queueUpdate, queueDelete, discard } from "./mapchanges.js";
+import { stMap } from "./stmap.js";
 
 registerView("st", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
   const tab = (S.arg && S.arg.tab) || "map";
   const tg = stTabs(tab);
   const body = h("div", {});
-  const sub = { map: "Nur für dich sichtbar. Die Karte liest aus dem Brain (NPCs, Beziehungen); „Aus dem Brain neu laden“ holt den aktuellen Stand.", private: "Nur für dich sichtbar: die privaten Notizen der Spieler, zum Lesen, Ändern und Löschen.", group: "Nur für dich sichtbar: Mitglieder, Rollen, Konten und die Sicherung." };
+  const sub = { map: "Nur für dich sichtbar: Figuren und Beziehungen der Chronik. Änderungen speichern sofort und gleichen sich mit dem Brain ab.", private: "Nur für dich sichtbar: die privaten Notizen der Spieler, zum Lesen, Ändern und Löschen.", group: "Nur für dich sichtbar: Mitglieder, Rollen, Konten und die Sicherung." };
   m.append(head("Storyteller", sub[tab] || sub.map, tg), body);
   if (tab === "private") return stPrivate(body);
   if (tab === "group") return stGroup(body);
-  // Karte mit Puffer: Änderungen gehen in die Tabelle st_map_changes und von dort als Stapel nach Notion
-  let api = null, src = null;
-  const panel = changesPanel({ onChange: () => api && api.refresh(), onApplied: async () => { await src.reload(); await api.refresh(); } });
-  src = notionSource(S.arg && S.arg.focus, panel);
-  api = MapView(body, src);
-  body.append(panel.el);
+  stMap(body, S.arg && S.arg.focus);
 });
 
 // Private Notizen aller Spieler: lesen, ändern, löschen (Rechte seit Migration st_admin_v1_1)
@@ -175,7 +164,7 @@ async function stGroup(root) {
           } }, "Profil anlegen")),
         h("p", { class: "muted expl" }, "Profile löschen geht hier bewusst nicht: Mit einem Profil verschwinden alle Notizen und Dokumente der Person."))),
       h("div", { class: "panel stack", "data-admin": "backup", style: "margin-top:14px" }, h("h3", {}, "Sicherung"),
-        h("p", { class: "muted expl" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten, Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren. Zurückspielen geht im Block „Sicherung wiederherstellen“ darunter."),
+        h("p", { class: "muted expl" }, "Lädt alle Inhalte der Seite als eine JSON-Datei herunter: Profile, Bögen, Sessions, Notizen (auch private), Wiki, Karten (auch deine Figuren und Beziehungen), Chroniken, Szenen und die Liste der Dokumente. Die hochgeladenen Dateien selbst sind nicht enthalten. Die Datei enthält alles, was nur du sehen darfst: sicher aufbewahren. Zurückspielen geht im Block „Sicherung wiederherstellen“ darunter."),
         h("div", {}, h("button", { class: "btn", type: "button", onclick: backup }, "Sicherung herunterladen"))));
     root.insertBefore(xpOverview(), root.querySelector('[data-admin="backup"]'));
     root.append(restoreBox());
@@ -207,7 +196,7 @@ function xpOverview() {
 
 // Sicherung: alles, was der ST lesen darf, als eine JSON-Datei. Zurückspielen: restoreBox() (seit 1.65.0)
 const BACKUP_TABLES = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
-  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees"];
+  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees", "st_figures", "st_relations"];
 async function backup() {
   const out = { format: "kbn-backup/1", created_at: new Date().toISOString(), tables: {}, missing: [] };
   for (const t of BACKUP_TABLES) { const { data, error } = await sb.from(t).select("*"); if (error) out.missing.push(t); else out.tables[t] = data; }
@@ -265,197 +254,4 @@ function restoreBox() {
   return h("div", { class: "panel stack", "data-admin": "restore", style: "margin-top:14px" }, h("h3", {}, "Sicherung wiederherstellen"),
     h("p", { class: "muted expl" }, "Wähle eine Sicherungsdatei (Format kbn-backup/1). Zuerst gibt es einen Trockenlauf: Er prüft alles wirklich durch und zeigt, was neu wäre und was überschrieben würde, ändert aber nichts. Erst der Knopf darunter spielt ein. Konten und Rollen (Profile) und hochgeladene Dateien werden nie aus der Datei verändert."),
     h("div", { class: "field" }, h("label", { for: "restore-file" }, "Sicherungsdatei"), file), out);
-}
-
-// ---------- Notion → Graph ----------
-const DIR = { gerichtet: "directed", wechselseitig: "mutual", ungerichtet: "undirected" };
-// Umlaute in Notion-Texten bewusst NICHT korrigieren (splitPipes, brToNl stehen in mapchanges_logic.js)
-
-export function buildGraph(payload) {
-  const nodes = new Map(), byLabel = new Map();
-  for (const r of payload.npcs || []) {
-    if (!r.id) continue;
-    const tags = splitPipes(r.tags);
-    const n = {
-      label: r.name || r.label || "?", alt: r.label || "", type: normType(r.wesen), cat: r.kategorie || "", tags,
-      description: brToNl(r.notes), dead: r.status === "Tot", pc: tags.includes("Player Character"),
-      sect: normSect(r.sekte), raw: r,
-    };
-    nodes.set(r.id, n);
-    if (n.alt) byLabel.set(n.alt.toLowerCase(), r.id);
-    byLabel.set(n.label.toLowerCase(), r.id);
-  }
-  const endpoint = (ids, label) => {
-    const u = (ids || [])[0]; if (u && nodes.has(u)) return u;
-    const l = String(label || "").trim(); if (!l) return null;
-    const k = byLabel.get(l.toLowerCase()); if (k) return k;
-    const pid = "lbl:" + l;
-    if (!nodes.has(pid)) nodes.set(pid, { label: l, type: "Ohne NPC-Eintrag", tags: [], sect: "", description: "Kommt nur als Endpunkt in „Beziehungen“ vor (Ort, Organisation oder fehlender NPC-Eintrag).", raw: null });
-    return pid;
-  };
-  const edges = new Map();
-  for (const r of payload.rels || []) {
-    const from = endpoint(r.vonIds, r.von), to = endpoint(r.nachIds, r.nach);
-    if (!from || !to || from === to) continue;
-    const title = String(r.title || ""); const ci = title.indexOf(": ");
-    edges.set(r.id || ("e" + edges.size), { from, to, label: ci >= 0 ? title.slice(ci + 2) : "", description: brToNl(r.beschreibung), direction: DIR[r.richtung] || "directed" });
-  }
-  return { nodes, edges };
-}
-
-// Wert aus dem Unterschied herausgreifen (nur die geänderten Schlüssel merken)
-const pick = (o, keys) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
-// Zusatzfelder des Formulars (Notion-Eigenschaften, die die Karte nicht selbst zeigt)
-const NODE_FIELDS = [
-  { key: "Status", label: "Status", options: STATUS, get: n => (n.raw || {}).status },
-  { key: "Kategorie", label: "Kategorie", options: KATEGORIE, get: n => (n.raw || {}).kategorie },
-  { key: "Clan", label: "Clan", options: CLANS, get: n => (n.raw || {}).clan },
-  { key: "Generation/Rang", label: "Generation / Rang", get: n => (n.raw || {}).rank },
-  { key: "Fraktion", label: "Fraktion", get: n => (n.raw || {}).fraktion },
-  { key: "Map-Label", label: "Map-Label (Kurzname auf der Karte)", get: n => (n.raw || {}).label },
-];
-
-function notionSource(focus, panel) {
-  let force = false, meta = null, payload = null, base = null, view = null, npcRaw = new Map(), relRaw = new Map();
-  // Schreibzugriffe auf den Puffer: Fehler als Hinweis zeigen, dann weiterreichen (die Karte bleibt im Formular)
-  const NOCHANGE = { msg: "Keine Änderung gegenüber dem Brain." };
-  const buffered = (fn, msg) => async (...a) => { try { const r = await fn(...a); toast(r && r.msg ? r.msg : msg); return r && r.msg ? undefined : r; } catch (e) { toast(errMsg(e), true); throw e; } };
-  async function fetchBrain() {
-    const { data, error } = await sb.functions.invoke("brain-proxy", { body: { refresh: force } });
-    force = false;
-    if (error) {
-      let detail = "";
-      try { const j = await error.context.json(); detail = j.message || j.error || ""; } catch (_) {}
-      throw new Error("Brain-Daten konnten nicht gelesen werden" + (detail ? ": " + detail : ".") + " (Edge Function brain-proxy; falls leer: Workflow „Brain-Cache“ im Brain-Repo starten)");
-    }
-    if (data.warning) toast("Hinweis Brain: " + String(data.warning).slice(0, 200), true);
-    meta = { fetched_at: data.fetched_at, source: data.source };
-    return data;
-  }
-  return {
-    // Bearbeitbar über den Puffer (Tabelle st_map_changes): nichts geht direkt nach Notion
-    editable: true, freeLayout: true, sects: true, legend: true, exportName: "storytellerkarte", focus: focus || null,
-    types: WESEN, nodeFields: NODE_FIELDS, descLabel: "Notizen", deleteLabel: "Zum Löschen vormerken",
-    formNote: "Die Änderung wird nur vorgemerkt. Sie geht erst als Stapel ins Brain, wenn du ihn übergibst (Feld unter der Karte).",
-    canEditNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
-    canDeleteNode: n => n.pending === "new" || !!(n.raw && n.raw.id),
-    noDeleteText: "Dieser Eintrag (Ort, Organisation) hat keine NPC-Seite im Brain und lässt sich hier nicht ändern.",
-    presetLayouts: [{ label: "Cluster-Anordnung", title: "Stellt die gespeicherte Gruppen-Anordnung wieder her (Figuren nach Beziehungen gruppiert)", positions: ST_CLUSTER_LAYOUT }],
-    reloadLabel: "Aus dem Brain neu laden",
-    reload: async () => { force = true; },
-    statusText: () => meta ? "Stand " + fmtDateTime(meta.fetched_at) + (meta.source === "cache" ? " (Cache)" : " (frisch)") : "",
-    async load() {
-      if (force || !payload) payload = await fetchBrain();
-      let changes = [];
-      try { changes = await loadChanges(); } catch (e) { toast("Änderungspuffer nicht verfügbar: " + errMsg(e), true); }
-      const positions = await loadPositions("st");
-      base = buildGraph(payload);
-      npcRaw = new Map(payload.npcs.map(r => [r.id, r])); relRaw = new Map(payload.rels.map(r => [r.id, r]));
-      view = overlay(base, changes, { normType, normSect });
-      await panel.set(changes);
-      return { nodes: view.nodes, edges: view.edges, positions };
-    },
-    savePositions: list => savePositions("st", list),
-    addNode: buffered(async b => { const v = npcValues(b); return "new:" + (await queueCreate("npc_create", v["Name"], v)).id; }, "Vorgemerkt: neuer NPC."),
-    updateNode: buffered(async (id, b) => {
-      const v = npcValues(b);
-      if (id.startsWith("new:")) return replaceCreate(id.slice(4), v["Name"], v);
-      const r = npcRaw.get(id), before = npcBefore(r), diff = diffProps(before, v);
-      await queueUpdate("npc_update", id, r.name, diff, pick(before, Object.keys(diff)));
-      if (!Object.keys(diff).length) return NOCHANGE;
-    }, "Vorgemerkt."),
-    deleteNode: buffered(async id => {
-      if (id.startsWith("new:")) return discard({ id: id.slice(4), kind: "npc_create" });
-      await queueDelete("npc_delete", id, npcRaw.get(id).name);
-    }, "Zum Löschen vorgemerkt."),
-    addEdge: buffered(async b => { const v = relValues(view.nodes, b); await queueCreate("rel_create", v["Beziehung"], v); }, "Vorgemerkt: neue Beziehung."),
-    updateEdge: buffered(async (id, b) => {
-      if (id.startsWith("new:")) { const v = relValues(view.nodes, b); return replaceCreate(id.slice(4), v["Beziehung"], v); }
-      const r = relRaw.get(id), { diff, before } = relDiff(r, base.edges.get(id), view.nodes, b);
-      await queueUpdate("rel_update", id, r.title, diff, pick(before, Object.keys(diff)));
-      if (!Object.keys(diff).length) return NOCHANGE;
-    }, "Vorgemerkt."),
-    deleteEdge: buffered(async id => {
-      if (id.startsWith("new:")) return discard({ id: id.slice(4), kind: "rel_create" });
-      await queueDelete("rel_delete", id, relRaw.get(id).title);
-    }, "Zum Löschen vorgemerkt."),
-    metaRows: n => {
-      const r = n.raw; if (!r) return [];
-      return [["Clan", r.clan], ["Sekte", r.sekte || r.clanSekte], ["Status", r.status], ["Kategorie", r.kategorie], ["Rang", r.rank], ["Fraktion", r.fraktion && r.fraktion !== "-" ? r.fraktion : ""], ["Map-Label", r.label]].filter(([, v]) => v);
-    },
-    nodeExtras: (n) => [
-      n.raw && n.raw.id ? mentionsBox(n.raw.id) : null,
-      n.raw && n.raw.id ? docLinksBox("st", n.raw.id, n.label, true) : null,
-      n.raw && /^https:\/\//.test(n.raw.url || "") ? h("a", { class: "btn small", href: n.raw.url, target: "_blank", rel: "noopener" }, "Quelle öffnen") : null,
-      n.pending === "new" ? null : h("button", { class: "btn small", type: "button", onclick: async () => {
-        try { await ensurePlayerNode(n); toast("„" + n.label + "“ steht auf der Spielerkarte."); } catch (e) { toast("Fehler: " + (e.message || e), true); }
-      } }, "Auf Spielerkarte"),
-      // Enthüllen in einem Schritt: wählen, welche Angaben die Spieler sehen sollen
-      n.raw && n.raw.id ? h("button", { class: "btn small", type: "button", onclick: () => revealDialog(n) }, "Mit Angaben …") : null,
-      n.pending ? undoBtn(n, "npc_create") : null,
-    ].filter(Boolean),
-    edgeExtras: (e, id, nodes) => [e.pending === "new" ? null : h("button", { class: "btn small", type: "button", onclick: async () => {
-      try {
-        const a = await ensurePlayerNode(nodes.get(e.from)), b = await ensurePlayerNode(nodes.get(e.to));
-        const { data: ex, error } = await sb.from("player_map_edges").select("id").or(`and(from_node.eq.${a},to_node.eq.${b}),and(from_node.eq.${b},to_node.eq.${a})`);
-        if (error) throw error;
-        if (ex.length) { toast("Diese Verbindung gibt es auf der Spielerkarte schon."); return; }
-        // bewusst ohne Beschriftung und Beschreibung (Übergabe Abschnitt 4: "ohne Beschreibung")
-        const { error: e2 } = await sb.from("player_map_edges").insert({ from_node: a, to_node: b, label: "", description: "", direction: e.direction });
-        if (e2) throw e2;
-        toast("Verbindung auf die Spielerkarte geschoben.");
-      } catch (err) { toast("Fehler: " + (err.message || err), true); }
-    } }, "Auf Spielerkarte"), e.pending ? undoBtn(e, "rel_create") : null].filter(Boolean),
-  };
-  // Vormerkung zu diesem Eintrag zurücknehmen (die Karte zeigt wieder den Notion-Stand)
-  function undoBtn(x, createKind) {
-    return h("button", { class: "btn small", type: "button", "data-undo": "1", onclick: async () => {
-      try { await discard({ id: x.changeId, kind: x.pending === "new" ? createKind : "x" }); toast("Vormerkung zurückgenommen."); await panel.changed(); } catch (err) { toast(errMsg(err), true); }
-    } }, "Vormerkung zurücknehmen");
-  }
-}
-
-// "Kommt vor in": Szenen, in denen dieser NPC verknüpft ist (mit Motivation der jeweiligen Szene)
-function mentionsBox(notionId) {
-  const box = h("div", { class: "stack", style: "width:100%", "data-mentions": "1" });
-  sceneMentions(notionId).then(list => {
-    if (!list.length) return;
-    box.append(h("h4", { class: "eyebrow", style: "margin:0" }, "Kommt vor in (" + list.length + ")"),
-      ...list.map(x => h("div", { class: "conn" }, h("div", { class: "c" },
-        h("button", { class: "linkbtn", type: "button", onclick: () => x.scene.session_number == null ? go("scenes") : go("sessions", { session: x.scene.session_number }) }, (x.scene.session_number == null ? "Vorrat" : "Session " + x.scene.session_number) + " · " + x.scene.title),
-        x.npc.motivation ? h("div", { class: "muted" }, x.npc.motivation) : null))));
-  }).catch(() => {});
-  return box;
-}
-
-// Dialog: Knoten mit ausgewählten Angaben auf die Spielerkarte bringen. Besteht der Knoten schon, werden nur die gewählten Angaben überschrieben.
-function revealDialog(n) {
-  const sect = SEKTEN.find(x => x === String(n.raw.sekte || "").replace("Unabhaengig", "Unabhängig")) || "";
-  const opts = [["type", "Typ", n.type], ["sect", "Sekte", sect], ["description", "Beschreibung (deine Notizen aus dem Brain)", n.description]].filter(([, , v]) => v);
-  const boxes = opts.map(([k, l, v]) => ({ k, v, el: h("input", { type: "checkbox", style: "width:auto", "data-reveal": k }), l }));
-  const dlg = h("dialog", { "data-reveal-dialog": "1" }, h("div", { class: "stack" }, h("h3", {}, "„" + n.label + "“ auf die Spielerkarte"),
-    h("p", { class: "muted expl" }, "Der Name wird immer übertragen. Hake an, was die Spieler zusätzlich sehen sollen. Nichts angehakt heißt: nur der Name."),
-    ...boxes.map(b => h("label", { class: "row", style: "align-items:flex-start;gap:8px" }, b.el, h("span", {}, h("strong", {}, b.l + ": "), String(b.v).slice(0, 200) + (String(b.v).length > 200 ? " …" : "")))),
-    !boxes.length ? h("p", { class: "muted" }, "Zu diesem Eintrag gibt es keine weiteren Angaben.") : null,
-    h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
-      const extra = Object.fromEntries(boxes.filter(b => b.el.checked).map(b => [b.k, b.v]));
-      try {
-        const id = await ensurePlayerNode(n);
-        if (Object.keys(extra).length) { const { error } = await sb.from("player_map_nodes").update(extra).eq("id", id); if (error) throw error; }
-        toast("„" + n.label + "“ steht auf der Spielerkarte" + (Object.keys(extra).length ? " (mit " + boxes.filter(b => b.el.checked).map(b => b.l.split(" ")[0]).join(", ") + ")." : "."));
-        dlg.close(); dlg.remove();
-      } catch (e) { toast("Fehler: " + (e.message || e), true); }
-    } }, "Übertragen"), h("button", { class: "btn", type: "button", onclick: () => { dlg.close(); dlg.remove(); } }, "Abbrechen"))));
-  document.body.append(dlg); dlg.showModal();
-}
-
-// Nur der Name. Typ (Kindred, Sterblicher, …) bleibt leer: Die Spieler tragen ihn selbst ein, weil er nicht immer offensichtlich ist. Keine Beschreibung, keine Notion-Tags.
-async function ensurePlayerNode(n) {
-  const { data, error } = await sb.from("player_map_nodes").select("id, label");
-  if (error) throw error;
-  const hit = data.find(d => d.label.toLowerCase() === n.label.toLowerCase());
-  if (hit) return hit.id;
-  const { data: r, error: e2 } = await sb.from("player_map_nodes").insert({ label: n.label, type: "", tags: n.pc ? ["Spielercharakter"] : [], description: "", is_pc: !!n.pc }).select("id").single();
-  if (e2) throw e2;
-  return r.id;
 }

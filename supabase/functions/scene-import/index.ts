@@ -92,8 +92,8 @@ function parseScenes(text: string): { errors: string[]; data: { session: number 
 }
 
 // ---------- NPC-Abgleich (gleiche Regeln wie matchNpc in scenes.js): exakt auf Name/Label, sonst eindeutiger Teiltreffer ----------
-type NotionNpc = { id: string; name: string; label: string };
-function matchNpc(name: string, npcs: NotionNpc[]): { id: string; name: string; exact: boolean } | null {
+type Figure = { id: string; name: string; label: string };
+function matchNpc(name: string, npcs: Figure[]): { id: string; name: string; exact: boolean } | null {
   const q = name.trim().toLowerCase();
   if (!q) return null;
   const exact = npcs.filter((n) => n.name.toLowerCase() === q || n.label.toLowerCase() === q);
@@ -141,9 +141,9 @@ Deno.serve(async (req: Request) => {
   const titles = new Set(here.filter((x: any) => (x.chronicle_id ?? null) === chronicleId).map((x: any) => String(x.title).trim().toLowerCase()));
   let pos = here.reduce((m: number, x: any) => Math.max(m, x.position || 0), 0);
 
-  const { data: cache } = await admin.from("brain_cache").select("payload").eq("id", 1).maybeSingle(); // ohne Cache: NPCs bleiben unverknüpft
-  const npcList: NotionNpc[] = ((cache?.payload?.npcs ?? []) as any[]).filter((r) => r?.id && (r.name || r.label))
-    .map((r) => ({ id: String(r.id), name: String(r.name || r.label || ""), label: String(r.label || "") }));
+  const { data: figs, error: figErr } = await admin.from("st_figures").select("id, name, label").is("archived_at", null);
+  if (figErr) return json(500, { error: "read_failed", where: "st_figures", detail: figErr.message });
+  const npcList: Figure[] = (figs ?? []).map((r: any) => ({ id: String(r.id), name: String(r.name || r.label || ""), label: String(r.label || "") }));
 
   const imported: { title: string; id: string | null; npcs: { name: string; linked: string | null; exact: boolean }[] }[] = [];
   const skipped: { title: string; reason: string }[] = [];

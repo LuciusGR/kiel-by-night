@@ -112,9 +112,6 @@ async function mapPng(cy, withLegend) {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Bild leer")), "image/png"));
 }
 
-// Marker vor dem Namen für vorgemerkte Änderungen: neu, geändert, zum Löschen
-const PEND = { new: "＋ ", edit: "✎ ", delete: "✕ " };
-const PEND_TEXT = { new: "Neu, noch nicht im Brain (vorgemerkt).", edit: "Änderungen vorgemerkt, noch nicht im Brain.", delete: "Zum Löschen im Brain vorgemerkt (wird dort archiviert)." };
 const NODE_SIZE = 44; // A4: alle Knoten gleich groß
 
 function cyStyle() {
@@ -133,11 +130,6 @@ function cyStyle() {
     { selector: ".faded", style: { "opacity": .1 } },
     { selector: "edge.hl", style: { "label": "data(label)", "font-size": 9, "color": ink, "text-rotation": "autorotate", "text-background-color": paper, "text-background-opacity": .9, "text-background-padding": 2,
       "line-color": sea, "target-arrow-color": sea, "source-arrow-color": sea, "width": 2, "opacity": 1, "text-wrap": "ellipsis", "text-max-width": 160, "min-zoomed-font-size": 0 } },
-    // Vorgemerkte, noch nicht in Notion übernommene Änderungen (nur ST-Karte)
-    { selector: "node[?pend]", style: { "underlay-color": sea, "underlay-opacity": .3, "underlay-padding": 7 } },
-    { selector: "node[pend = 'delete']", style: { "opacity": .4 } },
-    { selector: "edge[?pend]", style: { "line-style": "dashed" } },
-    { selector: "edge[pend = 'delete']", style: { "line-style": "dotted", "opacity": .4 } },
     { selector: "node.link-src", style: { "underlay-color": sea, "underlay-opacity": .45, "underlay-padding": 9 } },
     { selector: ".hide", style: { "display": "none" } },
   ];
@@ -149,13 +141,10 @@ function cyStyle() {
    load(): Promise<{nodes:Map<id,{label,type,sect?,tags?,description?,pc?,dead?,cat?,alt?}>, edges:Map<id,{from,to,label,direction,description}>, positions:{[id]:[x,y]}}>
    savePositions(list:[[id,x,y]]): Promise
    watch?(onChange): unsubscribe       // Realtime
-   reloadLabel?: string                // z. B. "Aus dem Brain neu laden"
-   reload?(): Promise                  // erzwungenes Neuladen der Quelle
    addNode, updateNode, deleteNode(id), addEdge, updateEdge, deleteEdge(id)   // nur wenn editable
    freeLayout?: boolean                                                        // Knoten auch in der Ansicht verschiebbar
    canEditNode?(node), canDeleteNode?(node), noDeleteText?, deleteLabel?       // Rechte je Knoten, Beschriftung des Löschknopfs
    types?: string[], nodeFields?: [{key,label,options?,get(node)}], formNote?: string  // ST-Karte: feste Typen, Zusatzfelder, Hinweis im Formular
-   Knoten und Verbindungen mit pending ("new"|"edit"|"delete") werden als vorgemerkt markiert
    metaRows?(node), nodeExtras?(node,id,nodes), edgeExtras?(edge,id,nodes), statusText?()
  }
 */
@@ -243,8 +232,6 @@ export function MapView(root, src) {
   }
   function setMode(next) { if (next === mode) return; mode = next; if (mode === "view") { editing = null; setLink(false); flushPositions(); } paintMode(); drawPanel(); }
   paintMode();
-  let reloadBtn = null;
-  if (src.reload) { reloadBtn = h("button", { class: "btn", type: "button", onclick: async () => { await src.reload(); await refresh(); } }, src.reloadLabel || "Neu laden"); actions.append(reloadBtn); }
   // Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
   const exportMenu = h("details", { class: "export-menu" }, h("summary", { class: "btn", "aria-label": "Karte herunterladen" }, "Herunterladen"),
     h("div", { class: "row", style: "margin-top:6px" },
@@ -261,10 +248,10 @@ export function MapView(root, src) {
         exportMenu.open = false;
       } }, label))));
   actions.append(exportMenu, status);
-  // Handy (UX-Review K2): Layout, Symbolstil, Brain und Herunterladen hinter einem Knopf „Werkzeuge“, die Karte beginnt früher
+  // Handy (UX-Review K2): Layout, Symbolstil und Herunterladen hinter einem Knopf „Werkzeuge“, die Karte beginnt früher
   if (matchMedia("(max-width:600px)").matches) {
     const more = h("details", { class: "map-more", style: "flex:1 1 100%" }, h("summary", { class: "btn" }, "Werkzeuge"),
-      h("div", { class: "row", style: "margin-top:8px" }, relayoutBtn, ...presetBtns, symLabel, ...(reloadBtn ? [reloadBtn] : []), exportMenu));
+      h("div", { class: "row", style: "margin-top:8px" }, relayoutBtn, ...presetBtns, symLabel, exportMenu));
     actions.insertBefore(more, status);
   }
 
@@ -304,8 +291,8 @@ export function MapView(root, src) {
 
   function elementsFor() {
     const out = [];
-    for (const [id, n] of nodes) out.push({ group: "nodes", data: { id, label: (PEND[n.pending] || "") + (n.label || "?"), type: normType(n.type), sect: normSect(n.sect), pc: !!n.pc, dead: !!n.dead, pend: n.pending || "" }, position: pos(id) });
-    for (const [id, e] of edges) if (nodes.has(e.from) && nodes.has(e.to)) out.push({ group: "edges", data: { id, source: e.from, target: e.to, label: (e.label ? (PEND[e.pending] || "") : "") + (e.label || ""), dir: e.direction || "directed", pend: e.pending || "" } });
+    for (const [id, n] of nodes) out.push({ group: "nodes", data: { id, label: n.label || "?", type: normType(n.type), sect: normSect(n.sect), pc: !!n.pc, dead: !!n.dead }, position: pos(id) });
+    for (const [id, e] of edges) if (nodes.has(e.from) && nodes.has(e.to)) out.push({ group: "edges", data: { id, source: e.from, target: e.to, label: e.label || "", dir: e.direction || "directed" } });
     return out;
   }
   function pos(id) { const p = positions[id]; return p ? { x: p[0], y: p[1] } : undefined; }
@@ -442,7 +429,6 @@ export function MapView(root, src) {
   function nodeBody(id, n, withTitle) {
     const conn = [...edges.values()].filter(e => e.from === id || e.to === id);
     const out = [withTitle ? h("div", {}, h("span", { class: "eyebrow" }, normType(n.type) || "ohne Typ"), h("h3", {}, n.label)) : h("span", { class: "eyebrow" }, normType(n.type) || "ohne Typ")];
-    if (n.pending) out.push(h("div", { class: "notice", "data-pending": n.pending }, PEND_TEXT[n.pending]));
     const rows = src.metaRows ? src.metaRows(n) : []; if (n.tags && n.tags.length) rows.push(["Tags", n.tags.join(", ")]);
     if (rows.length) out.push(h("dl", { class: "kv" }, ...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     if (n.description) out.push(h("div", { class: "pre", style: "font-size:.94rem" }, n.description));
@@ -514,7 +500,6 @@ export function MapView(root, src) {
       const e = edges.get(sel.id); if (!e) return;
       const id = sel.id;
       const p = h("div", { class: "panel stack" }, h("span", { class: "eyebrow" }, "Verbindung"), h("h3", {}, nodeLabel(e.from) + (e.direction === "undirected" ? " — " : e.direction === "mutual" ? " ↔ " : " → ") + nodeLabel(e.to)));
-      if (e.pending) p.append(h("div", { class: "notice", "data-pending": e.pending }, PEND_TEXT[e.pending]));
       if (e.label) p.append(h("p", {}, e.label));
       if (e.description) p.append(h("div", { class: "pre muted" }, e.description));
       const btns = h("div", { class: "row" });
@@ -559,7 +544,7 @@ export function MapView(root, src) {
           if (type.value === "__new__" && !typeVal) { toast("Bitte einen neuen Typ eintragen.", true); return; }
           const body = { label: label.value.trim(), type: normType(typeVal), tags: splitTags(tags.value), description: desc.value, sect: sect ? sect.value : undefined };
           if (extras.length) body.extra = Object.fromEntries(extras.map(x => [x.f.key, x.el.value.trim()]));
-          if (d.id) await src.updateNode(d.id, body); else { const id = await src.addNode(body); if (id) sel = { kind: "node", id }; }
+          try { if (d.id) await src.updateNode(d.id, body); else { const id = await src.addNode(body); if (id) sel = { kind: "node", id }; } } catch (_) { return; } // schon gemeldet, Formular bleibt offen
           await afterWrite();
         } }, "Speichern"),
         h("button", { class: "btn", type: "button", onclick: () => { const el = nodeEl(), o = nodes.get(d.id); if (el && o) { el.data("sect", normSect(o.sect)); el.data("type", normType(o.type)); } editing = null; drawPanel(); } }, "Abbrechen")));
@@ -580,7 +565,7 @@ export function MapView(root, src) {
         h("button", { class: "btn primary", type: "button", onclick: async () => {
           if (!from.value || !to.value || from.value === to.value) { toast("Bitte zwei verschiedene Knoten wählen.", true); return; }
           const body = { from: from.value, to: to.value, label: label.value.trim(), direction: dir.value, description: desc.value };
-          if (d.id) await src.updateEdge(d.id, body); else await src.addEdge(body);
+          try { if (d.id) await src.updateEdge(d.id, body); else await src.addEdge(body); } catch (_) { return; }
           await afterWrite();
         } }, "Speichern"),
         h("button", { class: "btn", type: "button", onclick: () => { editing = null; drawPanel(); } }, "Abbrechen")));

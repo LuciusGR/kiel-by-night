@@ -1,6 +1,6 @@
 // Kiel by Night · Dokumente an Karten-Elementen: Liste und Verknüpfen im Detailfeld der Spielerkarte und der Storytellerkarte
 // scope "wiki": node_key = ID der Wiki-Seite (Bilder erscheinen groß unter dem Text, Dokumente als Liste).
-// scope "player": node_key = Knoten-ID der Spielerkarte. scope "st": node_key = Notion-ID des NPC (nur Storyteller).
+// scope "player": node_key = Knoten-ID der Spielerkarte. scope "st": node_key = st_figures.id (nur Storyteller).
 import { h, toast, guard, errMsg, ask } from "../lib.js";
 import { sb, S, go } from "../core.js";
 import { portraitImg } from "./characters.js";
