@@ -75,14 +75,12 @@ async function openApp(role, hash = "start", o = {}) {
   page.on("pageerror", e => page.errors.push("pageerror: " + e.message));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.errors.push("console: " + m.text().slice(0, 160)); });
   await page.exposeFunction("__log", s => page.logs.push(s));
-  // Voreinstellung der Seite ist der Stil Rulebook. Die übrigen Tests prüfen den Look "Klassisch" (Texte unverändert), nur o.defaultStyle lässt die Voreinstellung stehen.
   // Abschnitte einer Session sind seit 1.16.0 anfangs zugeklappt. Die älteren Tests prüfen den Inhalt der Abschnitte und klappen sie
   // deshalb automatisch auf; nur mit o.entries bleibt die Voreinstellung der Seite stehen (Tests U291 und U292).
   if (!o.entries) await page.addInitScript(() => { new MutationObserver(() => document.querySelectorAll("details.entry:not([open]):not([data-auto])").forEach(d => { d.dataset.auto = "1"; d.open = true; })).observe(document, { childList: true, subtree: true }); });
-  // Seit 1.82.0 ist die Board-Ansicht Standard. Die älteren Tests prüfen den alten Aufbau und laufen deshalb in der Legacy-Ansicht;
-  // Board-Tests geben o.board an (oder setzen wie früher kbn-board in o.init).
-  if (!o.board && !/kbn-board/.test(o.init || "")) await page.addInitScript(() => { try { localStorage.setItem("kbn-legacy", "1"); } catch (_) {} });
-  await page.addInitScript(([r, lo, mode, extra, keepStyle]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (mode) window.__NOTION_MODE = mode; if (!keepStyle) try { localStorage.setItem("kbn-style", "classic"); } catch (_) {} if (extra) eval(extra); }, [role, !!o.loggedOut, o.notion || null, o.init || null, !!o.defaultStyle]);
+  // Beschriftungen stehen im Stil in Versalien (text-transform). Damit innerText in den Tests den Klartext liefert, schaltet der Harness das ab; o.caps lässt die echte Darstellung stehen.
+  if (!o.caps) await page.addInitScript(() => { const st = document.createElement("style"); st.textContent = "*,*::before,*::after{text-transform:none!important}"; const add = () => document.head && document.head.appendChild(st); if (document.head) add(); else document.addEventListener("DOMContentLoaded", add); });
+  await page.addInitScript(([r, lo, mode, extra]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (mode) window.__NOTION_MODE = mode; if (extra) eval(extra); }, [role, !!o.loggedOut, o.notion || null, o.init || null]);
   await page.route("**/*", async route => {
     const u = new URL(route.request().url());
     if (u.hostname === "kbn.test") {
@@ -117,6 +115,8 @@ const nav = async (page, label, wait = 500) => {
   else { await page.locator("#nav .nav-mehr").click(); await page.locator("#more-sheet button", { hasText: re }).click(); } // Handy: Bereich liegt hinter „Mehr“
   await page.waitForTimeout(wait);
 };
+// Storyteller-Reiter: am Desktop stehen sie in der Seitenleiste (#st-subnav), sonst als Reiterleiste im Bereich (.st-tabs)
+const stTab = (page, label) => page.locator(`#st-subnav button[title="${label}"]:visible, .st-tabs button:visible:text-is("${label}")`).first();
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
@@ -194,14 +194,14 @@ T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
   const b = await openApp("player"); await acct(b); assert.match(await b.locator("#who").innerText(), /Spieler · Anna/); return b;
 });
-T("U07", "Navigation", "Theme-Dropdown bietet alle sechs Darstellungsmodi (Stil × Auto/Hell/Dunkel), setzt jeden direkt, zeigt ihn an und merkt sich die Wahl", async () => {
-  const p = await openApp("st", "start", { defaultStyle: true }); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
-  const st = () => p.evaluate(() => [document.documentElement.dataset.style || "classic", document.documentElement.dataset.theme || "auto", localStorage.getItem("kbn-style"), localStorage.getItem("kbn-theme")]);
-  assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Rulebook · Auto", "Rulebook · Hell", "Rulebook · Dunkel", "Klassisch · Auto", "Klassisch · Hell", "Klassisch · Dunkel"]);
-  assert.equal(await cur(), "Rulebook · Auto"); assert.deepEqual(await st(), ["rulebook", "auto", null, null]);
-  const steps = [["Klassisch · Dunkel", ["classic", "dark", "classic", "dark"]], ["Rulebook · Hell", ["rulebook", "light", null, "light"]], ["Klassisch · Auto", ["classic", "auto", "classic", null]], ["Rulebook · Dunkel", ["rulebook", "dark", null, "dark"]], ["Klassisch · Hell", ["classic", "light", "classic", "light"]], ["Rulebook · Auto", ["rulebook", "auto", null, null]]];
+T("U07", "Navigation", "Theme-Dropdown bietet Auto, Hell und Dunkel, setzt jeden Modus direkt, zeigt ihn an und merkt sich die Wahl", async () => {
+  const p = await openApp("st", "start", {}); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
+  const st = () => p.evaluate(() => [document.documentElement.dataset.theme || "auto", localStorage.getItem("kbn-theme")]);
+  assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Auto", "Hell", "Dunkel"]);
+  assert.equal(await cur(), "Auto"); assert.deepEqual(await st(), ["auto", null]);
+  const steps = [["Dunkel", ["dark", "dark"]], ["Hell", ["light", "light"]], ["Auto", ["auto", null]], ["Dunkel", ["dark", "dark"]]];
   for (const [label, state] of steps) { await sel.selectOption({ label }); assert.equal(await cur(), label); assert.deepEqual(await st(), state, label); }
-  await sel.selectOption({ label: "Klassisch · Auto" }); await p.reload(); await p.waitForTimeout(600); await acct(p); assert.deepEqual(await st(), ["classic", "auto", "classic", null], "Wahl (Klassisch · Auto) überlebt Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Klassisch · Auto");
+  await p.reload(); await p.waitForTimeout(600); await acct(p); assert.deepEqual(await st(), ["dark", "dark"], "Wahl (Dunkel) überlebt Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Dunkel");
   assert.equal(await p.locator("#who button", { hasText: /^Theme:/ }).count(), 0, "kein Durchschalt-Knopf mehr"); return p;
 });
 T("U08", "Navigation", "Spieler ruft #st auf: Hinweis 'nur für den Storyteller', keine Notion-Anfrage", async () => {
@@ -281,11 +281,11 @@ T("U31", "Charaktere", "Spieler: eigener Bogen startet in Ansicht (gesperrt), Um
   await p.getByRole("button", { name: "← Alle Charaktere" }).click(); await p.waitForTimeout(300);
   await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
   assert.equal(await p.locator(".toggle").count(), 0, "kein Modus-Schalter bei fremdem Bogen"); assert.equal(await p.locator("#f-concept").isDisabled(), true); assert.match(await p.locator(".head p").innerText(), /Nur Lesen/);
-  assert.equal(await p.locator(".sheet button:not([disabled])").count(), 0, "keine aktiven Bedienelemente im Lesemodus"); return p;
+  assert.equal(await p.locator(".sheet button:not([disabled]):not(.fold-btn)").count(), 0, "keine aktiven Bedienelemente im Lesemodus"); return p;
 });
 T("U31a", "Charaktere", "Ansicht sperrt alle Bedienelemente; Klick auf gesperrte Punkte ändert nichts", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
-  assert.equal(await p.locator(".sheet button:not([disabled])").count(), 0); assert.equal(await p.locator(".sheet input:not([disabled]), .sheet textarea:not([disabled])").count(), 0);
+  assert.equal(await p.locator(".sheet button:not([disabled]):not(.fold-btn)").count(), 0); assert.equal(await p.locator(".sheet input:not([disabled]), .sheet textarea:not([disabled])").count(), 0);
   await p.locator('button[aria-label="Hunger 4"]').click({ force: true }).catch(() => {}); await p.waitForTimeout(1300); assert.equal(((await db(p, "characters"))[1].sheet || {}).hunger ?? 0, 0); return p;
 });
 T("U31b", "Charaktere", "Zurück auf Ansicht speichert ausstehende Änderungen sofort und sperrt wieder", async () => {
@@ -462,7 +462,7 @@ T("U71", "Privat", "Notiz ohne Titel heißt 'Ohne Titel'", async () => {
   assert.ok(await p.locator(".list button", { hasText: "Ohne Titel" }).count()); return p;
 });
 T("U72", "Privat", "ST: Bereich 'Storyteller → Private Spielernotizen' listet Notizen je Spieler", async () => {
-  const p = await openApp("st", "st"); await p.getByRole("button", { name: "Private Spielernotizen" }).click(); await p.waitForTimeout(500);
+  const p = await openApp("st", "st"); await stTab(p, "Private Spielernotizen").click(); await p.waitForTimeout(500);
   const t = await p.locator("main").innerText(); assert.match(t, /Feller/); assert.match(t, /Verdacht/); return p;
 });
 T("U73", "Privat", "Notiztext mit HTML wird nur als Text dargestellt", async () => {
@@ -665,7 +665,7 @@ T("U110g", "Spielerkarte", "Suche: Nicht-Treffer werden ausgeblendet; leere Such
   const p = await openApp("player", "map", { wait: 1800 });
   await p.fill("#map-search", "a"); await p.waitForTimeout(600); assert.equal(await cyEval(p, cy => cy.nodes(".faded").length), 0, "alle drei sind Treffer");
   await p.fill("#map-search", "johana"); await p.waitForTimeout(600); assert.equal(await cyEval(p, cy => cy.nodes(".faded").length), 2, "Rest ausgeblendet");
-  await p.fill("#map-search", ""); await p.waitForTimeout(500); assert.equal(await cyEval(p, cy => cy.elements(".faded").length), 0); assert.match(await p.locator(".map-panel").innerText(), /Die Suche zeigt alle Treffer als Liste/); return p;
+  await p.fill("#map-search", ""); await p.waitForTimeout(500); assert.equal(await cyEval(p, cy => cy.elements(".faded").length), 0); assert.match(await p.locator(".map-panel").textContent(), /Die Suche zeigt alle Treffer als Liste/); return p;
 });
 T("U110h", "Spielerkarte", "Suche ohne Treffer meldet 'Keine Treffer'", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "zzz"); await p.waitForTimeout(500); assert.match(await p.locator(".map-panel").innerText(), /keine treffer/i); assert.equal(await p.locator(".map-panel details").count(), 0); return p;
@@ -823,7 +823,7 @@ T("U140", "ST-Karte", "Erstanordnung und Ziehen werden für scope 'st' gespeiche
   const n = await cyEval(p, cy => { const x = cy.nodes()[1]; return { id: x.id(), rx: x.renderedPosition().x, ry: x.renderedPosition().y }; }); const box = await p.locator(".map-canvas").boundingBox();
   await p.mouse.move(box.x + n.rx, box.y + n.ry); await p.mouse.down(); await p.mouse.move(box.x + n.rx + 80, box.y + n.ry + 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(1500);
   const q = await cyEval(p, (cy, id) => { const z = cy.getElementById(id).position(); return [Math.round(z.x), Math.round(z.y)]; }, n.id); const r = (await db(p, "map_positions")).find(x => x.node_key === n.id && x.scope === "st"); assert.deepEqual([r.x, r.y], q);
-  await p.getByRole("button", { name: "Private Spielernotizen" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Beziehungskarte" }).click(); await p.waitForTimeout(2500);
+  await stTab(p, "Private Spielernotizen").click(); await p.waitForTimeout(400); await stTab(p, "Beziehungskarte").click(); await p.waitForTimeout(2500);
   const back = await cyEval(p, (cy, id) => { const z = cy.getElementById(id).position(); return [Math.round(z.x), Math.round(z.y)]; }, n.id); assert.deepEqual(back, q); return p;
 });
 T("U141c", "ST-Karte", "ST-Karte: Suche zeigt mehrere Treffer zugeklappt, ein Treffer aufgeklappt mit 'Auf Spielerkarte'", async () => {
@@ -1147,35 +1147,34 @@ T("U247", "Anleitung", "Das echte Handbuch bleibt ohne Rohzeichen (**, ](, |---)
 });
 
 // =====================================================================
-// Stil „Rulebook“ (theme-v5.css)
+// Stil „Rulebook“ (der einzige Stil, theme.css)
 // =====================================================================
-const RB_INIT = "localStorage.setItem('kbn-style','rulebook')";
 const fontOf = (p, sel) => p.evaluate(sel => getComputedStyle(document.querySelector(sel)).fontFamily, sel);
-T("U248", "Stil Rulebook", "Voreinstellung ist Rulebook (ohne Wahl) mit Bodoni/Garamond; Klassisch wechselt Schrift und Farben und bleibt nach dem Neuladen", async () => {
-  const p = await openApp("player", "start", { defaultStyle: true }); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
-  assert.equal(await cur(), "Rulebook · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null, "nichts gespeichert, solange man nicht wählt");
+T("U248", "Stil Rulebook", "Der Stil ist der einzige: Bodoni/Garamond ohne jede Wahl; Hell/Dunkel ändert nur die Farben und bleibt nach dem Neuladen", async () => {
+  const p = await openApp("player", "start", { scheme: "light" }); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
+  assert.equal(await cur(), "Auto"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-theme")), null, "nichts gespeichert, solange man nicht wählt");
   assert.match(await fontOf(p, "main h2"), /Bodoni Moda/); assert.match(await fontOf(p, "body"), /EB Garamond/);
   const sea0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim());
-  await sel.selectOption({ label: "Klassisch · Auto" }); assert.equal(await cur(), "Klassisch · Auto"); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined);
-  assert.match(await fontOf(p, "main h2"), /Libre Caslon/); assert.notEqual(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim()), sea0); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), "classic");
-  await p.reload(); await p.waitForTimeout(800); await acct(p); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), undefined, "Klassisch bleibt nach dem Neuladen"); assert.equal(await cur(), "Klassisch · Auto");
-  await sel.selectOption({ label: "Rulebook · Auto" }); assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-style")), null); return p;
+  await sel.selectOption({ label: "Dunkel" }); assert.equal(await cur(), "Dunkel");
+  assert.match(await fontOf(p, "main h2"), /Bodoni Moda/, "Schrift bleibt"); assert.notEqual(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sea").trim()), sea0, "Farben wechseln"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-theme")), "dark");
+  await p.reload(); await p.waitForTimeout(800); await acct(p); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), "dark", "Dunkel bleibt nach dem Neuladen"); assert.equal(await cur(), "Dunkel");
+  await sel.selectOption({ label: "Auto" }); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), undefined); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-theme")), null); return p;
 });
-T("U248b", "Stil Rulebook", "Voreinstellung gilt auch bei gesperrtem Browser-Speicher und auf der Anmeldeseite", async () => {
-  const p = await openApp("st", "", { loggedOut: true, defaultStyle: true, init: "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })" });
-  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "rulebook"); assert.equal(await p.locator("#theme-select option:checked", { hasText: /^Rulebook · Auto$/ }).count(), 1); return p;
+T("U248b", "Stil Rulebook", "Der Stil gilt auch bei gesperrtem Browser-Speicher und auf der Anmeldeseite", async () => {
+  const p = await openApp("st", "", { loggedOut: true, init: "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })" });
+  assert.match(await fontOf(p, "body"), /EB Garamond/); assert.equal(await p.locator("#theme-select option:checked", { hasText: /^Auto$/ }).count(), 1); return p;
 });
 T("U249", "Stil Rulebook", "Stil und Hell/Dunkel sind unabhängig: Rulebook gibt es hell und dunkel (Papier hell, nahezu schwarz im Dunkelmodus), vor der Anmeldung ist der Theme-Knopf schon da", async () => {
-  const lo = await openApp("st", "", { loggedOut: true, init: RB_INIT }); assert.equal(await lo.locator("#theme-select").count(), 1, "Theme-Auswahl auch auf der Anmeldeseite"); await lo.close();
+  const lo = await openApp("st", "", { loggedOut: true }); assert.equal(await lo.locator("#theme-select").count(), 1, "Theme-Auswahl auch auf der Anmeldeseite"); await lo.close();
   const bgOf = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const l = await openApp("player", "start", { init: RB_INIT, scheme: "light" }); const lbg = await bgOf(l);
-  const d = await openApp("player", "start", { init: RB_INIT, scheme: "dark" }); const dbg = await bgOf(d);
+  const l = await openApp("player", "start", { scheme: "light" }); const lbg = await bgOf(l);
+  const d = await openApp("player", "start", { scheme: "dark" }); const dbg = await bgOf(d);
   assert.equal(lbg, "rgb(235, 231, 223)"); assert.equal(dbg, "rgb(8, 8, 10)");
   await d.evaluate(() => { document.documentElement.dataset.theme = "light"; }); assert.equal(await bgOf(d), "rgb(235, 231, 223)", "erzwungen hell trotz dunklem System");
   await l.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); assert.equal(await bgOf(l), "rgb(8, 8, 10)", "erzwungen dunkel trotz hellem System"); return d;
 });
 for (const scheme of ["light", "dark"]) T("U250" + (scheme === "light" ? "a" : "b"), "Stil Rulebook", `Textkontrast (WCAG AA 4,5:1) im Rulebook-Stil, ${scheme === "light" ? "hell" : "dunkel"}`, async () => {
-  const p = await openApp("st", "start", { scheme, init: RB_INIT }); const rows = [];
+  const p = await openApp("st", "start", { scheme }); const rows = [];
   for (const v of ["start", "wiki", "sessions", "docs", "manual"]) {
     await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(600);
     const r = await p.evaluate(() => {
@@ -1188,7 +1187,7 @@ for (const scheme of ["light", "dark"]) T("U250" + (scheme === "light" ? "a" : "
   live.push({ scheme, rulebookContrast: rows }); const bad = rows.filter(x => x.ratio < 4.5).map(x => `${x.v} ${x.sel} ${x.ratio}:1 (${x.size}px, fg ${x.fg}, bg ${x.bg})`); assert.equal(bad.length, 0, bad.join("; ")); return p;
 });
 T("U251", "Stil Rulebook", "Handy (390 px): kein seitliches Scrollen in allen Bereichen, Kopfzeile mit Knöpfen bricht um statt abgeschnitten zu werden", async () => {
-  const p = await openApp("st", "start", { init: RB_INIT, viewport: { width: 390, height: 800 } }); const bad = [];
+  const p = await openApp("st", "start", { viewport: { width: 390, height: 800 } }); const bad = [];
   for (const v of ["start", "chars", "chronicles", "sessions", "map", "wiki", "docs", "manual", "st"]) {
     await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700);
     const r = await p.evaluate(() => ({ w: document.documentElement.scrollWidth, i: innerWidth, who: (() => { const e = document.getElementById("who"); const b = e.getBoundingClientRect(); return b.right <= innerWidth + 1 && b.left >= -1; })() }));
@@ -1197,12 +1196,11 @@ T("U251", "Stil Rulebook", "Handy (390 px): kein seitliches Scrollen in allen Be
   await p.evaluate(() => { location.hash = "#start"; }); await p.waitForTimeout(600); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".head")).backgroundImage), "none", "Ornament fehlt am Handy, damit es keinen Text überdeckt");
   assert.deepEqual(bad, []); return p;
 });
-T("U252", "Stil Rulebook", "Schriften kommen von der eigenen Domain (woff2 lokal), keine Anfrage an Google oder andere Fremdserver; Klassisch lädt die Rulebook-Schriften nicht", async () => {
-  const p = await openApp("player", "start", { init: RB_INIT, wait: 0 }); const seen = []; p.on("request", r => seen.push(new URL(r.url()))); await p.reload(); await p.waitForTimeout(1500);
+T("U252", "Stil Rulebook", "Schriften kommen von der eigenen Domain (woff2 lokal), keine Anfrage an Google oder andere Fremdserver", async () => {
+  const p = await openApp("player", "start", { wait: 0 }); const seen = []; p.on("request", r => seen.push(new URL(r.url()))); await p.reload(); await p.waitForTimeout(1500);
   const names = seen.map(u => u.pathname); assert.ok(names.some(n => n.endsWith("/BodoniModa-var.woff2")), "Bodoni Moda geladen"); assert.ok(names.some(n => n.endsWith("/EBGaramond-var.woff2")), "EB Garamond geladen"); assert.ok(names.some(n => n.endsWith("/Montserrat-var.woff2")), "Montserrat geladen");
   const ext = [...new Set(seen.map(u => u.hostname))].filter(h => h !== "kbn.test" && !h.endsWith("supabase.co")); assert.deepEqual(ext, [], "Fremdserver: " + ext.join(", "));
-  const q = await openApp("player", "start", { wait: 0 }); const seen2 = []; q.on("request", r => seen2.push(new URL(r.url()).pathname)); await q.reload(); await q.waitForTimeout(1200);
-  assert.ok(!seen2.some(n => /Bodoni|EBGaramond|Montserrat/.test(n)), "Klassisch lädt die Rulebook-Schriften nicht"); return p;
+  return p;
 });
 
 // =====================================================================
@@ -1229,7 +1227,7 @@ T("U334", "Darstellung", "Schriftgröße: Normal, Groß, Sehr groß vergrößert
   const lo = await openApp("st", "", { loggedOut: true }); assert.equal(await lo.locator("#fs-select").count(), 1); await lo.close(); return p;
 });
 T("U260", "Handy 390 px", "Kopfzeile ist einzeilig (höchstens 110 px), Konto-Knöpfe liegen hinter 'Menü', das Menü schließt bei Klick außerhalb und Escape; am Desktop gibt es kein Menü", async () => {
-  const p = await openApp("player", "start", { viewport: PHONE, defaultStyle: true });
+  const p = await openApp("player", "start", { viewport: PHONE });
   const hgt = await p.evaluate(() => document.querySelector("header.top").getBoundingClientRect().height); assert.ok(hgt <= 110, "Höhe der Kopfzeile " + hgt);
   assert.equal(await p.locator("#who-items").isVisible(), false); await p.locator(".who-toggle").click(); assert.equal(await p.locator(".who-toggle").getAttribute("aria-expanded"), "true");
   assert.ok(await p.locator("#who-items #theme-select").isVisible(), "Theme-Auswahl im Menü"); for (const n of ["Passwort", "Abmelden"]) assert.ok(await p.locator("#who-items button", { hasText: new RegExp(n, "i") }).isVisible(), n + " im Menü");
@@ -1246,7 +1244,7 @@ T("U261", "Handy 390 px", "Wischen nach links öffnet den nächsten Reiter, nach
   await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"]);
   await swipe(p, 80, 300); await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#start", "Übersicht"], "am ersten Reiter kein Wechsel");
   await p.evaluate(() => { location.hash = "#private"; }); await p.waitForTimeout(500); await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#private", "Privat"], "am letzten Reiter kein Wechsel");
-  assert.ok(await p.evaluate(() => { const n = document.getElementById("nav").getBoundingClientRect(), b = document.querySelector('#nav [aria-current="page"]').getBoundingClientRect(); return b.left >= n.left - 1 && b.right <= n.right + 1; }), "aktueller Reiter sichtbar");
+  assert.ok(await p.evaluate(() => { const n = document.getElementById("nav").getBoundingClientRect(), b = [...document.querySelectorAll('#nav [aria-current="page"], #nav .nav-mehr.active')].map(e => e.getBoundingClientRect()).find(r => r.width > 0); return !!b && b.left >= n.left - 1 && b.right <= n.right + 1; }), "aktueller Reiter sichtbar");
   await swipe(p, 80, 300); assert.equal((await curTab(p))[1], "Dokumente"); await p.goBack(); await p.waitForTimeout(400); assert.equal((await curTab(p))[1], "Privat", "Wischen steht im Verlauf wie ein Antippen"); return p;
 });
 T("U262", "Handy 390 px", "Kein Wechsel beim Wischen auf der Karte, in einem Eingabefeld, bei kurzer oder senkrechter Bewegung, am Bildschirmrand und bei offenem Dialog", async () => {
@@ -1350,7 +1348,7 @@ T("U271", "Storyteller", "ST ändert und löscht eine private Spielernotiz", asy
   assert.equal((await db(p, "private_notes")).length, 0); assert.match(await p.locator("main").innerText(), /Keine privaten Notizen/); return p;
 });
 T("U272", "Handy 390 px", "Tippflächen: Punkte und Kästchen des Bogens mindestens 28 px, Knöpfe mindestens 40 px; nach Antippen eines Knotens, einer Wiki-Seite und einer privaten Notiz liegt der Detailbereich im Sichtfeld", async () => {
-  const p = await openApp("player", "chars", { viewport: PHONE, defaultStyle: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung" }).click();
+  const p = await openApp("player", "chars", { viewport: PHONE, touch: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Bearbeitung" }).click();
   const sz = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }), sel);
   assert.ok((await sz(".dots button")).every(v => v >= 28), "Punkte"); assert.ok((await sz(".boxes button")).every(v => v >= 28), "Kästchen");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "Bogen läuft nicht über");
@@ -1478,15 +1476,15 @@ T("U280", "Spielerkarte", "Handy: Detailfeld als Einblendung mit 'Schließen'; L
   const p = await openApp("player", "map", { viewport: PHONE, wait: 1500 }); assert.equal(await p.locator(".node-list .list button").count(), 3); await p.locator(".node-list summary").click(); await p.locator(".node-list .list button", { hasText: "Prinz Aniq" }).click(); await p.waitForTimeout(600);
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "fixed"); assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/);
   assert.ok(await p.evaluate(() => { const r = document.querySelector(".map-panel").getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 2 && r.height <= innerHeight * 0.6; }), "am unteren Rand, höchstens 60 % hoch");
-  await p.getByRole("button", { name: "Schließen" }).click(); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "static"); assert.match(await p.locator(".map-panel").innerText(), /antippen/);
+  await p.getByRole("button", { name: "Schließen" }).click(); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "static"); assert.match(await p.locator(".map-panel").textContent(), /antippen/);
   const d = await openApp("player", "map", { wait: 1500 }); await d.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await d.locator(".node-list summary").click(); await d.locator(".node-list .list button", { hasText: "Lukas" }).click(); await d.waitForTimeout(400);
   assert.equal(await d.evaluate(() => getComputedStyle(document.querySelector(".map-panel")).position), "static", "am Desktop bleibt das Feld neben der Karte"); assert.equal(await d.locator(".map-panel .confirm").count(), 0); assert.equal(await d.locator("[data-nodelete]").count(), 1);
   await d.locator(".node-list .list button", { hasText: "Prinz Aniq" }).click(); await d.waitForTimeout(300); assert.equal(await d.locator(".map-panel .confirm").count(), 1, "andere Knoten bleiben löschbar"); await d.close();
   const s = await openApp("st", "map", { wait: 1500 }); await s.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await s.locator(".node-list summary").click(); await s.locator(".node-list .list button", { hasText: "Lukas" }).click(); await s.waitForTimeout(300); assert.equal(await s.locator(".map-panel .confirm").count(), 1, "ST löscht auch Spielercharaktere"); await s.close(); return p;
 });
 T("U281", "ST-Karte", "Farben folgen der Sekte und kommen aus den Tokens, in beiden Stilen; Legende und Knoten nutzen dieselbe Farbe", async () => {
-  for (const style of [null, RB_INIT]) {
-    const p = await openApp("st", "st", { wait: 2500, init: style });
+  for (const scheme of ["light", "dark"]) {
+    const p = await openApp("st", "st", { wait: 2500, scheme });
     const r = await p.evaluate(() => { const cy = document.querySelector(".map-canvas")._cyreg.cy, col = l => cy.nodes().filter(n => n.data("label") === l)[0].style("background-color"); const rgb = t => { const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue(t).trim().slice(1), 16); return `rgb(${n >> 16},${(n >> 8) & 255},${n & 255})`; };
       return { cam: col("Aniq"), anarch: col("Mara"), none: col("Lukas"), tCam: rgb("--slate"), tAnarch: rgb("--rust"), tNone: rgb("--grey"), dot: [...document.querySelectorAll(".shape-legend .dot")].map(d => getComputedStyle(d).backgroundColor.replace(/\s/g, "")) }; });
     const n = s => s.replace(/\s/g, ""); assert.equal(n(r.cam), n(r.tCam)); assert.equal(n(r.anarch), n(r.tAnarch)); assert.equal(n(r.none), n(r.tNone)); assert.ok(r.dot.includes(n(r.tCam))); assert.notEqual(r.cam, r.anarch); await p.close();
@@ -1494,7 +1492,7 @@ T("U281", "ST-Karte", "Farben folgen der Sekte und kommen aus den Tokens, in bei
   return null;
 });
 T("U282", "Storyteller", "Spielabend: eine Szene groß, 'Gespielt, weiter' setzt den Status und blättert, Coterie-Kästchen ändern den Bogen, eigene Notiz ist privat; Spieler haben keinen Zugriff", async () => {
-  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Spielabend").click(); await p.waitForTimeout(900);
   assert.equal(await hashOf(p), "#play/1"); assert.equal(await p.locator('#nav [aria-current="page"]').innerText(), "Storyteller"); assert.equal(await p.locator("[data-play-scene] h3").innerText(), "Audienz"); assert.match(await p.locator("[data-play-scene]").innerText(), /Szene 1 von 2/i); assert.match(await p.locator("[data-play-scene]").innerText(), /Der Brief/i);
   await p.getByRole("button", { name: /Gespielt, weiter/ }).click(); await p.waitForTimeout(300); assert.equal((await scn(p)).find(x => x.id === "sc1").status, "played"); assert.equal(await p.locator("[data-play-scene] h3").innerText(), "Hinterhalt");
   await p.getByRole("button", { name: "Übersprungen" }).click(); await p.waitForTimeout(300); assert.equal((await scn(p)).find(x => x.id === "sc2").status, "skipped"); await p.getByRole("button", { name: "Wieder offen" }).click(); await p.waitForTimeout(300); assert.equal((await scn(p)).find(x => x.id === "sc2").status, "open");
@@ -1503,7 +1501,7 @@ T("U282", "Storyteller", "Spielabend: eine Szene groß, 'Gespielt, weiter' setzt
   const q = await openApp("player", "play"); assert.match(await q.locator("main .notice.bad").innerText(), /nur für den Storyteller/); await q.close(); return p;
 });
 T("U337", "Storyteller", "Spielabend: Nachtuhr dreht die Uhrzeit im Spiel (auch über Mitternacht), zeigt die Zeit bis Sonnenaufgang, warnt unter einer Stunde und merkt sich den Stand je Session", async () => {
-  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Spielabend").click(); await p.waitForTimeout(900);
   const c = p.locator("[data-play-clock]"); assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "21:00"); assert.match(await c.locator("[data-clock-left]").innerText(), /noch 11 h 30 min bis Sonnenaufgang/i);
   await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+1 h" }).click(); await c.getByRole("button", { name: "+30 min" }).click();
   assert.equal(await c.locator("[data-clock-now]").getAttribute("data-clock-now"), "00:30", "über Mitternacht");
@@ -1512,7 +1510,7 @@ T("U337", "Storyteller", "Spielabend: Nachtuhr dreht die Uhrzeit im Spiel (auch 
   assert.deepEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("kbn-clock:1"))), { now: "07:35", sunrise: "08:30" }); return p;
 });
 T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name Pflicht), oberflächlich/schwer/heilen wie am Bogen, voller Tracker 'ausgeschaltet', bleibt je Session gespeichert, entfernen", async () => {
-  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Spielabend").click(); await p.waitForTimeout(900);
   const f = p.locator("[data-play-foes]"); await f.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
   await p.fill("#foe-name", "Ghul"); await p.fill("#foe-hp", "2"); await f.getByRole("button", { name: "Hinzufügen" }).click();
   assert.equal(await f.locator("[data-foe-left]").innerText(), "2/2");
@@ -1523,7 +1521,7 @@ T("U338", "Storyteller", "Spielabend: Gegner im Kampf mit Health-Tracker (Name P
   await p.locator("[data-play-foes]").getByRole("button", { name: "Ghul entfernen" }).click(); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-foes:1")), null); return p;
 });
 T("U377", "Storyteller", "Spielabend: Initiative-Reihenfolge (V5 S. 300): Wert Composure + Awareness, Gleichstand SC vor SPC, Passen rückt ans Ende, Fertig, nächste Runde, Name Pflicht, bleibt je Session gespeichert", async () => {
-  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Spielabend" }).click(); await p.waitForTimeout(900);
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Spielabend").click(); await p.waitForTimeout(900);
   const b = p.locator("[data-play-init]"), order = async () => b.locator("[data-init]").evaluateAll(l => l.map(x => x.getAttribute("data-init")));
   const addE = async (n, c, a, sc, v) => { await p.fill("#init-name", n); await p.fill("#init-comp", String(c)); await p.fill("#init-aw", String(a)); await p.locator("#init-sc").setChecked(sc); await p.locator("#init-vamp").setChecked(v); await b.getByRole("button", { name: "Hinzufügen" }).click(); };
   await b.getByRole("button", { name: "Hinzufügen" }).click(); await waitToast(p, /Namen/);
@@ -1539,8 +1537,8 @@ T("U377", "Storyteller", "Spielabend: Initiative-Reihenfolge (V5 S. 300): Wert C
 });
 T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht über alle Szenen mit 'offen' und 'erledigt'; Fäden stehen oben auf der Szenenkarte", async () => {
   const p = await openApp("st", "start"); await p.evaluate(pushScenes); await p.evaluate(() => { window.__db.scenes.push({ id: "sc3", session_number: null, position: 1, title: "Epilog", place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads: ["Alte Schuld"], body: "", details: "", status: "played" }); });
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator(".st-tabs button").allInnerTexts(), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
-  await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(600); await p.getByRole("button", { name: "Fäden", exact: true }).click(); await p.waitForTimeout(500); assert.equal(await hashOf(p), "#scenes/threads");
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); assert.deepEqual(await p.locator("#st-subnav button:visible, .st-tabs button:visible").evaluateAll(l => l.map(b => b.title || b.textContent)), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"]);
+  await stTab(p, "Szenen").click(); await p.waitForTimeout(600); await p.getByRole("button", { name: "Fäden", exact: true }).click(); await p.waitForTimeout(500); assert.equal(await hashOf(p), "#scenes/threads");
   const th = await p.locator("[data-thread]").evaluateAll(e => e.map(x => [x.dataset.thread, x.querySelector(".badge").textContent, x.querySelectorAll(".conn .c").length])); assert.deepEqual(th, [["Der Brief", "offen", 2], ["Die Ratten", "offen", 1], ["Alte Schuld", "erledigt", 1]]);
   await p.locator('[data-thread="Der Brief"] .linkbtn').first().click(); await p.waitForTimeout(600); assert.equal(await hashOf(p), "#sessions/1"); await p.locator('details[data-scene="sc2"] summary').click();
   assert.ok(await p.evaluate(() => { const b = document.querySelector('details[data-scene="sc2"] .stack'); return b.firstElementChild.hasAttribute("data-threads-top"); }), "Fäden sind das erste Element der Karte"); return p;
@@ -1548,7 +1546,7 @@ T("U283", "Storyteller", "Fünf Reiter im Storyteller-Bereich; Fäden-Übersicht
 T("U327", "Storyteller", "Fäden: Schreibweisen (Groß/Klein, Anführungszeichen) sind ein Faden mit 'Auch geschrieben' und Vereinheitlichen; Tippfehler werden als ähnlich vorgeschlagen und nach Rückfrage zusammengeführt; Umbenennen ändert alle Szenen; neue Szene übernimmt vorhandene Schreibweise und bietet Fäden zum Anklicken", async () => {
   const p = await openApp("st", "start"); await p.evaluate(() => { const mk = (id, title, threads, n) => window.__db.scenes.push({ id, session_number: n, position: 1, title, place: "", mood: "", goal: "", antagonist: "", outcomes: [], threads, body: "", details: "", status: "open" });
     mk("t1", "Eins", ["Der Brief", "Die Ratten"], 1); mk("t2", "Zwei", ["der brief.", "Die Ratten"], 2); mk("t3", "Drei", ["Die Raten"], null); });
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(600);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Szenen").click(); await p.waitForTimeout(600);
   await p.getByRole("button", { name: "Fäden", exact: true }).click(); await p.waitForTimeout(600);
   assert.deepEqual(await p.locator("[data-thread]").evaluateAll(e => e.map(x => x.dataset.thread)), ["Der Brief", "Die Raten", "Die Ratten"]);
   assert.match(await p.locator('[data-thread="Der Brief"] [data-thread-variants]').innerText(), /„der brief\.“/);
@@ -1568,7 +1566,7 @@ T("U327", "Storyteller", "Fäden: Schreibweisen (Groß/Klein, Anführungszeichen
 T("U332", "Szenen-Tab", "Szene duplizieren: Kopie mit allen Feldern, Fäden und NPCs, Titel mit '(Kopie)', offen, hinten im selben Bereich", async () => {
   const p = await openApp("st", "start"); await p.evaluate(() => { window.__db.scenes.push({ id: "d1", session_number: null, position: 1, title: "Hafen", place: "Kai", mood: "Nebel", goal: "Ziel", antagonist: "Aniq", outcomes: ["A"], threads: ["Der Brief"], body: "Ablauf", details: "Mehr", status: "played" });
     window.__db.scene_npcs.push({ id: "n1", scene_id: "d1", notion_id: "a1", name: "Aniq", motivation: "prüft" }); });
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Szenen" }).click(); await p.waitForTimeout(700);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Szenen").click(); await p.waitForTimeout(700);
   await p.locator('[data-duplicate="d1"]').click(); await waitToast(p, /Kopie angelegt/); await p.waitForTimeout(300);
   const s = await scn(p); assert.equal(s.length, 2); const c = s.find(x => x.id !== "d1");
   assert.equal(c.title, "Hafen (Kopie)"); assert.equal(c.place, "Kai"); assert.deepEqual(c.threads, ["Der Brief"]); assert.deepEqual(c.outcomes, ["A"]); assert.equal(c.details, "Mehr"); assert.equal(c.session_number, null); assert.equal(c.position, 2); assert.notEqual(c.status, "played");
@@ -1576,7 +1574,7 @@ T("U332", "Szenen-Tab", "Szene duplizieren: Kopie mit allen Feldern, Fäden und 
 });
 T("U333", "Storyteller", "Gruppe: XP-Übersicht je Charakter mit gesamt, ausgegeben, frei, letzten XP-Einträgen und Änderungen der letzten 14 Tage; Name öffnet den Bogen", async () => {
   const p = await openApp("st", "start"); await p.evaluate(() => { const c = window.__db.characters[0]; c.sheet = { ...c.sheet, xpTotal: 12, xpSpent: 15, xplog: [{ d: "2026-12-01", t: "Session 1", n: 12 }, { d: "2026-12-02", t: "Auspex 2", n: -15 }], history: [{ d: new Date().toISOString(), by: "x", ch: ["Auspex 1 → 2", "XP ausgegeben 0 → 15"] }, { d: "2020-01-01T00:00:00Z", by: "x", ch: ["alt"] }] }; });
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Gruppe").click(); await p.waitForTimeout(800);
   const row = p.locator("[data-xp-row]").first(); const cells = await row.locator("td").allInnerTexts();
   assert.match(cells[0], /Lukas/); assert.equal(cells[1], "Anna"); assert.deepEqual(cells.slice(2, 5), ["12", "15", "-3"]); assert.equal(cells[5], "-15 Auspex 2 · +12 Session 1"); assert.equal(cells[6], "2");
   assert.equal(await p.locator("[data-xp-row]").count(), 3); await row.locator(".linkbtn").click(); await p.waitForTimeout(400); assert.match(await hashOf(p), /^#chars\//); return p;
@@ -1730,7 +1728,7 @@ T("U291", "Sessions", "Abschnitte einer Session sind anfangs zugeklappt und zeig
   await p.getByRole("button", { name: "Nur meine" }).click(); assert.equal(await p.locator("details.entry").count(), 1); assert.equal(await p.locator("details.entry").evaluate(d => d.open), false); assert.match(await p.locator("details.entry summary").innerText(), /Session 1/); return p;
 });
 T("U292", "Handy 390 px", "Session öffnen springt an ihren Anfang, auch wenn die Session darüber dabei zuklappt", async () => {
-  const p = await openApp("player", "start", { viewport: PHONE, entries: true, defaultStyle: true });
+  const p = await openApp("player", "start", { viewport: PHONE, entries: true });
   await p.evaluate(() => { const long = "Zeile\n".repeat(120); for (let n = 2; n <= 6; n++) { window.__db.sessions.push({ number: n, title: "Abend " + n, play_date: "2026-10-0" + n }); window.__db.session_notes.push({ id: "n" + n, session_number: n, author_id: "22222222-2222-2222-2222-222222222222", body: long, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); } });
   await nav(p, "Sessions"); await p.locator('details.session-item[data-session="6"] details.entry summary').click(); await p.waitForTimeout(200); // oberste Session ist offen und jetzt lang
   await p.locator('details.session-item[data-session="3"] > summary').scrollIntoViewIfNeeded(); await p.locator('details.session-item[data-session="3"] > summary').click(); await p.waitForTimeout(600);
@@ -1877,7 +1875,7 @@ T("U302", "Charaktere", "Storyteller gibt zurück: Status wird Entwurf, Rückmel
 });
 T("U303", "Charaktere", "Sichtbarkeit steht bei Storyteller, Gruppe neben dem zugeordneten Charakter (nicht mehr auf den Karten); ausgeblendete stehen in der Liste mit Marke, Spieler sehen sie nicht; Charaktere ohne Spieler stehen in keiner Liste", async () => {
   const p = await openApp("st", "chars"); assert.equal(await p.locator("[data-vis]").count(), 0, "keine Schalter auf den Karten");
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Gruppe").click(); await p.waitForTimeout(800);
   const boxes = p.locator("[data-vis]"); const n = await boxes.count(); assert.ok(n >= 1, "ein Schalter je zugeordnetem Charakter: " + n); assert.equal(await boxes.first().isChecked(), true);
   const first = await boxes.first().getAttribute("data-vis"); await boxes.first().uncheck(); await waitToast(p, /ausgeblendet/);
   assert.equal((await db(p, "characters")).find(c => c.id === first).visible, false);
@@ -2228,7 +2226,7 @@ T("U351", "Wiki", "Ein Wiki-Verweis tief in einem langen Eintrag öffnet den Zie
   return p;
 });
 T("U352", "Storyteller", "Gruppe: Jeder Charakter hat ein Auswahlfeld für den Spieler; Zuordnen ändert den Besitzer, „Ohne Spieler“ nimmt ihn aus der Charakterliste", async () => {
-  const p = await openApp("st", "chars"); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  const p = await openApp("st", "chars"); await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Gruppe").click(); await p.waitForTimeout(800);
   const rows = p.locator("[data-assign]"); assert.equal(await rows.count(), 3, "eine Zeile je Charakter");
   const chars = await db(p, "characters"), jo = chars.find(c => /Talschmidt/.test(c.name)); const row = p.locator('[data-assign="' + jo.id + '"]');
   await row.locator("select").selectOption(P1ID); await row.getByRole("button", { name: "Zuordnung speichern" }).click(); await waitToast(p, /Zuordnung gespeichert/);
@@ -2253,7 +2251,7 @@ T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet 
 T("U354", "Storyteller", "Spielerart: Basic oder Optional je Mitglied (Gruppe); optionale Spieler zählen beim Termin nur, wenn der ST sie in der Session hinzufügt; Spieler sehen die Auswahl nicht", async () => {
   const d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), BEA = "33333333-3333-3333-3333-333333333333";
   const p = await openApp("st", "start"); await p.evaluate(([d, id]) => { window.__db.sessions.push({ number: 2, title: "Kieler Woche", play_date: d }); window.__db.profiles.push({ id, display_name: "Bea", role: "player" }); }, [d, BEA]);
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Gruppe").click(); await p.waitForTimeout(800);
   assert.equal(await p.locator('[data-kind="' + BEA + '"]').inputValue(), "basic", "Standard ist Basic"); assert.equal(await p.locator('[data-kind="' + STID + '"]').isDisabled(), true, "ST hat keine Spielerart");
   await p.locator('[data-kind="' + BEA + '"]').selectOption("optional"); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.equal((await db(p, "profiles")).find(x => x.id === BEA).player_kind, "optional");
@@ -2303,7 +2301,7 @@ T("U378", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und 
   assert.deepEqual(neu, { f: "Briefe", t: ["Neu", "Post"] }); return p;
 });
 T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellleiste und Zustand offen, Wahl bleibt; Reiterleiste unten; Karten mit Willpower; Legende zu; Spielabend mit Coterie vor den Szenen", async () => {
-  const p = await openApp("st", "chars", { viewport: PHONE, defaultStyle: true }); await p.locator("button.pc").first().click(); await p.waitForTimeout(400);
+  const p = await openApp("st", "chars", { viewport: PHONE }); await p.locator("button.pc").first().click(); await p.waitForTimeout(400);
   const open = n => p.locator('details.sec-fold[data-sec="' + n + '"]').evaluate(e => e.open);
   assert.equal(await open("Schnellleiste"), true); assert.equal(await open("Zustand"), true); assert.equal(await open("Attribute"), false, "Attribute zu"); assert.equal(await open("Notizen"), false, "Notizen zu");
   await p.locator('details.sec-fold[data-sec="Attribute"] > summary').click(); assert.equal(await open("Attribute"), true);
@@ -2318,7 +2316,7 @@ T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellle
   assert.ok(ys.every(v => v != null) && ys[0] < ys[1] && ys[1] < ys[2], "Reihenfolge Coterie, Uhr, Szenen: " + ys.join(", ")); return p;
 });
 T("U373", "Zugänglichkeit", "UX 1.60.0: Sprunglink setzt den Fokus in den Inhalt ohne die Adresse zu ändern; Handy: Reiter mindestens 48 px, Fokus-Abstand unten, Unterreiter einzeilig; Kästchen und Auswahlkästchen mindestens 24 px", async () => {
-  const p = await openApp("st", "play", { viewport: PHONE, defaultStyle: true, wait: 1000 });
+  const p = await openApp("st", "play", { viewport: PHONE, wait: 1000 });
   const hash0 = await p.evaluate(() => location.hash); await p.keyboard.press("Tab"); assert.equal(await p.evaluate(() => document.activeElement.id), "skip-link", "erster Tab-Stopp");
   await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => document.activeElement.id), "main"); assert.equal(await p.evaluate(() => location.hash), hash0, "Adresse unverändert");
   const m = await p.evaluate(() => ({ nav: Math.min(...[...document.querySelectorAll("nav.tabs button")].map(b => b.getBoundingClientRect().height).filter(v => v > 0)), pad: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom), tabs: (() => { const t = [...document.querySelectorAll(".st-tabs button")].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(t).size; })() }));
@@ -2366,14 +2364,14 @@ T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperr
 });
 T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (Spieler: Karte, ST: Storyteller), Mehr-Blatt öffnet Wiki und schließt per Esc; Statusleiste im Bogen; Würfelaktionen des ST oberhalb des Protokolls; Kartenwerkzeuge in einer Schublade", async () => {
   const vis = p => p.evaluate(() => [...document.querySelectorAll("#nav button")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.textContent));
-  const a = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
+  const a = await openApp("player", "start", { viewport: PHONE }); assert.deepEqual(await vis(a), ["Übersicht", "Charaktere", "Sessions", "Spielerkarte", "Mehr"]);
   await a.locator("#nav .nav-mehr").click(); assert.equal(await a.locator("#more-sheet").isVisible(), true); assert.ok(await a.locator("#more-sheet button", { hasText: "Wiki" }).isVisible());
   await a.keyboard.press("Escape"); assert.equal(await a.locator("#more-sheet").isVisible(), false, "Esc schließt");
   await a.locator("#nav .nav-mehr").click(); await a.locator("#more-sheet button", { hasText: "Wiki" }).click(); await a.waitForTimeout(400); assert.equal(await a.evaluate(() => location.hash.startsWith("#wiki")), true);
   assert.ok(await a.locator("#nav .nav-mehr.active").count(), "Mehr trägt den aktuellen Bereich");
   await a.goto("https://kbn.test/#chars"); await a.waitForTimeout(500); await a.locator("button.pc").first().click(); await a.waitForTimeout(500);
   assert.equal(await a.locator("[data-status-strip]").count(), 1, "Statusleiste"); assert.match(await a.locator("[data-status-strip]").innerText(), /hunger/i); await a.close();
-  const b = await openApp("st", "start", { viewport: PHONE, defaultStyle: true }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
+  const b = await openApp("st", "start", { viewport: PHONE }); assert.deepEqual(await vis(b), ["Übersicht", "Charaktere", "Sessions", "Storyteller", "Mehr"]);
   await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
   const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
   assert.ok(pos.st > 0 && pos.st < pos.log, "Würfelaktionen oben, Protokoll darunter " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").count(), 0);
@@ -2387,7 +2385,7 @@ T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würf
   const s = await openApp("st", "start"); assert.equal(await s.locator("#nav button", { hasText: /^Würfel$/ }).count(), 1, "ST behält den Würfel-Reiter"); await s.close(); return p;
 });
 T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem Finger, rastet beim Loslassen ein und wechselt den Bereich; zu kurzer Zug springt zurück; mit 'Bewegung reduzieren' wird nur gewechselt", async () => {
-  const p = await openApp("player", "chars", { viewport: PHONE, touch: true, motion: true, defaultStyle: true }); await p.waitForTimeout(500);
+  const p = await openApp("player", "chars", { viewport: PHONE, touch: true, motion: true }); await p.waitForTimeout(500);
   const c = await p.context().newCDPSession(p), pt = (x, y) => [{ x, y, id: 1 }], tf = () => p.evaluate(() => document.getElementById("main").style.transform);
   await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) });
   for (let i = 1; i <= 3; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(300 - i * 40, 500) });
@@ -2398,7 +2396,7 @@ T("U376", "Handy 390 px", "Wischen mit Animation (1.61.0): Der Inhalt folgt dem 
   await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(260, 500) }); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(250, 500) });
   await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
   assert.match(await p.evaluate(() => location.hash), /^#sessions/, "kein Wechsel"); assert.equal(await tf(), "", "zurückgesprungen");
-  const r = await openApp("player", "chars", { viewport: PHONE, touch: true, defaultStyle: true }); await r.waitForTimeout(400);
+  const r = await openApp("player", "chars", { viewport: PHONE, touch: true }); await r.waitForTimeout(400);
   const c2 = await r.context().newCDPSession(r); await c2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(300, 500) }); await c2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(240, 500) });
   assert.equal(await r.evaluate(() => document.getElementById("main").style.transform), "", "reduzierte Bewegung: keine Verschiebung"); await c2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await r.close(); return p;
 });
@@ -2430,7 +2428,7 @@ T("U381", "Spielabend", "Regelkarte 1.67.0: lädt erst beim Suchen, findet nach 
 });
 const FAKE_SW = `Object.defineProperty(navigator, "serviceWorker", { value: { register: async () => ({ pushManager: { getSubscription: async () => null } }), addEventListener() {} } }); Object.defineProperty(Notification, "permission", { get: () => "default" });`;
 T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
-  const p = await openApp("st", "sessions", { defaultStyle: true, wait: 1000, init: FAKE_SW });
+  const p = await openApp("st", "sessions", { wait: 1000, init: FAKE_SW });
   const man = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { href: l.getAttribute("href"), j: await r.json(), theme: document.querySelector('meta[name="theme-color"]').content, apple: !!document.querySelector('link[rel="apple-touch-icon"]') }; });
   assert.equal(man.href, "manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
   for (const i of man.j.icons) assert.ok(fs.existsSync(path.join(WEB, i.src)), "Datei " + i.src); assert.ok(fs.existsSync(path.join(WEB, "icons/apple-touch-icon.png")));
@@ -2443,7 +2441,7 @@ T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweis
   await p.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = () => { throw new Error("verweigert"); }; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); }); await p.waitForTimeout(300);
   await p.locator(".who-toggle").click().catch(() => {}); await p.locator('[data-app="install"]').click(); await p.waitForTimeout(300); assert.match(await p.locator(".toast").last().innerText(), /nicht geöffnet.*Browser-Menü/s, "Fehler beim Dialog wird gemeldet"); assert.deepEqual(p.errors, []);
   await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
-  const q = await openApp("player", "sessions", { defaultStyle: true, wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
+  const q = await openApp("player", "sessions", { wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: alle Würfel haben denselben einen Rand; normal dunkel, Hunger rot, leere Hunger-Würfel abgedunkelt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (c) => { const e = document.createElement("span"); e.className = "die " + c; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("normal hit"); h("normal"); h("hunger"); h("hunger hit"); h("hunger one"); });
@@ -2472,44 +2470,42 @@ T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Re
   await p.locator("[data-to-sessions]").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash.startsWith("#sessions")), true);
   await acct(p); assert.ok(await p.locator("#who-items [data-manual]").isVisible(), "Anleitung im Menü"); await p.locator("#who-items [data-manual]").click(); await p.waitForTimeout(700);
   assert.equal(await p.evaluate(() => location.hash), "#manual"); assert.equal(await p.locator("#who-items").isVisible(), false, "Menü schließt");
-  const m = await openApp("player", "start", { viewport: PHONE, defaultStyle: true }); await m.locator("#nav .nav-mehr").click();
+  const m = await openApp("player", "start", { viewport: PHONE }); await m.locator("#nav .nav-mehr").click();
   assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); return m;
 });
 // ---------- Board-Ansicht (Test, 1.71.0) ----------
 const shot = async (p, name) => { if (process.env.KBN_SHOT) await p.screenshot({ path: path.join(process.env.KBN_SHOT, name + ".png"), fullPage: true }); };
-T("U384", "Navigation", "1.82.0: Board-Ansicht ist Standard; „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau zurück und wieder weg; Board: Übersicht als Kachel-Board mit Kalender und Seitenleiste; Einstellung nur im Browser", async () => {
-  const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", board: true });
-  assert.ok(await p.locator("[data-board]").count(), "Standard: Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
+T("U384", "Navigation", "1.82.0 / 1.85.0: Board-Ansicht ist die einzige Ansicht (kein Legacy-Schalter mehr); gespeicherte Altansichten landen ohne Fehler auf der Standardansicht; Übersicht als Kachel-Board mit Kalender und Seitenleiste", async () => {
+  const p = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, scheme: "dark" });
+  assert.ok(await p.locator(".board-grid").count(), "Standard: Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
   assert.deepEqual(await p.locator("[data-tile]").evaluateAll(e => e.map(x => x.dataset.tile)), ["hero", "cal", "cot", "recap", "feed"], "Spieler: ohne Offene Punkte");
   assert.ok(await p.locator("[data-tile=hero] .next-session").count(), "Nächster Termin in der Hero-Kachel"); assert.ok(await p.locator("[data-tile=cot] .pc").count() >= 1, "Charakterkarten in der Coterie");
   assert.equal(await p.locator("[data-calendar] .cal-d").count() >= 28, true, "Kalender mit allen Tagen des Monats");
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header.top")).position), "fixed", "Seitenleiste am Desktop");
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#nav button[data-v="start"]'), "::before").content), '""', "Reiter mit Symbol");
   await shot(p, "board-spieler-desktop");
-  await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator("[data-board]").count(), "bleibt nach Bereichswechsel");
-  await acct(p); const tg = p.locator("#who-items [data-legacy-toggle]"); assert.equal(await tg.textContent(), "Legacy-Ansicht: aus"); await tg.click(); await p.waitForTimeout(800);
-  assert.equal(await p.locator("[data-board]").count(), 0, "Legacy: bisherige Übersicht"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), "1");
-  assert.equal(await p.evaluate(() => [getComputedStyle(document.querySelector("header.top")).position, document.documentElement.dataset.board || ""].join()), "sticky,");
-  assert.ok(await p.locator("main .next-session").count(), "Termin wie bisher");
-  await p.reload(); await p.waitForTimeout(900); assert.equal(await p.locator("[data-board]").count(), 0, "Legacy bleibt nach dem Neuladen");
-  await acct(p); assert.equal(await p.locator("#who-items [data-legacy-toggle]").textContent(), "Legacy-Ansicht: an"); await p.locator("#who-items [data-legacy-toggle]").click(); await p.waitForTimeout(800);
-  assert.ok(await p.locator("[data-board]").count(), "zurück zum Board"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-legacy")), null);
-  assert.equal(await p.locator("#who-items [data-board-toggle]").count(), 0, "kein Test-Schalter mehr"); return p;
+  await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator(".board-grid").count(), "bleibt nach Bereichswechsel");
+  await acct(p); assert.equal(await p.locator("#who-items [data-legacy-toggle], #who-items [data-board-toggle]").count(), 0, "keine Schalter für Altansichten mehr");
+  assert.deepEqual(await p.locator("#theme-select option").allTextContents(), ["Auto", "Hell", "Dunkel"], "nur noch der Farbmodus ist wählbar"); await p.close();
+  // Wer früher „Klassisch“ oder die Legacy-Ansicht gespeichert hat, landet ohne Fehler auf der Standardansicht, die Reste werden aus dem Browser geräumt
+  const old = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, init: 'localStorage.setItem("kbn-legacy","1"); localStorage.setItem("kbn-style","classic"); localStorage.setItem("kbn-board","1")' });
+  assert.ok(await old.locator(".board-grid").count(), "Board trotz gespeicherter Altansicht"); assert.match(await fontOf(old, "main h2"), /Bodoni Moda/, "Standard-Schrift");
+  assert.deepEqual(await old.evaluate(() => ["kbn-legacy", "kbn-style", "kbn-board"].map(k => localStorage.getItem(k))), [null, null, null], "Reste geräumt"); assert.deepEqual(old.errors, []); return old;
 });
 T("U385", "Navigation", "1.71.0: Board-Ansicht für den Storyteller (Kachel Offene Punkte) und am Handy (Leiste unten mit Symbolen, Mehr erreichbar); Klick auf einen Spieltag im Kalender öffnet die Session", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, scheme: "dark", init });
   assert.ok(await p.locator("[data-tile=todo] [data-st-todo]").count(), "Offene Punkte als Kachel"); await shot(p, "board-st-desktop");
   const day = p.locator("[data-cal-session]").first();
   if (await day.count()) { const n = await day.getAttribute("data-cal-session"); await day.click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash), "#sessions/" + n); }
-  const m = await openApp("player", "start", { viewport: PHONE, defaultStyle: true, scheme: "dark", init });
+  const m = await openApp("player", "start", { viewport: PHONE, scheme: "dark", init });
   assert.equal(await m.evaluate(() => getComputedStyle(document.querySelector("#nav")).position), "fixed", "Leiste unten");
   assert.ok(await m.locator("[data-tile=hero]").isVisible()); await shot(m, "board-spieler-handy");
   await m.locator("#nav .nav-mehr").click(); assert.deepEqual(await m.locator("#more-sheet button").allInnerTexts(), ["Wiki", "Dokumente", "Privat"]); await p.close(); return m;
 });
-T("U386", "Navigation", "1.72.0: Board-Ansicht: Kacheln und Panels klappen per Klick auf die Überschrift ein und aus, der Zustand bleibt nach dem Neuladen; Untertitel und Erklärtexte entfallen; ohne Board keine Klapp-Knöpfe", async () => {
+T("U386", "Navigation", "1.72.0: Board-Ansicht: Kacheln und Panels klappen per Klick auf die Überschrift ein und aus, der Zustand bleibt nach dem Neuladen; Untertitel und Erklärtexte entfallen", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  const p = await openApp("st", "start", { viewport: { width: 1440, height: 1000 }, scheme: "dark", init });
   const cot = p.locator("[data-tile=cot]"); assert.equal(await cot.locator(".fold-btn").getAttribute("aria-expanded"), "true");
   await cot.locator(".tile-title").click(); await p.waitForTimeout(200);
   assert.equal(await cot.getAttribute("data-folded"), "1"); assert.equal(await cot.locator(".pc").first().isVisible(), false, "eingeklappt: Karten verborgen");
@@ -2522,8 +2518,7 @@ T("U386", "Navigation", "1.72.0: Board-Ansicht: Kacheln und Panels klappen per K
   await pan.locator(":scope > .fold-head").click(); await p.waitForTimeout(200); assert.equal(await pan.getAttribute("data-folded"), "1");
   assert.equal(await p.locator(".expl").evaluateAll(e => e.filter(x => x.offsetParent !== null).length), 0, "Erklärtexte ausgeblendet");
   await shot(p, "board-st-gruppe");
-  const q = await openApp("player", "start", { defaultStyle: true }); assert.equal(await q.locator(".fold-btn").count(), 0, "ohne Board keine Klapp-Knöpfe"); assert.ok(await q.locator("main .head p").first().isVisible(), "ohne Board: Untertitel wie bisher");
-  await p.close(); return q;
+  return p;
 });
 T("U387", "Karten", "1.72.2: Vollbild am Handy: Suche öffnet das Detailfeld als Blatt (höchstens 58 % der Höhe) und es scrollt in sich", async () => {
   const p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 2500 });
@@ -2549,20 +2544,19 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   await grip.click(); await p.waitForTimeout(150); assert.ok(await H() > 150, "Tippen öffnet nicht");
   return p;
 });
-T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und Einträge als Kacheln, anfangs eingeklappt, aufklappbar, Zustand bleibt; ohne Board keine Kacheln", async () => {
-  const p = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true, init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(800);
+T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und Einträge als Kacheln, anfangs eingeklappt, aufklappbar, Zustand bleibt", async () => {
+  const p = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(800);
   const t = p.locator(".wiki-tile"); assert.ok((await t.count()) >= 2, "Kacheln fehlen");
   const kat = t.filter({ has: p.locator("h3", { hasText: /^Kategorien$/ }) });
   assert.equal(await kat.getAttribute("data-folded"), "1", "am Handy anfangs eingeklappt"); assert.equal(await kat.locator(".cat-list").isVisible(), false);
   await kat.locator(".fold-head").click(); await p.waitForTimeout(200); assert.equal(await kat.locator(".cat-list").isVisible(), true, "aufgeklappt");
   await kat.locator(".cat-list button").first().click(); await p.waitForTimeout(400);
   assert.equal(await p.locator(".wiki-tile", { has: p.locator("h3", { hasText: /^Kategorien$/ }) }).getAttribute("data-folded"), "0", "bleibt offen nach Auswahl");
-  const q = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, defaultStyle: true }); await q.waitForTimeout(600); assert.equal(await q.locator(".wiki-tile").count(), 0, "ohne Board keine Kacheln");
-  await p.close(); return q;
+  return p;
 });
 T("U391", "Navigation", "1.76.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "wiki", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
+  const p = await openApp("st", "wiki", { viewport: { width: 1280, height: 900 }, scheme: "dark", init }); await p.waitForTimeout(900);
   const m = await p.evaluate(() => {
     const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))).size; };
     const pills = [...document.querySelectorAll("#main .badge, #main .chip")].filter(e => e.offsetParent).map(lines);
@@ -2590,9 +2584,9 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
   return p;
 
 });
-T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; ohne Board unsichtbar", async () => {
+T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; am Handy stattdessen die Reiterzeile im Bereich", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "st", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, scheme: "dark", init });
+  const p = await openApp("st", "st", { viewport: { width: 1440, height: 1000 }, scheme: "dark", init });
   const sub = p.locator("#st-subnav button"); assert.deepEqual(await sub.allTextContents(), ["Beziehungskarte", "Szenen", "Spielabend", "Spielernotizen", "Gruppe"]);
   assert.ok(await sub.first().isVisible(), "in der Seitenleiste sichtbar");
   const over = await p.evaluate(() => [...document.querySelectorAll("#nav, #st-subnav, #nav button, #st-subnav button")].filter(e => getComputedStyle(e).display !== "none" && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.textContent));
@@ -2602,13 +2596,13 @@ T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen d
   assert.equal(await p.evaluate(() => location.hash), "#st/group"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "group");
   await p.locator('#st-subnav [data-sub="play"]').click(); await p.waitForTimeout(700); assert.ok((await p.evaluate(() => location.hash)).startsWith("#play"));
   await shot(p, "board-st-subnav");
-  const q = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, defaultStyle: true, init }); assert.equal(await q.locator("#st-subnav button").count(), 0, "Spieler: keine");
-  const r = await openApp("st", "st", { defaultStyle: true }); assert.equal(await r.locator("#st-subnav").isVisible(), false, "ohne Board unsichtbar"); assert.ok(await r.locator("main .st-tabs").isVisible(), "ohne Board: Reiterzeile wie bisher");
+  const q = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, init }); assert.equal(await q.locator("#st-subnav button").count(), 0, "Spieler: keine");
+  const r = await openApp("st", "st", { viewport: PHONE }); assert.equal(await r.locator("#st-subnav").isVisible(), false, "am Handy unsichtbar"); assert.ok(await r.locator("main .st-tabs").isVisible(), "am Handy: Reiterzeile im Bereich");
   await p.close(); await q.close(); return r;
 });
 T("U393", "Sessions", "1.77.2: Sessions-Liste mit festen, bündigen Spalten (Datum, Status, Notizen gleiche Lage in jeder Zeile), mit und ohne Board; Kopfknöpfe laufen nicht aus dem Fenster", async () => {
   const check = async (init) => {
-    const p = await openApp("st", "sessions", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(900);
+    const p = await openApp("st", "sessions", { viewport: { width: 1280, height: 900 }, scheme: "dark", init }); await p.waitForTimeout(900);
     const r = await p.evaluate(() => { const first = document.querySelector(".session-item"); if (first) { const c = first.cloneNode(true); c.querySelector(".ses-date").textContent = "1.1.2026 · mit Zusammenfassung"; c.querySelector(".ses-status").replaceChildren(); first.after(c); } const rows = [...document.querySelectorAll(".session-item>summary.ses-row")]; const x = sel => [...new Set(rows.map(s => Math.round(s.querySelector(sel).getBoundingClientRect().left)))]; const cr = [...new Set(rows.map(s => Math.round(s.querySelector(".ses-count").getBoundingClientRect().right)))];
       return { n: rows.length, date: x(".ses-date"), status: x(".ses-status"), cr, over: document.documentElement.scrollWidth - innerWidth, btnRight: Math.max(...[...document.querySelectorAll("main .head .btn")].map(b => b.getBoundingClientRect().right)), vw: innerWidth }; });
     assert.ok(r.n >= 2, "Zeilen fehlen"); assert.equal(r.date.length, 1, "Datumsspalte nicht bündig " + r.date); assert.equal(r.status.length, 1, "Statusspalte nicht bündig " + r.status); assert.equal(r.cr.length, 1, "Notizspalte nicht bündig " + r.cr);
@@ -2619,17 +2613,17 @@ T("U393", "Sessions", "1.77.2: Sessions-Liste mit festen, bündigen Spalten (Dat
 });
 T("U394", "Navigation", "1.77.2: Board: Legende der Beziehungskarte im Kasten, kein leerer Hinweis-Kasten neben der Karte, Ziffern der Übersicht in Fließschrift statt Monospace, Aufklapper-Kopfzeilen ohne Mittelstellung", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "st", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(1200);
+  const p = await openApp("st", "st", { viewport: { width: 1280, height: 900 }, scheme: "dark", init }); await p.waitForTimeout(1200);
   const m = await p.evaluate(() => { const lg = document.querySelector(".legend-fold"); const emptyBoxes = [...document.querySelectorAll("main .panel")].filter(e => e.offsetParent && e.getBoundingClientRect().height > 0 && !e.textContent.trim() && !e.querySelector("input,button,canvas,svg,img")).length; return { legend: lg ? getComputedStyle(lg).borderTopWidth : null, emptyBoxes }; });
   assert.equal(m.legend, "1px", "Legende im Kasten"); assert.equal(m.emptyBoxes, 0, "leere Kästen");
   await p.close();
-  const q = await openApp("st", "start", { viewport: { width: 1280, height: 900 }, defaultStyle: true, scheme: "dark", init }); await q.waitForTimeout(1200);
+  const q = await openApp("st", "start", { viewport: { width: 1280, height: 900 }, scheme: "dark", init }); await q.waitForTimeout(1200);
   const f = await q.evaluate(() => [...document.querySelectorAll("#main .mono")].filter(e => e.offsetParent).map(e => getComputedStyle(e).fontFamily).filter(x => /mono/i.test(x)).length);
   assert.equal(f, 0, "Monospace in der Übersicht"); return q;
 });
 T("U395", "Navigation", "1.77.3: Board am Handy: Reiterleiste im Storyteller zeigt den aktiven Reiter und markiert weitere Reiter an den Rändern; Konto-Menü und Dialoge mit runden Feldern", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
-  const p = await openApp("st", "play", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init }); await p.waitForTimeout(1200);
+  const p = await openApp("st", "play", { viewport: { width: 390, height: 800 }, scheme: "dark", init }); await p.waitForTimeout(1200);
   const t = await p.evaluate(() => { const e = document.querySelector(".st-tabs"), a = e.querySelector('[aria-pressed="true"]'), r = a.getBoundingClientRect(), b = e.getBoundingClientRect(); return { more: e.dataset.moreL + e.dataset.moreR, inView: r.left >= b.left - 1 && r.right <= b.right + 1 }; });
   assert.ok(/1/.test(t.more), "Rand-Hinweis fehlt " + t.more); assert.ok(t.inView, "aktiver Reiter nicht im Bild");
   await p.locator(".who-toggle").click(); await p.waitForTimeout(250);
@@ -2648,13 +2642,13 @@ T("U420", "Charaktere", "1.80.0: Würfelbereich nur am eigenen Charakterbogen; d
 T("U421", "Storyteller", "1.80.0: Gruppe: Haken „Für Spieler unsichtbar“ je Mitglied wird mit Speichern gesetzt; die eigene Zeile ist gesperrt", async () => {
   const BEA = "33333333-3333-3333-3333-333333333333";
   const p = await openApp("st", "start"); await p.evaluate(id => { window.__db.profiles.push({ id, display_name: "Testspieler", role: "player" }); }, BEA);
-  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await p.locator(".st-tabs button", { hasText: "Gruppe" }).click(); await p.waitForTimeout(800);
+  await p.locator("#nav button", { hasText: /^Storyteller$/ }).click(); await p.waitForTimeout(900); await stTab(p, "Gruppe").click(); await p.waitForTimeout(800);
   assert.equal(await p.locator('[data-hidden="' + STID + '"]').isDisabled(), true, "eigene Zeile gesperrt");
   await p.locator('[data-hidden="' + BEA + '"]').check(); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.equal((await db(p, "profiles")).find(x => x.id === BEA).hidden, true); return p;
 });
 T("U396", "Charaktere", "1.77.4: Board am Handy: Charakterbogen mit gleichen Abständen zwischen allen Kacheln, runde Statusleiste, Schnellleiste-Knöpfe laufen nicht aus ihrer Spalte, eingeklappte Kacheln kompakt", async () => {
-  const p = await openApp("st", "chars", { viewport: { width: 390, height: 800 }, defaultStyle: true, scheme: "dark", init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(1200);
+  const p = await openApp("st", "chars", { viewport: { width: 390, height: 800 }, scheme: "dark", init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(1200);
   await p.locator(".pc", { hasText: "Lukas" }).evaluate(e => e.click()); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => { const els = [...document.querySelectorAll(".sheet-slot,.roll-log-panel,.sheet>*")].filter(e => e.offsetParent).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top); let prev = null; const gaps = els.map(k => { const t = k.getBoundingClientRect(); const g = prev === null ? null : Math.round(t.top - prev); prev = t.bottom; return g; }).filter(g => g !== null);
     const st = document.querySelector(".status-strip"); const closed = [...document.querySelectorAll(".sheet>details.sec-fold:not([open])")].map(e => Math.round(e.getBoundingClientRect().height));

@@ -446,3 +446,8 @@ main details.stack:not([open])>summary{margin:0}
 @media (pointer:coarse){
   main input[type=checkbox]{width:28px;height:28px}
 }
+/* Handy: Zusammenfassung der Szenenkarte (Titel, Schilder, Ort) bricht um, statt die Seite zu verbreitern */
+@media (max-width:600px){
+  main details[data-scene]>summary:not(.btn){flex-wrap:wrap;row-gap:4px}
+  main details[data-scene]>summary:not(.btn) .muted{white-space:normal;margin-left:0 !important}
+}
