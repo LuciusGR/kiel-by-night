@@ -2782,6 +2782,17 @@ T("U436", "Board", "1.98.0: Kacheln klappen mit Bewegung auf und zu, Zustand sof
   await p.emulateMedia({ reducedMotion: "reduce" }); await cot.locator(".fold-btn").click(); assert.deepEqual(await probe().then(r => [r.ghost, r.anims]), [false, 0], "mit reduzierter Bewegung keine Animation");
   await p.close();
 });
+T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewegung, ohne Bewegung sofort", async () => {
+  const p = await openApp("player", "sessions", { motion: true }); const d = p.locator("details[data-meta]"); await d.waitFor();
+  const st = () => d.evaluate(el => ({ open: el.open, anims: el.getAnimations().length, ov: el.style.overflow }));
+  await d.locator("summary").click(); let r = await st(); assert.ok(r.open && r.anims > 0 && r.ov === "hidden", "Öffnen sofort offen und animiert: " + JSON.stringify(r));
+  await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims, r.ov], [true, 0, ""], "nach dem Öffnen aufgeräumt");
+  await d.locator("summary").click(); r = await st(); assert.ok(r.open && r.anims > 0, "Schließen: erst Bewegung, noch offen: " + JSON.stringify(r));
+  await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims, r.ov], [false, 0, ""], "danach zu");
+  await d.locator("summary").click(); await d.locator("summary").click(); await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims], [false, 0], "schnelles Doppelklicken endet zu");
+  await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
+  await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

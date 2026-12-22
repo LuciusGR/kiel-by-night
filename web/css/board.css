@@ -495,22 +495,13 @@ main .row>.btn,main .row>.field{min-width:0;max-width:100%}
   /* Pfeile an Kacheln und Aufklappern drehen sich */
   .fold-btn::before{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
   main details>summary:not(.btn)::after{transition:transform .22s cubic-bezier(.2,.7,.2,1),border-color .15s ease}
-  main details>summary:not(.btn){transition:margin-bottom .22s cubic-bezier(.2,.7,.2,1)}
   /* Mehr-Menü am Handy und Toasts gleiten ein */
   .more-sheet:not([hidden]){animation:sheet-rise .2s cubic-bezier(.2,.7,.2,1)}
   @keyframes sheet-rise{from{opacity:0;transform:translateY(12px)}}
-  .export-menu[open]>:not(summary){animation:menu-drop .18s ease-out}
-  @keyframes menu-drop{from{opacity:0;transform:translateY(-4px)}}
-  /* Dialog: Einblenden von Kasten und Hintergrund (Schließen entfällt, der Dialog wird aus dem Baum genommen) */
+  /* Dialog: Einblenden von Kasten und Hintergrund (Ausblenden in dialogs.tsx). Aufklapper (details) bewegt motion.ts, nicht CSS */
   dialog[open]{animation:dialog-in .2s cubic-bezier(.2,.7,.2,1)}
   dialog[open]::backdrop{animation:backdrop-in .2s ease-out}
   @keyframes dialog-in{from{opacity:0;transform:translateY(10px) scale(.97)}}
   @keyframes backdrop-in{from{opacity:0}}
-  /* Aufklapper (details): Inhalt fährt auf und zu, wo der Browser es kann (Chrome ab 131, Safari und Firefox sonst ohne Bewegung des Inhalts) */
-  @supports (interpolate-size:allow-keywords) and selector(::details-content){
-    main details{interpolate-size:allow-keywords}
-    main details::details-content{block-size:0;overflow:hidden;opacity:0;transition:block-size .22s cubic-bezier(.2,.7,.2,1),opacity .18s ease,content-visibility .22s allow-discrete}
-    main details[open]::details-content{block-size:auto;opacity:1}
-  }
 }
 .fold-ghost{pointer-events:none}

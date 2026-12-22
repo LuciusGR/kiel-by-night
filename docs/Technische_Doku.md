@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.98.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.98.1 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -599,4 +599,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 ## Bewegung (1.98.0)
 - Alles Bewegte steht unter `@media (prefers-reduced-motion:no-preference)` am Ende von `board.css`; Zustände ändern sich sofort, nur die Darstellung läuft weich.
 - `Fold` (`ui.tsx`): `prepare()` merkt Höhe und Innenabstand vor dem Umschalten (beim Zuklappen zusätzlich ein Abbild `.fold-ghost` der Inhalte), `useLayoutEffect` startet danach `el.animate()` von alt nach neu mit `overflow:hidden`. Schnelles Mehrfachklicken bricht die laufende Bewegung ab (`settle`). Ohne `Element.animate` oder bei reduzierter Bewegung entfällt alles.
-- `details`: nur CSS (`::details-content`, `interpolate-size`) unter `@supports`.
+- `details` (seit 1.98.1): `motion.ts` fängt den Klick auf `summary` ab (`mountDetailsMotion`), öffnet sofort und lässt die Höhe per `animate()` laufen; Schließen entfernt `open` erst nach der Bewegung. Export-Menü und `.map-more` blenden nur aus. Dialoge (`dialogs.tsx`) und Mehr-Blatt (`shell.tsx`) blenden beim Schließen 150 ms aus.

@@ -7,6 +7,7 @@ import { APP_VERSION } from "./config.ts";
 import { S, go, personName, sb } from "./core.ts";
 import { openDialog } from "./dialogs.tsx";
 import { errMsg, store, toast } from "./lib.ts";
+import { motionOk } from "./motion.ts";
 import { canInstall, disablePush, enablePush, install, installHelpText, isStandalone, pushNeedsInstall, pushState, pushSupported } from "./push.ts";
 import { Field } from "./ui.tsx";
 import { ST_VIEWS, StSubnav } from "./views/sttabs.tsx";
@@ -17,7 +18,11 @@ const NAV: [string, string][] = [["start", "Übersicht"], ["chars", "Charaktere"
 let menuOpen = false, moreOpen = false;   // Konto-Menü und „Mehr“-Blatt (beide nur am Handy sichtbar, CSS)
 const byId = (id: string) => document.getElementById(id)!;
 function paint() {
-  const sheet = byId("more-sheet"); sheet.hidden = !moreOpen || !S.user;
+  const sheet = byId("more-sheet"), show = moreOpen && !!S.user, wasShown = !sheet.hidden;
+  if (show) { sheet.getAnimations().forEach(a => a.cancel()); sheet.hidden = false; }
+  else if (wasShown && S.user && motionOk()) {   // Schließen: kurz ausblenden, dann verbergen
+    sheet.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(12px)" }], { duration: 150, easing: "ease-in" }).onfinish = () => { if (!moreOpen) sheet.hidden = true; };
+  } else sheet.hidden = true;
   render(<Header />, document.querySelector("header.top")!);
   render(S.user ? <MoreSheet /> : null, sheet);
 }
