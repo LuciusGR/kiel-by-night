@@ -142,6 +142,53 @@ if (process.env.KBN_LOCAL_FUNCTIONS === "1") {
   });
 }
 
+// ---------- 4b ST-Karte: Figuren und Beziehungen nur für den Storyteller, Abgleich nur mit Token ----------
+const ST_TABLES = ["st_figures", "st_relations", "st_sync_state", "st_sync_log"], SYNC = "kbn-st-karte/1";
+const fig = (id, name, extra = {}) => ({ id, expect: null, archived: false, set: { name, ...extra } });
+await T("I10", "ST-Karte: ST legt an, ändert und archiviert; Beziehungen gehen und kommen mit der Figur; Löschen gibt es nicht", async () => {
+  const st = await login("st");
+  const a = await st.from("st_figures").insert([{ id: "it-a", name: "Testfigur A", notes: "Geheimnis A" }, { id: "it-b", name: "Testfigur B", notes: "" }]).select(); ok(!a.error, a.error && a.error.message);
+  const r = await st.from("st_relations").insert({ id: "it-r", from_ids: ["it-a"], to_ids: ["it-b"], label: "Testkante" }).select(); ok(!r.error, r.error && r.error.message);
+  const bad = await st.from("st_relations").insert({ from_ids: ["gibtesnicht"], to_ids: ["it-b"] }).select(); ok(bad.error && bad.error.code === "23503", "Beziehung zu unbekannter Figur erlaubt");
+  const arch = async v => { const u = await st.from("st_figures").update({ archived_at: v }).eq("id", "it-a").select(); ok(!u.error && u.data.length === 1, u.error && u.error.message); return (await st.from("st_relations").select("archived_at").eq("id", "it-r").single()).data.archived_at; };
+  ok(await arch(new Date().toISOString()), "Beziehung blieb trotz Archivierung sichtbar"); eq(await arch(null), null, "Beziehung kam nicht zurück");
+  const d = await st.from("st_figures").delete().eq("id", "it-b").select(); ok(d.error, "Löschen war erlaubt");
+});
+await T("I11", "ST-Karte: Spieler, Konto ohne Profil und Anonyme lesen und schreiben nichts, auch nicht über die Abgleich-Funktionen", async () => {
+  for (const [who, c] of [["anonym", mk(ANON)], ["Spielerin", await login("p1")], ["ohne Profil", await login("nop")]]) {
+    for (const t of ST_TABLES) { const r = await c.from(t).select("*"); ok(r.error || r.data.length === 0, `${who} liest ${t}: ${(r.data || []).length}`); }
+    const i = await c.from("st_figures").insert({ id: "it-x", name: "Unbefugt" }).select(); ok(i.error, who + " durfte anlegen");
+    const u = await c.from("st_figures").update({ name: "Unbefugt" }).eq("id", "it-a").select(); ok(u.error || u.data.length === 0, who + " durfte ändern");
+    for (const [f, p] of [["st_sync_export", {}], ["st_sync_apply", { p: { format: SYNC } }]]) { const r = await c.rpc(f, p); ok(r.error, `${who} durfte ${f} aufrufen`); }
+    const s = await c.rpc("search_all", { q: "Geheimnis" }); ok(!JSON.stringify(s.data || "").includes("Geheimnis A"), who + " findet ST-Notizen in der Suche");
+  }
+  const chk = await (await login("st")).from("st_figures").select("name").eq("id", "it-a").single(); eq(chk.data.name, "Testfigur A", "Figur nach den Versuchen");
+});
+await T("I12", "ST-Karte: Änderungen lösen bei einer Spielerin keine Live-Meldung aus", async () => {
+  const p1 = await login("p1"), st = await login("st"); let got = 0;
+  await p1.realtime.setAuth((await p1.auth.getSession()).data.session.access_token);
+  const ch = p1.channel("it-st").on("postgres_changes", { event: "*", schema: "public", table: "st_figures" }, () => { got++; });
+  await new Promise(r => { ch.subscribe(() => r()); setTimeout(r, 8000); });
+  await st.from("st_figures").update({ rank: "Test" }).eq("id", "it-b"); await new Promise(r => setTimeout(r, 2500));
+  await p1.removeAllChannels(); eq(got, 0, "Live-Meldungen");
+});
+if (process.env.KBN_LOCAL_FUNCTIONS === "1") {
+  await T("I13", "Function st-karte-sync: nur mit Token; Export, Schreiben, Sperre bei veraltetem Stand", async () => {
+    const TOK = process.env.KBN_LOCAL_EXPORT_TOKEN; ok(TOK, "KBN_LOCAL_EXPORT_TOKEN fehlt");
+    const call = async (method, tok, body, auth) => { const r = await fetch(URL_ + "/functions/v1/st-karte-sync", { method, headers: { apikey: ANON, "content-type": "application/json", ...(tok ? { "x-export-token": tok } : {}), ...(auth ? { authorization: "Bearer " + auth } : {}) }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+    const jwt = (await (await login("st")).auth.getSession()).data.session.access_token, pack = o => ({ format: SYNC, figures: [], relations: [], log: [], summary: {}, ...o });
+    eq((await call("GET", null)).status, 401, "ohne Token"); eq((await call("GET", "x".repeat(48))).status, 401, "falscher Token"); eq((await call("GET", null, undefined, jwt)).status, 401, "ST-Anmeldung statt Token");
+    const g = await call("GET", TOK); eq(g.status, 200, "Export"); const a = g.body.figures.find(f => f.id === "it-a"); ok(a && a.notes === "Geheimnis A", "Figur fehlt im Export");
+    const p = await call("POST", TOK, pack({ figures: [fig("it-c", "Testfigur C", { tags: ["X"] }), { id: "it-a", expect: a.updated_at, archived: false, set: { clan: "Testclan" } }], relations: [{ id: "it-r2", expect: null, archived: false, set: { from_ids: ["it-c"], to_texts: ["Testort"], direction: "mutual" } }], log: [{ kind: "figure", target: "it-a", label: "A", field: "clan", winner: "brain", won_value: "Testclan", lost_value: "" }], summary: { konflikte: 1 } }));
+    eq([p.status, p.body.written, p.body.logged], [200, 3, 1], JSON.stringify(p.body));
+    const old = await call("POST", TOK, pack({ figures: [fig("it-d", "Testfigur D"), { id: "it-a", expect: a.updated_at, archived: false, set: { clan: "Alt" } }] })); eq(old.status, 409, "veralteter Stand");
+    const st = await login("st"), rows = (await st.from("st_figures").select("id,name,clan,tags").order("id")).data;
+    eq(rows.map(x => x.id), ["it-a", "it-b", "it-c"], "nach dem abgewiesenen Schreiben"); eq([rows[0].name, rows[0].clan, rows[2].tags], ["Testfigur A", "Testclan", ["X"]]);
+    eq((await st.from("st_sync_log").select("winner")).data.length, 1); eq((await st.from("st_sync_state").select("summary").single()).data.summary.konflikte, 1);
+    eq((await call("POST", TOK, { format: "falsch" })).status, 400, "falsches Format");
+  });
+}
+
 // ---------- 5 Browser: Anmeldung über die echte Oberfläche ----------
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 const server = http.createServer((req, res) => {
