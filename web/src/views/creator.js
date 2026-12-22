@@ -1,18 +1,18 @@
 // Kiel by Night · Charakter-Creator: führt Schritt für Schritt durch die V5-Erschaffung (Grundregelwerk, Kapitel "Character Creation")
 // Die Eingaben stehen in characters.creation, der Bogen (characters.sheet) wird daraus bei jeder Änderung neu abgeleitet.
 // Entwürfe sieht nur die Person selbst. Zum Einreichen wechselt status auf "submitted", der Storyteller gibt frei (siehe characters.js).
-import { h, toast, errMsg, ask, onHide } from "../lib.js";
-import { sb, S, go, registerView, onCleanup, loadChars, statusOf } from "../core.js";
+import { h, toast, errMsg, ask, onHide } from "../lib.ts";
+import { sb, S, go, registerView, onCleanup, loadChars, statusOf } from "../core.ts";
 import { dotsUI } from "./characters.js";
 import {
   ERAS, SECTS, ATTR_DIST, SKILL_DISTS, FREE_SPEC_SKILLS, DISCIPLINES, AMALGAM, RITUALS_L1, CEREMONIES_L1, FORMULAE_L1, CLANS, CLAN_VARIANTS, CAITIFF, THIN, OTHER_CLAN,
   CLAN_CHOICES, CLAN_NOTES, PREDATORS, ADVANTAGES, LORESHEETS, PATHS, THIN_MERITS, THIN_FLAWS,
-} from "../rules_v5.js";
+} from "../rules_v5.ts";
 import {
   STEPS, ATTRS, SKILL_LIST, DEFAULT_NAME, defaultCreation, normCreation, buildSheet, validate, isThin, eraOf, predOf, gensFor, allowedDisciplines,
   finalDisciplines, predatorDisc, predatorDiscs, predatorMerits, requiredSpecs, clanName, advBlock, hasThinMerit,
   checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible,
-} from "../creator_logic.js";
+} from "../creator_logic.ts";
 
 // Neuen Entwurf anlegen (Besitzer = angemeldete Person). Liefert die Id.
 export async function newDraft() {

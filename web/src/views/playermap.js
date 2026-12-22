@@ -1,8 +1,8 @@
 // Kiel by Night · Spielerkarte (gemeinsam, alle bearbeiten; Symbol = Typ, Farbe = Sekte)
-import { guard, head } from "../lib.js";
-import { sb, S, registerView } from "../core.js";
+import { guard, head } from "../lib.ts";
+import { sb, S, registerView } from "../core.ts";
 import { MapView } from "./map.js";
-import { docLinksBox } from "./doclinks.js";
+import { docLinksBox } from "./doclinks.tsx";
 
 export async function savePositions(scope, list) {
   if (!list.length) return;

@@ -1,6 +1,6 @@
-// Änderungsprotokoll des Bogens (web/src/sheet_history.js). Aufruf: node tests/sheet_history_test.mjs
+// Änderungsprotokoll des Bogens (web/src/sheet_history.ts). Aufruf: node tests/sheet_history_test.mjs
 import assert from "node:assert/strict";
-import { sheetDiff, addHistory } from "../web/src/sheet_history.js";
+import { sheetDiff, addHistory } from "../web/src/sheet_history.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const base = { attr: { Dexterity: 2, Wits: 1 }, skills: { Brawl: { v: 1, spec: "" } }, disc: [{ name: "Auspex", lvl: 1 }], merits: [{ name: "Ressourcen", kind: "Hintergrund", dots: 1 }], humanity: 7, hunger: 1, xpTotal: 10, xpSpent: 0, notes: "a" };

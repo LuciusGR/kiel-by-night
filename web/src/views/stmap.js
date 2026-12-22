@@ -1,14 +1,14 @@
 // Kiel by Night · ST-Karte: Figuren und Beziehungen aus der Website-Datenbank (st_figures, st_relations), direkt bearbeitbar.
-// Der Abgleich mit dem Brain steht im Feld darunter (stsync.js). Reine Logik: ../stmap_logic.js
-import { h, toast, errMsg } from "../lib.js";
-import { sb, go } from "../core.js";
+// Der Abgleich mit dem Brain steht im Feld darunter (stsync.js). Reine Logik: ../stmap_logic.ts
+import { h, toast, errMsg } from "../lib.ts";
+import { sb, go } from "../core.ts";
 import { MapView, normType, normSect } from "./map.js";
 import { savePositions, loadPositions } from "./playermap.js";
 import { sceneMentions, resetNpcCache } from "./scenes.js";
-import { docLinksBox } from "./doclinks.js";
+import { docLinksBox } from "./doclinks.tsx";
 import { ST_CLUSTER_LAYOUT } from "./stlayout.js";
 import { syncPanel } from "./stsync.js";
-import { buildGraph, figureSet, relationSet, NODE_FIELDS, WESEN } from "../stmap_logic.js";
+import { buildGraph, figureSet, relationSet, NODE_FIELDS, WESEN } from "../stmap_logic.ts";
 
 const H = { normType, normSect };
 const ok = r => { if (r.error) throw r.error; return r.data; };

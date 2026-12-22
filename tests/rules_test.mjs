@@ -1,6 +1,6 @@
 // Regelkarte: Suche, Ausschnitt, Verweise und Tabellen der Brain-Regelseiten. Aufruf: node tests/rules_test.mjs
 import assert from "node:assert/strict";
-import { norm, tokens, searchRules, snippet, plain, blocks, parseLink, sourceLine } from "../web/src/rules_logic.js";
+import { norm, tokens, searchRules, snippet, plain, blocks, parseLink, sourceLine } from "../web/src/rules_logic.ts";
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const P = [
   { slug: "hunger", titel: "Hunger", kategorie: "vampire", quellen: ["V5 Grundregelwerk S. 205"], text: "## Hunger steigt\nBei jedem **Rouse Check** kann der Hunger steigen. Siehe [[blutpotenz|Blood Potency]].\n\n| Hunger | Wirkung |\n|---|---|\n| 1 | ruhig |\n| 5 | Frenzy droht |" },

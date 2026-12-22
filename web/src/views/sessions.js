@@ -1,9 +1,9 @@
 // Kiel by Night · Session-Notizen: eine Seite pro Session, jede Person schreibt ihren eigenen Abschnitt
-import { h, toast, guard, head, fmtDate, confirmBtn, drafts, bindDraft, plainLinks } from "../lib.js";
-import { sb, S, go, registerView, setRoute, draftKey, authorName, personName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
+import { h, toast, guard, head, fmtDate, confirmBtn, drafts, bindDraft, plainLinks } from "../lib.ts";
+import { sb, S, go, registerView, setRoute, draftKey, authorName, personName, saveChecked, deleteWithUndo, watchTables } from "../core.ts";
 import { richText } from "../wikilinks.js";
 import { sceneBlock, resetNpcCache } from "./scenes.js";
-import { notifySession } from "../push.js";
+import { notifySession } from "../push.ts";
 
 registerView("sessions", async m => {
   const route = (arg, push) => setRoute(arg, push, "sessions");

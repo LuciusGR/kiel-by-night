@@ -2,9 +2,9 @@
 // Backlog umgesetzt: A1 schneller Zoom · A2 Positionen dauerhaft (inkl. Erstanordnung) · A4 gleich große Knoten
 //                    A5/A7 (ab 1.17.0 umgekehrt): Symbol = Art des Wesens, Farbe = Sekte
 import cytoscape from "cytoscape";
-import { h, toast, tok, themeListeners, confirmBtn, splitTags, onHide } from "../lib.js";
-import { onCleanup } from "../core.js";
-import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.js";
+import { h, toast, tok, themeListeners, confirmBtn, splitTags, onHide } from "../lib.ts";
+import { onCleanup } from "../core.ts";
+import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.ts";
 import { STYLES, STYLE_IDS, getStyleId, setStyleId, nodeFaceUri, glyphIcon, frameClip, framePolygon } from "../glyphs.js";
 
 // ---------- Symbol = Art des Wesens, Farbe = Zugehörigkeit (Sekte) ----------

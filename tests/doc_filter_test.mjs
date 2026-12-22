@@ -1,6 +1,6 @@
 // Dokumente: Ordner und Tags (parseTags, docMatches). Aufruf: node tests/doc_filter_test.mjs
 import assert from "node:assert/strict";
-import { parseTags, docMatches, NO_FOLDER } from "../web/src/doc_filter.js";
+import { parseTags, docMatches, NO_FOLDER } from "../web/src/doc_filter.ts";
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 T("parseTags trimmt, entfernt Doppelte ohne Rücksicht auf Groß-/Kleinschreibung und leere Teile", () => assert.deepEqual(parseTags(" Karte, karte ,, Handout ,  Kiel  Nord "), ["Karte", "Handout", "Kiel Nord"]));
 T("parseTags: höchstens 12 Tags zu je 30 Zeichen", () => { const r = parseTags(Array.from({ length: 20 }, (_, i) => "t" + i).join(",")); assert.equal(r.length, 12); assert.equal(parseTags("x".repeat(50))[0].length, 30); });
