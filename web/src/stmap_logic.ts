@@ -28,7 +28,7 @@ export const NODE_FIELDS = FIELDS.map(f => ({ ...f, get: (n: { raw?: unknown }):
 export const LBL = "lbl:"; // Knoten ohne Figur (Ort, Organisation): Kennung = Klartext, auch Schlüssel der Kartenposition
 const active = (r: { archived_at: string | null }) => !r.archived_at;
 
-// H = { normType, normSect } aus views/map.js. Liefert { nodes, edges } für MapView
+// H = { normType, normSect } aus map_look.ts. Liefert { nodes, edges } für MapView
 export function buildGraph(figures: Figure[], relations: Relation[], H: Norm): StGraph {
   const nodes: StGraph["nodes"] = new Map(), byLabel = new Map<string, string>(), edges: StGraph["edges"] = new Map();
   for (const r of figures.filter(active)) {
