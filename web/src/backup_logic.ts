@@ -3,7 +3,7 @@ import type { TableName } from "./types.ts";
 
 // Alles, was der Storyteller lesen darf
 export const BACKUP_TABLES: TableName[] = ["profiles", "characters", "sessions", "session_info", "session_notes", "private_notes", "wiki_categories", "wiki_pages", "documents", "document_links",
-  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees", "st_figures", "st_relations"];
+  "player_map_nodes", "player_map_edges", "map_positions", "chronicles", "chapters", "scenes", "scene_npcs", "session_rsvps", "session_attendees", "st_figures", "st_relations", "st_layouts"];
 export const BACKUP_FORMAT = "kbn-backup/1";
 
 // Antwort der Datenbankfunktion restore_backup()

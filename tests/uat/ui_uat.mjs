@@ -62,6 +62,7 @@ const ST_DB = {
     FIG("a3", "Jäger", { type: "Sterblicher", sect: "Second Inquisition", category: "Statist" }), FIG("a4", "Lukas", { label: "Feller", tags: ["Player Character"] })],
   st_relations: [REL("r1", ["a1"], [], ["a2"], [], "directed", "Herrin von", "geheim"), REL("r2", ["a3"], [], [], ["Hafenamt"], "undirected", "arbeitet für", ""), REL("r3", [], ["Feller"], ["a1"], [], "mutual", "Lehrer", "")],
   st_sync_state: [{ id: 1, last_at: "2026-12-21T10:00:00Z", summary: {} }], st_sync_log: [],
+  st_layouts: [{ label: "Cluster-Anordnung", title: "Gespeicherte Gruppen-Anordnung", positions: { Lukas: [255, 139], Aniq: [-300, 500], Mara: [400, -250] }, created_at: "2026-12-22T10:00:00Z", updated_at: "2026-12-22T10:00:00Z" }],
 };
 rep("  brain_cache: [],\n", "  brain_cache: [{ id: 1, rules: window.__RULES || [], fetched_at: now() }],\n  ..." + JSON.stringify(ST_DB) + ",\n");
 rep('...(this.t === "st_map_changes" ?', '...(this.t === "st_relations" ? { from_ids: [], from_texts: [], to_ids: [], to_texts: [], direction: "directed", label: "", description: "", archived_at: null, archived_with: null } : {}), ...(this.t === "st_map_changes" ?');
@@ -1925,7 +1926,7 @@ T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id ze
 });
 
 T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); const { ST_CLUSTER_LAYOUT: L } = await import("../../web/src/views/stlayout.ts");
+  const p = await openApp("st", "st", { wait: 2500 }); const L = await p.evaluate(() => window.__db.st_layouts[0].positions);
   await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
   await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
@@ -2740,7 +2741,7 @@ T("U431", "Spielerkarte", "1.88.0: Tippen im Kartensuchfeld startet höchstens e
   assert.ok(await p.evaluate(() => window.__anim) <= 1, "Animationen: " + await p.evaluate(() => window.__anim));
   assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/); return p;
 });
-T("U434", "Board", "1.94.0: Jede Kachel und jedes Panel mit eigener Überschrift lässt sich einklappen, in allen Bereichen", async () => {
+T("U434", "Board", "1.96.0: Jede Kachel und jedes Panel mit eigener Überschrift lässt sich einklappen, in allen Bereichen", async () => {
   const missing = p => p.evaluate(() => [...document.querySelectorAll("#main .tile, #main .panel")].filter(e => !e.closest("dialog") && !(e.classList.contains("panel") && e.closest(".tile")))
     .map(e => [...e.children].slice(0, 3).find(k => /^H[2-4]$/.test(k.tagName))).filter(h => h && !h.querySelector(".fold-btn")).map(h => h.textContent));
   let last; for (const [role, views] of [["player", ["start", "chars", "sessions", "chronicles", "map", "wiki", "docs", "private", "manual"]], ["st", ["start", "chars", "sessions", "chronicles", "wiki", "docs", "st", "st/private", "st/group", "scenes", "play"]]]) {

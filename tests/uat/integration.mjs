@@ -144,7 +144,7 @@ if (process.env.KBN_LOCAL_FUNCTIONS === "1") {
 }
 
 // ---------- 4b ST-Karte: Figuren und Beziehungen nur für den Storyteller, Abgleich nur mit Token ----------
-const ST_TABLES = ["st_figures", "st_relations", "st_sync_state", "st_sync_log"], SYNC = "kbn-st-karte/1";
+const ST_TABLES = ["st_figures", "st_relations", "st_sync_state", "st_sync_log", "st_layouts"], SYNC = "kbn-st-karte/1";
 const fig = (id, name, extra = {}) => ({ id, expect: null, archived: false, set: { name, ...extra } });
 await T("I10", "ST-Karte: ST legt an, ändert und archiviert; Beziehungen gehen und kommen mit der Figur; Löschen gibt es nicht", async () => {
   const st = await login("st");
