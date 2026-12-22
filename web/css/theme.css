@@ -973,7 +973,7 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
   [data-play-clock]{order:2}
   .play-main{order:3}
   [data-play-init]{order:4}
-  [data-play-rules]{order:5}
+  [data-play-rulewrap]{order:5}
   [data-play-foes]{order:6}
   [data-play-note]{order:7}
 }
