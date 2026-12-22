@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.86.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.86.1 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -532,6 +532,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.70.0):** Würfel im Protokoll mit einheitlichem Rand und Farben wie die 3D-Würfel (`.die` in `theme.css`), neuer Totenschädel mit Vampirzähnen (`SKULL` in `dice_anim.js`, genutzt von `symbolSvg()` und der Canvas-Funktion `skull()`).
 - **21.12.2026 (Version 1.75.1):** Rouse Check: Texte „Hunger bleibt“ / „Hunger steigt“; `bannerFor()` liest den Würfel aus `normal[0]` (Rückfall `hunger[0]`).
 - **22.12.2026 (Version 1.86.0):** Tabellen und Schnittstelle für Figuren und Beziehungen der ST-Karte (Abschnitte 4.19, 5 und 6).
+- **22.12.2026 (Version 1.86.1):** Arbeitsregeln in `CLAUDE.md`: Vollauf vor dem Merge liegt bei GitHub, keine Änderung an Funktionen.
 
 
 ## XP-Abbuchung am Bogen (1.78.0)

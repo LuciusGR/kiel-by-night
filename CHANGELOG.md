@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.86.1 – 22.12.2026
+- **Arbeitsregeln (`CLAUDE.md`):** Die Stufenregel nennt nicht mehr den lokalen Vollauf als Merge-Tor. Den Vollauf vor dem Merge übernimmt GitHub (`tests.yml`), lokal reichen gezielte Tests. Die Haiku-Regel bleibt für Suiten, die ein Thread selbst startet. Keine Änderung an Code, Oberfläche oder Datenbank.
+
 ## 1.86.0 – 22.12.2026
 - **Vorbereitung: Figuren und Beziehungen der ST-Karte bekommen eigene Tabellen in der Website-Datenbank.** Neu: `st_figures`, `st_relations` (nur der Storyteller liest und schreibt, per RLS erzwungen; Löschen gibt es nicht, nur Archivieren), `st_sync_state` und `st_sync_log` (letzter Abgleich, überschriebene Werte). Die Schlüssel der Figuren bleiben, damit Kartenpositionen, Szenen-NPCs und verknüpfte Dokumente weiter passen. Die Sicherung der Seite kann die beiden Tabellen wiederherstellen.
 - **Neue Edge Function `st-karte-sync`** (Token statt Anmeldung): Schnittstelle für den Abgleich mit dem Brain in beide Richtungen, der im Brain-Repo läuft. Geschrieben wird in einer Transaktion und nur, wenn sich seit dem Lesen nichts geändert hat.
