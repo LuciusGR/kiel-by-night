@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.95.1 – 22.12.2026
+- **Quelldatei der Anordnung entfernt.** Die Anordnung steht seit 1.95.0 in der Datenbank und ist dort vollständig nachgewiesen (117 von 117 Einträgen). `web/src/views/stlayout.ts` ist gelöscht und steckt damit auch nicht mehr im ausgelieferten Build.
+- Testdaten, Beispiele in `docs/` und ein Platzhalter im Würfelformular tragen keine Namen von ST-Figuren mehr (erfundene Namen statt dessen). Ältere Stände bleiben im Verlauf von `main` sichtbar.
+- Keine Migration. Keine Änderung der Funktionen.
+
 ## 1.95.0 – 22.12.2026
 - **Anordnung der Storytellerkarte liegt jetzt in der Datenbank statt im Code.** Die „Cluster-Anordnung“ stand als Datei im öffentlichen Repo und damit im ausgelieferten Build; ihre Schlüssel waren Namen von ST-Figuren. Neue Tabelle `st_layouts` (nur der Storyteller kann lesen und ändern, kein Löschen, Teil der Sicherung). Die Karte lädt die Anordnungen beim Öffnen; der Knopf „Cluster-Anordnung“ funktioniert wie bisher. Die Migration legt nur Struktur und Rechte an, die Daten werden nicht über das Repo eingespielt.
 - Die Quelldatei bleibt in dieser Version noch liegen, damit nichts verloren geht, bevor die Daten in Produktion nachgewiesen sind. Sie wird nicht mehr benutzt und folgt im nächsten Schritt (1.95.1).

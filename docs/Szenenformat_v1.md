@@ -18,8 +18,8 @@ Stand 22.10.2026 (Version 1.2). Dieses Format beschreibt Szenenkarten für **ein
       "ziel": "Was die Gruppe erreichen soll",
       "gegenspieler": "Wer oder was dagegen steht",
       "npcs": [
-        { "name": "Aniq", "motivation": "Will wissen, wem die Gruppe wirklich dient" },
-        { "name": "Mara", "motivation": "Will unbemerkt bleiben" }
+        { "name": "Orsino", "motivation": "Will wissen, wem die Gruppe wirklich dient" },
+        { "name": "Tamsin", "motivation": "Will unbemerkt bleiben" }
       ],
       "faeden": ["Faden A"],
       "ausgaenge": ["Erfolg: …", "Teilerfolg: …", "Fehlschlag: …"],

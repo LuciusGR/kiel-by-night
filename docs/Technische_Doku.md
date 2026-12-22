@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.95.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.95.1 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -475,7 +475,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
-- **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt, Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
+- **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt (gelöscht mit 1.95.1), Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
 - **22.12.2026 (Version 1.93.0):** Karten und Storyteller-Bereich als Komponenten. `map.js` aufgeteilt in `map.tsx` (Ansicht), `mapforms.tsx`, `map_graph.ts` (Cytoscape), `map_look.ts`, `map_image.ts`; `storyteller.js` in `storyteller.tsx`, `stprivate.tsx`, `stgroup.tsx`, `stbackup.tsx` und `backup_logic.ts`; `playermap.tsx`, `stmap.tsx`, `stsync.tsx`, `stlayout.ts`, `glyphs.ts`, `map_positions.ts`. Vor dem ersten Zeichnen wartet die Karte auf die Schrift (Abschnitt 4.4).
 - **22.12.2026 (Version 1.92.0):** Charakterliste, Bogen, Creator und Würfelprotokoll als Komponenten: `characters.js` aufgeteilt in `characters.tsx`, `sheet.tsx`, `sheetform.tsx`, `dicepanel.tsx`, `quickbar.tsx`, `sheetparts.tsx`; `creator.js` in `creator.tsx` und `creatorsteps.tsx`; `dicelog.tsx`. `useAutosave` und `useFields` in `ui.tsx`. Zugeklappte Abschnitte des Bogens liegen unter `kbn-sheet-fold` (vorher `kbn-fold`, denselben Schlüssel nutzen die Kacheln; Test U372).
 - **22.12.2026 (Version 1.91.0):** Sessions, Chroniken, Szenen und Spielabend als Komponenten; Dateiformat und NPC-Abgleich der Szenen in `scenes_logic.ts` (Test `tests/scenes_test.mjs`). Keine Migration.

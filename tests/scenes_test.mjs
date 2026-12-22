@@ -16,8 +16,8 @@ T("Fehler: kein JSON, falsches Format, leere Liste, fehlender Titel, falsche Typ
   assert.match(parseScenes(file([{ titel: "a" }], { session: 0 })).errors[0], /ganze Zahl ab 1/); assert.match(parseScenes(file(Array.from({ length: 101 }, () => ({ titel: "a" })))).errors[0], /Zu viele Szenen/);
 });
 T("NPC-Abgleich: Name oder Kurzname exakt, sonst nur ein eindeutiger Teiltreffer", () => {
-  const figures = [{ id: "1", name: "Prinz Aniq", label: "Aniq" }, { id: "2", name: "Hexe vom Hafen", label: "Hexe" }, { id: "3", name: "Hafenmeister", label: "HM" }];
-  assert.deepEqual(matchNpc(" aniq ", figures), { id: "1", name: "Prinz Aniq", exact: true }); assert.deepEqual(matchNpc("meister", figures), { id: "3", name: "Hafenmeister", exact: false });
+  const figures = [{ id: "1", name: "Prinz Orsino", label: "Orsino" }, { id: "2", name: "Hexe vom Hafen", label: "Hexe" }, { id: "3", name: "Hafenmeister", label: "HM" }];
+  assert.deepEqual(matchNpc(" orsino ", figures), { id: "1", name: "Prinz Orsino", exact: true }); assert.deepEqual(matchNpc("meister", figures), { id: "3", name: "Hafenmeister", exact: false });
   assert.equal(matchNpc("hafen", figures), null); assert.equal(matchNpc("", figures), null);
 });
 console.log(`SCENES total=${n}, pass=${n}, fail=0`);

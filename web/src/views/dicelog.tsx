@@ -201,7 +201,7 @@ function SimpleRoll({ after }: { after: () => Promise<void> }) {
   };
   return <><h4 class="eyebrow" style="margin:10px 0 0">Einfacher Wurf (nur Pool und Schwierigkeit)</h4>
     <div class="row" style="align-items:flex-end">
-      <Field label="Wer" id="npc-label"><input id="npc-label" type="text" maxlength={80} placeholder="z. B. Aniq" {...f.bind("who")} /></Field>
+      <Field label="Wer" id="npc-label"><input id="npc-label" type="text" maxlength={80} placeholder="z. B. Orsino" {...f.bind("who")} /></Field>
       <Field label="Pool" id="npc-pool" style={WIDE}><input id="npc-pool" type="number" min={1} max={30} style={FULL} {...f.bind("pool")} /></Field>
       <Field label="Hunger" id="npc-hunger" style={WIDE}><input id="npc-hunger" type="number" min={0} max={5} style={FULL} {...f.bind("hunger")} /></Field>
       <Field label="Schwierigkeit" id="npc-diff" style={WIDE}><input id="npc-diff" type="number" min={0} max={20} placeholder="offen" style={FULL} {...f.bind("diff")} /></Field>
