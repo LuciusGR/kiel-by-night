@@ -1,0 +1,47 @@
+# Kiel by Night · Merge-Tor: der ganze parallele Testlauf (Rechte, Edge Functions, Browser, Einzeltests)
+# Läuft bei jedem Pull Request gegen main (ohne Pfadfilter, damit die Pflichtprüfung "Tests" nie hängen bleibt)
+# und wird von pages.yml vor jeder Veröffentlichung aufgerufen. Rot = nicht mergen, nicht veröffentlichen.
+# Kosten: keine (öffentliches Repo, Standard-Runner). Die Tests brauchen keine Zugangsdaten, keine echte Datenbank.
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/uat/package-lock.json
+      - name: Abhängigkeiten
+        working-directory: tests/uat
+        run: npm ci
+      - name: Chromium für Playwright
+        working-directory: tests/uat
+        run: npx playwright install --with-deps chromium
+      - name: Gesamtlauf (npm test)
+        working-directory: tests/uat
+        run: npm test
+      - name: Ausgabe der Browser-Fälle sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-out
+          path: tests/uat/out
+          retention-days: 7

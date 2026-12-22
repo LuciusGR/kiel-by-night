@@ -19,6 +19,10 @@ Regel des Betreibers (12.11.2026): Die Testsuiten startet nicht die Hauptsitzung
 - Sein Bericht enthält je Suite: Gesamtzahl, grün, rot, und zu jedem roten Fall Kennung, Name und die Fehlermeldung im Wortlaut.
 - Die Hauptsitzung wertet den Bericht aus und entscheidet, was zu tun ist.
 
+### Merge-Tor in GitHub (seit 1.83.0, 22.12.2026)
+
+Die Tests sind keine bloße Arbeitsregel mehr: Der Workflow `tests.yml` („Tests“) führt `npm test` bei jedem Pull Request gegen `main` aus, und das Ruleset für `main` verlangt die grüne Prüfung „Tests“. `pages.yml` veröffentlicht nur nach grünen Tests. Eine zweite Person muss nicht freigeben: Ist „Tests“ grün, mergt der Thread eigenverantwortlich. Ist es rot, wird der Fehler im Branch behoben, nie das Ruleset umgangen oder Tests übersprungen. Die lokalen Läufe unten bleiben als Vorabprüfung; der Vollauf in GitHub ersetzt aber den Vollauf vor dem Merge, den bisher der Unteragent startete.
+
 ### Wann welche Tests (Stufenregel, 06.12.2026)
 
 - **Vor jedem Commit oder Push:** nur Rechte, Function und die Browser-Fälle zur geänderten Stelle (Muster, z. B. `node ui_uat.mjs "^U(230|231)$"`). Dauer unter 1 bis 2 Minuten.
