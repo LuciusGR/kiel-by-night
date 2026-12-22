@@ -73,7 +73,7 @@ async function scenario(id, fn, name, opts, run) {
 const post = (tok, body) => ({ method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: body === undefined ? undefined : (typeof body === "string" ? body : JSON.stringify(body)) });
 const imp = (tok, body) => ({ method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { "x-export-token": tok } : {}) }, body: typeof body === "string" ? body : JSON.stringify(body) });
 const js = r => r.json();
-const CACHE = { payload: { npcs: [{ id: "a1", name: "Aniq" }], rels: [] }, fetched_at: "2026-12-19T10:00:00Z" };
+const CACHE = { payload: { npcs: [{ id: "a1", name: "Balthasar" }], rels: [] }, fetched_at: "2026-12-19T10:00:00Z" };
 const RULES = [{ slug: "grundregeln-proben", titel: "Grundregeln: Proben", kategorie: "regeln", quellen: ["V5 Grundregelwerk S. 120"], text: "Würfelpool aus Attribut und Fertigkeit." }];
 const GOOD = { rules: RULES };
 
@@ -87,7 +87,7 @@ await scenario("F24", "brain-import", "Gültige Nutzlast: 200, Regelseiten erset
   assert.equal(writes.length, 1); assert.equal(writes[0].id, 1); assert.equal(writes[0].payload.rules[0].slug, "grundregeln-proben"); assert.deepEqual(writes[0].payload.npcs, CACHE.payload.npcs); assert.ok(writes[0].fetched_at);
 });
 await scenario("F25", "brain-import", "Kein JSON: 400", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, "{kaputt"))).status, 400); assert.equal(writes.length, 0); });
-await scenario("F26", "brain-import", "Leere oder fehlende Liste wird abgelehnt (schützt den Cache vor Leerlauf)", {}, async ({ call, writes }) => { for (const b of [{ rules: [] }, {}, { npcs: [{ id: "a1", name: "Aniq" }], rels: [] }]) assert.equal((await call(imp(TOKEN, b))).status, 400); assert.equal(writes.length, 0); });
+await scenario("F26", "brain-import", "Leere oder fehlende Liste wird abgelehnt (schützt den Cache vor Leerlauf)", {}, async ({ call, writes }) => { for (const b of [{ rules: [] }, {}, { npcs: [{ id: "a1", name: "Balthasar" }], rels: [] }]) assert.equal((await call(imp(TOKEN, b))).status, 400); assert.equal(writes.length, 0); });
 await scenario("F29", "brain-import", "Zu große Nutzlast: 413", {}, async ({ call, writes }) => { assert.equal((await call(imp(TOKEN, { ...GOOD, pad: "x".repeat(4_100_000) }))).status, 413); assert.equal(writes.length, 0); });
 await scenario("F34", "brain-import", "Regelseite ohne text oder quellen, rules keine Liste: 400, nichts geschrieben", {}, async ({ call, writes }) => {
   assert.equal((await call(imp(TOKEN, { ...GOOD, rules: [{ slug: "x", titel: "x", quellen: [] }] }))).status, 400);
@@ -101,13 +101,13 @@ const N1 = "11111111-1111-4111-8111-111111111111", N2 = "22222222-2222-4222-8222
 // ---- spielerkarte-export (Vollabzug) ----
 const exp = tok => ({ method: "GET", headers: tok ? { "x-export-token": tok } : {} });
 await scenario("F40", "spielerkarte-export", "Ohne Token: 401", {}, async ({ call }) => { assert.equal((await call(exp(null))).status, 401); });
-await scenario("F41", "spielerkarte-export", "Vollabzug: Format /2, Knoten, Kanten und Positionen (nur scope player)", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }], player_map_edges: [], map_positions: [{ node_key: N1, x: 1, y: 2 }] } }, async ({ call, calls, writes }) => {
+await scenario("F41", "spielerkarte-export", "Vollabzug: Format /2, Knoten, Kanten und Positionen (nur scope player)", { tables: { player_map_nodes: [{ id: N1, label: "Balthasar" }], player_map_edges: [], map_positions: [{ node_key: N1, x: 1, y: 2 }] } }, async ({ call, calls, writes }) => {
   const r = await call(exp(TOKEN)); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.format, "kbn-spielerkarte/2");
   assert.equal(j.nodes.length, 1); assert.equal(j.positions[0].x, 1); assert.equal(writes.length, 0);
   assert.ok(calls.some(c => c.includes("map_positions") && c.includes("scope=eq.player")), calls.join(","));
   assert.ok(calls.find(c => c.includes("player_map_nodes")).includes("character_id") && calls.find(c => c.includes("player_map_nodes")).includes("created_at"));
 });
-await scenario("F43", "spielerkarte-export", "Verknüpfte Dokumente: Verknüpfungen (nur scope player), Dokumentzeile und Datei als Base64", { tables: { player_map_nodes: [], player_map_edges: [], map_positions: [], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Aniq" }], documents: [{ id: D1, title: "Bild", storage_path: "u/bild.jpg", size_bytes: 3, file_name: "bild.jpg", content_type: "image/jpeg", draft: false }] } }, async ({ call, calls }) => {
+await scenario("F43", "spielerkarte-export", "Verknüpfte Dokumente: Verknüpfungen (nur scope player), Dokumentzeile und Datei als Base64", { tables: { player_map_nodes: [], player_map_edges: [], map_positions: [], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Balthasar" }], documents: [{ id: D1, title: "Bild", storage_path: "u/bild.jpg", size_bytes: 3, file_name: "bild.jpg", content_type: "image/jpeg", draft: false }] } }, async ({ call, calls }) => {
   const j = await js(await call(exp(TOKEN))); assert.equal(j.document_links.length, 1); assert.equal(j.documents[0].file_b64, "AQID"); assert.ok(!j.documents[0].file_skipped);
   assert.ok(calls.some(c => c.includes("document_links") && c.includes("scope=eq.player")), calls.join(","));
 });
@@ -125,13 +125,13 @@ await scenario("F46", "wiki-export", "Abzug: Format kbn-wiki/1 mit Kategorien un
 
 // ---- spielerkarte-restore ----
 const FILE = { format: "kbn-spielerkarte/2", nodes: [
-  { id: N1, label: "Aniq", type: "Ghoul", sect: "", is_pc: false, tags: ["a"], description: "Text", character_id: null, created_by: U1, created_at: "2026-12-01T10:00:00Z", updated_at: "x" },
+  { id: N1, label: "Balthasar", type: "Ghoul", sect: "", is_pc: false, tags: ["a"], description: "Text", character_id: null, created_by: U1, created_at: "2026-12-01T10:00:00Z", updated_at: "x" },
   { id: N2, label: "Lena", type: "", sect: "Camarilla", is_pc: true, tags: [], description: "", character_id: null, created_by: null, created_at: "2026-12-01T10:00:00Z", updated_at: "x" } ],
   edges: [{ id: E1, from_node: N1, to_node: N2, label: "kennt", direction: "mutual", description: "d", created_by: U1, created_at: "2026-12-01T10:00:00Z" }],
   positions: [{ node_key: N1, x: 10, y: 20, updated_at: "x" }] };
 const rst = (tok, over = {}) => ({ method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { "x-export-token": tok } : {}) }, body: JSON.stringify({ data: FILE, ...over }) });
 await scenario("F50", "spielerkarte-restore", "Ohne Token: 401, nichts gelesen oder geschrieben", {}, async ({ call, calls, writes }) => { assert.equal((await call(rst(null, { apply: true }))).status, 401); assert.equal(calls.length, 0); assert.equal(writes.length, 0); });
-await scenario("F51", "spielerkarte-restore", "Trockenlauf (ohne apply): Zusammenfassung, nichts geschrieben", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }] } }, async ({ call, writes }) => {
+await scenario("F51", "spielerkarte-restore", "Trockenlauf (ohne apply): Zusammenfassung, nichts geschrieben", { tables: { player_map_nodes: [{ id: N1, label: "Balthasar" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }] } }, async ({ call, writes }) => {
   const r = await call(rst(TOKEN, { replace: true })); const j = await js(r); assert.equal(r.status, 200); assert.equal(j.applied, false);
   assert.equal(j.nodes.new, 1); assert.equal(j.nodes.overwritten, 1); assert.deepEqual(j.nodes.deleted, ["Neu"]); assert.equal(writes.length, 0);
 });
@@ -143,19 +143,19 @@ await scenario("F52", "spielerkarte-restore", "apply ohne replace: schreibt alle
   assert.deepEqual(writes.find(w => w.table === "map_positions").body, [{ scope: "player", node_key: N1, x: 10, y: 20 }]);
 });
 await scenario("F53", "spielerkarte-restore", "Bekanntes Konto bleibt als created_by erhalten", { tables: { profiles: [{ id: U1 }] } }, async ({ call, writes }) => { await call(rst(TOKEN, { apply: true })); assert.equal(writes.find(w => w.table === "player_map_nodes").body[0].created_by, U1); });
-await scenario("F54", "spielerkarte-restore", "replace+apply: löscht Kanten und Knoten, die nicht in der Datei stehen, samt Positionen", { tables: { player_map_nodes: [{ id: N1, label: "Aniq" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }], player_map_edges: [{ id: "88888888-8888-4888-8888-888888888888" }] } }, async ({ call, writes }) => {
+await scenario("F54", "spielerkarte-restore", "replace+apply: löscht Kanten und Knoten, die nicht in der Datei stehen, samt Positionen", { tables: { player_map_nodes: [{ id: N1, label: "Balthasar" }, { id: "99999999-9999-4999-8999-999999999999", label: "Neu" }], player_map_edges: [{ id: "88888888-8888-4888-8888-888888888888" }] } }, async ({ call, writes }) => {
   const j = await js(await call(rst(TOKEN, { apply: true, replace: true }))); assert.equal(j.applied, true);
   const dels = writes.filter(w => w.method === "DELETE").map(w => w.table); assert.deepEqual(dels, ["player_map_edges", "player_map_nodes", "map_positions"]);
   assert.ok(writes.find(w => w.method === "DELETE" && w.table === "player_map_nodes").url.includes("99999999"));
 });
 await scenario("F55", "spielerkarte-restore", "Falsches Format, doppelte Namen, Kante mit unbekanntem Ende: 400, nichts geschrieben", {}, async ({ call, writes }) => {
-  const bads = [{ ...FILE, format: "kbn-spielerkarte/1" }, { ...FILE, nodes: [FILE.nodes[0], { ...FILE.nodes[1], label: "ANIQ" }] }, { ...FILE, edges: [{ ...FILE.edges[0], to_node: "55555555-5555-4555-8555-555555555555" }] }, { ...FILE, edges: [{ ...FILE.edges[0], direction: "quer" }] }];
+  const bads = [{ ...FILE, format: "kbn-spielerkarte/1" }, { ...FILE, nodes: [FILE.nodes[0], { ...FILE.nodes[1], label: "BALTHASAR" }] }, { ...FILE, edges: [{ ...FILE.edges[0], to_node: "55555555-5555-4555-8555-555555555555" }] }, { ...FILE, edges: [{ ...FILE.edges[0], direction: "quer" }] }];
   for (const data of bads) { const r = await call({ method: "POST", headers: { "x-export-token": TOKEN }, body: JSON.stringify({ data, apply: true }) }); assert.equal(r.status, 400); }
   assert.equal(writes.length, 0);
 });
 await scenario("F56", "spielerkarte-restore", "Schreibfehler: 500 mit Schritt, Antwort ohne Token", { failTable: "player_map_edges" }, async ({ call }) => { const r = await call(rst(TOKEN, { apply: true })); const tx = await r.text(); assert.equal(r.status, 500); assert.match(tx, /Kanten schreiben/); assert.ok(!tx.includes(TOKEN)); });
 
-const DOCS = { documents: [{ id: D1, title: "Bild", description: "", storage_path: "u/bild.jpg", file_name: "bild.jpg", content_type: "image/jpeg", size_bytes: 3, draft: false, uploader_id: U1, created_at: "2026-12-01T10:00:00Z", file_b64: "AQID" }], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Aniq", created_by: U1, created_at: "2026-12-01T10:00:00Z" }] };
+const DOCS = { documents: [{ id: D1, title: "Bild", description: "", storage_path: "u/bild.jpg", file_name: "bild.jpg", content_type: "image/jpeg", size_bytes: 3, draft: false, uploader_id: U1, created_at: "2026-12-01T10:00:00Z", file_b64: "AQID" }], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Balthasar", created_by: U1, created_at: "2026-12-01T10:00:00Z" }] };
 const rstD = (over = {}, data = {}) => rst(TOKEN, { data: { ...FILE, ...DOCS, ...data }, ...over });
 await scenario("F57", "spielerkarte-restore", "Mit Dokumenten: Datei hochgeladen, Dokumentzeile und Verknüpfung geschrieben; fehlendes Konto -> ST-Konto als Ersatz", { tables: { profiles: [{ id: "99999999-9999-4999-8999-999999999999", role: "st" }] } }, async ({ call, writes }) => {
   const j = await js(await call(rstD({ apply: true }))); assert.equal(j.applied, true); assert.equal(j.documents.in_file, 1);
@@ -193,7 +193,7 @@ await scenario("F79", "brain-apply", "GitHub antwortet 401: 502, Token steht nic
 });
 
 // ---- st-karte-sync ----
-const SY = { format: "kbn-st-karte/1", figures: [{ id: "a1", expect: null, archived: false, set: { name: "Aniq" } }], relations: [], log: [], summary: { konflikte: 0 } };
+const SY = { format: "kbn-st-karte/1", figures: [{ id: "a1", expect: null, archived: false, set: { name: "Balthasar" } }], relations: [], log: [], summary: { konflikte: 0 } };
 await scenario("F100", "st-karte-sync", "Ohne oder mit falschem Token (auch mit ST-Anmeldung): 401, Datenbank wird nicht angesprochen; PUT: 405", {}, async ({ call, calls }) => {
   for (const r of [exp(null), exp("x".repeat(40)), post("good-st", SY), imp("x".repeat(40), SY)]) assert.equal((await call(r)).status, 401);
   assert.equal((await call({ method: "PUT" })).status, 405); assert.equal(calls.length, 0);

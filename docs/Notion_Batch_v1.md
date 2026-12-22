@@ -24,7 +24,7 @@ Der Storyteller ändert die Beziehungskarte auf der Website nicht direkt in Noti
     { "nr": 1, "id": "<uuid>", "aktion": "npc_create", "seite": null, "bezeichnung": "Neuer Spitzel",
       "setze": { "Name": "Neuer Spitzel", "Wesen": "Sterblicher", "Sekte": "Unabhaengig", "Map-Tags": "", "Notizen": "" },
       "vorher": {} },
-    { "nr": 2, "aktion": "npc_update", "seite": "<Notion-Seiten-ID ohne Bindestriche>", "bezeichnung": "Aniq",
+    { "nr": 2, "aktion": "npc_update", "seite": "<Notion-Seiten-ID ohne Bindestriche>", "bezeichnung": "Balthasar",
       "setze": { "Status": "Tot" }, "vorher": { "Status": "Aktiv" } }
   ]
 }

@@ -10,7 +10,7 @@ const errs = (c, step) => validate(c).problems.filter(p => p.level === "err" && 
 // Ein vollständiger, regelkonformer Neonat (Tremere, Alleycat)
 function good() {
   const c = defaultCreation();
-  Object.assign(c, { name: "Test Tremere", concept: "Gerichtsmedizinerin", clan: "Tremere", sire: "Prinz Aniq", sect: "Camarilla", era: "neonate", gen: "12", ambition: "Hausvorstand werden", desire: "Das Archiv öffnen" });
+  Object.assign(c, { name: "Test Tremere", concept: "Gerichtsmedizinerin", clan: "Tremere", sire: "Prinz Balthasar", sect: "Camarilla", era: "neonate", gen: "12", ambition: "Hausvorstand werden", desire: "Das Archiv öffnen" });
   const att = [4, 3, 3, 3, 2, 2, 2, 2, 1]; ATTRS.forEach((a, i) => { c.attr[a] = att[i]; });
   c.skillDist = "balanced";
   const set = { Medicine: 3, Science: 3, Occult: 3, Academics: 2, Insight: 2, Investigation: 2, Awareness: 2, Stealth: 2, Persuasion: 1, Streetwise: 1, Brawl: 1, Finance: 1, Larceny: 1, Politics: 1, Technology: 1 };

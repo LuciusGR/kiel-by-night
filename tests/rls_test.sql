@@ -77,7 +77,7 @@ insert into storage.objects (bucket_id, name) values ('documents', '22222222-222
 select pg_temp.expect_denied($q$insert into storage.objects (bucket_id, name) values ('documents', '33333333-3333-3333-3333-333333333333/fremd.pdf')$q$);
 
 -- Spielerkarte: alle schreiben; ST-Positionen nein
-insert into public.player_map_nodes (label, type) values ('Prinz Aniq', 'Kindred');
+insert into public.player_map_nodes (label, type) values ('Prinz Balthasar', 'Kindred');
 insert into public.map_positions (scope, node_key, x, y) values ('player', 'abc', 1, 2);
 select pg_temp.expect_denied($q$insert into public.map_positions (scope, node_key, x, y) values ('st', 'abc', 1, 2)$q$);
 select pg_temp.eq((select count(*) from public.brain_cache), 0, 'P1 sieht keinen Brain-Cache');

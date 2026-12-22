@@ -21,7 +21,7 @@ const db = {
   player_map_nodes: [
     { id: n1, label: "Dr. Lucas „Lukas“ Feller", type: "Kindred", tags: ["Spielercharakter"], description: "", is_pc: true },
     { id: n2, label: "Johana Talschmidt", type: "Kindred", tags: ["Spielercharakter"], description: "", is_pc: true },
-    { id: n3, label: "Prinz Aniq", type: "Ghul", tags: [], description: "", is_pc: false }],
+    { id: n3, label: "Prinz Balthasar", type: "Ghul", tags: [], description: "", is_pc: false }],
   player_map_edges: [{ id: uuid(), from_node: n1, to_node: n3, label: "misstraut", direction: "directed", description: "" }],
   map_positions: [],
   chronicles: [{ id: chr1, title: "Kiel by Night", description: "Beispielchronik", status: "running", started_on: "2026-10-01", sort: 0, created_at: now() }],
@@ -68,14 +68,14 @@ class Q {
 }
 const NOTION = {
   npcs: [
-    { id: "a1", url: "https://www.notion.so/a1", name: "Aniq", label: "Aniq", tags: "Prinz \\| Elysium", notes: "Alt<br>sehr alt", sekte: "Camarilla", status: "Aktiv", kategorie: "Kernfigur", wesen: "Kindred", clan: "Ventrue" },
-    { id: "a2", url: "", name: "Mara", label: "", tags: "", notes: "", sekte: "Anarch", status: "Tot", kategorie: "Nebenfigur", wesen: "Ghoul" },
+    { id: "a1", url: "https://www.notion.so/a1", name: "Balthasar", label: "Balthasar", tags: "Prinz \\| Elysium", notes: "Alt<br>sehr alt", sekte: "Camarilla", status: "Aktiv", kategorie: "Kernfigur", wesen: "Kindred", clan: "Ventrue" },
+    { id: "a2", url: "", name: "Tamsin", label: "", tags: "", notes: "", sekte: "Anarch", status: "Tot", kategorie: "Nebenfigur", wesen: "Ghoul" },
     { id: "a3", url: "", name: "Jäger", label: "", tags: "", notes: "", sekte: "Second Inquisition", status: "Aktiv", kategorie: "Statist", wesen: "Sterblicher" },
     { id: "a4", url: "", name: "Lukas", label: "Feller", tags: "Player Character", notes: "", sekte: "", status: "Aktiv", kategorie: "Kernfigur", wesen: "Kindred" }],
   rels: [
-    { id: "r1", title: "Aniq → Mara: Herrin von", von: "Aniq", nach: "Mara", vonIds: ["a1"], nachIds: ["a2"], beschreibung: "geheim", richtung: "gerichtet" },
+    { id: "r1", title: "Balthasar → Tamsin: Herrin von", von: "Balthasar", nach: "Tamsin", vonIds: ["a1"], nachIds: ["a2"], beschreibung: "geheim", richtung: "gerichtet" },
     { id: "r2", title: "Jäger → Hafenamt: arbeitet für", von: "Jäger", nach: "Hafenamt", vonIds: ["a3"], nachIds: [], beschreibung: "", richtung: "ungerichtet" },
-    { id: "r3", title: "Feller → Aniq: Lehrer", von: "Feller", nach: "Aniq", vonIds: [], nachIds: ["a1"], beschreibung: "", richtung: "wechselseitig" }],
+    { id: "r3", title: "Feller → Balthasar: Lehrer", von: "Feller", nach: "Balthasar", vonIds: [], nachIds: ["a1"], beschreibung: "", richtung: "wechselseitig" }],
 };
 export function createClient() {
   const user = { id: me, email: ROLE + "@x.de" };

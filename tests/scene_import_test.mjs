@@ -58,8 +58,8 @@ const call = (body, { token = TOKEN, query = "", method = "POST" } = {}) =>
   handler(new Request("http://f/functions/v1/scene-import" + query, { method, headers: token == null ? {} : { "x-import-token": token }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined }))
     .then(async (r) => ({ status: r.status, body: await r.json() }));
 
-const doc = (extra = {}, scenes) => ({ format: "kbn-scenes/1", szenen: scenes ?? [{ titel: "Treffen im Hafen", ort: "Hafen", npcs: [{ name: "Aniq", motivation: "Will Antworten" }, "Unbekannter", "Ani"], ausgaenge: ["Erfolg"], text: "Ablauf" }, { titel: "Zweite Szene" }], ...extra });
-const CACHE = [{ id: "n-1", name: "Prinz Aniq", label: "Aniq" }, { id: "n-2", name: "Aniqa", label: "" }, { id: "n-3", name: "Mara", label: "" }, { id: "n-4", name: "Unbekannter", label: "", archived_at: "2026-12-20T10:00:00Z" }];
+const doc = (extra = {}, scenes) => ({ format: "kbn-scenes/1", szenen: scenes ?? [{ titel: "Treffen im Hafen", ort: "Hafen", npcs: [{ name: "Balthasar", motivation: "Will Antworten" }, "Unbekannter", "Balth"], ausgaenge: ["Erfolg"], text: "Ablauf" }, { titel: "Zweite Szene" }], ...extra });
+const CACHE = [{ id: "n-1", name: "Prinz Balthasar", label: "Balthasar" }, { id: "n-2", name: "Balthasara", label: "" }, { id: "n-3", name: "Tamsin", label: "" }, { id: "n-4", name: "Unbekannter", label: "", archived_at: "2026-12-20T10:00:00Z" }];
 
 let pass = 0, fail = 0;
 async function T(id, name, fn) {
@@ -83,10 +83,10 @@ await T("S08", "Import in eine Session", async () => { const r = await call(doc(
 await T("S09", "NPC-Abgleich: exakt, nicht gefunden, mehrdeutig", async () => {
   await call(doc());
   const by = Object.fromEntries(db.scene_npcs.map((n) => [n.name, n]));
-  assert.equal(by["Aniq"].notion_id, "n-1");           // exakt auf Label
-  assert.equal(by["Aniq"].motivation, "Will Antworten");
+  assert.equal(by["Balthasar"].notion_id, "n-1");           // exakt auf Label
+  assert.equal(by["Balthasar"].motivation, "Will Antworten");
   assert.equal(by["Unbekannter"].notion_id, "");        // nur im Archiv, also nicht gefunden
-  assert.equal(by["Ani"].notion_id, "");                // Teiltreffer "Prinz Aniq" und "Aniqa": nicht eindeutig
+  assert.equal(by["Balth"].notion_id, "");                // Teiltreffer "Prinz Balthasar" und "Balthasara": nicht eindeutig
 });
 await T("S10", "zweiter Import ersetzt nichts, Titel werden übersprungen", async () => {
   await call(doc()); const n = db.scenes.length;
