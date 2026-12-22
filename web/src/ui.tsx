@@ -3,7 +3,7 @@ import { createContext, render } from "preact";
 import type { ComponentChildren, ComponentType, JSX, RefObject, TargetedEvent } from "preact";
 import { useContext, useEffect, useErrorBoundary, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { onCleanup, registerView, startBusy, subscribeTables } from "./core.ts";
-import { ask, drafts, fmtDateTime, store, toast } from "./lib.ts";
+import { ask, drafts, fmtDateTime, onHide, store, toast } from "./lib.ts";
 import type { TableName } from "./types.ts";
 
 // ---------- Bereiche ----------
@@ -76,7 +76,7 @@ export function useScrollHints(ref: RefObject<HTMLElement | null>): void {
 // ---------- Einklappbare Kacheln und Panels ----------
 // Klick auf die Überschrift klappt den Rest ein. Der Zustand liegt je Bereich und Überschrift in diesem Browser (kbn-fold).
 const FOLD = "kbn-fold";
-const foldState = (): Record<string, 0 | 1> => { try { return JSON.parse(store(FOLD) || "{}") || {}; } catch (_) { return {}; } };
+const foldState = (): Record<string, 0 | 1> => { try { const v = JSON.parse(store(FOLD) || "{}"); return v && !Array.isArray(v) ? v : {}; } catch (_) { return {}; } };
 type FoldProps = Omit<DivProps, "title"> & {
   title: ComponentChildren;
   name?: string;                          // Schlüssel und Name für Screenreader, wenn title kein reiner Text ist
@@ -128,4 +128,44 @@ export function useDraft<F extends Record<string, string>>(key: string, original
     notice: restored === undefined ? null : <div class="notice draft-notice" role="status">{"Ungespeicherter Entwurf vom " + fmtDateTime(restored) + " wiederhergestellt. "}
       <button class="btn small" type="button" onClick={() => { apply({ ...base }); setRestored(undefined); }}>Entwurf verwerfen</button></div>,
   };
+}
+
+// Felder eines Formulars ohne Entwurf: Werte, set({ name: wert }) und Eigenschaften für <input>, <textarea> und <select>
+export function useFields<F extends Record<string, string>>(initial: F) {
+  const [values, setValues] = useState(initial);
+  const set = (patch: Partial<F>) => setValues(v => ({ ...v, ...patch }));
+  return {
+    values, set,
+    bind: (name: keyof F & string) => ({ value: values[name], onInput: (ev: TargetedEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set({ [name]: ev.currentTarget.value } as Partial<F>) }),
+  };
+}
+
+// ---------- Automatisch speichern ----------
+// save() merkt eine Änderung vor und schreibt sie nach delay ms; flush() schreibt sofort. Beim Verlassen des Bereichs, beim Schließen des Tabs
+// und beim Wechsel der App wird sofort geschrieben. write liefert false, wenn nicht gespeichert wurde: Die Änderung bleibt dann vorgemerkt.
+// Es läuft immer nur ein Schreibvorgang; ein zweiter wartet auf den ersten.
+export function useAutosave(delay: number, write: () => Promise<boolean>) {
+  const [state, setState] = useState("");
+  const a = useRef({ pending: false, timer: 0, running: null as Promise<void> | null, write }).current; a.write = write;
+  const flush = async (): Promise<boolean> => {
+    clearTimeout(a.timer);
+    while (a.running) await a.running;
+    if (!a.pending) return true;
+    a.pending = false; setState("Speichert …");
+    let ok = false;
+    a.running = a.write().then(r => { ok = r; }, e => { console.error(e); }).then(() => { a.running = null; });
+    await a.running;
+    if (!ok) { a.pending = true; setState("Nicht gespeichert"); } else if (!a.pending) setState("Gespeichert");
+    return ok;
+  };
+  const save = () => { a.pending = true; setState("Ungespeichert …"); clearTimeout(a.timer); a.timer = window.setTimeout(flush, delay); };
+  // Vorgemerktes nicht mehr schreiben (Verwerfen, Löschen). Liefert, ob etwas offen war.
+  const drop = () => { const was = a.pending; a.pending = false; clearTimeout(a.timer); return was; };
+  useLayoutEffect(() => {
+    const now = () => { if (a.pending) flush(); };
+    const unload = (ev: BeforeUnloadEvent) => { if (a.pending) { flush(); ev.preventDefault(); } };
+    const off = onHide(now); window.addEventListener("beforeunload", unload);
+    return () => { off(); window.removeEventListener("beforeunload", unload); now(); };
+  }, []);
+  return { state, save, flush, drop };
 }

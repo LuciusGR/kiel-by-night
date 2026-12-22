@@ -3,9 +3,17 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.91.1 – 22.12.2026
+## 1.92.1 – 22.12.2026
 - **Korrektur:** Zugeklappte Szenenkarten am Handy: Der Ort bricht jetzt in eine eigene Zeile um, statt rechts aus der Karte zu ragen und die ganze Seite zu verbreitern. Ursache: Der Umbruch stand nur in einer Handy-Abfrage (`max-width:600px`); greift sie nicht (etwa wenn die Seite durch Überlauf herausgezoomt wird), galt für jeden grauen Text im Kopf `nowrap`. Der Umbruch gilt jetzt immer (Klasse `scene-sum`). Test U163b prüft mit 700 px Breite.
 - Keine Migration.
+
+## 1.92.0 – 22.12.2026
+- **Vierter Schritt des Umbaus auf TypeScript und Komponenten:** Charakterliste, Charakterbogen, Creator und Würfelprotokoll. Aussehen, Funktionen und Adressen bleiben gleich.
+- **Behoben:** Zugeklappte Abschnitte des Bogens und eingeklappte Kacheln haben sich gegenseitig vergessen, weil beide denselben Speicherplatz im Browser benutzten.
+- **Behoben:** Scheitert das Speichern des Bogens (z. B. ohne Netz), bleibt die Änderung vorgemerkt und wird beim nächsten Anlass erneut geschrieben. Bisher ging sie ohne weitere Eingabe verloren.
+- **Behoben:** Wurde ein Bogen geändert, während noch gespeichert wurde, fehlten diese Änderungen im Änderungsprotokoll.
+- Der Würfelbereich am Bogen zählt die Hunger-Würfel sofort neu, wenn sich der Hunger ändert. Auswahl und Ergebnis bleiben stehen, wenn du nebenbei den Bogen änderst.
+- Keine Migration. **Tests:** U372 prüft den neuen Speicherplatz, U432 neu (Speichern scheitert, wird nachgeholt).
 
 ## 1.91.0 – 22.12.2026
 - **Dritter Schritt des Umbaus auf TypeScript und Komponenten:** Sessions, Chroniken, Szenen (Vorrat, Fäden, Import) und Spielabend. Aussehen, Funktionen und Adressen bleiben gleich.
