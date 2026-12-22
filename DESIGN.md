@@ -36,7 +36,7 @@ Weitere Kennfarben (Moos, Pflaume, Petrol, Rost, Schiefer, Oliv, Grau) kennzeich
 - Papierfarbener Hellmodus (#ebe7df): Regelbuch-Look (Regel `cream-palette` ausgenommen).
 - Ladebalken `.loadbar` mit Endlosanimation (Regel `marquee` meldet sie; ist ein Ladeindikator, kein Laufband).
 - Akzentstreifen oben an Karten und Wiki-Artikeln, wo die Kartenart farblich markiert wird (seit 1.96.2 als innerer Schatten, der den runden Ecken folgt, nicht als Rand).
-- Beschriftungen der Handy-Navigation (10,7 px) und der Storyteller-Reiter (9,3 px): Icon plus kurzes Wort in fünf Spalten, größer passt „Spielerkarte“ bei 360 px nicht; Regel `undersized-ui-text` meldet sie bewusst. Seitenleiste am PC 11,2 px (seit 1.99.1).
+- Beschriftungen der Handy-Navigation (10,7 px) und der Storyteller-Reiter (9,3 px): Icon plus kurzes Wort in fünf Spalten, größer passt „Spielerkarte“ bei 360 px nicht; Regel `undersized-ui-text` meldet sie bewusst. Seitenleiste am PC 11,2 px (seit 1.100.1).
 
 ## Bedienung
 Zielgerät iPad (Safari, Hoch und Quer) und Handy; Fingerziele bei `pointer: coarse` mindestens 32 px. Mindestschrift im Fließtext 1.1 rem; Beschriftungen dürfen klein sein, brauchen aber Kontrast ≥ 4.5 : 1.

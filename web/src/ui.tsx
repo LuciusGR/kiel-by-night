@@ -2,6 +2,7 @@
 import { createContext, render } from "preact";
 import type { ComponentChildren, ComponentType, JSX, RefObject, TargetedEvent } from "preact";
 import { useContext, useEffect, useErrorBoundary, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
+import { reportError } from "./errlog.ts";
 import { onCleanup, registerView, startBusy, subscribeTables } from "./core.ts";
 import { ask, drafts, fmtDateTime, onHide, store, toast } from "./lib.ts";
 import type { TableName } from "./types.ts";
@@ -10,7 +11,7 @@ import type { TableName } from "./types.ts";
 const FailContext = createContext<(e: unknown) => void>(() => {});
 function Page({ view: View }: { view: ComponentType }) {
   const [error, setError] = useState<unknown>(null);
-  useErrorBoundary(e => { console.error(e); setError(e); });
+  useErrorBoundary(e => { console.error(e); reportError("error", e); setError(e); });
   return <FailContext.Provider value={setError}><View />
     {error != null && <div class="notice bad">{"Bereich konnte nicht geladen werden: " + ((error as Error).message || String(error))}</div>}</FailContext.Provider>;
 }
@@ -23,7 +24,7 @@ export function useLoad(load: () => Promise<unknown>): boolean {
   const [ready, setReady] = useState(false), fail = useContext(FailContext);
   useEffect(() => {
     const done = startBusy(); let gone = false;
-    load().then(() => { if (!gone) setReady(true); }, e => { console.error(e); if (!gone) fail(e); }).finally(done);
+    load().then(() => { if (!gone) setReady(true); }, e => { console.error(e); reportError("load", e); if (!gone) fail(e); }).finally(done);
     return () => { gone = true; done(); };
   }, []);
   return ready;

@@ -170,7 +170,7 @@ T("U02a", "Anmeldung", "Benutzername wird intern zu name@kbn.invalid (Kleinbuchs
   const p = await openApp("st", "", { loggedOut: true }); const s = await signin(p, "  Anna.K-2_x  "); assert.equal(s.length, 1); assert.deepEqual(s[0], { email: "anna.k-2_x@kbn.invalid", password: "geheim-geheim" }); return p;
 });
 T("U02b", "Anmeldung", "Bestehende Konten: eine eingetippte E-Mail-Adresse geht unverändert (kleingeschrieben) durch", async () => {
-  const p = await openApp("st", "", { loggedOut: true }); const s = await signin(p, "R.Krifft@Web.de"); assert.equal(s[0].email, "r.krifft@web.de"); return p;
+  const p = await openApp("st", "", { loggedOut: true }); const s = await signin(p, "Max.Muster@Example.com"); assert.equal(s[0].email, "max.muster@example.com"); return p;
 });
 T("U02c", "Anmeldung", "Ungültige Benutzernamen werden mit Hinweis abgewiesen, ohne Anfrage an Supabase", async () => {
   const p = await openApp("st", "", { loggedOut: true });
@@ -2793,6 +2793,24 @@ T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewe
   await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
   await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
 });
+T("U440", "Board", "1.100.0: nicht abgefangene Fehler gehen als Meldung in die Datenbank (einmal je Fehler, Netzrauschen nicht)", async () => {
+  const p = await openApp("player", "start"); const rows = () => db(p, "client_errors");
+  await p.evaluate(() => { setTimeout(() => { throw new Error("UAT Testfehler 41"); }); setTimeout(() => { throw new Error("UAT Testfehler 42"); }); Promise.reject(new Error("UAT Zusage kaputt")); Promise.reject(new TypeError("Failed to fetch")); });
+  await p.waitForTimeout(600); p.errors.length = 0;
+  const r = await rows(); assert.deepEqual(r.map(x => x.kind + ":" + x.message).sort(), ["error:UAT Testfehler 41", "promise:UAT Zusage kaputt"], "Zahlen im Text gelten als gleicher Fehler, Netzfehler werden nicht gemeldet");
+  assert.ok(r[0].app_version && r[0].route.startsWith("#"), "Version und Ansicht stehen dabei: " + JSON.stringify(r[0])); await p.close();
+});
+T("U441", "Board", "1.100.0: Storyteller sieht gemeldete Fehler gruppiert in der Gruppe und löscht sie", async () => {
+  const p = await openApp("st", "st"); const t = () => new Date().toISOString();
+  await p.evaluate(t => { const base = { user_id: "x", app_version: "1.99.0", route: "#/wiki", source: "", stack: "Error: kaputt\n    at f (https://kbn.test/a.js:1:2)", user_agent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari/604.1" };
+    window.__db.client_errors = [1, 2, 3].map(i => ({ ...base, id: i, created_at: t, kind: "error", message: i < 3 ? "UAT Fehler A" : "UAT Fehler B" })); }, t());
+  await stTab(p, "Gruppe").click(); await p.waitForTimeout(600);
+  const panel = p.locator('[data-admin="errors"]'); await panel.waitFor();
+  assert.equal(await panel.locator("[data-error-group]").count(), 2, "zwei Gruppen");
+  await panel.locator("[data-error-group]").first().locator("summary").click(); await p.waitForTimeout(400);
+  assert.match(await panel.innerText(), /UAT Fehler A[\s\S]*2×/); assert.match(await panel.innerText(), /Safari 17 · iOS/); await panel.locator('[data-act="error-done"]').first().click(); await p.waitForTimeout(500);
+  assert.equal((await db(p, "client_errors")).length, 1, "eine Gruppe gelöscht"); assert.equal(await panel.locator("[data-error-group]").count(), 1); await p.close();
+});
 T("U436", "Anmeldung", "1.98.2: Abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel: Name sichtbar, Felder gleich hoch, nichts abgeschnitten, kein Einklappen, kein Überlauf; Fehlerzustand", async () => {
   let last;
   for (const [w, h, touch] of [[390, 844, true], [820, 1180, true], [1440, 900, false]]) for (const scheme of ["light", "dark"]) {
@@ -2819,7 +2837,8 @@ T("U437", "Anmeldung", "1.98.2: Meldung ohne Profil und Fehlerhinweis in der Anm
   const p = await openApp("noprofile", "start", { viewport: { width: 390, height: 800 } });
   assert.match(await p.locator("main .login .notice.bad").innerText(), /kein Profil/); assert.equal(await p.locator("main .login .notice.bad[role=alert]").count(), 1);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); return p;
-T("U439", "Board", "1.99.1: Navigation lesbar (>= 10,2 px, nichts abgeschnitten), Übersicht ohne Termin kompakt, Wiki ohne Auswahl ohne leere Spalte", async () => {
+});
+T("U439", "Board", "1.100.1: Navigation lesbar (>= 10,2 px, nichts abgeschnitten), Übersicht ohne Termin kompakt, Wiki ohne Auswahl ohne leere Spalte", async () => {
   for (const w of [360, 390]) {
     const m = await openApp("player", "start", { viewport: { width: w, height: 800 }, caps: true });
     const r = await m.locator("#nav button:visible").evaluateAll(b => b.map(x => ({ t: x.textContent, fs: parseFloat(getComputedStyle(x).fontSize), cut: x.scrollWidth > x.clientWidth + 1, sw: x.scrollWidth, cw: x.clientWidth, tt: getComputedStyle(x).textTransform, ls: getComputedStyle(x).letterSpacing })));

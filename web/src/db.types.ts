@@ -131,6 +131,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      client_errors: {
+        Row: {
+          app_version: string;
+          created_at: string;
+          id: number;
+          kind: string;
+          message: string;
+          route: string;
+          source: string;
+          stack: string;
+          user_agent: string;
+          user_id: string;
+        };
+        Insert: {
+          app_version?: string;
+          created_at?: string;
+          kind: string;
+          message: string;
+          route?: string;
+          source?: string;
+          stack?: string;
+          user_agent?: string;
+          user_id?: string;
+        };
+        Update: {
+          app_version?: string;
+          created_at?: string;
+          kind?: string;
+          message?: string;
+          route?: string;
+          source?: string;
+          stack?: string;
+          user_agent?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       dice_requests: {
         Row: {
           character_id: string | null;

@@ -3,11 +3,17 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.99.1 – 22.12.2026
+## 1.100.1 – 22.12.2026
 - **Bedienung: lesbare Navigation.** Beschriftungen der Seitenleiste am PC wachsen von 9,6 auf 11,2 px, am Handy von 9,6 auf 10,7 px (bis 380 px Breite 10,2 px; Leiste 6 px vom Rand, kein Abstand zwischen den Reitern, damit „Spielerkarte“ bei 360 px nicht abgeschnitten wird).
 - **Übersicht ohne Termin** ist kompakt: „Nächste Session“ wird eine schmale Leiste, Kalender und Coterie rücken nach oben, „Zur Erinnerung“ nutzt die volle Breite (vorher große leere Kachel neben dem Kalender).
 - **Wiki ohne gewählte Seite** zeigt am PC nur zwei Spalten (Kategorien, Einträge); der Hinweis „Seite aus der Liste auswählen“ steht unter dem Suchfeld. Mit Seite oder Editor wieder drei Spalten.
 - Keine Migration. **Tests:** U439 neu.
+
+## 1.100.0 – 22.12.2026
+- **Browserfehler werden erfasst.** Nicht abgefangene Fehler im Browser (`window.onerror`, nicht behandelte Zusagen, Skripte und Stylesheets, die nicht laden, Ansichten, die nicht laden oder abstürzen) gehen als Meldung in die neue Tabelle `client_errors` der eigenen Datenbank. Kein fremder Dienst, keine Kosten.
+- **Anzeige für den Storyteller:** Gruppe, Kachel „Browserfehler“. Gleiche Fehler sind zusammengefasst (Zahl, Zeitpunkt, wer, Version, Ansicht, Browser, Stapel), „Erledigt“ löscht eine Gruppe, „Alle löschen“ alles. Beim Start zeigt die Seite dem Storyteller einen Hinweis, wenn in den letzten 24 Stunden Fehler gemeldet wurden.
+- **Schutz:** Nur angemeldete Konten dürfen melden, und nur unter eigener Kennung; lesen und löschen darf nur der Storyteller. Je Seitenaufruf höchstens 10 Meldungen, gleiche Fehler nur einmal; in der Datenbank höchstens 60 je Person und Stunde, 2000 Zeilen insgesamt, nichts über 30 Tage. Netzfehler, abgebrochene Anfragen, ResizeObserver-Rauschen und Erweiterungen werden nicht gemeldet. Fehler vor der Anmeldung warten im Speicher und gehen danach hinaus. Die Meldung enthält keine Eingaben, nur Text, Stapel, Version, Ansicht (Adresse nach `#`) und Browserkennung.
+- **Migration:** `20261222210000_client_errors_v1_99.sql` (nicht Teil der Sicherung). **Tests:** R872 bis R880 (Rechte), U440 und U441 (Browser), neue Datei `tests/errlog_test.mjs`.
 
 ## 1.99.0 – 22.12.2026
 - **Automatische Vollsicherung der Datenbank.** Die Function `backup-export` (nur lesend, Token wie bei den anderen Exporten) liefert alle Tabellen von `public`, `auth`, `storage`, `kbn_admin`, dazu Schema, Policies, Funktionen und die Dateien. Passwort-Hashes, Konto-Token und geheime Auth-Tabellen gibt sie nie aus. Der Workflow `Datensicherung` im privaten Repo `vtm-brain` holt alles täglich, prüft Zeilenzahlen und Prüfsummen und legt Änderungen als Commit auf dem Zweig `datensicherung` ab. Bricht ein Lauf ab, mailt GitHub; bricht eine Tabelle auf unter die Hälfte ein, wird nichts überschrieben. Kostenlos (GitHub-Freikontingent), keine Inhalte in Logs.
