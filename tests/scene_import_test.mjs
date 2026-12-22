@@ -14,7 +14,7 @@ const TOKEN = "t".repeat(40);
 // ---------- Datenbank im Speicher ----------
 let db, failNpcInsert;
 function fresh(cache) {
-  db = { scenes: [], scene_npcs: [], brain_cache: cache ? [{ id: 1, payload: cache }] : [], chronicles: [{ id: "c-1", title: "Kiel by Night" }, { id: "c-2", title: "Hamburg Noir" }], session_info: [{ session_number: 18, chronicle_id: "c-2" }] };
+  db = { scenes: [], scene_npcs: [], st_figures: cache ? cache.map((f) => ({ archived_at: null, ...f })) : [], chronicles: [{ id: "c-1", title: "Kiel by Night" }, { id: "c-2", title: "Hamburg Noir" }], session_info: [{ session_number: 18, chronicle_id: "c-2" }] };
   failNpcInsert = false;
 }
 let seq = 0;
@@ -35,6 +35,7 @@ function table(name) {
   const api = {
     select() { return api; },
     eq(k, v) { q.filters.push([k, v]); return api; },
+    is(k, v) { q.filters.push([k, v]); return api; },
     maybeSingle() { q.maybe = true; return api; },
     single() { q.single = true; return api; },
     insert(r) { q.op = "insert"; q.rows = Array.isArray(r) ? r : [r]; q.single = false; return api; },
@@ -58,7 +59,7 @@ const call = (body, { token = TOKEN, query = "", method = "POST" } = {}) =>
     .then(async (r) => ({ status: r.status, body: await r.json() }));
 
 const doc = (extra = {}, scenes) => ({ format: "kbn-scenes/1", szenen: scenes ?? [{ titel: "Treffen im Hafen", ort: "Hafen", npcs: [{ name: "Aniq", motivation: "Will Antworten" }, "Unbekannter", "Ani"], ausgaenge: ["Erfolg"], text: "Ablauf" }, { titel: "Zweite Szene" }], ...extra });
-const CACHE = { npcs: [{ id: "n-1", name: "Prinz Aniq", label: "Aniq" }, { id: "n-2", name: "Aniqa", label: "" }, { id: "n-3", name: "Mara", label: "" }] };
+const CACHE = [{ id: "n-1", name: "Prinz Aniq", label: "Aniq" }, { id: "n-2", name: "Aniqa", label: "" }, { id: "n-3", name: "Mara", label: "" }, { id: "n-4", name: "Unbekannter", label: "", archived_at: "2026-12-20T10:00:00Z" }];
 
 let pass = 0, fail = 0;
 async function T(id, name, fn) {
@@ -84,7 +85,7 @@ await T("S09", "NPC-Abgleich: exakt, nicht gefunden, mehrdeutig", async () => {
   const by = Object.fromEntries(db.scene_npcs.map((n) => [n.name, n]));
   assert.equal(by["Aniq"].notion_id, "n-1");           // exakt auf Label
   assert.equal(by["Aniq"].motivation, "Will Antworten");
-  assert.equal(by["Unbekannter"].notion_id, "");        // nicht gefunden
+  assert.equal(by["Unbekannter"].notion_id, "");        // nur im Archiv, also nicht gefunden
   assert.equal(by["Ani"].notion_id, "");                // Teiltreffer "Prinz Aniq" und "Aniqa": nicht eindeutig
 });
 await T("S10", "zweiter Import ersetzt nichts, Titel werden übersprungen", async () => {

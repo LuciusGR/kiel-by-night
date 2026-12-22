@@ -3,8 +3,15 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.86.1 – 22.12.2026
+## 1.87.1 – 22.12.2026
 - **Arbeitsregeln (`CLAUDE.md`):** Die Stufenregel nennt nicht mehr den lokalen Vollauf als Merge-Tor. Den Vollauf vor dem Merge übernimmt GitHub (`tests.yml`), lokal reichen gezielte Tests. Die Haiku-Regel bleibt für Suiten, die ein Thread selbst startet. Keine Änderung an Code, Oberfläche oder Datenbank.
+
+## 1.87.0 – 22.12.2026
+- **Die ST-Karte speichert direkt.** Figuren und Beziehungen liegen in der Website-Datenbank (`st_figures`, `st_relations`) und werden auf der Karte sofort geändert, ohne Vormerken und ohne Stapel. „Archivieren“ ersetzt Löschen, das Archiv unter der Karte holt Einträge samt Beziehungen zurück.
+- **Abgleich mit dem Brain in beide Richtungen.** Er läuft von selbst nach einer Änderung auf der Karte oder im Brain, dazu per Knopf „Jetzt abgleichen“. Wurde dasselbe Feld auf beiden Seiten geändert, gilt die neuere Änderung, der überschriebene Wert steht unter der Karte.
+- **Weggefallen:** Puffer `st_map_changes` (Tabelle bleibt als Rückweg stehen), Stapel zum Kopieren, „Neu laden“, Functions `brain-proxy` und `brain-changes`. `brain-import` nimmt nur noch die Regelseiten an, die Regelkarte liest sie direkt. Szenen und `scene-import` verknüpfen NPCs über `st_figures`.
+- Behoben: Scheitert das Speichern auf einer Karte, bleibt das Formular mit der Eingabe offen, ohne einen Skriptfehler zu werfen.
+- Keine Migration. **Tests:** U130 bis U140, U310 bis U315 und `stmap_test.mjs` neu, Functions 60, „Echte Datenbank“ prüft `brain-apply` statt `brain-proxy`.
 
 ## 1.86.0 – 22.12.2026
 - **Vorbereitung: Figuren und Beziehungen der ST-Karte bekommen eigene Tabellen in der Website-Datenbank.** Neu: `st_figures`, `st_relations` (nur der Storyteller liest und schreibt, per RLS erzwungen; Löschen gibt es nicht, nur Archivieren), `st_sync_state` und `st_sync_log` (letzter Abgleich, überschriebene Werte). Die Schlüssel der Figuren bleiben, damit Kartenpositionen, Szenen-NPCs und verknüpfte Dokumente weiter passen. Die Sicherung der Seite kann die beiden Tabellen wiederherstellen.

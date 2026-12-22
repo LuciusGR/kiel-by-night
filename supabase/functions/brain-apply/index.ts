@@ -1,9 +1,8 @@
-// Kiel by Night · brain-apply v1.0
-// Knopf „Ins Brain übernehmen“ der ST-Karte: startet den GitHub-Workflow „Brain-Übernahme“ (vtm-brain, brain-apply.yml).
-// Der Workflow holt die offenen Vormerkungen über brain-changes, setzt sie in den Brain-Seiten um, committet, aktualisiert den Cache
-// und meldet das Ergebnis zurück. Antwortet nur dem ST-Konto.
+// Kiel by Night · brain-apply v2.0
+// Stößt den Abgleich der ST-Karte an: startet den GitHub-Workflow „ST-Karte abgleichen“ (vtm-brain, st-karte-sync.yml).
+// Der Workflow vergleicht Figuren und Beziehungen beider Seiten und schreibt über st-karte-sync zurück. Antwortet nur dem ST-Konto.
 // Secrets: BRAIN_DISPATCH_TOKEN (GitHub-Token, fein abgestuft, nur Repo LuciusGR/vtm-brain, Recht „Actions: Read and write“).
-// Optional: BRAIN_REPO (Standard LuciusGR/vtm-brain), BRAIN_WORKFLOW (Standard brain-apply.yml), BRAIN_REF (Standard main).
+// Optional: BRAIN_REPO (Standard LuciusGR/vtm-brain), BRAIN_REF (Standard main).
 //
 // Aufruf aus dem Browser: supabase.functions.invoke("brain-apply", { body: {} })
 
@@ -14,7 +13,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const TOKEN = Deno.env.get("BRAIN_DISPATCH_TOKEN") ?? "";
 const REPO = Deno.env.get("BRAIN_REPO") ?? "LuciusGR/vtm-brain";
-const WORKFLOW = Deno.env.get("BRAIN_WORKFLOW") ?? "brain-apply.yml";
+const WORKFLOW = "st-karte-sync.yml";
 const REF = Deno.env.get("BRAIN_REF") ?? "main";
 
 const cors = {
@@ -40,7 +39,7 @@ Deno.serve(async (req) => {
   if (stErr) return json(500, { error: "role_check_failed" });
   if (isSt !== true) return json(403, { error: "forbidden" });
 
-  if (TOKEN.length < 20) return json(503, { ok: false, error: "dispatch_token_missing", message: "BRAIN_DISPATCH_TOKEN ist nicht gesetzt. Bis dahin: Workflow „Brain-Übernahme“ im Brain-Repo von Hand starten (Actions → Run workflow)." });
+  if (TOKEN.length < 20) return json(503, { ok: false, error: "dispatch_token_missing", message: "BRAIN_DISPATCH_TOKEN ist nicht gesetzt. Bis dahin: Workflow „ST-Karte abgleichen“ im Brain-Repo von Hand starten (Actions → Run workflow)." });
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
     method: "POST",
     headers: { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "kbn-brain-apply", "Content-Type": "application/json" },

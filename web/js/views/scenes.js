@@ -60,17 +60,17 @@ export function parseScenes(text) {
   return { errors: [], data: { session: j.session ?? null, chronicle: typeof j.chronik === "string" ? j.chronik.trim() : "", scenes } };
 }
 
-// ---------- NPCs der ST-Karte (aus dem Brain-Cache der Edge Function) ----------
+// ---------- NPCs der ST-Karte (Tabelle st_figures, nur Storyteller) ----------
 let npcCache = null;
 export function resetNpcCache() { npcCache = null; }
-export async function loadNotionNpcs() {
+export async function loadNpcs() {
   if (npcCache) return npcCache;
   let list = [];
   try {
-    const { data, error } = await sb.functions.invoke("brain-proxy", { body: { refresh: false } });
-    if (error || !data) throw error || new Error("leer");
-    list = (data.npcs || []).filter(r => r.id).map(r => ({ id: r.id, name: r.name || r.label || "", label: r.label || "" })).filter(n => n.name);
-  } catch (_) { toast("NPCs aus dem Brain nicht erreichbar: Namen werden ohne Verknüpfung gespeichert.", true); }
+    const { data, error } = await sb.from("st_figures").select("id, name, label").is("archived_at", null).order("name");
+    if (error) throw error;
+    list = data;
+  } catch (_) { toast("Figuren der ST-Karte nicht erreichbar: Namen werden ohne Verknüpfung gespeichert.", true); }
   npcCache = list;
   return list;
 }
@@ -123,7 +123,7 @@ async function insertScene(session, sc, position) {
   return row.id;
 }
 
-// "Kommt vor in" für die ST-Karte: alle Szenen, in denen die Notion-ID verknüpft ist
+// "Kommt vor in" für die ST-Karte: alle Szenen, in denen die Figur verknüpft ist (Spalte notion_id = st_figures.id)
 export async function sceneMentions(notionId) {
   const [n, s] = await Promise.all([sb.from("scene_npcs").select("*").eq("notion_id", notionId), sb.from("scenes").select("id, session_number, position, title")]);
   if (n.error || s.error) return [];
@@ -270,7 +270,7 @@ export function sceneBoard(opts) {
       h("div", { class: "row" },
         h("button", { class: "btn primary", type: "button", onclick: async () => {
           const title = get("sc-title").trim(); if (!title) { toast("Bitte einen Titel eintragen.", true); return; }
-          const npcsAll = await loadNotionNpcs();
+          const npcsAll = await loadNpcs();
           const npcs = rows.map(r => {
             const name = r.name.value.trim(); if (!name) return null;
             let id = r.notion_id;
@@ -300,7 +300,7 @@ export function sceneBoard(opts) {
       if (f.size > 2 * 1024 * 1024) { out.append(h("div", { class: "notice bad" }, "Die Datei ist zu groß (höchstens 2 MB).")); return; }
       const { errors, data } = parseScenes(await f.text());
       if (errors.length) { out.append(h("div", { class: "notice bad" }, h("strong", {}, "Import nicht möglich. Es wurde nichts gespeichert."), h("ul", { style: "margin:6px 0 0;padding-left:20px" }, ...errors.slice(0, 12).map(e => h("li", {}, e))))); return; }
-      const npcs = await loadNotionNpcs();
+      const npcs = await loadNpcs();
       const same = await loadScenes(sessionView ? { session: home } : { mode: "pool" });
       const existing = new Set(same.map(s => s.title.trim().toLowerCase()));
       const items = data.scenes.map(sc => ({ sc, include: !existing.has(sc.title.toLowerCase()), dup: existing.has(sc.title.toLowerCase()),

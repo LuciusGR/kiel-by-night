@@ -1,5 +1,5 @@
 // Kiel by Night · Gespeicherte Anordnung der Storytellerkarte ("Cluster-Anordnung", Stand 06.12.2026)
-// Schlüssel = Anzeigename des Knotens (wie in Notion), Wert = Position [x, y] in Kartenpixeln.
+// Schlüssel = Anzeigename des Knotens (Name der Figur), Wert = Position [x, y] in Kartenpixeln.
 // Die Figuren sind nach ihren Beziehungen in 12 Gruppen eingeteilt (Kommentare), jede Gruppe liegt eng beisammen,
 // zwischen den Gruppen bleibt Abstand; Knoten ohne Verbindung stehen im Streifen unten.
 // Knoten, die hier fehlen (neu oder umbenannt), setzt die Karte neben ihre Nachbarn (siehe applyPreset in map.js).

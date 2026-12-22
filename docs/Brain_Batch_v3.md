@@ -1,5 +1,7 @@
 # Brain-Stapel (Batch) · Format `kbn-notion-batch/1`, automatische Ausführung
 
+> **Veraltet seit Version 1.87.0 (22.12.2026).** Die ST-Karte speichert direkt in der Datenbank und gleicht sich mit dem Brain ab, siehe Technische Doku, Abschnitt 4.19. Bleibt als Verlauf stehen.
+
 Stand: 19.12.2026 · Website-Version 1.38.0 · Ersetzt `Brain_Batch_v2.md` im Ablauf (das Format bleibt gleich; v2 bleibt als Verlauf).
 
 ## Ablauf (automatisch)
