@@ -1059,9 +1059,9 @@ for (const scheme of ["light", "dark"]) T("U155" + (scheme === "light" ? "a" : "
       const bgOf = e => { for (let n = e; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a > .5) return c.rgb; } return [255, 255, 255]; };
       const out = []; for (const sel of ["main h2", "main p", ".muted", ".btn", ".btn.primary", ".badge", "#nav button", ".linkbtn", ".eyebrow", "label", ".list button", "input"]) { const e = document.querySelector(sel); if (!e) continue; const s = getComputedStyle(e); const c = parse(s.color); if (c) out.push({ sel, fg: c.rgb, bg: bgOf(e), size: parseFloat(s.fontSize) }); } return out;
     });
-    for (const x of r) { const a = lum(x.fg), b = lum(x.bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); rows.push({ v, sel: x.sel, ratio: +ratio.toFixed(2), size: x.size }); }
+    for (const x of r) { const a = lum(x.fg), b = lum(x.bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); rows.push({ v, sel: x.sel, ratio: +ratio.toFixed(2), size: x.size, fg: x.fg.join(), bg: x.bg.join() }); }
   }
-  live.push({ scheme, contrast: rows }); const bad = rows.filter(x => x.ratio < 4.5).map(x => `${x.v} ${x.sel} ${x.ratio}:1 (${x.size}px)`); assert.equal(bad.length, 0, bad.join('; ')); return p;
+  live.push({ scheme, contrast: rows }); const bad = rows.filter(x => x.ratio < 4.5).map(x => `${x.v} ${x.sel} ${x.ratio}:1 (${x.size}px, fg ${x.fg}, bg ${x.bg})`); assert.equal(bad.length, 0, bad.join('; ')); return p;
 });
 T("U156", "Leistung", "Start bis Übersicht sichtbar in unter 2 Sekunden (lokal, ohne Netz)", async () => {
   const p = await openApp("player", "start", { wait: 0 }); const t0 = Date.now(); await p.locator(".cards .pc").first().waitFor({ timeout: 4000 }); assert.ok(Date.now() - t0 < 2000, "Dauer " + (Date.now() - t0)); return p;
@@ -1183,9 +1183,9 @@ for (const scheme of ["light", "dark"]) T("U250" + (scheme === "light" ? "a" : "
       const bgOf = e => { for (let n = e; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a > .5) return c.rgb; } return [255, 255, 255]; };
       const out = []; for (const sel of ["main h2", "main p", ".muted", ".btn", ".btn.primary", ".badge", ".badge.st", "#nav button", ".hbtn", ".linkbtn", ".eyebrow", "label", ".list button", "input", ".pc h3", ".manual-body a", ".manual-body h4", ".site-foot"]) { const e = document.querySelector(sel); if (!e) continue; const s = getComputedStyle(e); const c = parse(s.color); if (c) out.push({ sel, fg: c.rgb, bg: bgOf(e), size: parseFloat(s.fontSize) }); } return out;
     });
-    for (const x of r) { const a = lum(x.fg), b = lum(x.bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); rows.push({ v, sel: x.sel, ratio: +ratio.toFixed(2), size: x.size }); }
+    for (const x of r) { const a = lum(x.fg), b = lum(x.bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); rows.push({ v, sel: x.sel, ratio: +ratio.toFixed(2), size: x.size, fg: x.fg.join(), bg: x.bg.join() }); }
   }
-  live.push({ scheme, rulebookContrast: rows }); const bad = rows.filter(x => x.ratio < 4.5).map(x => `${x.v} ${x.sel} ${x.ratio}:1 (${x.size}px)`); assert.equal(bad.length, 0, bad.join("; ")); return p;
+  live.push({ scheme, rulebookContrast: rows }); const bad = rows.filter(x => x.ratio < 4.5).map(x => `${x.v} ${x.sel} ${x.ratio}:1 (${x.size}px, fg ${x.fg}, bg ${x.bg})`); assert.equal(bad.length, 0, bad.join("; ")); return p;
 });
 T("U251", "Stil Rulebook", "Handy (390 px): kein seitliches Scrollen in allen Bereichen, Kopfzeile mit Knöpfen bricht um statt abgeschnitten zu werden", async () => {
   const p = await openApp("st", "start", { init: RB_INIT, viewport: { width: 390, height: 800 } }); const bad = [];
