@@ -2862,6 +2862,19 @@ T("U442", "Board", "1.101.0: Handy: Coterie vor Initiative im Spielabend und vor
   const y = await p.locator("#dice-attr").evaluate(e => e.getBoundingClientRect().top), y2 = await p.locator("#dice-skill").evaluate(e => e.getBoundingClientRect().top);
   assert.ok(Math.abs(y - y2) < 4, "Attribut und Fertigkeit nebeneinander: " + [y, y2]); return p;
 });
+T("U443", "Board", "1.102.0: Notizformular im Bild und aktiv, Szenenformular mit stehenden Knöpfen, Wurf anfordern im Spielabend, ST-Entwürfe vor den Dokumenten, eine Überschrift je Session", async () => {
+  const V = { width: 390, height: 844 }, inView = (p, sel) => p.locator(sel).first().evaluate(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+  let p = await openApp("player", "sessions", { viewport: V }); assert.equal(await p.locator(".article h2").count(), 1); assert.equal(await p.locator(".article .eyebrow", { hasText: /^Session$/ }).count(), 0, "keine zweite Überschrift");
+  await p.getByRole("button", { name: "Neue Notiz", exact: true }).click(); await p.waitForTimeout(400);
+  assert.ok(await inView(p, "#note-body"), "Textfeld im Bild"); assert.equal(await p.evaluate(() => document.activeElement?.id), "note-body", "Textfeld aktiv"); assert.ok(await inView(p, ".form-actions button"), "Speichern im Bild"); await p.close();
+  p = await openApp("st", "scenes", { viewport: V }); await p.getByRole("button", { name: "Neue Szene", exact: true }).click(); await p.waitForTimeout(400);
+  assert.ok(await inView(p, ".form-actions .primary"), "Speichern der Szene steht im Bild, ohne zu scrollen"); await p.close();
+  p = await openApp("st", "play", { viewport: V }); const f = p.locator("[data-play-request]"); assert.equal(await f.locator("#dreq-attr").isVisible(), false, "anfangs zu");
+  await f.locator(".fold-btn").click(); await p.waitForTimeout(500); await p.selectOption("#dreq-attr", { index: 1 }); await p.getByRole("button", { name: "Anfordern", exact: true }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.__db.dice_requests.length), 1, "Anforderung steht in der Datenbank"); assert.equal(await p.evaluate(() => location.hash.startsWith("#play")), true, "bleibt im Spielabend"); await p.close();
+  p = await openApp("st", "docs", { viewport: V }); const dr = await p.locator("[data-drafts]").evaluate(e => e.getBoundingClientRect().top), up = await p.locator(".docs").first().evaluate(e => e.getBoundingClientRect().top);
+  assert.ok(dr < up || await p.locator("[data-drafts]").count() === 0, "Entwürfe vor den freigegebenen Dokumenten"); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

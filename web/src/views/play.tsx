@@ -11,6 +11,7 @@ import { STATUS } from "../scenes_logic.ts";
 import { normSheet } from "../sheet.ts";
 import type { Row, Sheet } from "../types.ts";
 import { Empty, Field, Fold, Head, StBadge, registerPage, useDraft, useLoad, useRedraw, useTables } from "../ui.tsx";
+import { RequestRoll } from "./dicelog.tsx";
 import { RulesCard } from "./rulescard.tsx";
 import { SceneBody, StatusBadge, loadSessionNumbers, withNpcs } from "./scenes.tsx";
 import type { Scene } from "./scenes.tsx";
@@ -147,6 +148,9 @@ function NoteForm({ num, note }: { num: number; note: Note | null }) {
     <div class="row" style="align-items:center"><button class="btn" type="button" onClick={save}>Speichern</button><span class="save-state" role="status">{saved ? "Gespeichert" : ""}</span></div></Fold>;
 }
 
+// Wurf anfordern, ohne den Spielabend zu verlassen (seit 1.102.0, dasselbe Formular wie im Würfelprotokoll)
+const RequestFold = () => <Fold title="Wurf anfordern" closed class="panel stack" data-play-request="1"><RequestRoll after={async () => {}} /></Fold>;
+
 // ---------- Bereich ----------
 interface Data { nums: number[]; num: number | null; titles: Map<number, string>; scenes: Scene[]; note: Note | null }
 async function load(): Promise<Data> {
@@ -166,6 +170,6 @@ function Evening() {
     {data && (num == null ? <Empty>Noch keine Session. Lege im Bereich Sessions eine an und ordne ihr Szenen zu.</Empty> : <>
       <Field label="Session" id="play-session" style="max-width:420px;margin-bottom:14px"><select id="play-session" aria-label="Session" value={String(num)} onChange={e => go("play", { session: Number(e.currentTarget.value) })}>{data.nums.map(n => <option key={n} value={String(n)}>{"Session " + n + (data.titles.get(n) ? " · " + data.titles.get(n) : "")}</option>)}</select></Field>
       <div class="play-grid"><div class="stack play-main" style="min-width:0"><Scenes num={num} scenes={data.scenes} setScenes={scenes => setData({ ...data, scenes })} /></div>
-        <aside class="stack play-side"><Clock num={num} /><Coterie /><Initiative num={num} /><div data-play-rulewrap="1"><RulesCard /></div><Foes num={num} /><NoteForm num={num} note={data.note} /></aside></div></>)}</>;
+        <aside class="stack play-side"><RequestFold /><Clock num={num} /><Coterie /><Initiative num={num} /><div data-play-rulewrap="1"><RulesCard /></div><Foes num={num} /><NoteForm num={num} note={data.note} /></aside></div></>)}</>;
 }
 registerPage("play", () => S.isST ? <Evening /> : <div class="notice bad">Dieser Bereich ist nur für den Storyteller.</div>);

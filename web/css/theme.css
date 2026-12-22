@@ -969,13 +969,19 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
 @media (max-width:1000px){
   .play-grid{display:flex;flex-direction:column;gap:18px}
   .play-side{display:contents}
-  [data-play-coterie]{order:1}
-  [data-play-clock]{order:2}
-  .play-main{order:3}
-  [data-play-init]{order:4}
-  [data-play-rulewrap]{order:5}
-  [data-play-foes]{order:6}
-  [data-play-note]{order:7}
+  [data-play-request]{order:1}
+  [data-play-coterie]{order:2}
+  [data-play-clock]{order:3}
+  .play-main{order:4}
+  [data-play-init]{order:5}
+  [data-play-rulewrap]{order:6}
+  [data-play-foes]{order:7}
+  [data-play-note]{order:8}
+}
+/* Speichern und Abbrechen langer Formulare bleiben im Bild (Szene, Notiz); am Handy über der Navigationsleiste */
+.form-actions{position:sticky;bottom:8px;z-index:3;background:var(--surface);padding:8px 0;border-top:1px solid var(--line)}
+@media (max-width:600px){
+  .form-actions{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 }
 /* Würfelfeld am Handy: Attribut und Fertigkeit, Disziplin und Modifikator, Schwierigkeit teilen sich je eine Zeile (1.101.0) */
 @media (max-width:600px){
