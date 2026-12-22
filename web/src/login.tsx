@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sb } from "./core.ts";
 import { diagnoseNetwork, errMsg, toast } from "./lib.ts";
-import { Field } from "./ui.tsx";
+import { Field, Fold } from "./ui.tsx";
 
 // Supabase Auth braucht eine E-Mail als Kennung. Die Gruppe meldet sich mit einem Benutzernamen an, intern wird
 // daraus name@kbn.invalid (".invalid" kann nie eine echte Adresse sein, es werden keine Mails verschickt).
@@ -29,10 +29,10 @@ export function Login({ message }: { message?: string }) {
     }
     setBusy(""); // nach Erfolg geht es über onAuthStateChange weiter
   };
-  return <form class="panel stack login" onSubmit={e => { e.preventDefault(); submit(); }}><h2>Anmelden</h2>
+  return <Fold as="form" level={2} title="Anmelden" class="panel stack login" onSubmit={e => { e.preventDefault(); submit(); }}>
     <p class="muted">Zugang nur für die Chronik-Gruppe. Konten vergibt der Storyteller.</p>
     {message && <div class="notice bad">{message}</div>}
     <Field label="Benutzername" id="login-user"><input type="text" id="login-user" ref={field} autocomplete="username" autocapitalize="none" autocorrect={false as unknown as string} spellcheck={false} required value={user} onInput={e => setUser(e.currentTarget.value)} /></Field>
     <Field label="Passwort" id="login-pw"><input type="password" id="login-pw" autocomplete="current-password" required value={password} onInput={e => setPassword(e.currentTarget.value)} /></Field>
-    <div><button class="btn primary" type="submit" disabled={!!busy}>{busy || "Anmelden"}</button></div></form>;
+    <div><button class="btn primary" type="submit" disabled={!!busy}>{busy || "Anmelden"}</button></div></Fold>;
 }

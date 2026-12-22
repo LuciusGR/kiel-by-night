@@ -1,5 +1,5 @@
 // Kiel by Night · Würfelanimation: Vollbild-Overlay. Echte D10 als 3D-Körper (Software-Rendering auf Canvas, Geometrie in
-// dice_geo.js): Die Symbole sitzen auf den Flächen und rollen mit. Physik: hoher Anfangsschwung vom Rand, Rollreibung,
+// dice_geo.ts): Die Symbole sitzen auf den Flächen und rollen mit. Physik: hoher Anfangsschwung vom Rand, Rollreibung,
 // Abprall an den Bildschirmrändern (mit Drehimpuls und kleinem Hüpfer), Stöße zwischen den Würfeln. Am Ende liegt die Fläche
 // oben, die der tatsächliche Wurf zeigt. Zahlen gibt es nicht, nur Symbole:
 // matte Würfel nach dem Vorbild der echten V5-Würfel: normal schwarz mit roten, Hunger rot mit schwarzen Symbolen

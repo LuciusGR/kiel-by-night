@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { S, go, sb, setRoute } from "../core.ts";
 import type { Database } from "../db.types.ts";
 import { plainLinks } from "../lib.ts";
-import { Empty, Head, registerPage, useLoad } from "../ui.tsx";
+import { Empty, Fold, Head, registerPage, useLoad } from "../ui.tsx";
 
 type Hit = Database["public"]["Functions"]["search_all"]["Returns"][number];
 
@@ -67,8 +67,8 @@ function Search() {
     <div class="field" style="max-width:520px;margin-bottom:16px"><input type="search" id="search-q" ref={input} value={q} placeholder="Name, Ort, Stichwort …" autocomplete="off" aria-label="Suchbegriff" onInput={e => type(e.currentTarget.value)} /></div>
     <div class="stack" aria-live="polite">{"note" in result ? (result.class ? <div class={result.class}>{result.note}</div> : <Empty>{result.note}</Empty>) : <>
       <p class="muted" data-hits={String(hits)}>{hits + " Treffer"}</p>
-      {result.groups.map(([g, { total, list }]) => <section key={g} class="panel stack" data-group={g}><h3>{g + " "}<span class="muted mono" style="font-size:.9rem">{total}</span></h3>
+      {result.groups.map(([g, { total, list }]) => <Fold as="section" key={g} class="panel stack" data-group={g} name={g + " " + total} title={<>{g + " "}<span class="muted mono" style="font-size:.9rem">{total}</span></>}>
         {list.map(r => <div class="hit"><button class="linkbtn" type="button" onClick={() => OPEN[g]?.(r)}>{r.title}</button>{r.sub && <span class="muted">{" · " + r.sub}</span>}<Snippet text={r.snippet} words={result.words} /></div>)}
-        {total > list.length && <p class="muted">{"Weitere " + (total - list.length) + " Treffer, bitte genauer suchen."}</p>}</section>)}</>}</div></>;
+        {total > list.length && <p class="muted">{"Weitere " + (total - list.length) + " Treffer, bitte genauer suchen."}</p>}</Fold>)}</>}</div></>;
 }
 registerPage("search", Search);

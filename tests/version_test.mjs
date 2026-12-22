@@ -8,6 +8,7 @@ T("APP_VERSION entspricht dem obersten CHANGELOG-Eintrag", () => {
   const top = /^## (\d+\.\d+\.\d+) /m.exec(fs.readFileSync(path.join(REPO, "CHANGELOG.md"), "utf8"))[1];
   assert.equal(appVer, top);
 });
+T("Quelltext: nur typgeprüfte Dateien, kein .js in web/src", () => assert.deepEqual(walk(WEB + "/src").filter(f => /\.(js|jsx|mjs)$/.test(f)), []));
 build();
 const files = walk(SITE).map(f => f.slice(SITE.length));
 const html = fs.readFileSync(SITE + "/index.html", "utf8");

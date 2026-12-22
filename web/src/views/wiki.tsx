@@ -117,7 +117,7 @@ function PageForm({ page, cat, cats, onSaved, onCancel, onDeleted, reload }: { p
     else id = (await guard(sb.from("wiki_pages").insert({ ...data, created_by: S.user.id, updated_by: S.user.id }).select("id").single(), "Seite angelegt.")).id;
     draft.clear(); await onSaved(id!, category);
   };
-  return <div class="panel stack"><h3>{p ? "Seite bearbeiten" : "Neue Seite"}</h3>{draft.notice}
+  return <Fold class="panel stack" title={p ? "Seite bearbeiten" : "Neue Seite"}>{draft.notice}
     <Field label="Titel" id="wp-title"><input type="text" id="wp-title" {...draft.bind("title")} /></Field>
     <Field label="Kategorie" id="wp-cat"><select id="wp-cat" value={category} onChange={e => setCategory(e.currentTarget.value)}>{cats.map(c => <option key={c.id} value={c.id}>{c.name + (c.st_only ? " (versteckt)" : "")}</option>)}</select></Field>
     <Field label="Tags" id="wp-tags"><input type="text" id="wp-tags" placeholder="durch Komma getrennt" {...draft.bind("tags")} /></Field>
@@ -126,7 +126,7 @@ function PageForm({ page, cat, cats, onSaved, onCancel, onDeleted, reload }: { p
     {S.isST && <label class="row" style="align-items:center;gap:8px"><input type="checkbox" id="wp-hidden" style="width:auto" checked={hidden} onChange={e => setHidden(e.currentTarget.checked)} />Nur für den ST sichtbar (Spieler sehen die Seite nicht)</label>}
     <div class="row"><button class="btn primary" type="button" onClick={save}>Speichern</button>
       <button class="btn" type="button" onClick={() => { draft.clear(); onCancel(); }}>Abbrechen</button>
-      {p && (S.isST || p.created_by === S.user.id) && <ConfirmButton label="Löschen" onYes={async () => { await deleteWithUndo("wiki_pages", p, reload); draft.clear(); await onDeleted(); }} />}</div></div>;
+      {p && (S.isST || p.created_by === S.user.id) && <ConfirmButton label="Löschen" onYes={async () => { await deleteWithUndo("wiki_pages", p, reload); draft.clear(); await onDeleted(); }} />}</div></Fold>;
 }
 
 // ---------- Bereich ----------

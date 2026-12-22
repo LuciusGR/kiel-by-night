@@ -76,19 +76,19 @@ export function SheetForm(p: SheetFormProps) {
         <Field label="Clan" id="f-clan"><input type="text" id="f-clan" list="clan-list" value={data.clan} disabled={off} onInput={e => { data.clan = e.currentTarget.value; save(); }} /></Field>
         {text("Konzept", "concept")}{text("Prädator-Typ", "predator")}</div>
       <div class="row">{text("Ambition", "ambition")}{text("Desire", "desire")}{text("Erzeuger (Sire)", "sire")}{text("Generation", "generation")}</div></div></Block>
-    <Block name="Attribute"><div class="panel"><h4>Attribute</h4><div class="grid3">{ATTR.map(([g, l]) => <div key={g}><h4>{g}</h4>
-      {l.map(a => <div key={a} class="trait"><span class="name">{a}</span><Dots value={s.attr[a]} max={5} editable={ed} label={a} onPick={v => set(() => { s.attr[a] = v; })} /></div>)}</div>)}</div></div></Block>
-    <Block name="Fertigkeiten"><div class="panel"><h4>Fertigkeiten</h4><div class="grid3">{SKILLS.map(([g, l]) => <div key={g}><h4>{g}</h4>
+    <Block name="Attribute"><Fold level={4} title="Attribute"><div class="grid3">{ATTR.map(([g, l]) => <div key={g}><h4>{g}</h4>
+      {l.map(a => <div key={a} class="trait"><span class="name">{a}</span><Dots value={s.attr[a]} max={5} editable={ed} label={a} onPick={v => set(() => { s.attr[a] = v; })} /></div>)}</div>)}</div></Fold></Block>
+    <Block name="Fertigkeiten"><Fold level={4} title="Fertigkeiten"><div class="grid3">{SKILLS.map(([g, l]) => <div key={g}><h4>{g}</h4>
       {l.map(k => <div key={k} class="skill"><span class="name">{k}</span><Dots value={s.skills[k].v} max={5} editable={ed} label={k} onPick={v => set(() => { s.skills[k].v = v; })} />
-        <input class="spec" type="text" id={"spec-" + k.replace(/\s/g, "")} placeholder="Spezialisierung" value={s.skills[k].spec || ""} disabled={off} aria-label={"Spezialisierung " + k} onInput={e => { s.skills[k].spec = e.currentTarget.value; save(); }} /></div>)}</div>)}</div></div></Block>
+        <input class="spec" type="text" id={"spec-" + k.replace(/\s/g, "")} placeholder="Spezialisierung" value={s.skills[k].spec || ""} disabled={off} aria-label={"Spezialisierung " + k} onInput={e => { s.skills[k].spec = e.currentTarget.value; save(); }} /></div>)}</div>)}</div></Fold></Block>
     <Condition {...p} resonance={text("Resonanz", "resonance")} />
-    <Block name="Disziplinen"><div class="panel"><h4>Disziplinen</h4>
+    <Block name="Disziplinen"><Fold level={4} title="Disziplinen">
       <div>{s.disc.map((d, i) => <div key={i} class="disc">
         <input type="text" id={"disc-" + i} value={d.name || ""} placeholder="Disziplin" disabled={off} aria-label="Disziplin" onInput={e => { d.name = e.currentTarget.value; save(); }} />
         <Dots value={d.lvl || 0} max={5} editable={ed} label={d.name || "Disziplin"} onPick={v => set(() => { d.lvl = v; })} />
         {ed ? <button class="btn small" type="button" aria-label="Disziplin entfernen" onClick={() => set(() => { s.disc.splice(i, 1); })}>✕</button> : <span />}
         <textarea id={"discp-" + i} placeholder="Kräfte, z. B. Awe, Lingering Kiss" disabled={off} value={d.powers || ""} onInput={e => { d.powers = e.currentTarget.value; save(); }} /></div>)}</div>
-      {ed && <button class="btn small" type="button" onClick={() => set(() => { s.disc.push({ name: "", lvl: 1, powers: "" }); })}>Disziplin hinzufügen</button>}</div></Block>
+      {ed && <button class="btn small" type="button" onClick={() => set(() => { s.disc.push({ name: "", lvl: 1, powers: "" }); })}>Disziplin hinzufügen</button>}</Fold></Block>
     <Merits {...p} />
     <Goals {...p} />
     <XpLog {...p} />
@@ -155,7 +155,7 @@ function Goals({ s, ed, set }: SheetFormProps) {
     const t = f.values.text.trim(); if (!t) { toast("Bitte ein Ziel eintragen.", true); return; }
     set(() => { s.goals.push({ t: t.slice(0, 200), kind: f.values.kind, done: false, d: "" }); }); f.set({ text: "", kind: "Desire" });
   };
-  return <Block name="Ziele" label="Ziele und Vorhaben" goals={s.goals.filter(g => !g.done).length}><div class="panel stack"><h4>Ziele und Vorhaben</h4>
+  return <Block name="Ziele" label="Ziele und Vorhaben" goals={s.goals.filter(g => !g.done).length}><Fold level={4} class="panel stack" title="Ziele und Vorhaben">
     {s.goals.length ? <div class="stack" style="gap:6px">{sorted.map(({ g, i }) => <div key={i} class={"goal row" + (g.done ? " done" : "")} style="align-items:center;gap:8px" data-goal={i}>
       <input type="checkbox" checked={!!g.done} disabled={!ed} style="width:auto" aria-label={"Erledigt: " + (g.t || "Ziel")} onChange={e => check(g, e.currentTarget.checked)} />
       <span class="badge">{g.kind || "Ziel"}</span><span class="goal-t" style="flex:1 1 200px">{g.t || ""}</span>
@@ -165,7 +165,7 @@ function Goals({ s, ed, set }: SheetFormProps) {
     {ed && <div class="row"><Field label="Neues Ziel" id="goal-text"><input type="text" id="goal-text" placeholder="z. B. Den Brief zurückholen" maxlength={200} {...f.bind("text")} /></Field>
       <Field label="Art" id="goal-kind" style="flex:0 1 150px"><select id="goal-kind" aria-label="Art des Ziels" {...f.bind("kind")}>{["Desire", "Ambition", "Ziel"].map(k => <option key={k} value={k}>{k}</option>)}</select></Field>
       <button class="btn small" type="button" style="align-self:flex-end" onClick={add}>Hinzufügen</button></div>}
-  </div></Block>;
+  </Fold></Block>;
 }
 
 // ---------- XP ----------
@@ -177,7 +177,7 @@ function XpLog({ s, ed, save, set, xp }: SheetFormProps) {
     const n = Math.floor(Number(f.values.amount)), gained = f.values.kind === "gained"; if (!(n >= 1 && n <= 999)) { toast("Bitte 1 bis 999 XP eintragen.", true); return; }
     set(() => { if (gained) s.xpTotal += n; else s.xpSpent += n; s.xplog.push({ d: today(), t: f.values.text.trim(), n: gained ? n : -n }); }); f.set({ amount: "1", kind: "spent", text: "" });
   };
-  return <Block name="XP"><div class="panel stack"><h4>XP-Verlauf</h4>
+  return <Block name="XP"><Fold level={4} class="panel stack" title="XP-Verlauf">
     <div class="row"><NumField label="XP gesamt" id="n-xpTotal" value={s.xpTotal} min={0} max={9999} disabled={!ed || lock} onPick={n => { s.xpTotal = n; save(); }} /><NumField label="XP ausgegeben" id="n-xpSpent" value={s.xpSpent} min={0} max={9999} disabled={!ed || lock} onPick={n => { s.xpSpent = n; save(); }} /></div>
     <div class="mono muted">{"XP frei: " + (s.xpTotal - s.xpSpent)}</div>
     {s.xplog.length ? <div class="xplog">{s.xplog.slice().reverse().map((x, ri) => <div key={last - ri} class="xprow"><span class="mono muted">{x.d ? fmtDate(x.d) : ""}</span>
@@ -187,7 +187,7 @@ function XpLog({ s, ed, save, set, xp }: SheetFormProps) {
     {ed && !lock && <div class="row"><Field label="XP" id="xl-amount" style="flex:0 1 100px"><input type="number" id="xl-amount" min={1} max={999} style="max-width:100px" {...f.bind("amount")} /></Field>
       <Field label="Art" id="xl-kind" style="flex:0 1 150px"><select id="xl-kind" aria-label="Art des Eintrags" {...f.bind("kind")}><option value="spent">ausgegeben</option><option value="gained">erhalten</option></select></Field>
       <Field label="Wofür" id="xl-text"><input type="text" id="xl-text" placeholder="wofür, z. B. Auspex 2" {...f.bind("text")} /></Field><button class="btn small" type="button" onClick={add}>Eintragen</button></div>}
-  </div></Block>;
+  </Fold></Block>;
 }
 
 // XP-Buchung (seit 1.78.0): offene Steigerungen mit Kosten, Übernehmen und Verwerfen; der ST schaltet sie je Bogen ab
