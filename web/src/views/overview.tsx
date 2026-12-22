@@ -26,9 +26,11 @@ function inDays(date: string) {
 const sessionName = (s: Session) => "Session " + s.number + (s.title ? " · " + s.title : "");
 const openSession = (n: number) => go("sessions", { session: n });
 
+const nextOf = (sessions: Session[]) => sessions.filter(s => s.play_date && s.play_date >= today()).sort((a, b) => a.play_date!.localeCompare(b.play_date!))[0];
+const hasNext = (sessions: Session[]) => !!nextOf(sessions);
 // Nächster Termin: die früheste Session mit Spieldatum ab heute
 function NextSession({ sessions }: { sessions: Session[] }) {
-  const next = sessions.filter(s => s.play_date && s.play_date >= today()).sort((a, b) => a.play_date!.localeCompare(b.play_date!))[0];
+  const next = nextOf(sessions);
   if (!next) return <div class="panel next-session" data-next="none"><span class="eyebrow">Nächste Session</span>
     <p class="muted">{S.isST ? "Kein Termin eingetragen. Lege im Bereich Sessions eine neue Session an und trage das Spieldatum ein, dann steht er hier für alle." : "Noch kein Termin eingetragen."}</p></div>;
   const date = next.play_date!, wd = WEEKDAY[new Date(date + "T12:00:00").getDay()];
@@ -188,7 +190,7 @@ function Overview() {
   const fresh = data ? data.feed.filter(isNew).length : 0, recap = data && recapOf(data.sessions, data.info, S.chars);
   return <>
     <Head title="Übersicht" text="Die Coterie auf einen Blick, darunter alles, was sich zuletzt geändert hat." />
-    <div class="board-grid">
+    <div class={"board-grid" + (data && !hasNext(data.sessions) ? " no-term" : "")}>
       <Tile k="hero" title="Nächste Session">{data && <NextSession sessions={data.sessions} />}</Tile>
       <Tile k="cal" title="Kalender">{data && <Calendar sessions={data.sessions} />}</Tile>
       <Tile k="cot" title="Die Coterie"><div class="cards">{chars && (chars.length ? chars.map(c => <PcCard key={c.id} c={c} />) : <Empty>Noch keine Charaktere angelegt.</Empty>)}</div></Tile>

@@ -2793,6 +2793,21 @@ T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewe
   await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
   await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
 });
+T("U438", "Board", "1.99.0: Navigation lesbar (>= 10,6 px, nichts abgeschnitten), Übersicht ohne Termin kompakt, Wiki ohne Auswahl ohne leere Spalte", async () => {
+  for (const w of [360, 390]) {
+    const m = await openApp("player", "start", { viewport: { width: w, height: 800 }, caps: true });
+    const r = await m.locator("#nav button:visible").evaluateAll(b => b.map(x => ({ t: x.textContent, fs: parseFloat(getComputedStyle(x).fontSize), cut: x.scrollWidth > x.clientWidth + 1, sw: x.scrollWidth, cw: x.clientWidth, tt: getComputedStyle(x).textTransform, ls: getComputedStyle(x).letterSpacing })));
+    for (const x of r) { assert.ok(x.fs >= 10.6, w + " px: Schrift " + x.fs + " (" + x.t + ")"); assert.equal(x.cut, false, w + " px: abgeschnitten: " + x.t + " " + JSON.stringify(x)); } await m.close();
+  }
+  const d = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, caps: true });
+  assert.equal(await d.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#nav button[data-v="chars"]')).fontSize) >= 10.8), true, "Seitenleiste lesbar");
+  assert.ok(await d.locator(".board-grid.no-term").count(), "ohne Termin: kompaktes Raster");
+  const hh = await d.locator("[data-tile=hero]").evaluate(e => e.getBoundingClientRect().height); assert.ok(hh < 150, "Hero ohne Termin schmal: " + hh);
+  await nav(d, "Wiki"); assert.ok(await d.locator(".wiki-grid.no-detail").count(), "Wiki ohne Auswahl");
+  const cols = await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length); assert.equal(cols, 2, "zwei Spalten ohne gewählte Seite");
+  await d.locator(".wiki-grid .list:not(.cat-list) button").first().click(); await d.waitForTimeout(300);
+  assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 3, "drei Spalten mit Seite"); await d.close();
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

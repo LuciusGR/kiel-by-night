@@ -82,7 +82,14 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
   .board-grid .t-todo{grid-column:span 4}
   .board-grid .t-feed{grid-column:span 8}
   .board-grid .t-feed.wide{grid-column:span 12}
+  /* ohne Termin: Hinweis als schmale Leiste, Kalender und Coterie rücken nach oben, Erinnerung nutzt die ganze Breite */
+  .board-grid.no-term .t-hero{grid-column:span 12}
+  .board-grid.no-term .t-cot{grid-column:span 8}
+  .board-grid.no-term .t-recap{grid-column:span 12}
 }
+.board-grid.no-term .t-hero::after{display:none}
+.board-grid.no-term .t-hero{padding-block:14px}
+.board-grid.no-term .t-hero .tile-body{margin-top:0}
 @media (prefers-reduced-motion:reduce){
   .board-grid .tile{transition:none}
   .board-grid .tile:hover{transform:none}
@@ -135,7 +142,7 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 }
 /* ---------- Handy: Reiterleiste unten als schwebende Pille mit Symbolen ---------- */
 @media (max-width:600px){
-  header.top nav.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 6px;border:1px solid #2a2a30;border-radius:30px}
+  header.top nav.tabs{left:6px;right:6px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 3px;border:1px solid #2a2a30;border-radius:30px}
   header.top nav.tabs button{display:flex;flex-direction:column;gap:3px;padding:6px 2px;min-height:56px;border-top:0;border-radius:24px;font-size:.66rem}
   header.top nav.tabs button.nav-more{display:none}
   header.top nav.tabs button[aria-current="page"],header.top nav.tabs .nav-mehr.active{border-top:0;color:#fff;background:#9c1a2e}
@@ -225,7 +232,7 @@ main .panel{border-radius:var(--b-r-tile)}
 main .panel .panel{border-radius:var(--b-r-box)}
 /* Navigation: Beschriftung hat Luft zum runden Rand der aktiven Kachel */
 @media (min-width:1001px){
-  nav.tabs button{width:98px;padding-inline:6px;font-size:.6rem;letter-spacing:.02em;box-sizing:border-box}
+  nav.tabs button{width:98px;padding-inline:6px;font-size:.7rem;letter-spacing:.01em;box-sizing:border-box}
 }
 @media (max-width:1000px){
   header.top nav.tabs button{padding-inline:6px;font-size:.68rem;letter-spacing:0;box-sizing:border-box}
@@ -468,7 +475,8 @@ main .play-main,main .play-grid>*{min-width:0}
 main .toggle.wrap{max-width:100%}
 main .toggle.wrap button{min-width:0;overflow-wrap:anywhere}
 @media (max-width:420px){
-  header.top nav.tabs button{font-size:.62rem;letter-spacing:0;padding-inline:2px}
+  header.top nav.tabs button{font-size:.67rem;letter-spacing:0;padding-inline:0}
+  header.top nav.tabs{gap:0}
 }
 main details>summary:not(.btn) .entry-preview{flex:1 1 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:0 !important}
 main details>summary.ses-row,main details>summary.by{min-width:0}
