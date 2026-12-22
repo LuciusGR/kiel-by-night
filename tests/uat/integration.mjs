@@ -147,7 +147,7 @@ const ST_TABLES = ["st_figures", "st_relations", "st_sync_state", "st_sync_log"]
 const fig = (id, name, extra = {}) => ({ id, expect: null, archived: false, set: { name, ...extra } });
 await T("I10", "ST-Karte: ST legt an, ändert und archiviert; Beziehungen gehen und kommen mit der Figur; Löschen gibt es nicht", async () => {
   const st = await login("st");
-  const a = await st.from("st_figures").insert([{ id: "it-a", name: "Testfigur A", notes: "Geheimnis A" }, { id: "it-b", name: "Testfigur B" }]).select(); ok(!a.error, a.error && a.error.message);
+  const a = await st.from("st_figures").insert([{ id: "it-a", name: "Testfigur A", notes: "Geheimnis A" }, { id: "it-b", name: "Testfigur B", notes: "" }]).select(); ok(!a.error, a.error && a.error.message);
   const r = await st.from("st_relations").insert({ id: "it-r", from_ids: ["it-a"], to_ids: ["it-b"], label: "Testkante" }).select(); ok(!r.error, r.error && r.error.message);
   const bad = await st.from("st_relations").insert({ from_ids: ["gibtesnicht"], to_ids: ["it-b"] }).select(); ok(bad.error && bad.error.code === "23503", "Beziehung zu unbekannter Figur erlaubt");
   const arch = async v => { const u = await st.from("st_figures").update({ archived_at: v }).eq("id", "it-a").select(); ok(!u.error && u.data.length === 1, u.error && u.error.message); return (await st.from("st_relations").select("archived_at").eq("id", "it-r").single()).data.archived_at; };
