@@ -4,7 +4,7 @@ Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR f
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
 ## 1.99.0 – 22.12.2026
-- **Bedienung: lesbare Navigation.** Beschriftungen der Seitenleiste am PC wachsen von 9,6 auf 11,2 px, am Handy von 9,6 auf 10,7 px (Leiste 6 px vom Rand, kein Abstand zwischen den Reitern, damit „Spielerkarte“ bei 360 px nicht abgeschnitten wird).
+- **Bedienung: lesbare Navigation.** Beschriftungen der Seitenleiste am PC wachsen von 9,6 auf 11,2 px, am Handy von 9,6 auf 10,7 px (bis 380 px Breite 10,2 px; Leiste 6 px vom Rand, kein Abstand zwischen den Reitern, damit „Spielerkarte“ bei 360 px nicht abgeschnitten wird).
 - **Übersicht ohne Termin** ist kompakt: „Nächste Session“ wird eine schmale Leiste, Kalender und Coterie rücken nach oben, „Zur Erinnerung“ nutzt die volle Breite (vorher große leere Kachel neben dem Kalender).
 - **Wiki ohne gewählte Seite** zeigt am PC nur zwei Spalten (Kategorien, Einträge); der Hinweis „Seite aus der Liste auswählen“ steht unter dem Suchfeld. Mit Seite oder Editor wieder drei Spalten.
 - Keine Migration. **Tests:** U438 neu.

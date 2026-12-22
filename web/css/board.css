@@ -478,6 +478,9 @@ main .toggle.wrap button{min-width:0;overflow-wrap:anywhere}
   header.top nav.tabs button{font-size:.67rem;letter-spacing:0;padding-inline:0}
   header.top nav.tabs{gap:0}
 }
+@media (max-width:380px){
+  header.top nav.tabs button{font-size:.64rem}
+}
 main details>summary:not(.btn) .entry-preview{flex:1 1 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:0 !important}
 main details>summary.ses-row,main details>summary.by{min-width:0}
 main details>summary.by>.muted:not(.entry-preview){white-space:normal;min-width:0;max-width:100%}
