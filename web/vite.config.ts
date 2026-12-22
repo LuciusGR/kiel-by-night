@@ -14,6 +14,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     assetsInlineLimit: 0,
+    cssMinify: false, // Lightning CSS verschob beim Zusammenfassen Regeln für das Handy um 2 px; ungekürzt sind es nach gzip nur wenige KB mehr
     modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
