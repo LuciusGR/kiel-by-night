@@ -505,3 +505,10 @@ main .row>.btn,main .row>.field{min-width:0;max-width:100%}
   @keyframes backdrop-in{from{opacity:0}}
 }
 .fold-ghost{pointer-events:none}
+
+/* Anmeldeseite: keine leere Seitenleiste und kein zweiter Markenname, der Name steht über der Anmeldekachel */
+body:has(.login-wrap) header.top{display:none}
+@media (min-width:1000px){
+  body:has(.login-wrap){padding-left:0}
+}
+body:has(.login-wrap) main{padding-top:max(env(safe-area-inset-top,0px),0px)}

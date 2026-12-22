@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.98.1 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.98.2 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -475,6 +475,8 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **22.12.2026 (Version 1.98.2):** Anmeldeseite überarbeitet: Name „Kiel by Night“ über der Kachel, keine leere Seitenleiste mehr, Theme und Schrift in der Kachel statt abgeschnitten in der Leiste, Passwortfeld im Stil der anderen Felder (`input[type=password]` und weitere Typen in `theme.css`), Kachel nicht mehr einklappbar. Tests U436 und U437 prüfen die abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel.
+- **22.12.2026 (Version 1.96.2):** Prüfung der ganzen Oberfläche mit langen erfundenen Texten (Handy, iPad, Desktop, hell/dunkel, ST und Spieler) und mit Impeccable. Lange Titel, Schilder und Wörter ohne Leerzeichen verbreitern keine Seite mehr (Regeln am Ende von `board.css`), Umschalter brechen am Handy um, die Handy-Navigation kürzt keine Beschriftung mehr. Test U435.
 - **22.12.2026 (Version 1.96.0):** Abschluss des Umbaus (Abschnitte 2a und 2b): `board_fold.js`, `bridge.tsx`, `h()`, `confirmBtn()`, `head()`, `bindDraft()`, `watchTables()` und die Übergangsfunktionen `stTabs()`, `docLinksBox()`, `richText()` entfallen, ebenso `allowJs` in `tsconfig.json`. Die letzten Kacheln (Anmeldung, Suchergebnisse, Wiki-Formular, Abschnitte des Bogens) benutzen `Fold`. Tests: U434 neu, U158 ohne Ausnahme, `version_test.mjs` prüft auf `.js` in `web/src`. Keine Migration.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt, Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt (gelöscht mit 1.96.1), Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
@@ -594,7 +596,6 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Ausnahmen: `.impeccable/config.json` (`npx impeccable ignores add-value|add-rule ... --reason "..."`). Aktuell ausgenommen: Schrift Montserrat, Regel `cream-palette`.
 - Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
 - Skill-Befehle (1.82.7): `.claude/` im Repo enthält den Impeccable-Skill (`/impeccable audit`, `critique`, `polish`, `document` usw.) und fünf Hilfs-Agenten, installiert mit `npx impeccable install --providers=claude --scope=project` (Skill-Version 4.13.16). Erneuern mit demselben Befehl; dabei `.claude/settings.local.json` (Design-Hook) wieder löschen. Der Design-Hook ist bewusst nicht installiert. Die Befehle brauchen `impeccable.style` (in der Cloud-Umgebung freigegeben).
-- **22.12.2026 (Version 1.96.2):** Prüfung der ganzen Oberfläche mit langen erfundenen Texten (Handy, iPad, Desktop, hell/dunkel, ST und Spieler) und mit Impeccable. Lange Titel, Schilder und Wörter ohne Leerzeichen verbreitern keine Seite mehr (Regeln am Ende von `board.css`), Umschalter brechen am Handy um, die Handy-Navigation kürzt keine Beschriftung mehr. Test U435.
 
 ## Bewegung (1.98.0)
 - Alles Bewegte steht unter `@media (prefers-reduced-motion:no-preference)` am Ende von `board.css`; Zustände ändern sich sofort, nur die Darstellung läuft weich.

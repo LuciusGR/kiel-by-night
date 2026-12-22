@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.98.2 – 22.12.2026
+- **Anmeldeseite überarbeitet** (die UI-Prüfung 1.96.2 hatte abgemeldete Ansichten nicht erfasst). Am PC stand eine leere Seitenleiste mit abgeschnittenen Feldern „Theme“ und „Schrift“ neben der Kachel, das Passwortfeld hatte den Standardstil des Browsers und war niedriger als der Benutzername, die Kachel ließ sich einklappen, und der Name der Website war nirgends zu sehen.
+- Jetzt steht „Kiel by Night“ über der Kachel, Theme und Schrift sind in der Kachel, die leere Kopfleiste bleibt auf der Anmeldeseite verborgen, alle Feldarten (`password`, `email`, `url`, `tel`) bekommen den Feldstil, der Fehlerhinweis meldet sich als `role="alert"`.
+- Geprüft bei 390, 820 und 1440 px, hell und dunkel, im Normalzustand, nach falschem Passwort und beim Laden.
+- Keine Migration. **Tests:** U436 (abgemeldete Ansicht: Name, gleich hohe Felder, nichts abgeschnitten, kein Überlauf, Fehlerzustand) und U437 (Meldung ohne Profil) neu.
+
 ## 1.98.1 – 22.12.2026
 - **Aufklapper bewegen sich in jedem Browser.** Die Bewegung der `details`-Aufklapper (Sessions, Szenen, Bogen-Abschnitte, Karte) läuft jetzt über `web/src/motion.ts` statt über CSS, das nur Chrome kennt: Safari am iPad und Firefox öffnen und schließen ebenfalls weich. Export-Menü und „Werkzeuge“ der Karte blenden ein und aus.
 - **Beim Schließen** blenden auch das „Mehr“-Menü am Handy und alle Dialoge aus (Ergebnis des Dialogs steht sofort fest, nur das Bild blendet noch 150 ms aus).
