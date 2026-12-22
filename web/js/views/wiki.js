@@ -35,14 +35,13 @@ registerView("wiki", async m => {
   }
 
   // Board-Ansicht (seit 1.74.0): Kategorien, Tags und Einträge als einklappbare Kacheln, am Handy zunächst eingeklappt
-  const boardOn = () => document.documentElement.dataset.board === "1";
   const tile = (title, ...kids) => h("div", { class: "panel wiki-tile", "data-fold-default": "narrow" }, h("h3", {}, title), ...kids);
 
   function draw() {
     if ((!cat || !catOf(cat)) && cats.length) cat = cats[0].id;
     const counts = {}; pages.forEach(p => counts[p.category_id] = (counts[p.category_id] || 0) + 1);
     const ni = h("input", { type: "text", id: "newcat", placeholder: "Neue Kategorie" });
-    const c1kids = [boardOn() ? null : h("span", { class: "eyebrow" }, "Kategorien"),
+    const c1kids = [
       h("div", { class: "list cat-list" }, ...cats.map(c => h("button", { type: "button", "aria-current": String(cat === c.id), onclick: () => { cat = c.id; cur = null; edit = false; tag = null; route(null); draw(); } },
         h("span", {}, c.name, c.st_only ? h("span", { class: "badge st", style: "margin-left:6px" }, "versteckt") : null), h("span", { class: "muted mono" }, String(counts[c.id] || 0))))),
       newCat ? h("div", { class: "row" }, ni,
@@ -54,7 +53,7 @@ registerView("wiki", async m => {
         h("button", { class: "btn small", type: "button", onclick: () => { newCat = false; draw(); } }, "Abbrechen"))
         : h("button", { class: "btn small", type: "button", onclick: () => { newCat = true; draw(); } }, "Kategorie hinzufügen"),
       S.isST && cat ? catAdmin() : null].filter(Boolean);
-    c1.replaceChildren(...(boardOn() ? [tile("Kategorien", ...c1kids)] : c1kids));
+    c1.replaceChildren(tile("Kategorien", ...c1kids));
 
     const inCat = pages.filter(p => p.category_id === cat);
     const tags = [...new Set(inCat.flatMap(p => p.tags || []))].sort((a, b) => a.localeCompare(b, "de"));
@@ -66,7 +65,7 @@ registerView("wiki", async m => {
     }
     const tagBox = tags.length ? h("div", { class: "chips" }, ...tags.map(t => h("button", { type: "button", class: "chip", "aria-pressed": String(!tag || tag === t), onclick: () => { tag = tag === t ? null : t; draw(); } }, "#" + t))) : null;
     c2.replaceChildren(h("button", { class: "btn primary", type: "button", disabled: cat ? null : true, onclick: () => { cur = null; edit = true; route(null); draw(); revealOnNarrow(c3, NARROW); } }, "Neue Seite"), sI,
-      ...(boardOn() ? [tagBox ? tile("Tags", tagBox) : null, tile("Einträge", listBox)] : [tagBox, listBox]));
+      tagBox ? tile("Tags", tagBox) : null, tile("Einträge", listBox));
     drawList();
 
     const p = pages.find(x => x.id === cur);

@@ -95,23 +95,19 @@ function navFade() {
 setNavRenderer(renderNav);
 
 // ---------- Theme ----------
-// Ein Dropdown wählt direkt einen der Darstellungsmodi: Stil (Rulebook = Look der V5-Regelbücher, voreingestellt, oder Klassisch) mal Farbmodus (Auto, Hell, Dunkel).
-// Sechs Einträge (Rulebook/Klassisch × Auto/Hell/Dunkel). Gespeichert wird getrennt:
-// kbn-theme ("light"/"dark", sonst Auto) und kbn-style ("classic", sonst Rulebook). Das <head>-Skript in index.html setzt beides vor dem ersten Rendern.
-const MODES = [["rulebook", "auto"], ["rulebook", "light"], ["rulebook", "dark"], ["classic", "auto"], ["classic", "light"], ["classic", "dark"]];
-const COLOR = { auto: "Auto", light: "Hell", dark: "Dunkel" };
-function currentMode() { const d = document.documentElement.dataset; return [d.style === "rulebook" ? "rulebook" : "classic", d.theme === "light" || d.theme === "dark" ? d.theme : "auto"]; }
-const modeLabel = ([st, co]) => (st === "rulebook" ? "Rulebook" : "Klassisch") + " · " + COLOR[co];
-function applyMode([st, co]) {
+// Ein Dropdown wählt den Farbmodus: Auto (folgt dem Gerät), Hell oder Dunkel. Gespeichert wird kbn-theme ("light"/"dark", sonst Auto);
+// das <head>-Skript in index.html setzt es vor dem ersten Rendern.
+const COLORS = [["auto", "Auto"], ["light", "Hell"], ["dark", "Dunkel"]];
+const currentColor = () => { const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "auto"; };
+function applyColor(co) {
   const d = document.documentElement.dataset;
-  if (st === "rulebook") { d.style = "rulebook"; store("kbn-style", null); } else { delete d.style; store("kbn-style", "classic"); }
   if (co === "auto") { delete d.theme; store("kbn-theme", null); } else { d.theme = co; store("kbn-theme", co); }
 }
 function themePicker() {
-  const sel = h("select", { id: "theme-select", "aria-label": "Darstellung: Stil und Farbmodus", title: "Darstellung wählen: Rulebook oder Klassisch, jeweils Auto, Hell oder Dunkel" },
-    ...MODES.map(m => h("option", { value: m.join(":") }, modeLabel(m))));
-  sel.value = currentMode().join(":");
-  sel.addEventListener("change", () => applyMode(sel.value.split(":")));
+  const sel = h("select", { id: "theme-select", "aria-label": "Darstellung: Farbmodus", title: "Farbmodus wählen: Auto, Hell oder Dunkel" },
+    ...COLORS.map(([v, l]) => h("option", { value: v }, l)));
+  sel.value = currentColor();
+  sel.addEventListener("change", () => applyColor(sel.value));
   return h("label", { class: "hbtn theme-pick" }, "Theme ", sel);
 }
 
@@ -122,18 +118,6 @@ function fontPicker() {
   sel.value = document.documentElement.dataset.fs || "";
   sel.addEventListener("change", () => { const d = document.documentElement.dataset; if (sel.value) { d.fs = sel.value; store("kbn-fs", sel.value); } else { delete d.fs; store("kbn-fs", null); } });
   return h("label", { class: "hbtn theme-pick" }, "Schrift ", sel);
-}
-
-// Ansicht: Board ist seit 1.82.0 Standard (vorher Test-Schalter seit 1.71.0). „Legacy-Ansicht“ im Konto-Menü holt den alten Aufbau
-// zurück, nur in diesem Browser (kbn-legacy). Der alte Aufbau bleibt unverändert im Code.
-export const boardOn = () => document.documentElement.dataset.board === "1";
-function legacyButton() {
-  return h("button", { class: "hbtn", type: "button", "data-legacy-toggle": boardOn() ? "off" : "on", title: "Alte Ansicht ohne Board und Seitenleiste. Gilt nur für diesen Browser.", onclick: () => {
-    const d = document.documentElement.dataset;
-    if (boardOn()) { delete d.board; store("kbn-legacy", "1"); toast("Legacy-Ansicht an."); }
-    else { d.board = "1"; store("kbn-legacy", null); toast("Legacy-Ansicht aus. Board-Ansicht ist zurück."); }
-    closeWhoMenu(); renderWho(); renderNav(); go(S.view, S.arg, { replace: true });
-  } }, "Legacy-Ansicht: " + (boardOn() ? "aus" : "an"));
 }
 
 // Konto-Knöpfe: am Desktop stehen sie nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
@@ -154,7 +138,7 @@ function renderWho() {
   who.replaceChildren(toggle, h("div", { class: "who-items", id: "who-items" },
     h("span", {}, (S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)),
     h("span", { class: "ver", title: "Stand der Website" }, "Version " + APP_VERSION),
-    themeBtn, fontPicker(), legacyButton(),
+    themeBtn, fontPicker(),
     appButtons(),
     h("button", { class: "hbtn", type: "button", "data-manual": "1", onclick: () => { closeWhoMenu(); go("manual"); } }, "Anleitung"),
     h("button", { class: "hbtn", type: "button", onclick: () => { closeWhoMenu(); passwordDialog(); } }, "Passwort"),
@@ -286,8 +270,8 @@ async function enterInner(user) {
   window.addEventListener("hashchange", syncFromHash);
   // Höhe der festen Kopfzeile für Sprungziele (scroll-margin) bereitstellen
   const top = document.querySelector("header.top");
-  // In der Board-Ansicht steht die Kopfzeile am Desktop als feste Seitenleiste links: dann gibt es oben keinen Versatz
-  const setTopH = () => document.documentElement.style.setProperty("--top-h", (getComputedStyle(top).position === "fixed" ? 0 : Math.round(top.getBoundingClientRect().height)) + "px");
+  // Am Desktop steht die Kopfzeile als feste Seitenleiste links: dann gibt es oben keinen Versatz. Liegt sie als Leiste oben (auch fest, am Handy), zählt ihre Höhe.
+  const setTopH = () => { const r = top.getBoundingClientRect(), side = getComputedStyle(top).position === "fixed" && !(r.width > innerWidth / 2 && r.top < 50); document.documentElement.style.setProperty("--top-h", (side ? 0 : Math.round(r.height)) + "px"); };
   setTopH(); try { new ResizeObserver(setTopH).observe(top); } catch (_) {}
   const nav = document.getElementById("nav");
   const tsForm = document.getElementById("top-search"), tsIn = document.getElementById("top-search-q");
@@ -303,7 +287,7 @@ async function enterInner(user) {
   tsIn.addEventListener("blur", () => { if (!tsIn.value.trim() && S.view !== "search") setSearchOpen(false); });
   nav.addEventListener("scroll", navFade, { passive: true }); window.addEventListener("resize", navFade);
   mountSwipe(nav);
-  mountFold(); // Board-Ansicht: Kacheln und Panels einklappbar (wirkt nur mit data-board, also nicht in der Legacy-Ansicht)
+  mountFold(); // Kacheln und Panels einklappbar
   // Sprunglink (WCAG 2.4.1): Fokus in den Inhalt setzen, ohne die Adresse (Hash-Routing) zu ändern
   document.getElementById("skip-link").addEventListener("click", e => { e.preventDefault(); const m = document.getElementById("main"); m.focus({ preventScroll: true }); m.scrollIntoView({ block: "start" }); });
   console.info("Kiel by Night v" + APP_VERSION);

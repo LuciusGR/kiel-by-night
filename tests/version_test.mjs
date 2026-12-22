@@ -20,7 +20,7 @@ T("Stempeln: alle relativen Importe, Stylesheets und Skripte tragen ?v=Version, 
   }
   assert.ok(seen > 50, "Importe gefunden: " + seen);
   const h = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  for (const u of ["css/theme.css", "css/theme-v5.css", "js/app.js"]) assert.ok(h.includes(u + "?v=" + appVer), u);
+  for (const u of ["css/theme.css", "css/board.css", "js/app.js"]) assert.ok(h.includes(u + "?v=" + appVer), u);
   assert.ok(h.includes('src="vendor/cytoscape.min.js"'), "Fremdbibliothek bleibt unverändert");
 });
 console.log(`VERSION total=${n}, pass=${n}, fail=0`);

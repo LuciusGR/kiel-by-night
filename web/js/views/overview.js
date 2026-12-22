@@ -107,8 +107,7 @@ function todoBox(sessions, info, notes, scenes) {
     rows.length ? h("div", { class: "stack", style: "gap:6px" }, ...rows) : h("p", { class: "muted" }, "Nichts offen. Alle gespielten Sessions haben Titel, Datum, Chronik und Zusammenfassung."));
 }
 
-// Board-Ansicht (seit 1.71.0, Standard seit 1.82.0): dieselben Bausteine als Kacheln eines Rasters (CSS in board.css). Legacy-Ansicht über das Konto-Menü (kbn-legacy).
-const boardOn = () => document.documentElement.dataset.board === "1";
+// Übersicht als Kacheln eines Rasters (Board-Ansicht, seit 1.82.0 die einzige Ansicht; CSS in board.css).
 const MONTH = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 // Monatskalender der Board-Ansicht: Spieltage des laufenden Monats, ein Klick öffnet die Session
 export function calendarBox(sessions, now = today()) {
@@ -128,23 +127,19 @@ export function calendarBox(sessions, now = today()) {
 }
 
 registerView("start", async m => {
-  const board = boardOn();
   m.append(head("Übersicht", "Die Coterie auf einen Blick, darunter alles, was sich zuletzt geändert hat."));
-  const top = h("div", { class: "stack", style: "margin-bottom:18px" });
   const cards = h("div", { class: "cards" });
-  const feedHead = board ? h("span", {}, "Letzte Änderungen") : h("h3", {}, "Letzte Änderungen");
+  const feedHead = h("span", {}, "Letzte Änderungen");
   const feed = h("div", { class: "feed panel", style: "margin-top:10px" }, h("div", { class: "muted" }, "Wird geladen …"));
   // Kachel: feste Überschrift (einklappbar über board_fold.js), darunter der Inhalt
   const tile = (k, title, ...kids) => { const body = h("div", { class: "tile-body" }, ...kids), el = h("section", { class: "tile t-" + k, "data-tile": k }, h("h3", { class: "tile-title" }, title), body); el.body = body; return el; };
-  const T = board ? { hero: tile("hero", "Nächste Session"), cal: tile("cal", "Kalender"), cot: tile("cot", "Die Coterie", cards), recap: tile("recap", "Zur Erinnerung"), todo: tile("todo", "Offene Punkte"), feed: tile("feed", feedHead, feed) } : null;
-  if (board) { m.append(h("div", { class: "board-grid", "data-board": "1" }, T.hero, T.cal, T.cot, T.recap, T.todo, T.feed)); }
-  else m.append(top, cards, h("div", { style: "height:28px" }), feedHead, feed);
+  const T = { hero: tile("hero", "Nächste Session"), cal: tile("cal", "Kalender"), cot: tile("cot", "Die Coterie", cards), recap: tile("recap", "Zur Erinnerung"), todo: tile("todo", "Offene Punkte"), feed: tile("feed", feedHead, feed) };
+  m.append(h("div", { class: "board-grid" }, T.hero, T.cal, T.cot, T.recap, T.todo, T.feed));
 
   await loadChars();
-  // Handy (UX-Review Ü1): eigener Charakter gleich unter dem nächsten Termin, die übrigen Karten darunter (im Board: eigener Charakter zuerst in der Coterie)
-  const phone = matchMedia("(max-width:600px)").matches, own = phone && !S.isST && !board ? S.chars.filter(c => c.owner_id === S.user.id) : [];
-  const ordered = board ? [...S.chars.filter(c => c.owner_id === S.user.id), ...S.chars.filter(c => c.owner_id !== S.user.id)] : S.chars;
-  cards.replaceChildren(...(S.chars.length ? ordered.filter(c => !own.includes(c)).map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
+  // Eigener Charakter zuerst in der Coterie
+  const ordered = [...S.chars.filter(c => c.owner_id === S.user.id), ...S.chars.filter(c => c.owner_id !== S.user.id)];
+  cards.replaceChildren(...(S.chars.length ? ordered.map(pcCard) : [h("div", { class: "empty" }, "Noch keine Charaktere angelegt.")]));
 
   const [wiki, docs, notes, sess, info, scenes] = await Promise.all([
     sb.from("wiki_pages").select("id, title, category_id, updated_at, updated_by").order("updated_at", { ascending: false }).limit(30),
@@ -154,13 +149,11 @@ registerView("start", async m => {
     sb.from("session_info").select("*"),
     S.isST ? sb.from("scenes").select("id, session_number, status") : { data: [] },
   ]);
-  if (board) {
-    const recap = recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), todo = S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null;
-    T.hero.body.replaceChildren(nextBox(sess.data || [])); T.cal.body.replaceChildren(calendarBox(sess.data || []));
-    if (recap) T.recap.body.replaceChildren(recap); else T.recap.remove();
-    if (todo) T.todo.body.replaceChildren(todo); else T.todo.remove();
-    T.feed.classList.toggle("wide", !todo);
-  } else top.replaceChildren(nextBox(sess.data || []), ...own.map(pcCard), recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null);
+  const recap = recapBox(sess.data || [], info.data || [], notes.data || [], S.chars), todo = S.isST ? todoBox(sess.data || [], info.data || [], notes.data || [], scenes.data || []) : null;
+  T.hero.body.replaceChildren(nextBox(sess.data || [])); T.cal.body.replaceChildren(calendarBox(sess.data || []));
+  if (recap) T.recap.body.replaceChildren(recap); else T.recap.remove();
+  if (todo) T.todo.body.replaceChildren(todo); else T.todo.remove();
+  T.feed.classList.toggle("wide", !todo);
 
   // Neu seit dem letzten Besuch: Zeitpunkt des vorigen Besuchs liegt je Konto in diesem Browser (app.js setzt S.lastVisit)
   const since = S.lastVisit ? Date.parse(S.lastVisit) : null;
