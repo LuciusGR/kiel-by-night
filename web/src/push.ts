@@ -67,6 +67,5 @@ export async function disablePush() {
   if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); }
 }
 
-export const sendTestPush = () => callPush({ action: "test" });
 // Meldung zu einer Session an alle, die sie sehen dürfen (nur ST). Fehler stören das Speichern nicht.
 export async function notifySession(number: number) { try { return await callPush({ action: "session", number }); } catch (e) { return { error: (e as Error).message }; } }

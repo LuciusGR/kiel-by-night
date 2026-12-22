@@ -1,4 +1,4 @@
-// Symbole und Einblendung der Würfelanimation (web/src/dice_anim.js). Aufruf: node tests/dice_anim_test.mjs
+// Symbole und Einblendung der Würfelanimation (web/src/dice_anim.ts). Aufruf: node tests/dice_anim_test.mjs
 import assert from "node:assert/strict";
 import { symbolFor, symbolSvg, dieCaption, bannerFor, detailFor, rollAnimation } from "../web/src/dice_anim.ts";
 

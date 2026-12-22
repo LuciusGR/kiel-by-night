@@ -1,9 +1,7 @@
 // Kiel by Night · Dokumente an Karten-Elementen: Liste und Verknüpfen im Detailfeld der Spielerkarte und der Storytellerkarte
 // scope "wiki": node_key = ID der Wiki-Seite (Bilder erscheinen groß unter dem Text, Dokumente als Liste).
 // scope "player": node_key = Knoten-ID der Spielerkarte. scope "st": node_key = st_figures.id (nur Storyteller).
-import { h } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { mount } from "../bridge.tsx";
 import { go, sb } from "../core.ts";
 import { ask, errMsg, guard, toast } from "../lib.ts";
 import { IMAGE_TYPES, MAX_BYTES, typeOf, uploadDocument } from "../storage.ts";
@@ -64,5 +62,3 @@ export function DocLinks({ scope, nodeKey, label = "", canEdit }: { scope: LinkS
       <button class="btn small" type="button" onClick={link}>Verknüpfen</button></div>}
   </>}</div>;
 }
-// Übergang für die Karten
-export const docLinksBox = (scope: LinkScope, nodeKey: string, label: string, canEdit: boolean) => mount(h(DocLinks, { scope, nodeKey, label, canEdit }));

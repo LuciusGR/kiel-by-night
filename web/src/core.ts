@@ -3,14 +3,14 @@ import { render as renderNode } from "preact";
 import type { ComponentChild } from "preact";
 import { createClient } from "./supabase_client.ts";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.ts";
-import { h, toast, errMsg, ask } from "./lib.ts";
+import { toast, errMsg, ask } from "./lib.ts";
 import type { Database } from "./db.types.ts";
 import type { Insert, Row, TableName, Update } from "./types.ts";
 
 export type Profile = Pick<Row<"profiles">, "id" | "display_name" | "role" | "player_kind" | "hidden">;
 export type Character = Row<"characters">;
 
-// Wird die Seite verborgen (Tab zu, App gewechselt, Handy gesperrt), schicken die Ansichten offene Änderungen sofort (onHide in lib.js).
+// Wird die Seite verborgen (Tab zu, App gewechselt, Handy gesperrt), schicken die Ansichten offene Änderungen sofort (onHide in lib.ts).
 // Diese Anfragen bekommen keepalive, damit der Browser sie auch nach dem Schließen zu Ende führt (Grenze 64 KB, größere gehen normal).
 const keepaliveFetch = (input: RequestInfo | URL, init: RequestInit = {}) => {
   const body = init.body, m = (init.method || "GET").toUpperCase();
@@ -78,7 +78,7 @@ export function authorName(uid: string | null | undefined): string {
 }
 
 // ---------- Router ----------
-type ViewFn = (main: HTMLElement) => unknown;
+type ViewFn = (main: HTMLElement) => void;
 const views: Record<string, ViewFn> = {};
 export function registerView(name: string, fn: ViewFn): void { views[name] = fn; }
 export function onCleanup<F extends () => unknown>(fn: F): F { S.cleanups.push(fn); return fn; }
@@ -144,13 +144,7 @@ export function showMain(node: ComponentChild): void {
 export function render(): void {
   const m = document.getElementById("main")!;
   m.replaceChildren();
-  const fn = views[S.view] || views.start;
-  const done = startBusy();
-  Promise.resolve().then(() => fn(m)).then(done, e => {
-    done();
-    console.error(e);
-    m.append(h("div", { class: "notice bad" }, "Bereich konnte nicht geladen werden: " + ((e && e.message) || e)));
-  });
+  (views[S.view] || views.start)(m);
 }
 // Ladebalken unter der Kopfzeile, solange ein Bereich seine Daten holt (erst nach 150 ms, damit er bei schnellen Wechseln nicht flackert).
 // Liefert die Funktion zum Beenden; der Balken verschwindet mit dem letzten offenen Laden.
@@ -211,5 +205,3 @@ export function subscribeTables(name: string, tables: TableName[], onChange: () 
   ch.subscribe();
   return () => { clearTimeout(t); try { sb.removeChannel(ch); } catch (_) {} };
 }
-// Wie subscribeTables, abgemeldet wird beim Verlassen des Bereichs
-export function watchTables(name: string, tables: TableName[], onChange: () => unknown): void { onCleanup(subscribeTables(name, tables, onChange)); }

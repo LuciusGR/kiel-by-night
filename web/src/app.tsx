@@ -1,6 +1,5 @@
 // Kiel by Night · Start: Anmeldung prüfen, Daten laden, ersten Bereich öffnen, Adresse und Verlauf verfolgen
 import type { ComponentChild } from "preact";
-import { mountFold } from "./board_fold.js";
 import { APP_VERSION, SUPABASE_URL } from "./config.ts";
 import { S, go, loadChars, loadProfiles, parseHash, sb, setNavRenderer, showMain } from "./core.ts";
 import type { User } from "./core.ts";
@@ -69,6 +68,5 @@ async function enterInner(user: User) {
   const sync = () => { if (started && location.hash !== S.route) openHash(); };
   window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
   mountSwipe(document.getElementById("nav")!);
-  mountFold(); // Kacheln und Panels einklappbar
   console.info("Kiel by Night v" + APP_VERSION);
 })();

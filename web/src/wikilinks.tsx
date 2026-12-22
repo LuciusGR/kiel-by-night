@@ -1,5 +1,4 @@
 // Kiel by Night · Schlichte Formatierung und Verweise [[Seitentitel]] (Wiki, Session-Notizen, Zusammenfassungen, private Notizen)
-import { render } from "preact";
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { sb, go } from "./core.ts";
@@ -60,9 +59,4 @@ export function RichText({ text, class: cls = "pre", ...rest }: Omit<JSX.Intrins
     const id = titles.get(t.toLowerCase());
     return <WikiLink title={t} hint="Wiki-Seite öffnen" onOpen={id ? () => go("wiki", { page: id }) : null} />;
   }} /></div>;
-}
-// Übergang für noch nicht umgestellte Bereiche
-export function richText(text: string | null | undefined, attrs?: JSX.IntrinsicElements["div"]): HTMLElement {
-  const box = document.createElement("div"); render(<RichText {...attrs} text={text} />, box);
-  return box.firstElementChild as HTMLElement;
 }
