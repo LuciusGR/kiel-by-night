@@ -34,6 +34,7 @@ const OPEN = {
   "Dokumente": r => () => go("docs", { focus: r.ref }),
   "Spielerkarte": r => () => go("map", { focus: r.ref }),
   "Private Notizen": r => () => S.isST ? go("st", { tab: "private" }) : go("private", { id: r.ref }),
+  "ST-Karte": r => () => go("st", { tab: "map", focus: r.ref }),
   "Szenen": r => () => r.ref_num == null ? go("scenes") : go("sessions", { session: r.ref_num }),
 };
 
@@ -42,7 +43,7 @@ registerView("search", async m => {
   let q = (S.arg && S.arg.q) || "", timer = null, seq = 0;
   const input = h("input", { type: "search", id: "search-q", value: q, placeholder: "Name, Ort, Stichwort …", autocomplete: "off", "aria-label": "Suchbegriff" });
   const out = h("div", { class: "stack", "aria-live": "polite" });
-  m.append(head("Suche", "Durchsucht Charaktere, Sessions, Notizen, Wiki, Dokumente und die Spielerkarte. Du findest nur, was du auch sehen darfst."),
+  m.append(head("Suche", "Durchsucht Charaktere, Sessions, Notizen, Wiki, Dokumente und die Spielerkarte" + (S.isST ? ", als Storyteller auch Szenen und die ST-Karte" : "") + ". Du findest nur, was du auch sehen darfst."),
     h("div", { class: "field", style: "max-width:520px;margin-bottom:16px" }, input), out);
 
   const say = (text, cls = "empty") => out.replaceChildren(h("div", { class: cls }, text));
