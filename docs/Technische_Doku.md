@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.82.0 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.82.6 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -528,3 +528,10 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - 1.82.2: `doclinks.js` und `docs.js` fragen vor dem Lösen einer Verknüpfung per `ask()`; Tests U-Verknüpfungen klicken „Ja, lösen“.
 - 1.82.3: `board.css`: Block `@media (min-width:1000px) and (max-height:900px)` verdichtet die Seitenleiste; `@media (pointer:coarse)` vergrößert `.boxes button`, `.linkbtn`, `.wlink`.
 - 1.82.4: `board.css` Listen: `.list button` mit `align-items:flex-start;flex-wrap:wrap`, Schilder `align-self:flex-start`; `.wiki-grid` Mittelspalte `clamp(290px,26vw,520px)`.
+
+## Design-Prüfung mit Impeccable (1.82.6)
+- Werkzeug: [Impeccable](https://github.com/pbakaus/impeccable), Detektor mit 63 deterministischen Regeln (kein LLM, kein Schlüssel). Aufruf aus dem Repo-Root: `npx impeccable detect web/` (nur Quelltext, Regeln für Kontrast und Schriftgröße laufen dabei nicht) und `npx impeccable detect http://localhost:PORT` (gerenderte Seite, braucht Chrome; in der Claude-Umgebung `CHROME=/opt/pw-browsers/chromium`). Exit-Code 2 heißt Befunde.
+- `DESIGN.md` hält den Ist-Stil fest (Farben, Schrift, Formen, bewusste Stilmittel). Bei Stiländerungen in `theme-v5.css` oder `board.css` mitpflegen.
+- Ausnahmen: `.impeccable/config.json` (`npx impeccable ignores add-value|add-rule ... --reason "..."`). Aktuell ausgenommen: Schrift Montserrat, Regel `cream-palette`.
+- Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
+- Nicht installiert: die Impeccable-Skill-Befehle (`/impeccable audit` usw.) und der Design-Hook. Der Installer lädt sie von `impeccable.style`, das in der Claude-Cloud-Umgebung gesperrt ist; lokal nachholbar mit `npx impeccable install --providers=claude --scope=project`.
