@@ -32,7 +32,7 @@ async function sameToken(a: string, b: string): Promise<boolean> {
   return d === 0;
 }
 
-// ---------- Format prüfen (gleiche Regeln wie parseScenes in web/js/views/scenes.js) ----------
+// ---------- Format prüfen (gleiche Regeln wie parseScenes in web/src/scenes_logic.ts) ----------
 type Npc = { name: string; motivation: string; notion_id?: string };
 type Scene = {
   title: string; place: string; mood: string; goal: string; antagonist: string; outcomes: string[]; threads: string[];
@@ -91,7 +91,7 @@ function parseScenes(text: string): { errors: string[]; data: { session: number 
   return { errors: [], data: { session: j.session ?? null, chronicle: typeof j.chronik === "string" ? j.chronik.trim() : "", scenes: ok } };
 }
 
-// ---------- NPC-Abgleich (gleiche Regeln wie matchNpc in scenes.js): exakt auf Name/Label, sonst eindeutiger Teiltreffer ----------
+// ---------- NPC-Abgleich (gleiche Regeln wie matchNpc in web/src/scenes_logic.ts): exakt auf Name/Label, sonst eindeutiger Teiltreffer ----------
 type Figure = { id: string; name: string; label: string };
 function matchNpc(name: string, npcs: Figure[]): { id: string; name: string; exact: boolean } | null {
   const q = name.trim().toLowerCase();
