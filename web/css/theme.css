@@ -63,6 +63,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .who-items .ver{font-family:var(--f-mono);font-size:.7rem;opacity:.7}
 .brand .coords{font-family:var(--f-mono);font-size:.72rem;color:var(--band-muted);letter-spacing:.04em}
 .brand .who{margin-left:auto;font-size:.85rem;color:var(--band-muted)}
+.band-hint{color:var(--band-muted)}
 .top-search{display:flex;align-items:center;gap:4px;flex:0 0 auto;min-width:0;margin-left:auto}
 .top-search[hidden]{display:none}
 .top-search .ts-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;padding:0;background:none;border:0;border-radius:var(--r);color:var(--band-muted);cursor:pointer}

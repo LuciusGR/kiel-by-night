@@ -172,8 +172,8 @@ function appButtons() {
     }
     if (pushSupported()) {
       const st = await pushState();
-      if (pushNeedsInstall() && st !== "on") kids.push(h("span", { class: "muted", "data-app": "ios-hint" }, "Push am iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen."));
-      else if (st === "denied") kids.push(h("span", { class: "muted", "data-app": "denied" }, "Benachrichtigungen sind im Browser blockiert."));
+      if (pushNeedsInstall() && st !== "on") kids.push(h("span", { class: "band-hint", "data-app": "ios-hint" }, "Push am iPhone: Seite zuerst „Zum Home-Bildschirm“ hinzufügen."));
+      else if (st === "denied") kids.push(h("span", { class: "band-hint", "data-app": "denied" }, "Benachrichtigungen sind im Browser blockiert."));
       else if (st === "on") kids.push(
         h("button", { class: "hbtn", type: "button", "data-app": "push-off", onclick: async () => { try { await disablePush(); toast("Benachrichtigungen auf diesem Gerät aus."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: an"));
       else if (st === "off") kids.push(h("button", { class: "hbtn", type: "button", "data-app": "push-on", onclick: async () => { try { await enablePush(); toast("Benachrichtigungen an."); } catch (e) { toast(errMsg(e), true); } paint(); } }, "Benachrichtigungen: aus"));
