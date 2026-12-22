@@ -2714,6 +2714,13 @@ T("U430", "Suche", "1.88.0: Suche findet ST-Figuren der ST-Karte (Teilname, Umla
   assert.ok((await groups(s)).includes("ST-Karte")); await s.fill("#search-q", "jaeger"); await s.waitForTimeout(500); assert.deepEqual(await groups(s), ["ST-Karte"], "ae findet ä");
   await s.locator('[data-group="ST-Karte"] .hit .linkbtn').click(); await s.waitForTimeout(500); assert.match(await hashOf(s), /^#st\b/); return s;
 });
+T("U431", "Spielerkarte", "1.88.0: Tippen im Kartensuchfeld startet höchstens eine Zoom-Animation (keine überlagerten Animationen, kein Rein- und Rauszoomen)", async () => {
+  const p = await openApp("player", "map", { wait: 1800 });
+  await cyEval(p, cy => { window.__anim = 0; const o = cy.animate.bind(cy); cy.animate = (...a) => { window.__anim++; return o(...a); }; return 1; });
+  await p.locator("#map-search").pressSequentially("prinz", { delay: 60 }); await p.waitForTimeout(900);
+  assert.ok(await p.evaluate(() => window.__anim) <= 1, "Animationen: " + await p.evaluate(() => window.__anim));
+  assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
