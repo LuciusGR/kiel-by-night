@@ -10,7 +10,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://luciusgr.github.io";
 const TOKEN = Deno.env.get("BRAIN_DISPATCH_TOKEN") ?? "";
 const REPO = Deno.env.get("BRAIN_REPO") ?? "LuciusGR/vtm-brain";
 const WORKFLOW = "st-karte-sync.yml";

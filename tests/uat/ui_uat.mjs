@@ -24,7 +24,7 @@ rep('owner_id: null, name: "Steven', 'owner_id: ST, name: "Steven');
 rep('sheet: { hunger: 2, health: [1, 2] }', 'sheet: { hunger: 2, health: [1, 2], xpFree: true }');   // seit 1.78.0: Testbögen ohne XP-Abbuchung, nur U399 schaltet sie ein
 rep('clan: "Ventrue", sheet: {}', 'clan: "Ventrue", sheet: { xpFree: true }');
 rep('const me = ROLE === "st" ? ST : P1;', 'const me = ROLE === "st" ? ST : ROLE === "noprofile" ? "99999999-9999-9999-9999-999999999999" : P1;');
-rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "about:blank" }))');
+rep('createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: "about:blank" }))', 'createSignedUrls: async ps => ({ data: ps.map(p => ({ path: p, signedUrl: p.endsWith(".pdf") ? "https://kbn.test/__test.pdf" : "data:image/gif;base64,R0lGODlhAQABAAAAACw=" }))');
 rep("upload: async () => ({ error: null })", "upload: async (p, f, o) => { (window.__uploads = window.__uploads || []).push({ path: p, type: o && o.contentType, size: f && f.size, file: f }); return window.__UPLOAD_ERROR ? { error: { message: 'boom' } } : { error: null }; }");
 rep("signInWithPassword: async () => ({ error: { message: \"Invalid login credentials\" } }),", "signInWithPassword: async (a) => { (window.__signins = window.__signins || []).push(a); return window.__SIGNIN_NET ? { error: { message: 'Failed to fetch' } } : { error: { message: 'Invalid login credentials' } }; },");
 // Serverseitige Suche (1.66.0): Nachbau von public.search_all über die Attrappen-Tabellen (Teilstring, alle Wörter, Rechte wie RLS)

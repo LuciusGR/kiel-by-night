@@ -18,7 +18,7 @@ const SUBJECT_FALLBACK = "https://github.com/LuciusGR/kiel-by-night";
 // VAPID verlangt eine https- oder mailto-Adresse. Eine bloße E-Mail-Adresse bekommt „mailto:“, alles andere Unbrauchbare fällt auf den Standard zurück.
 const subject = (raw: string) => { const v = raw.trim(); if (/^(https:\/\/|mailto:)\S+$/.test(v)) return v; if (/^[^\s@:]+@[^\s@:]+$/.test(v)) return "mailto:" + v; return SUBJECT_FALLBACK; };
 const VAPID_SUBJECT = subject(Deno.env.get("VAPID_SUBJECT") ?? "");
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://luciusgr.github.io";
 
 const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
