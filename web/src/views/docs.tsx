@@ -7,7 +7,7 @@ import { errMsg, fmtDate, guard, toast } from "../lib.ts";
 import { pdfJs } from "../pdf.ts";
 import { BUCKET, FILE_TYPES, MAX_BYTES, typeOf, uploadDocument } from "../storage.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Head, StBadge, registerPage, useLoad } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, StBadge, registerPage, useLoad } from "../ui.tsx";
 import { unlinkDocument } from "./doclinks.tsx";
 
 type Doc = Row<"documents"> & { thumb: string | null };
@@ -61,7 +61,7 @@ function Upload({ folders, onDone }: { folders: string[]; onDone: () => Promise<
     } catch (e) { toast(errMsg(e), true); }
     setBusy(false);
   };
-  return <div class="panel stack" style="margin-bottom:20px">
+  return <Fold title="Neues Dokument" closed class="panel stack" style="margin-bottom:20px" data-upload="1">
     <div class="row"><Field label="Datei (PDF, Bild, Text · max. 20 MB)" id="up-file"><input type="file" id="up-file" ref={input} accept={Object.values(FILE_TYPES).join(",")} onChange={pick} /></Field>
       <Field label="Titel" id="up-title"><input type="text" id="up-title" placeholder="Titel" {...text("title")} /></Field>
       <Field label="Beschreibung" id="up-desc"><input type="text" id="up-desc" placeholder="Kurzbeschreibung (optional)" {...text("description")} /></Field></div>
@@ -72,7 +72,7 @@ function Upload({ folders, onDone }: { folders: string[]; onDone: () => Promise<
       <button class="btn small" type="button" data-rotate="1" onClick={() => setDeg((deg + 90) % 360)}>{deg ? "Drehen ↻ (" + deg + "°)" : "Drehen ↻"}</button></div>
     <div class="row" style="align-items:center"><button class="btn primary" type="button" disabled={busy} onClick={upload}>{busy ? "Lädt hoch …" : "Hochladen"}</button>
       {S.isST && <label for="up-draft" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="up-draft" checked={f.draft} onChange={e => setF({ ...f, draft: e.currentTarget.checked })} />Als ST-Entwurf (für Spieler unsichtbar)</label>}</div>
-  </div>;
+  </Fold>;
 }
 
 // ---------- Filterleiste: Ordner (Alle, je Ordner, ohne Ordner) und Tags (mehrere gelten zusammen) ----------
