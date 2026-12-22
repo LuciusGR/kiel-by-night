@@ -73,7 +73,7 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 /* ---------- Handy: Reiterleiste unten als schwebende Pille mit Symbolen ---------- */
 @media (max-width:600px){
   :root[data-board="1"] header.top nav.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 6px;border:1px solid #2a2a30;border-radius:30px}
-  :root[data-board="1"] header.top nav.tabs button{display:flex;flex-direction:column;gap:3px;padding:6px 2px;min-height:56px;border-top:0;border-radius:24px;font-size:.62rem}
+  :root[data-board="1"] header.top nav.tabs button{display:flex;flex-direction:column;gap:3px;padding:6px 2px;min-height:56px;border-top:0;border-radius:24px;font-size:.66rem}
   :root[data-board="1"] header.top nav.tabs button.nav-more{display:none}
   :root[data-board="1"] header.top nav.tabs button[aria-current="page"],:root[data-board="1"] header.top nav.tabs .nav-mehr.active{border-top:0;color:#fff;background:#9c1a2e}
   :root[data-board="1"] body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -140,7 +140,7 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
   :root[data-board="1"] nav.tabs button{width:82px;padding-inline:6px;font-size:.54rem;letter-spacing:.02em;box-sizing:border-box}
 }
 @media (max-width:1000px){
-  :root[data-board="1"] header.top nav.tabs button{padding-inline:6px;font-size:.58rem;letter-spacing:0;box-sizing:border-box}
+  :root[data-board="1"] header.top nav.tabs button{padding-inline:6px;font-size:.68rem;letter-spacing:0;box-sizing:border-box}
 }
 /* Aufklapper (details/summary) sehen aus und arbeiten wie die Kacheln: Kasten, Überschrift links, Pfeilknopf rechts, alles innerhalb des Kastens */
 :root[data-board="1"] main details:not(.export-menu):not(.map-more){border:1px solid var(--line);border-radius:var(--b-r-box);padding:var(--b-pad);background:var(--surface);box-sizing:border-box}
@@ -259,3 +259,13 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 .list button{align-items:flex-start;flex-wrap:wrap}
 .list button>span:first-child{flex:1 1 5em;min-width:0}
 .list button>.badge{align-self:flex-start;margin-left:0 !important}
+
+/* 1.82.8 (Audit): Mausbedienung bekommt größere Trefferflächen (Fingerbedienung hatte sie schon), Reiter-Schrift größer */
+@media (pointer:fine){
+  :root[data-board="1"] main .btn.small,:root[data-board="1"] main .toggle button{min-height:32px}
+  :root[data-board="1"] main button.chip,:root[data-board="1"] main .chips button{min-height:30px}
+  :root[data-board="1"] button.linkbtn,:root[data-board="1"] .wlink{padding-block:5px}
+}
+@media (pointer:coarse){
+  :root[data-board="1"] main input[type=checkbox]{width:28px;height:28px}
+}
