@@ -21,12 +21,12 @@ Regel des Betreibers (12.11.2026): Die Testsuiten startet nicht die Hauptsitzung
 
 ### Merge-Tor in GitHub (seit 1.83.0, 22.12.2026)
 
-Die Tests sind keine bloße Arbeitsregel mehr: Der Workflow `tests.yml` („Tests“) führt `npm test` bei jedem Pull Request gegen `main` aus, und das Ruleset für `main` verlangt die grüne Prüfung „Tests“. `pages.yml` veröffentlicht nur nach grünen Tests. Eine zweite Person muss nicht freigeben: Ist „Tests“ grün, mergt der Thread eigenverantwortlich. Ist es rot, wird der Fehler im Branch behoben, nie das Ruleset umgangen oder Tests übersprungen. Die lokalen Läufe unten bleiben als Vorabprüfung; der Vollauf in GitHub ersetzt aber den Vollauf vor dem Merge, den bisher der Unteragent startete.
+Die Tests sind keine bloße Arbeitsregel mehr: Der Workflow `tests.yml` („Tests“) führt `npm test` bei jedem Pull Request gegen `main` aus, und das Ruleset für `main` verlangt die grüne Prüfung „Tests“. `pages.yml` veröffentlicht nur nach grünen Tests. Eine zweite Person muss nicht freigeben: Ist „Tests“ grün, mergt der Thread eigenverantwortlich. Ist es rot, wird der Fehler im Branch behoben, nie das Ruleset umgangen oder Tests übersprungen. Die lokalen Läufe unten bleiben als Vorabprüfung; der Vollauf in GitHub ersetzt den Vollauf vor dem Merge, den bisher der Unteragent startete. Die Haiku-Regel oben bleibt ausdrückliche Betreiberregel für jede Suite, die ein Thread selbst startet.
 
 ### Wann welche Tests (Stufenregel, 06.12.2026)
 
 - **Vor jedem Commit oder Push:** nur Rechte, Function und die Browser-Fälle zur geänderten Stelle (Muster, z. B. `node ui_uat.mjs "^U(230|231)$"`). Dauer unter 1 bis 2 Minuten.
-- **Vor dem Push nach `main` (Merge):** der ganze parallele Lauf `npm test`. Änderungen kommen per Pull Request aus einem Branch nach `main`, Pages veröffentlicht von dort ohne eigene Tests, also ist der Vollauf das Tor.
+- **Vor dem Merge nach `main`:** der volle Lauf ist Sache von GitHub (`tests.yml`, Prüfungen „Tests“ und „Echte Datenbank“ am Pull Request, Pages veröffentlicht erst danach). Lokal genügen die gezielten Tests zur geänderten Stelle. Den ganzen Lauf `npm test` lokal nur, wenn der Thread ihn selbst braucht, etwa zum Eingrenzen eines roten Laufs in GitHub.
 - Shards: 8 sind das Optimum (12 waren langsamer, 193 s gegen 155 s). Jeder Browser-Fall hat ein Zeitlimit von 120 s. U231 braucht unter Last bis zu 50 s.
 
 Aufrufe (aus `tests/uat`, Abhängigkeiten einmalig mit `npm install`):
