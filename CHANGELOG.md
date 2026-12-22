@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.8 – 22.12.2026
+- **Audit der angemeldeten Ansichten (Impeccable), erste Korrekturen.** Mausbedienung: kleine Knöpfe, Umschalter und Chips sind mindestens 30 bis 32 px hoch, Textknöpfe haben mehr Luft (Fingerbedienung war schon groß genug). Reiterschrift größer: Seitenleiste 0.6 rem, Kopfleiste (iPad Hochformat) 0.68 rem, Handy 0.66 rem, Storyteller-Untermenü 0.58 rem. Checkboxen bei Fingerbedienung 28 px. Der Hinweiskasten `.notice` hat keinen Seitenstreifen mehr, sondern Vollrahmen mit Tönung. Geprüft: kein Überlaufen bei 390, 768, 820, 1024, 1180 und 1440 px. Keine Datenbankänderung.
+
 ## 1.82.7 – 22.12.2026
 - **Impeccable-Skill-Befehle im Repo.** `.claude/skills/impeccable` (Version 4.13.16) und `.claude/agents` (fünf Hilfs-Agenten) sind eingecheckt, damit künftige Cloud-Threads `/impeccable audit`, `critique`, `polish`, `document` usw. haben. Der Design-Hook ist nicht installiert. Keine Änderung an Oberfläche, Funktionen oder Datenbank.
 
