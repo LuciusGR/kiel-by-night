@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.7 – 22.12.2026
+- **Impeccable-Skill-Befehle im Repo.** `.claude/skills/impeccable` (Version 4.13.16) und `.claude/agents` (fünf Hilfs-Agenten) sind eingecheckt, damit künftige Cloud-Threads `/impeccable audit`, `critique`, `polish`, `document` usw. haben. Der Design-Hook ist nicht installiert. Keine Änderung an Oberfläche, Funktionen oder Datenbank.
+
 ## 1.82.6 – 22.12.2026
 - **Design-Prüfer Impeccable eingebaut (nur Bericht).** Neu: `DESIGN.md` (Ist-Stil „Rulebook“ und Board: Farben, Schrift, Formen, bewusste Stilmittel), `.impeccable/config.json` (Ausnahmen: Schrift Montserrat, Papierton) und Workflow `impeccable.yml` (Detektor mit 63 festen Regeln bei Pull Requests auf `web/`, Bericht in der Zusammenfassung, bricht nie ab). Keine Änderung an Oberfläche, Funktionen oder Datenbank.
 

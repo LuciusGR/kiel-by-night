@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 20.12.2026 · gilt für Website-Version 1.82.6 (siehe `CHANGELOG.md`)
+Stand: 20.12.2026 · gilt für Website-Version 1.82.7 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -534,4 +534,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - `DESIGN.md` hält den Ist-Stil fest (Farben, Schrift, Formen, bewusste Stilmittel). Bei Stiländerungen in `theme-v5.css` oder `board.css` mitpflegen.
 - Ausnahmen: `.impeccable/config.json` (`npx impeccable ignores add-value|add-rule ... --reason "..."`). Aktuell ausgenommen: Schrift Montserrat, Regel `cream-palette`.
 - Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
-- Nicht installiert: die Impeccable-Skill-Befehle (`/impeccable audit` usw.) und der Design-Hook. Der Installer lädt sie von `impeccable.style`, das in der Claude-Cloud-Umgebung gesperrt ist; lokal nachholbar mit `npx impeccable install --providers=claude --scope=project`.
+- Skill-Befehle (1.82.7): `.claude/` im Repo enthält den Impeccable-Skill (`/impeccable audit`, `critique`, `polish`, `document` usw.) und fünf Hilfs-Agenten, installiert mit `npx impeccable install --providers=claude --scope=project` (Skill-Version 4.13.16). Erneuern mit demselben Befehl; dabei `.claude/settings.local.json` (Design-Hook) wieder löschen. Der Design-Hook ist bewusst nicht installiert. Die Befehle brauchen `impeccable.style` (in der Cloud-Umgebung freigegeben).
