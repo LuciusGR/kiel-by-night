@@ -1,8 +1,7 @@
 // Kiel by Night · Board-Ansicht (Standard seit 1.82.0): Kacheln und Panels per Klick auf die Überschrift einklappen (seit 1.72.0)
-// Wirkt nur mit html[data-board="1"]. Erfasst jede Kachel (.tile) und jedes Panel (.panel) in <main>, dessen Überschrift (h2 bis h4)
+// Erfasst jede Kachel (.tile) und jedes Panel (.panel) in <main>, dessen Überschrift (h2 bis h4)
 // unter den ersten drei Kindern steht. Der Zustand liegt je Bereich und Überschrift in diesem Browser (kbn-fold).
 const KEY = "kbn-fold";
-const on = () => document.documentElement.dataset.board === "1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { return {}; } };
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) { /* privater Modus: Zustand gilt nur bis zum Neuladen */ } };
 
@@ -43,7 +42,6 @@ function tabHints(main) {
 }
 
 function scan() {
-  if (!on()) return;
   const mainEl = document.getElementById("main"); if (mainEl) tabHints(mainEl);
   const main = document.getElementById("main"); if (!main) return;
   main.querySelectorAll(".tile, .panel").forEach(el => { if (el.closest("dialog") || (el.classList.contains("panel") && el.closest(".tile"))) return; enhanceFold(el); });

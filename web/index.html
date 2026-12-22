@@ -13,18 +13,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kiel by Night">
 <link rel="stylesheet" href="css/theme.css">
-<link rel="stylesheet" href="css/theme-v5.css">
 <link rel="stylesheet" href="css/board.css">
 <script>
-  // Theme (hell/dunkel) und Stil (Standard/Rulebook) vor dem ersten Rendern setzen (kein Aufblitzen)
+  // Hell/Dunkel vor dem ersten Rendern setzen (kein Aufblitzen)
   try { const t = localStorage.getItem("kbn-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (_) {}
-  // Standard ist "rulebook"; nur wer "Klassisch" gewählt hat (kbn-style = "classic"), bekommt den alten Look
-  let kbnStyle = null; try { kbnStyle = localStorage.getItem("kbn-style"); } catch (_) {}
-  if (kbnStyle !== "classic") document.documentElement.dataset.style = "rulebook";
+  // Reste der früheren Altansichten „Klassisch“ und „Legacy“ (seit 1.85.0 entfernt) aus dem Browser räumen
+  try { ["kbn-style", "kbn-legacy", "kbn-board"].forEach(k => localStorage.removeItem(k)); } catch (_) {}
   // Schriftgröße (seit 1.32.0): "l" groß, "xl" sehr groß, sonst normal
-  // Board-Ansicht ist seit 1.82.0 der Standard. Nur wer im Menü die Legacy-Ansicht wählt (kbn-legacy = "1"), bekommt den alten Aufbau.
-  let kbnLegacy = null; try { kbnLegacy = localStorage.getItem("kbn-legacy"); } catch (_) {}
-  if (kbnLegacy !== "1") document.documentElement.dataset.board = "1";
   try { const f = localStorage.getItem("kbn-fs"); if (f === "l" || f === "xl") document.documentElement.dataset.fs = f; } catch (_) {}
 </script>
 </head>
