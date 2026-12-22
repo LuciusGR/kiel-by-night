@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.82.6 – 22.12.2026
+- **Design-Prüfer Impeccable eingebaut (nur Bericht).** Neu: `DESIGN.md` (Ist-Stil „Rulebook“ und Board: Farben, Schrift, Formen, bewusste Stilmittel), `.impeccable/config.json` (Ausnahmen: Schrift Montserrat, Papierton) und Workflow `impeccable.yml` (Detektor mit 63 festen Regeln bei Pull Requests auf `web/`, Bericht in der Zusammenfassung, bricht nie ab). Keine Änderung an Oberfläche, Funktionen oder Datenbank.
+
 ## 1.82.5 – 21.12.2026
 - **Merge-Tor prüft alle Einzeltests.** `npm test` führt jetzt jede Datei `tests/*_test.mjs` aus (bisher nur `version` und `gate`); ein roter Einzeltest macht den Lauf rot. Testangaben in `CLAUDE.md`, `Technische_Doku.md` und `tests/uat/README.md` berichtigt. Keine Änderung an Funktionen oder Datenbank.
 
