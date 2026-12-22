@@ -1,6 +1,6 @@
 // Kiel by Night · Zustand, Supabase-Client, Router
-import { createClient } from "../vendor/supabase-js.js";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { createClient } from "./supabase_client.ts";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.ts";
 import { h, toast, errMsg, ask } from "./lib.js";
 
 // Wird die Seite verborgen (Tab zu, App gewechselt, Handy gesperrt), schicken die Ansichten offene Änderungen sofort (onHide in lib.js).

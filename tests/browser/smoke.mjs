@@ -2,14 +2,23 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build, isConfig, isSupabase, configJs, siteFile } from "../site.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-const WEB = path.join(HERE, "../../web");
 const OUT = path.join(HERE, "shots");
 fs.mkdirSync(OUT, { recursive: true });
 const fake = fs.readFileSync(path.join(HERE, "fake-supabase.js"), "utf8");
-const cyto = fs.readFileSync(path.join(HERE, "node_modules/cytoscape/dist/cytoscape.min.js"), "utf8");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+
+build();
+// Gebaute Website mit Attrappe statt supabase-js, alles andere (Schriften von außen usw.) leer
+const serve = page => page.route("**/*", route => {
+  const u = new URL(route.request().url());
+  if (u.hostname !== "kbn.test") return route.fulfill({ status: 204, body: "" });
+  if (isConfig(u.pathname)) return route.fulfill({ contentType: "text/javascript", body: configJs("https://x.supabase.co", "k", "test") });
+  if (isSupabase(u.pathname)) return route.fulfill({ contentType: "text/javascript", body: fake });
+  const f = siteFile(u.pathname);
+  return f ? route.fulfill({ contentType: f.type, body: f.body }) : route.fulfill({ status: 404, body: "" });
+});
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let failures = 0;
@@ -20,21 +29,7 @@ for (const role of ["st", "player"]) {
     page.on("pageerror", e => errors.push("pageerror: " + e.message));
     page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
     await page.addInitScript(r => { window.__KBN_ROLE = r; }, role);
-    await page.route("**/*", async route => {
-      const u = new URL(route.request().url());
-      if (u.hostname === "kbn.test") {
-        let p = u.pathname === "/" ? "/index.html" : u.pathname;
-        if (p === "/js/config.js") return route.fulfill({ contentType: "text/javascript", body: 'export const SUPABASE_URL="https://x.supabase.co";export const SUPABASE_ANON_KEY="k";export const APP_VERSION="test";' });
-        if (p === "/vendor/supabase-js.js") return route.fulfill({ contentType: "text/javascript", body: fake });
-      if (p === "/vendor/cytoscape.min.js") return route.fulfill({ contentType: "text/javascript", body: cyto });
-      const f = path.join(WEB, p);
-        if (fs.existsSync(f)) return route.fulfill({ contentType: types[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f) });
-        return route.fulfill({ status: 404, body: "" });
-      }
-      if (u.href.includes("supabase-js")) return route.fulfill({ contentType: "text/javascript", body: fake });
-      if (u.href.includes("cytoscape")) return route.fulfill({ contentType: "text/javascript", body: cyto });
-      return route.fulfill({ status: 204, body: "" }); // Fonts etc.
-    });
+    await serve(page);
     const views = role === "st" ? ["start", "chars", "sessions", "map", "wiki", "docs", "st"] : ["start", "chars", "sessions", "map", "wiki", "docs", "private"];
     for (const v of views) {
       await page.goto("https://kbn.test/#" + v);
@@ -72,19 +67,7 @@ for (const role of ["st", "player"]) {
 {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   await page.addInitScript(() => { window.__KBN_LOGGED_OUT = true; });
-  await page.route("**/*", async route => {
-    const u = new URL(route.request().url());
-    if (u.hostname === "kbn.test") {
-      let p = u.pathname === "/" ? "/index.html" : u.pathname;
-      if (p === "/js/config.js") return route.fulfill({ contentType: "text/javascript", body: 'export const SUPABASE_URL="https://x.supabase.co";export const SUPABASE_ANON_KEY="k";export const APP_VERSION="test";' });
-      if (p === "/vendor/supabase-js.js") return route.fulfill({ contentType: "text/javascript", body: fake });
-      if (p === "/vendor/cytoscape.min.js") return route.fulfill({ contentType: "text/javascript", body: cyto });
-      const f = path.join(WEB, p);
-      return route.fulfill({ contentType: types[path.extname(f)] || "text/plain", body: fs.readFileSync(f) });
-    }
-    if (u.href.includes("supabase-js")) return route.fulfill({ contentType: "text/javascript", body: fake });
-    return route.fulfill({ status: 204, body: "" });
-  });
+  await serve(page);
   await page.goto("https://kbn.test/");
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/login-mobile.png` });

@@ -1,6 +1,6 @@
-// Schnellleiste am Bogen (web/js/quick_logic.js). Aufruf: node tests/quick_test.mjs
+// Schnellleiste am Bogen (web/src/quick_logic.js). Aufruf: node tests/quick_test.mjs
 import assert from "node:assert/strict";
-import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/js/quick_logic.js";
+import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/src/quick_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 

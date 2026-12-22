@@ -1,6 +1,7 @@
 // Kiel by Night · Kartenansicht (gemeinsam für Spielerkarte und ST-Karte)
 // Backlog umgesetzt: A1 schneller Zoom · A2 Positionen dauerhaft (inkl. Erstanordnung) · A4 gleich große Knoten
 //                    A5/A7 (ab 1.17.0 umgekehrt): Symbol = Art des Wesens, Farbe = Sekte
+import cytoscape from "cytoscape";
 import { h, toast, tok, themeListeners, confirmBtn, splitTags, onHide } from "../lib.js";
 import { onCleanup } from "../core.js";
 import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.js";
@@ -298,7 +299,6 @@ export function MapView(root, src) {
   function pos(id) { const p = positions[id]; return p ? { x: p[0], y: p[1] } : undefined; }
 
   function sync() {
-    if (typeof cytoscape === "undefined") { canvas.replaceChildren(h("div", { class: "state" }, "Die Karten-Bibliothek konnte nicht geladen werden. Seite neu laden.")); return; }
     if (!nodes.size) {
       if (cy) { cy.destroy(); cy = null; }
       canvas.replaceChildren(h("div", { class: "state" }, src.editable ? "Die Karte ist leer. Oben auf „Bearbeitung“ umschalten und „Person/Ort hinzufügen“ wählen." : "Keine Einträge gefunden."));

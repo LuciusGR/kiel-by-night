@@ -1,6 +1,6 @@
-// Kalenderdatei (web/js/ics.js). Aufruf: node tests/ics_test.mjs
+// Kalenderdatei (web/src/ics.js). Aufruf: node tests/ics_test.mjs
 import assert from "node:assert/strict";
-import { sessionIcs } from "../web/js/ics.js";
+import { sessionIcs } from "../web/src/ics.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const now = new Date("2026-12-18T06:00:00.123Z");

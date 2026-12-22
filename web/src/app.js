@@ -1,7 +1,7 @@
 // Kiel by Night · Start, Anmeldung, Navigation
 import { h, toast, errMsg, store, diagnoseNetwork } from "./lib.js";
 import { sb, S, go, parseHash, loadProfiles, loadChars, setNavRenderer, personName } from "./core.js";
-import { SUPABASE_URL, APP_VERSION } from "./config.js";
+import { SUPABASE_URL, APP_VERSION } from "./config.ts";
 import { mountFooter } from "./legal.js";
 import { mountSwipe } from "./swipe.js";
 import { mountFold } from "./board_fold.js";

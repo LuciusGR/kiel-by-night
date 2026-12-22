@@ -1,6 +1,6 @@
-// Initiative-Reihenfolge (web/js/initiative_logic.js). Aufruf: node tests/initiative_test.mjs
+// Initiative-Reihenfolge (web/src/initiative_logic.js). Aufruf: node tests/initiative_test.mjs
 import assert from "node:assert/strict";
-import { initValue, order, active, finish, pass, nextRound, add } from "../web/js/initiative_logic.js";
+import { initValue, order, active, finish, pass, nextRound, add } from "../web/src/initiative_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const E = (id, o) => ({ id, name: id, sc: false, vamp: false, comp: 2, aw: 2, tie: 0, acted: false, pass: 0, ...o });

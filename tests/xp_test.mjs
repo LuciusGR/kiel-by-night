@@ -1,6 +1,6 @@
-// XP-Abbuchung am Bogen (web/js/xp_logic.js). Aufruf: node tests/xp_test.mjs
+// XP-Abbuchung am Bogen (web/src/xp_logic.js). Aufruf: node tests/xp_test.mjs
 import assert from "node:assert/strict";
-import { baseOf, pending, canBook, book, revert, blockReason, discMult, xpFree } from "../web/js/xp_logic.js";
+import { baseOf, pending, canBook, book, revert, blockReason, discMult, xpFree } from "../web/src/xp_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const sheet = () => { const s = { attr: { Strength: 2, Resolve: 2 }, skills: { Brawl: { v: 1, spec: "" } }, disc: [{ name: "Potence", lvl: 1, powers: "" }], merits: [{ name: "Ressourcen", kind: "Vorteil", dots: 1 }, { name: "Verfolgt", kind: "Nachteil", dots: 2 }], bp: 1, xpTotal: 30, xpSpent: 0, xplog: [] }; s.xpBase = baseOf(s); return s; };

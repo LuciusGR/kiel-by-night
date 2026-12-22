@@ -13,9 +13,10 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build, isConfig, configJs, siteFile } from "../site.mjs";
 import { createClient } from "@supabase/supabase-js";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), WEB = path.resolve(HERE, "../../web");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const URL_ = process.env.KBN_LOCAL_URL, ANON = process.env.KBN_LOCAL_ANON_KEY, SVC = process.env.KBN_LOCAL_SERVICE_KEY;
 
 // ---------- Sperre ----------
@@ -192,16 +193,16 @@ if (process.env.KBN_LOCAL_FUNCTIONS === "1") {
 }
 
 // ---------- 5 Browser: Anmeldung über die echte Oberfläche ----------
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+build();
 const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p === "/") p = "/index.html";
-  if (p === "/js/config.js") { // Konfiguration kommt aus der Umgebung, nie aus dem Repo (dort steht die Produktion)
+  const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (isConfig(p)) { // Konfiguration kommt aus der Umgebung, nie aus dem Repo (dort steht die Produktion)
     res.writeHead(200, { "content-type": "text/javascript" });
-    return res.end(`export const SUPABASE_URL=${JSON.stringify(URL_)};export const SUPABASE_ANON_KEY=${JSON.stringify(ANON)};export const APP_VERSION="integration";`);
+    return res.end(configJs(URL_, ANON, "integration"));
   }
-  const f = path.join(WEB, p);
-  if (!f.startsWith(WEB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
+  const f = siteFile(p);
+  if (!f) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "content-type": f.type }); res.end(f.body);
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const base = "http://127.0.0.1:" + server.address().port;

@@ -1,6 +1,6 @@
 // Kiel by Night · DOM- und Hilfsfunktionen (aus v1 übernommen, ohne window.claude)
 
-import { SUPABASE_URL } from "./config.js";
+import { SUPABASE_URL } from "./config.ts";
 
 // Leere Kinder (null, undefined, false) überspringen: replaceChildren/append/prepend schrieben sonst den Text "null" in die Seite.
 for (const m of ["append", "prepend", "replaceChildren"]) {

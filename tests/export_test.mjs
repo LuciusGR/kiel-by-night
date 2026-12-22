@@ -1,7 +1,7 @@
-// Test von web/js/export.js (CSV, XLSX, Kartentabellen). Aufruf: node tests/export_test.mjs [pfad-zum-schreiben.xlsx]
+// Test von web/src/export.js (CSV, XLSX, Kartentabellen). Aufruf: node tests/export_test.mjs [pfad-zum-schreiben.xlsx]
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { toCsv, toXlsx, mapTables } from "../web/js/export.js";
+import { toCsv, toXlsx, mapTables } from "../web/src/export.js";
 let n = 0; const ok = (id, name, f) => { f(); n++; console.log("ok   " + id + " " + name); };
 
 ok("E01", "CSV: BOM, Semikolon, Anführungszeichen, Zeilenumbruch", () => {

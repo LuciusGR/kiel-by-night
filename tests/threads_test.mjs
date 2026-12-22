@@ -1,6 +1,6 @@
-// Fäden der Szenen (web/js/threads_logic.js). Aufruf: node tests/threads_test.mjs
+// Fäden der Szenen (web/src/threads_logic.js). Aufruf: node tests/threads_test.mjs
 import assert from "node:assert/strict";
-import { threadKey, groupThreads, distance, similarPairs, canonicalize, renameInScenes } from "../web/js/threads_logic.js";
+import { threadKey, groupThreads, distance, similarPairs, canonicalize, renameInScenes } from "../web/src/threads_logic.js";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const scenes = [
