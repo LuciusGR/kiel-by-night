@@ -1137,8 +1137,8 @@ T("U245", "Anleitung", "Handy (390 px): kein seitliches Scrollen, Gliederung ein
 });
 T("U246", "Anleitung", "Gliederung: Klick auf einen Abschnitt scrollt dorthin und lässt die Überschrift unter der Kopfleiste sichtbar", async () => {
   const p = await openApp("player", "manual", { wait: 1000 }); await p.locator(".toc .list button", { hasText: "9. Dokumente" }).click(); await p.waitForTimeout(1200);
-  const r = await p.evaluate(() => { const t = [...document.querySelectorAll(".manual-body h3")].find(x => x.textContent.startsWith("9.")).getBoundingClientRect().top; return { y: scrollY, t }; });
-  assert.ok(r.y > 500, "gescrollt: " + r.y); assert.ok(r.t > 60 && r.t < 360, "Überschrift sichtbar unter der Kopfleiste: " + r.t); return p;
+  const r = await p.evaluate(() => { const t = [...document.querySelectorAll(".manual-body h3")].find(x => x.textContent.startsWith("9.")).getBoundingClientRect().top, h = document.querySelector("header.top").getBoundingClientRect(); return { y: scrollY, t, hh: h.width > innerWidth / 2 && h.top < 50 ? h.height : 0 }; });
+  assert.ok(r.y > 500, "gescrollt: " + r.y); assert.ok(r.t >= r.hh && r.t < 360, "Überschrift sichtbar unter der Kopfleiste (Leiste oben: " + r.hh + " px): " + r.t); return p;
 });
 T("U247", "Anleitung", "Das echte Handbuch bleibt ohne Rohzeichen (**, ](, |---) und ohne JS-Fehler lesbar, auch im Dunkelmodus", async () => {
   const p = await openApp("st", "manual", { scheme: "dark", wait: 1000 }); const t = await p.locator(".manual-body").innerText();
