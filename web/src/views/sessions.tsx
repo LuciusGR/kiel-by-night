@@ -78,7 +78,7 @@ function InfoView({ info: i, data }: { info: Info | undefined; data: Data }) {
   const chronicle = data.chronicles.find(c => c.id === i?.chronicle_id), chapter = data.chapters.find(k => k.id === i?.chapter_id);
   const where = [chronicle && chronicle.title + (chapter ? " · Kapitel " + chapter.number + (chapter.title ? " " + chapter.title : "") : ""), i?.ingame_date && "Ingame: " + i.ingame_date].filter(Boolean).join(" · ");
   return <div class="stack" style="margin-top:10px">{where && <div class="muted" data-info="where">{where}</div>}
-    {i?.summary && <div><h4 class="eyebrow" style="margin:0 0 4px">Zusammenfassung</h4><RichText text={i.summary} data-info="summary" /></div>}</div>;
+    {i?.summary && <div><h3 class="eyebrow" style="margin:0 0 4px">Zusammenfassung</h3><RichText text={i.summary} data-info="summary" /></div>}</div>;
 }
 function InfoForm({ num, info: i, data, reload }: { num: number; info: Info | undefined; data: Data; reload: () => Promise<void> }) {
   const [chron, setChron] = useState(i?.chronicle_id || ""), [chap, setChap] = useState(i?.chapter_id || ""), [ingame, setIngame] = useState(i?.ingame_date || ""), [summary, setSummary] = useState(i?.summary || "");

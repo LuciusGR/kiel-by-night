@@ -456,3 +456,27 @@ main details.stack:not([open])>summary{margin:0}
   main details[data-scene]>summary:not(.btn){flex-wrap:wrap;row-gap:4px}
   main details[data-scene]>summary:not(.btn) .muted{white-space:normal;margin-left:0 !important}
 }
+
+/* Lange Texte (1.96.2): Wörter ohne Leerzeichen, lange Titel und Schilder verbreitern die Seite nicht. Inhalt bricht um, Knöpfe und Pfeile bleiben ganz. */
+body{overflow-wrap:break-word}
+main h1,main h2,main h3,main h4,main strong,main .linkbtn,main .muted,main .chip,main .badge,main .tile,main .panel,main .list button,main .doc,main .thumb{overflow-wrap:anywhere}
+main .chip,main .badge{max-width:100%;white-space:normal;text-align:left}
+main .chips>.chip{min-width:0}
+main .fold-head>:not(.fold-btn){min-width:0}
+main .fold-head .fold-btn{flex:0 0 32px}
+main .play-main,main .play-grid>*{min-width:0}
+main .toggle.wrap{max-width:100%}
+main .toggle.wrap button{min-width:0;overflow-wrap:anywhere}
+@media (max-width:420px){
+  header.top nav.tabs button{font-size:.62rem;letter-spacing:0;padding-inline:2px}
+}
+main details>summary:not(.btn) .entry-preview{flex:1 1 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:0 !important}
+main details>summary.ses-row,main details>summary.by{min-width:0}
+main details>summary.by>.muted:not(.entry-preview){white-space:normal;min-width:0;max-width:100%}
+/* Umschalter (Vorrat/Zugeordnet/Alle/Fäden …) sprengen am Handy die Breite: Knöpfe teilen sich die Zeile, bei Bedarf in zwei Reihen */
+main .toggle{max-width:100%;flex-wrap:wrap}
+main .toggle button{flex:1 1 auto;min-width:0}
+@media (max-width:420px){
+  main .toggle button{padding-inline:8px;letter-spacing:.06em}
+}
+main .row>.btn,main .row>.field{min-width:0;max-width:100%}

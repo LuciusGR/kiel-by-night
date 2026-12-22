@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.96.2 – 22.12.2026
+- **Gesamte Oberfläche mit langen Texten geprüft** (Handy 360 und 390 px, iPad, Desktop, hell und dunkel, Storyteller und Spieler; je ein langer Satz und ein Wort ohne Leerzeichen in allen Titeln, Beschreibungen und Szenenfeldern) und der Impeccable-Detektor auf Quelltext und gerenderten Seiten ausgewertet.
+- **Behoben:** Sessions (Notizzeile), Szenen, Spielabend (Szenenreiter und Szenenkopf), Dokumente, Chroniken, Startseite, Storyteller-Gruppe und Privat-Notizen wurden durch lange Texte breiter als der Bildschirm. Schilder und Chips brechen um, Aufklapp-Pfeile bleiben ganz, Umschalter (Vorrat, Zugeordnet, Alle, Fäden) laufen am Handy in zwei Reihen statt aus dem Rahmen. Die Beschriftungen der Handy-Navigation werden bei 360 und 390 px nicht mehr abgeschnitten („Spielerkarte“).
+- **Impeccable:** Seitenstreifen an Artikel (Wiki) und Hinweis entfernt, der Akzentstreifen oben an Kacheln folgt jetzt den runden Ecken (kein dicker Rand mehr), „Zusammenfassung“ in der Session ist eine Überschrift der dritten Ebene (keine übersprungene Ebene).
+- Bewusst unverändert (Begründung in `DESIGN.md`): Beschriftungen der Handy-Navigation unter 11 px, Versalien-Beschriftungen, Ladebalken.
+- Keine Migration. **Tests:** U435 neu (lange Texte, ein Wort ohne Leerzeichen, 360 und 390 px, Storyteller und Spieler).
+
 ## 1.96.1 – 22.12.2026
 - **Quelldatei der Anordnung entfernt.** Die Anordnung steht seit 1.95.0 in der Datenbank und ist dort vollständig nachgewiesen (117 von 117 Einträgen). `web/src/views/stlayout.ts` ist gelöscht und steckt damit auch nicht mehr im ausgelieferten Build.
 - Testdaten, Beispiele in `docs/` und ein Platzhalter im Würfelformular tragen keine Namen von ST-Figuren mehr (erfundene Namen statt dessen). Ältere Stände bleiben im Verlauf von `main` sichtbar.
