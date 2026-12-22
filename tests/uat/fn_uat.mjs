@@ -5,8 +5,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(OUT + "/web-push-stub.mjs", 'export default { setVapidDetails(s, pub, prv) { globalThis.__push.vapid = { s, pub, prv }; }, async sendNotification(sub, msg, opt) { globalThis.__push.sent.push({ sub, msg, opt }); const f = globalThis.__push.fail && globalThis.__push.fail[sub.endpoint]; if (f) { const e = new Error("push"); e.statusCode = f; throw e; } return { statusCode: 201 }; } };');
-const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js").replace("npm:web-push@3.6.7", "./web-push-stub.mjs")); return f; };
-const FILES = { "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-apply": load("brain-apply"), "st-karte-sync": load("st-karte-sync"), "account-admin": load("account-admin"), "push": load("push") };
+fs.writeFileSync(OUT + "/postgres-stub.mjs", 'export default function postgres() { const q = async (strings) => { const t = strings.join(" "); if (t.includes("information_schema.tables")) return [{ s: "public", n: "profiles" }, { s: "auth", n: "users" }, { s: "auth", n: "sessions" }]; return []; }; q.unsafe = async (t) => t.includes("count(*)") ? [{ c: 2 }] : [{ j: { id: "u1", email: "a@x", encrypted_password: "GEHEIM", recovery_token: "GEHEIM2", confirmation_token: "", raw_user_meta_data: {} } }]; q.end = async () => {}; return q; }');
+const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js").replace("npm:postgres@3.4.4", "./postgres-stub.mjs").replace("npm:web-push@3.6.7", "./web-push-stub.mjs")); return f; };
+const FILES = { "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-apply": load("brain-apply"), "st-karte-sync": load("st-karte-sync"), "account-admin": load("account-admin"), "push": load("push"), "backup-export": load("backup-export") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
@@ -281,6 +282,13 @@ await scenario("F97", "push", "Ungültige Session-Nummer: 400; unbekannte Sessio
 await scenario("F98", "push", "Probe geht nur an die eigenen Geräte", { env: VAPID, tables: { push_subscriptions: [dev("d1", "a")] } }, async ({ call, calls }) => withPush(async P => {
   const j = await js(await call(post("good-player", { action: "test" }))); assert.equal(j.sent, 1); assert.ok(calls.some(c => c.includes("push_subscriptions") && c.includes("user_id=eq.22222222")), calls.join("\n"));
 }));
+
+// ---- backup-export ----
+const bx = (tok, qs) => ({ method: "GET", headers: tok ? { "x-export-token": tok } : {}, _qs: qs });
+await scenario("F110", "backup-export", "Ohne Token oder mit falschem: 401; POST: 405; kurzes Secret: 503", {}, async ({ call }) => { assert.equal((await call(bx(null), "?op=tables")).status, 401); assert.equal((await call(bx("x".repeat(40)), "?op=tables")).status, 401); assert.equal((await call({ method: "POST", headers: { "x-export-token": TOKEN } }, "?op=tables")).status, 405); });
+await scenario("F111", "backup-export", "Tabellenliste: flüchtige Tabellen übersprungen, Zeilen gezählt", {}, async ({ call }) => { const r = await call(bx(TOKEN), "?op=tables"); const j = await js(r); assert.equal(r.status, 200); assert.deepEqual(j.tables.map(t => t.name + ":" + (t.skipped ? "skip" : t.rows)), ["public.profiles:2", "auth.users:2", "auth.sessions:skip"]); });
+await scenario("F112", "backup-export", "auth.users: keine Passwort-Hashes und keine Token, auch nicht mit hashes=1", {}, async ({ call }) => { for (const qs of ["?op=table&name=auth.users", "?op=table&name=auth.users&hashes=1"]) { const tx = await (await call(bx(TOKEN), qs)).text(); assert.ok(tx.includes("a@x")); assert.ok(!tx.includes("GEHEIM")); assert.ok(!tx.includes("encrypted_password")); } });
+await scenario("F113", "backup-export", "Geheimnis-Tabellen und fremde Schemas werden abgelehnt: 400", {}, async ({ call }) => { for (const n of ["auth.sessions", "auth.mfa_factors", "pg_catalog.pg_authid", "public.x;drop"]) assert.equal((await call(bx(TOKEN), "?op=table&name=" + n)).status, 400); });
 
 for (const r of results) console.log(`${r.id}\t${r.status}\t${r.name}${r.detail ? "\t" + r.detail : ""}`);
 console.log(`\nSUMMARY total=${results.length} pass=${results.filter(r => r.status === "PASS").length} fail=${results.filter(r => r.status === "FAIL").length}`);

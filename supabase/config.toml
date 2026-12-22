@@ -41,3 +41,7 @@ verify_jwt = false
 [functions.push]
 # false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst per auth.getUser() + is_member() (Session-Meldung zusätzlich is_st()).
 verify_jwt = false
+
+[functions.backup-export]
+# false: Das Gateway prüft kein JWT. Die Function prüft jeden Aufruf selbst mit dem Lesetoken (Secret EXPORT_TOKEN). Nur lesend, ohne Passwort-Hashes.
+verify_jwt = false

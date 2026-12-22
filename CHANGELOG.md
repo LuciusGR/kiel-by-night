@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.99.0 – 22.12.2026
+- **Automatische Vollsicherung der Datenbank.** Die Function `backup-export` (nur lesend, Token wie bei den anderen Exporten) liefert alle Tabellen von `public`, `auth`, `storage`, `kbn_admin`, dazu Schema, Policies, Funktionen und die Dateien. Passwort-Hashes, Konto-Token und geheime Auth-Tabellen gibt sie nie aus. Der Workflow `Datensicherung` im privaten Repo `vtm-brain` holt alles täglich, prüft Zeilenzahlen und Prüfsummen und legt Änderungen als Commit auf dem Zweig `datensicherung` ab. Bricht ein Lauf ab, mailt GitHub; bricht eine Tabelle auf unter die Hälfte ein, wird nichts überschrieben. Kostenlos (GitHub-Freikontingent), keine Inhalte in Logs.
+- Keine Migration. **Tests:** F110 bis F113 (Function).
+
 ## 1.98.1 – 22.12.2026
 - **Aufklapper bewegen sich in jedem Browser.** Die Bewegung der `details`-Aufklapper (Sessions, Szenen, Bogen-Abschnitte, Karte) läuft jetzt über `web/src/motion.ts` statt über CSS, das nur Chrome kennt: Safari am iPad und Firefox öffnen und schließen ebenfalls weich. Export-Menü und „Werkzeuge“ der Karte blenden ein und aus.
 - **Beim Schließen** blenden auch das „Mehr“-Menü am Handy und alle Dialoge aus (Ergebnis des Dialogs steht sofort fest, nur das Bild blendet noch 150 ms aus).

@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.98.1 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.99.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -370,6 +370,7 @@ Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browse
 - **Neues Feld für Figuren:** Migration (Spalte in `st_figures`, `st_sync_export()`, `st_sync_apply()`), `NODE_FIELDS` in `stmap_logic.ts` und Feldliste in `tools/st-karte.mjs` im Brain-Repo gemeinsam ergänzen.
 - **Datenänderungen per SQL** im SQL-Editor, immer mit Blick auf die Profile und Fremdschlüssel (Löschen eines Profils löscht dessen Notizen und Dokument-Einträge).
 - **Sicherung:** Im Free-Plan gibt es keine automatische Wiederherstellung (nicht geprüft). Der Storyteller lädt unter „Gruppe“ eine Sicherung als JSON herunter (alle Tabellen, ohne Dateien, Abschnitt 4.2). Das regelmäßig tun und die Datei sicher ablegen.
+- **Automatische Vollsicherung (seit 1.99.0):** Edge Function `supabase/functions/backup-export/index.ts` (`GET`, Header `x-export-token`, Secret `EXPORT_TOKEN`, JWT-Prüfung aus, nur-lesende Datenbankverbindung) liefert `op=tables`, `schema`, `table&name=`, `files`, `file`. Nie ausgegeben werden Passwort-Hashes, Token der Konten und flüchtige oder geheime Auth-Tabellen (Sitzungen, MFA, OAuth). Abnehmer ist der Workflow `datensicherung.yml` im privaten Repo `vtm-brain` (täglich 03:40 UTC): Er prüft Zeilenzahlen, Dateigrößen und MD5 gegen die Datenbank, bricht bei Abweichung oder einem Einbruch einer Tabelle auf unter die Hälfte ab (GitHub mailt) und legt Änderungen als Commit auf dem Zweig `datensicherung` ab. Zurückspielen: `docs/datensicherung-zurueckspielen.md` im Brain-Repo. Kosten: nur Freikontingent. Nichts davon liegt in diesem öffentlichen Repo außer dem Function-Code; Logs und Ablage nennen nie Inhalte. Tests: `fn_uat.mjs` F110–F113.
 - **Version 1.15.0 in Betrieb nehmen (einmalig):** (1) Stand nach `main` bringen, Pages veröffentlicht die Seite. (2) Migration einspielen: `node tools/db-migrate.mjs apply 20261112120000_guards_history_v1_15 --dry-run`, dann ohne `--dry-run` (Abschnitt 4.11), oder die Datei im SQL-Editor ausführen. Danach im Dashboard prüfen: 68 Policies, `wiki_page_versions` ohne Rechte für `anon`. Die Reihenfolge ist unkritisch: Die Seite läuft auch ohne Migration, es fehlen dann nur Wiki-Verlauf, Live-Aktualisierung und der Datenbank-Schutz der Spielercharakter-Knoten.
 
 ### 4.14 Charakter-Creator und Freischaltung (seit 1.24.0)
@@ -475,6 +476,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **22.12.2026 (Version 1.99.0):** Automatische Vollsicherung der Datenbank: Function `backup-export` (Abschnitt 9, ohne Passwort-Hashes), Workflow im Brain-Repo, Tests F110 bis F113.
 - **22.12.2026 (Version 1.96.0):** Abschluss des Umbaus (Abschnitte 2a und 2b): `board_fold.js`, `bridge.tsx`, `h()`, `confirmBtn()`, `head()`, `bindDraft()`, `watchTables()` und die Übergangsfunktionen `stTabs()`, `docLinksBox()`, `richText()` entfallen, ebenso `allowJs` in `tsconfig.json`. Die letzten Kacheln (Anmeldung, Suchergebnisse, Wiki-Formular, Abschnitte des Bogens) benutzen `Fold`. Tests: U434 neu, U158 ohne Ausnahme, `version_test.mjs` prüft auf `.js` in `web/src`. Keine Migration.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt, Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt (gelöscht mit 1.96.1), Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
