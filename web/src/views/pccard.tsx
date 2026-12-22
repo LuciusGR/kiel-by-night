@@ -1,4 +1,5 @@
 // Kiel by Night · Charakterkarte (Übersicht und Bereich Charaktere) und Porträt
+import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { S, go, isHidden, personName } from "../core.ts";
 import type { Character } from "../core.ts";
@@ -16,8 +17,9 @@ export function StoredImage({ path, class: cls }: { path: string | null | undefi
   return src ? <img class={cls} alt="" src={src} hidden={!shown} onLoad={() => setShown(true)} onError={() => setSrc(null)} /> : null;
 }
 
-export const Boxes = ({ n, cls }: { n: number; cls: (i: number) => string }) => <span class="boxes">{Array.from({ length: n }, (_, i) => <span key={i} class={cls(i)} />)}</span>;
-const damageClass = (track: number[]) => (i: number) => { const v = track[i] | 0; return v ? "s" + v : ""; };
+// Kästchenreihe nur zum Ansehen
+export const Boxes = ({ n, cls, ...rest }: JSX.IntrinsicElements["span"] & { n: number; cls: (i: number) => string }) => <span class="boxes" {...rest}>{Array.from({ length: n }, (_, i) => <span key={i} class={cls(i)} />)}</span>;
+export const damageClass = (track: number[]) => (i: number) => { const v = track[i] | 0; return v ? "s" + v : ""; };
 
 export function PcCard({ c }: { c: Character }) {
   const sh = normSheet(c.sheet), hmax = healthMax(sh), wmax = willMax(sh);

@@ -2,12 +2,19 @@
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, ask } from "../lib.ts";
 import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, saveChecked, deleteWithUndo } from "../core.ts";
 import { normSheet } from "../sheet.ts";
-import { visibilityToggle, ownerSelect } from "./characters.js";
+import { h as jsx } from "preact";
+import { mount } from "../bridge.tsx";
+import { VisibilityToggle } from "./sheetparts.tsx";
 import { richText } from "../wikilinks.js";
 import { stTabs } from "./sttabs.tsx";
 import { download, stamp } from "../export.ts";
 import { stMap } from "./stmap.js";
 
+function ownerSelect(id, current) {
+  const people = [...S.profiles.values()].sort((a, b) => String(a.display_name).localeCompare(String(b.display_name), "de"));
+  return h("select", { id }, h("option", { value: "" }, "— ohne Spieler —"),
+    ...people.map(p => h("option", { value: p.id, selected: p.id === current ? true : null }, (p.display_name || "Ohne Namen") + (p.role === "st" ? " (Storyteller)" : ""))));
+}
 registerView("st", async m => {
   if (!S.isST) { m.append(h("div", { class: "notice bad" }, "Dieser Bereich ist nur für den Storyteller.")); return; }
   const tab = (S.arg && S.arg.tab) || "map";
@@ -88,7 +95,7 @@ async function stGroup(root) {
         h("div", { class: "field", style: "flex:0 1 170px" }, h("label", {}, "Rolle"), role),
         h("div", { class: "field", style: "flex:0 1 140px" }, h("label", {}, "Spielerart"), kind),
         h("div", { class: "field", style: "flex:0 1 150px" }, h("label", { title: "Testkonto: Person und alle Inhalte sind für andere Spieler unsichtbar. Du siehst alles." }, "Für Spieler unsichtbar"), h("div", { style: "padding:7px 0" }, hid)),
-        h("div", { class: "field" }, h("label", {}, "Charakter"), h("div", { style: "padding:7px 0" }, h("div", { class: c ? "" : "muted" }, c ? c.name : "keiner zugeordnet"), c ? visibilityToggle(c) : null)),
+        h("div", { class: "field" }, h("label", {}, "Charakter"), h("div", { style: "padding:7px 0" }, h("div", { class: c ? "" : "muted" }, c ? c.name : "keiner zugeordnet"), c ? mount(jsx(VisibilityToggle, { c })) : null)),
         accts ? acctCell(p, self, accts.get(p.id)) : null,
         h("button", { class: "btn", type: "button", onclick: async () => {
           const patch = {};
