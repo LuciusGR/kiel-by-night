@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.103.0 – 22.12.2026
+- **Dokumente: Upload-Formular anfangs zugeklappt** („Neues Dokument“, wie die Kacheln, der Zustand wird gemerkt). Entwürfe und Dokumente stehen damit direkt unter der Seitenüberschrift. Gezählt am Handy: „Freigeben“ ohne Scrollen im Bild (vorher 367 px, nach 1.102.0 noch 267 px). Hochladen braucht einmal einen Tipp mehr (Formular öffnen), danach bleibt es offen.
+- Keine Migration. **Tests:** U444 neu; die übrigen Fälle starten mit offenem Formular (`openApp`, Option `upload` lässt den Standard stehen).
+
 ## 1.102.0 – 22.12.2026
 - **Bedienung, Abläufe gezählt** (Test-Browser mit erfundenen Daten, Handy 390 px, iPad 820 px, PC 1440 px; Taps bis zum Ziel, dazu ob gescrollt werden muss).
 - **Session-Notiz:** Das Formular springt ins Bild und das Textfeld ist sofort aktiv (Handy vorher: 230 px scrollen, dann antippen). Speichern und Abbrechen bleiben beim Schreiben im Bild.

@@ -91,6 +91,8 @@ async function openApp(role, hash = "start", o = {}) {
   if (!o.entries) await page.addInitScript(() => { new MutationObserver(() => document.querySelectorAll("details.entry:not([open]):not([data-auto])").forEach(d => { d.dataset.auto = "1"; d.open = true; })).observe(document, { childList: true, subtree: true }); });
   // Beschriftungen stehen im Stil in Versalien (text-transform). Damit innerText in den Tests den Klartext liefert, schaltet der Harness das ab; o.caps lässt die echte Darstellung stehen.
   if (!o.caps) await page.addInitScript(() => { const st = document.createElement("style"); st.textContent = "*,*::before,*::after{text-transform:none!important}"; const add = () => document.head && document.head.appendChild(st); if (document.head) add(); else document.addEventListener("DOMContentLoaded", add); });
+  // Das Upload-Formular der Dokumente ist seit 1.103.0 anfangs zu; die älteren Tests füllen es aus und starten deshalb mit offenem Formular (o.upload: Standard der Seite, U444)
+  if (!o.upload) await page.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem("kbn-fold") || "{}"); if (o["docs|Neues Dokument"] === undefined) { o["docs|Neues Dokument"] = 0; localStorage.setItem("kbn-fold", JSON.stringify(o)); } } catch (_) {} });
   await page.addInitScript(([r, lo, extra]) => { window.__KBN_ROLE = r; if (lo) window.__KBN_LOGGED_OUT = true; if (extra) eval(extra); }, [role, !!o.loggedOut, o.init || null]);
   await page.route("**/*", async route => {
     const u = new URL(route.request().url());
@@ -2874,6 +2876,16 @@ T("U443", "Board", "1.102.0: Notizformular im Bild und aktiv, Szenenformular mit
   assert.equal(await p.evaluate(() => window.__db.dice_requests.length), 1, "Anforderung steht in der Datenbank"); assert.equal(await p.evaluate(() => location.hash.startsWith("#play")), true, "bleibt im Spielabend"); await p.close();
   p = await openApp("st", "docs", { viewport: V }); const dr = await p.locator("[data-drafts]").evaluate(e => e.getBoundingClientRect().top), up = await p.locator(".docs").first().evaluate(e => e.getBoundingClientRect().top);
   assert.ok(dr < up || await p.locator("[data-drafts]").count() === 0, "Entwürfe vor den freigegebenen Dokumenten"); return p;
+});
+T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein Tipp öffnet es, Hochladen bleibt möglich, Freigeben ohne Scrollen am Handy", async () => {
+  const V = { width: 390, height: 844 };
+  let p = await openApp("st", "docs", { viewport: V, upload: true }); assert.equal(await p.locator("#up-file").isVisible(), false, "anfangs zu");
+  
+  await p.locator("[data-upload] .fold-btn").click(); await p.waitForTimeout(500); assert.equal(await p.locator("#up-file").isVisible(), true, "ein Tipp öffnet");
+  await p.setInputFiles("#up-file", { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("hallo") }); await p.fill("#up-title", "Neu"); await p.getByRole("button", { name: "Hochladen", exact: true }).click(); await p.waitForTimeout(800);
+  assert.ok(await p.locator("[data-doc]", { hasText: "Neu" }).count(), "Dokument steht in der Liste"); await p.close();
+  p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
+  assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 
