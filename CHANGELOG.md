@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.99.0 – 22.12.2026
+- **Browserfehler werden erfasst.** Nicht abgefangene Fehler im Browser (`window.onerror`, nicht behandelte Zusagen, Skripte und Stylesheets, die nicht laden, Ansichten, die nicht laden oder abstürzen) gehen als Meldung in die neue Tabelle `client_errors` der eigenen Datenbank. Kein fremder Dienst, keine Kosten.
+- **Anzeige für den Storyteller:** Gruppe, Kachel „Browserfehler“. Gleiche Fehler sind zusammengefasst (Zahl, Zeitpunkt, wer, Version, Ansicht, Browser, Stapel), „Erledigt“ löscht eine Gruppe, „Alle löschen“ alles. Beim Start zeigt die Seite dem Storyteller einen Hinweis, wenn in den letzten 24 Stunden Fehler gemeldet wurden.
+- **Schutz:** Nur angemeldete Konten dürfen melden, und nur unter eigener Kennung; lesen und löschen darf nur der Storyteller. Je Seitenaufruf höchstens 10 Meldungen, gleiche Fehler nur einmal; in der Datenbank höchstens 60 je Person und Stunde, 2000 Zeilen insgesamt, nichts über 30 Tage. Netzfehler, abgebrochene Anfragen, ResizeObserver-Rauschen und Erweiterungen werden nicht gemeldet. Fehler vor der Anmeldung warten im Speicher und gehen danach hinaus. Die Meldung enthält keine Eingaben, nur Text, Stapel, Version, Ansicht (Adresse nach `#`) und Browserkennung.
+- **Migration:** `20261222210000_client_errors_v1_99.sql` (nicht Teil der Sicherung). **Tests:** R872 bis R880 (Rechte), U438 und U439 (Browser), neue Datei `tests/errlog_test.mjs`.
+
 ## 1.98.1 – 22.12.2026
 - **Aufklapper bewegen sich in jedem Browser.** Die Bewegung der `details`-Aufklapper (Sessions, Szenen, Bogen-Abschnitte, Karte) läuft jetzt über `web/src/motion.ts` statt über CSS, das nur Chrome kennt: Safari am iPad und Firefox öffnen und schließen ebenfalls weich. Export-Menü und „Werkzeuge“ der Karte blenden ein und aus.
 - **Beim Schließen** blenden auch das „Mehr“-Menü am Handy und alle Dialoge aus (Ergebnis des Dialogs steht sofort fest, nur das Bild blendet noch 150 ms aus).

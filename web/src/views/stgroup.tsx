@@ -8,6 +8,7 @@ import type { Update } from "../types.ts";
 import { ConfirmButton, Field, Fold, useFields, useLoad } from "../ui.tsx";
 import { OwnerSelect, VisibilityToggle } from "./sheetparts.tsx";
 import { BackupPanel, RestorePanel } from "./stbackup.tsx";
+import { ErrorsPanel } from "./sterrors.tsx";
 
 // Konto-Aktionen über die Edge Function account-admin (seit 1.64.0): Der Service-Schlüssel bleibt auf dem Server.
 // Ist die Function nicht erreichbar, bleibt der alte Weg: Konto im Dashboard anlegen, Profil per UID eintragen.
@@ -150,5 +151,5 @@ export function StGroup() {
         <p class="muted expl">Wähle für jeden Charakter, zu welcher Person er gehört. „Ohne Spieler“ nimmt ihn aus allen Listen, nur du siehst ihn dann.</p>
         {[...S.chars, ...S.pending.filter(c => c.status === "submitted")].map(c => <AssignRow key={c.id} c={c} reload={load} />)}</div></Fold>
     {data.accounts ? <NewAccount reload={load} /> : <div class="notice">Die Kontoverwaltung (Edge Function account-admin) ist nicht erreichbar. Konten legst du solange im Supabase-Dashboard an.</div>}
-    <NewProfile reload={load} /><XpOverview /><BackupPanel /><RestorePanel /></>;
+    <NewProfile reload={load} /><XpOverview /><BackupPanel /><RestorePanel /><ErrorsPanel /></>;
 }

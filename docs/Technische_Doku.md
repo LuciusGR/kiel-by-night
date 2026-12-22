@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.98.1 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.99.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -255,6 +255,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `st_figures` | Figuren der ST-Karte (seit 1.86.0): `id` (frühere `notion_id`, Schlüssel von `map_positions`, `scene_npcs.notion_id`, `document_links.node_key`; nie ändern), `name`, `label`, `type`, `sect`, `clan`, `clan_sect`, `status`, `category`, `rank`, `faction`, `tags`, `notes`, `archived_at`. Kein DELETE-Recht: Löschen heißt `archived_at` setzen |
 | `st_relations` | Beziehungen der ST-Karte (seit 1.86.0): `from_ids`/`from_texts`, `to_ids`/`to_texts` (Figuren und Klartext), `direction`, `label`, `description`, `archived_at`, `archived_with` (mit dieser Figur archiviert, kommt mit ihr zurück). Trigger prüfen, dass die Figuren existieren, und archivieren Beziehungen mit der Figur |
 | `st_layouts` | Gespeicherte Anordnungen der ST-Karte (seit 1.95.0): `label` (Primärschlüssel, Beschriftung des Knopfes), `title`, `positions` (jsonb-Objekt Anzeigename → `[x, y]`). Eine Policy, nur ST; kein Löschen; nicht in Realtime; Teil der Sicherung. Die Daten stehen nicht im Repo, die Migration legt nur Struktur und Rechte an |
+| `client_errors` | Gemeldete Browserfehler (seit 1.99.0): `id`, `created_at`, `user_id` (Vorgabe `auth.uid()`), `app_version`, `route`, `kind` (`error`, `promise`, `resource`, `load`), `message`, `stack`, `source`, `user_agent`, alles mit Längengrenzen. Anlegen: angemeldete Konten nur unter eigener Kennung; lesen und löschen: nur ST; kein Ändern; nicht in Realtime, nicht in der Sicherung. Trigger `client_errors_limit`: höchstens 60 Meldungen je Person und Stunde, 2000 Zeilen, 30 Tage |
 | `st_sync_state`, `st_sync_log` | letzter Abgleich mit dem Brain (Zähler, Warnungen) und überschriebene Werte. Schreibt nur `st_sync_apply()` |
 | `st_map_changes` | **Stillgelegt seit 1.87.0**, bleibt als Rückweg stehen. Puffer für Änderungen an der ST-Karte (nur ST): `kind` (`npc_create`, `npc_update`, `npc_delete`, `rel_create`, `rel_update`, `rel_delete`), `target` (Notion-Seiten-ID, bei `*_create` leer, per Prüfung erzwungen), `target_label`, `payload` (Notion-Eigenschaften, nur der Unterschied), `before` (Stand davor), `status` (`pending`, `applied`), `note`, `created_by`, `applied_at`. Index `(status, created_at)` |
 
@@ -297,6 +298,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261206130000_character_creator_v1_24.sql` | Charakter-Creator: Spalten `status`, `visible`, `st_feedback`, `submitted_at`, `creation` an `characters`; Policies `characters_select`, `characters_insert`, `characters_delete` ersetzen `characters_select`, `characters_insert_st`, `characters_delete_st` (weiter 68 Policies); Trigger `characters_guard`; Funktion `return_character(uuid, text)` (nur ST, `security definer`); Index `characters_status_idx` |
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
 | `20261222190000_st_layouts_v1_95.sql` | Tabelle `st_layouts` (1 Policy, nur ST; `anon` ohne Rechte; nicht in Realtime), `restore_backup` um die Tabelle erweitert. Ohne Daten |
+| `20261222210000_client_errors_v1_99.sql` | Tabelle `client_errors` (3 Policies, Trigger `client_errors_limit`), siehe Abschnitt „Browserfehler erfassen“ |
 
 Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) oder `npx supabase db push`. Der SQL-Editor führt ein Skript als eine Transaktion aus. **Achtung bei neuen Tabellen:** Supabase vergibt auf neue Tabellen in `public` automatisch alle Rechte an `anon` und `authenticated` (Default Privileges). Jede Migration mit neuen Tabellen muss sie wieder entziehen und gezielt vergeben. `tests/mock_supabase.sql` bildet die Default Privileges nach, so fängt der Rechte-Test (R191, R192) einen vergessenen Entzug ab.
 
@@ -330,6 +332,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `brain_cache` | ST (nur lesen) | ST liest direkt; geschrieben nur von `brain-import` über `service_role` |
 | `st_figures`, `st_relations` | ST | ST (kein Löschen); der Abgleich über `st_sync_apply()` |
 | `st_layouts` | ST | ST (kein Löschen) |
+| `client_errors` | ST | Anlegen: jedes angemeldete Konto, nur mit eigener Kennung; Löschen: ST; kein Ändern |
 | `st_sync_state`, `st_sync_log` | ST | nur `st_sync_apply()` (`service_role`) |
 | `st_map_changes` | ST | ST |
 | Storage `documents` | eigener Ordner, ST alles, Mitglieder: Dateien zu freigegebenen Dokumenten | hochladen: eigener Ordner (ST jeder Ordner); löschen: eigener Ordner und ST |
@@ -477,6 +480,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 - **22.12.2026 (Version 1.96.0):** Abschluss des Umbaus (Abschnitte 2a und 2b): `board_fold.js`, `bridge.tsx`, `h()`, `confirmBtn()`, `head()`, `bindDraft()`, `watchTables()` und die Übergangsfunktionen `stTabs()`, `docLinksBox()`, `richText()` entfallen, ebenso `allowJs` in `tsconfig.json`. Die letzten Kacheln (Anmeldung, Suchergebnisse, Wiki-Formular, Abschnitte des Bogens) benutzen `Fold`. Tests: U434 neu, U158 ohne Ausnahme, `version_test.mjs` prüft auf `.js` in `web/src`. Keine Migration.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt, Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
+- **22.12.2026 (Version 1.99.0):** Browserfehler werden erfasst: Tabelle `client_errors`, `errlog.ts`, Anzeige in der Gruppe, Abschnitt „Browserfehler erfassen“.
 - **22.12.2026 (Version 1.95.0):** Anordnung der Storytellerkarte aus dem Code in die Datenbank: Tabelle `st_layouts` (nur ST), `stlayout.ts` entfällt (gelöscht mit 1.96.1), Abschnitte Anordnungen und Tabellen angepasst. Grund: Das Repo ist öffentlich, die Schlüssel der Anordnung waren Namen von ST-Figuren.
 - **22.12.2026 (Version 1.93.0):** Karten und Storyteller-Bereich als Komponenten. `map.js` aufgeteilt in `map.tsx` (Ansicht), `mapforms.tsx`, `map_graph.ts` (Cytoscape), `map_look.ts`, `map_image.ts`; `storyteller.js` in `storyteller.tsx`, `stprivate.tsx`, `stgroup.tsx`, `stbackup.tsx` und `backup_logic.ts`; `playermap.tsx`, `stmap.tsx`, `stsync.tsx`, `stlayout.ts`, `glyphs.ts`, `map_positions.ts`. Vor dem ersten Zeichnen wartet die Karte auf die Schrift (Abschnitt 4.4).
 - **22.12.2026 (Version 1.92.0):** Charakterliste, Bogen, Creator und Würfelprotokoll als Komponenten: `characters.js` aufgeteilt in `characters.tsx`, `sheet.tsx`, `sheetform.tsx`, `dicepanel.tsx`, `quickbar.tsx`, `sheetparts.tsx`; `creator.js` in `creator.tsx` und `creatorsteps.tsx`; `dicelog.tsx`. `useAutosave` und `useFields` in `ui.tsx`. Zugeklappte Abschnitte des Bogens liegen unter `kbn-sheet-fold` (vorher `kbn-fold`, denselben Schlüssel nutzen die Kacheln; Test U372).
@@ -600,3 +604,12 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Alles Bewegte steht unter `@media (prefers-reduced-motion:no-preference)` am Ende von `board.css`; Zustände ändern sich sofort, nur die Darstellung läuft weich.
 - `Fold` (`ui.tsx`): `prepare()` merkt Höhe und Innenabstand vor dem Umschalten (beim Zuklappen zusätzlich ein Abbild `.fold-ghost` der Inhalte), `useLayoutEffect` startet danach `el.animate()` von alt nach neu mit `overflow:hidden`. Schnelles Mehrfachklicken bricht die laufende Bewegung ab (`settle`). Ohne `Element.animate` oder bei reduzierter Bewegung entfällt alles.
 - `details` (seit 1.98.1): `motion.ts` fängt den Klick auf `summary` ab (`mountDetailsMotion`), öffnet sofort und lässt die Höhe per `animate()` laufen; Schließen entfernt `open` erst nach der Bewegung. Export-Menü und `.map-more` blenden nur aus. Dialoge (`dialogs.tsx`) und Mehr-Blatt (`shell.tsx`) blenden beim Schließen 150 ms aus.
+
+## Browserfehler erfassen (1.99.0)
+- `web/src/errlog.ts` hängt beim Start (`app.tsx`, `installErrorLog()`) Handler an `window` (`error` im Capture, `unhandledrejection`). Gemeldet werden Fehler, nicht abgefangene Zusagen, Skripte und Stylesheets, die nicht laden, sowie Fehler beim Laden einer Ansicht (`useLoad`) und Abstürze beim Zeichnen (Fehlergrenze in `Page`, beides in `ui.tsx`). Abgefangene Fehler (`try/catch`, `guard()`) werden nicht gemeldet.
+- Reine Logik in `errlog_logic.ts` (Rauschfilter, Fingerabdruck, Begrenzung je Seitenaufruf: gleiche Fehler einmal, höchstens 10; Gruppierung und Browsername für die Anzeige). Gefiltert werden Netzfehler, abgebrochene Anfragen, ResizeObserver, Erweiterungen und leere Meldungen.
+- Meldungen vor der Anmeldung liegen in einer Warteschlange und gehen nach `enterInner` hinaus (`flushErrors()`). Schlägt das Einfügen fehl (Tabelle fehlt, kein Recht), wird die Warteschlange verworfen; die Erfassung wirft nie selbst.
+- Der Storyteller sieht sie in der Gruppe (`views/sterrors.tsx`, Kachel „Browserfehler“) und beim Start als Hinweis, wenn es in den letzten 24 Stunden welche gab (`noticeErrors()`).
+- Datenschutz: Die Meldung trägt Text, Stapel, Version, Adresse nach `#` und Browserkennung, keine Eingaben oder Antworten der Datenbank. Kostenlos: eigene Tabelle, Obergrenze 2000 Zeilen.
+- Tests: `tests/errlog_test.mjs`, R872 bis R880, U438, U439.
+

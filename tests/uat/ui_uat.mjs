@@ -2793,6 +2793,24 @@ T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewe
   await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
   await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
 });
+T("U438", "Board", "1.99.0: nicht abgefangene Fehler gehen als Meldung in die Datenbank (einmal je Fehler, Netzrauschen nicht)", async () => {
+  const p = await openApp("player", "start"); const rows = () => db(p, "client_errors");
+  await p.evaluate(() => { setTimeout(() => { throw new Error("UAT Testfehler 41"); }); setTimeout(() => { throw new Error("UAT Testfehler 42"); }); Promise.reject(new Error("UAT Zusage kaputt")); Promise.reject(new TypeError("Failed to fetch")); });
+  await p.waitForTimeout(600); p.errors.length = 0;
+  const r = await rows(); assert.deepEqual(r.map(x => x.kind + ":" + x.message).sort(), ["error:UAT Testfehler 41", "promise:UAT Zusage kaputt"], "Zahlen im Text gelten als gleicher Fehler, Netzfehler werden nicht gemeldet");
+  assert.ok(r[0].app_version && r[0].route.startsWith("#"), "Version und Ansicht stehen dabei: " + JSON.stringify(r[0])); await p.close();
+});
+T("U439", "Board", "1.99.0: Storyteller sieht gemeldete Fehler gruppiert in der Gruppe und löscht sie", async () => {
+  const p = await openApp("st", "st"); const t = () => new Date().toISOString();
+  await p.evaluate(t => { const base = { user_id: "x", app_version: "1.99.0", route: "#/wiki", source: "", stack: "Error: kaputt\n    at f (https://kbn.test/a.js:1:2)", user_agent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari/604.1" };
+    window.__db.client_errors = [1, 2, 3].map(i => ({ ...base, id: i, created_at: t, kind: "error", message: i < 3 ? "UAT Fehler A" : "UAT Fehler B" })); }, t());
+  await stTab(p, "Gruppe").click(); await p.waitForTimeout(600);
+  const panel = p.locator('[data-admin="errors"]'); await panel.waitFor();
+  assert.equal(await panel.locator("[data-error-group]").count(), 2, "zwei Gruppen");
+  await panel.locator("[data-error-group]").first().locator("summary").click(); await p.waitForTimeout(400);
+  assert.match(await panel.innerText(), /UAT Fehler A[\s\S]*2×/); assert.match(await panel.innerText(), /Safari 17 · iOS/); await panel.locator('[data-act="error-done"]').first().click(); await p.waitForTimeout(500);
+  assert.equal((await db(p, "client_errors")).length, 1, "eine Gruppe gelöscht"); assert.equal(await panel.locator("[data-error-group]").count(), 1); await p.close();
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

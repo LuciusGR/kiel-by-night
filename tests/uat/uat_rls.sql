@@ -385,7 +385,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe, shown_to_me)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=10');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=98');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=101');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -709,6 +709,17 @@ begin
   -- v1.97: keine Rechte TRUNCATE/REFERENCES/TRIGGER für anon und authenticated; Triggerfunktion nicht aufrufbar
   perform pg_temp.q('R870', 'Härtung: anon/authenticated ohne TRUNCATE, REFERENCES, TRIGGER auf public-Tabellen', null, 'postgres', $x$select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace cross join (values ('anon'), ('authenticated')) r(rolle) where n.nspname = 'public' and c.relkind in ('r', 'p') and (has_table_privilege(r.rolle, c.oid, 'truncate') or has_table_privilege(r.rolle, c.oid, 'references') or has_table_privilege(r.rolle, c.oid, 'trigger'))$x$, 'n=0');
   perform pg_temp.q('R871', 'Härtung: Triggerfunktion wiki_pages_guard_visibility nicht für anon/authenticated aufrufbar', null, 'postgres', $x$select count(*) from (values ('anon'), ('authenticated')) r(rolle) where has_function_privilege(r.rolle, 'public.wiki_pages_guard_visibility()'::regprocedure, 'execute')$x$, 'n=0');
+
+  -- v1.99: Browserfehler. Spieler melden eigene Fehler, nur der ST liest und löscht. Alle Texte sind erfunden.
+  perform pg_temp.q('R872', 'Spieler: meldet einen eigenen Browserfehler', p1, 'authenticated', $x$insert into public.client_errors(kind, message, route) values ('error', 'UAT Fehler Eins', '#/sessions')$x$, 'rows=1');
+  perform pg_temp.q('R873', 'Spieler: kann nicht im Namen anderer melden', p1, 'authenticated', format($x$insert into public.client_errors(user_id, kind, message) values (%L, 'error', 'UAT fremd')$x$, p2), 'err');
+  perform pg_temp.q('R874', 'Spieler: liest keine Browserfehler, auch nicht die eigenen', p1, 'authenticated', $x$select count(*) from public.client_errors$x$, 'n=0');
+  perform pg_temp.q('R875', 'ST: liest die Browserfehler', st, 'authenticated', $x$select count(*) from public.client_errors where message = 'UAT Fehler Eins'$x$, 'n=1');
+  perform pg_temp.q('R876', 'anon: meldet und liest nichts', null, 'anon', $x$insert into public.client_errors(kind, message) values ('error', 'UAT anon')$x$, 'err');
+  perform pg_temp.q('R877', 'Ungültige Art wird abgelehnt', p1, 'authenticated', $x$insert into public.client_errors(kind, message) values ('foo', 'UAT x')$x$, 'err:23514');
+  perform pg_temp.q('R878', 'Höchstens 60 Meldungen je Person und Stunde', p2, 'authenticated', $x$insert into public.client_errors(kind, message) select 'error', 'UAT Flut ' || g from generate_series(1, 70) g$x$, 'rows=60');
+  perform pg_temp.q('R879', 'Spieler: löscht keine Meldung', p1, 'authenticated', $x$delete from public.client_errors$x$, 'rows=0|err');
+  perform pg_temp.q('R880', 'ST: löscht Meldungen', st, 'authenticated', $x$delete from public.client_errors where message like 'UAT Flut%'$x$, 'rows=60');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
