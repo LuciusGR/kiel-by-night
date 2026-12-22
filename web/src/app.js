@@ -250,7 +250,7 @@ async function enterInner(user) {
   mountFooter();
   registerSW();
   if (SUPABASE_URL.includes("DEIN-PROJECT-REF")) {
-    document.getElementById("main").replaceChildren(h("div", { class: "notice bad" }, "web/js/config.js ist noch nicht ausgefüllt (Supabase-URL und anon key)."));
+    document.getElementById("main").replaceChildren(h("div", { class: "notice bad" }, "web/src/config.ts ist noch nicht ausgefüllt (Supabase-URL und anon key)."));
     return;
   }
   renderWho();

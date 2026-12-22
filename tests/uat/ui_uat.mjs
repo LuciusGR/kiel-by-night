@@ -243,8 +243,8 @@ T("U15", "Konto", "Abmelden ruft signOut auf und lädt neu", async () => {
   const p = await openApp("player"); await acct(p); await Promise.all([p.waitForNavigation({ waitUntil: "load" }).catch(() => {}), p.getByRole("button", { name: "Abmelden" }).click()]);
   assert.ok(p.logs.includes("signOut")); return p;
 });
-T("U16", "Konfiguration", "Platzhalter in config.js: verständliche Fehlermeldung statt leerer Seite", async () => {
-  const p = await openApp("st", "start", { url: "https://DEIN-PROJECT-REF.supabase.co" }); assert.match(await p.locator("main").innerText(), /config\.js ist noch nicht ausgefüllt/); return p;
+T("U16", "Konfiguration", "Platzhalter in config.ts: verständliche Fehlermeldung statt leerer Seite", async () => {
+  const p = await openApp("st", "start", { url: "https://DEIN-PROJECT-REF.supabase.co" }); assert.match(await p.locator("main").innerText(), /config\.ts ist noch nicht ausgefüllt/); return p;
 });
 
 // =====================================================================

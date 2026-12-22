@@ -12,7 +12,7 @@ Umfangreiche Abnahmetests für die Website. Sie laufen lokal und ändern nichts 
 
 ## Voraussetzungen
 - Node.js 24 (TypeScript-Dateien laufen direkt) und Chrome. Pfad zu Chrome per `CHROME` setzen, zum Beispiel `CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"`. Ohne `CHROME` nutzt Playwright seinen eigenen Browser (`npx playwright install chromium`).
-- Einmal im Ordner `tests/uat`: `npm install`
+- Einmal in `tests/uat` und in `web`: `npm ci`. Die Browser-Fälle bauen die Website selbst (unter einer Sekunde) und prüfen den fertigen Build aus `web/dist`; ausgetauscht werden nur `config` und `supabase` (`tests/site.mjs`).
 
 ## Hinweise
 - **GitHub-Merge-Tor (seit 1.83.0):** `.github/workflows/tests.yml` startet `npm test` bei jedem Pull Request gegen `main` und vor jeder Veröffentlichung. Lokal läuft derselbe Befehl; ein roter Lauf in GitHub sperrt den Merge.
