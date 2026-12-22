@@ -8,6 +8,8 @@ Umfangreiche Abnahmetests für die Website. Sie laufen lokal und ändern nichts 
 | Edge Function | `npm run function` | `brain-proxy`, `brain-import`, `spielerkarte-export` und `-restore` mit gespieltem Supabase | 40 von 40 |
 | Browser | `npm run ui` | alle Bereiche, beide Rollen, Handy, Barrierefreiheit, Kontrast, Sicherheit, Modi (Chrome, Attrappe von Supabase ohne RLS aus `tests/browser/fake-supabase.js`) | 211 von 211 |
 
+| Echte Datenbank | `npm run integration` | Anmeldung, Rechte, Storage, Function und Browser-Login gegen eine lokale Supabase (nur im Job „Echte Datenbank“ oder mit lokalem Docker; nicht Teil von `npm test`) | 9 von 9 |
+
 ## Voraussetzungen
 - Node.js 24 (TypeScript-Dateien laufen direkt) und Chrome. Pfad zu Chrome per `CHROME` setzen, zum Beispiel `CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"`. Ohne `CHROME` nutzt Playwright seinen eigenen Browser (`npx playwright install chromium`).
 - Einmal im Ordner `tests/uat`: `npm install`
