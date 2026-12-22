@@ -432,6 +432,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **22.12.2026 (Version 1.83.0):** Merge-Tor in GitHub: `tests.yml`, `pages.yml` mit `needs: tests`, Ruleset für `main` (Abschnitt 10).
 - **21.12.2026 (Version 1.77.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U391.
 - **21.12.2026 (Version 1.74.0):** Wiki: in `views/wiki.js` Kacheln (`.wiki-tile`, `data-fold-default="narrow"`) nur mit Board; `board_fold.js` klappt sie bei Breite ≤ 1000 px standardmäßig zu, solange kein Zustand in `kbn-fold` liegt (ausgeklappt wird als 0 gespeichert). Test U389.
 - **21.12.2026 (Version 1.73.0):** Karte: `sheetGrip()`/`setSheetMin()` in `map.js` (Pointer-Ereignisse am Griff, Schwelle 24 px, Klick schaltet um), Klasse `sheet-min` und `.sheet-grip` in `theme.css` (nur bis 900 px).
@@ -537,4 +538,3 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Ausnahmen: `.impeccable/config.json` (`npx impeccable ignores add-value|add-rule ... --reason "..."`). Aktuell ausgenommen: Schrift Montserrat, Regel `cream-palette`.
 - Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
 - Skill-Befehle (1.82.7): `.claude/` im Repo enthält den Impeccable-Skill (`/impeccable audit`, `critique`, `polish`, `document` usw.) und fünf Hilfs-Agenten, installiert mit `npx impeccable install --providers=claude --scope=project` (Skill-Version 4.13.16). Erneuern mit demselben Befehl; dabei `.claude/settings.local.json` (Design-Hook) wieder löschen. Der Design-Hook ist bewusst nicht installiert. Die Befehle brauchen `impeccable.style` (in der Cloud-Umgebung freigegeben).
-- **22.12.2026 (Version 1.83.0):** Merge-Tor in GitHub: `tests.yml`, `pages.yml` mit `needs: tests`, Ruleset für `main` (Abschnitt 10).
