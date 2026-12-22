@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.98.1 – 22.12.2026
+- **Aufklapper bewegen sich in jedem Browser.** Die Bewegung der `details`-Aufklapper (Sessions, Szenen, Bogen-Abschnitte, Karte) läuft jetzt über `web/src/motion.ts` statt über CSS, das nur Chrome kennt: Safari am iPad und Firefox öffnen und schließen ebenfalls weich. Export-Menü und „Werkzeuge“ der Karte blenden ein und aus.
+- **Beim Schließen** blenden auch das „Mehr“-Menü am Handy und alle Dialoge aus (Ergebnis des Dialogs steht sofort fest, nur das Bild blendet noch 150 ms aus).
+- Mit „Bewegung reduzieren“ entfällt alles. Safari und Firefox ließen sich in der Testumgebung nicht installieren (Download gesperrt); geprüft ist nur Chromium. Der Baustein nutzt nur Web Animations und `details.open`, keine browserspezifischen Eigenschaften.
+- Keine Migration. **Tests:** U437 neu.
+
 ## 1.98.0 – 22.12.2026
 - **Bewegung in der Oberfläche.** Einklappbare Kacheln und Panels (`Fold`) fahren beim Öffnen und Schließen weich auf und zu (Höhe samt Innenabstand, Inhalt blendet ein; beim Zuklappen steht kurz ein Abbild der Inhalte im Kasten). Aufklapper (`details`) bewegen den Inhalt, wo der Browser `::details-content` und `interpolate-size` kann; sonst bleibt nur der Pfeil animiert. Pfeile drehen sich.
 - **Knöpfe:** Farben, Rahmen und Schatten laufen weich; Drücken senkt Knöpfe, Chips, Umschalter und Pillen leicht ein. Mehr-Menü am Handy, Export-Menü und Dialoge (samt Hintergrund) blenden ein.

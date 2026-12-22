@@ -7,6 +7,7 @@ import { errMsg, store } from "./lib.ts";
 import { Login } from "./login.tsx";
 import { registerSW } from "./push.ts";
 import { mountShell, paintShell } from "./shell.tsx";
+import { mountDetailsMotion } from "./motion.ts";
 import { mountSwipe } from "./swipe.ts";
 import "./views/overview.tsx";
 import "./views/characters.tsx";
@@ -67,6 +68,6 @@ async function enterInner(user: User) {
   // Zurück- und Vor-Taste des Browsers sowie von Hand geänderte Adressen
   const sync = () => { if (started && location.hash !== S.route) openHash(); };
   window.addEventListener("popstate", sync); window.addEventListener("hashchange", sync);
-  mountSwipe(document.getElementById("nav")!);
+  mountSwipe(document.getElementById("nav")!); mountDetailsMotion();
   console.info("Kiel by Night v" + APP_VERSION);
 })();

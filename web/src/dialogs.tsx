@@ -2,6 +2,7 @@
 import { render } from "preact";
 import type { ComponentChildren, JSX } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { motionOk } from "./motion.ts";
 
 function hostElement(): HTMLElement {
   const host = document.createElement("div"); host.style.display = "contents";
@@ -38,7 +39,12 @@ function Modal({ onCancel, children, ...rest }: DialogProps & { onCancel: () => 
 export function openDialog<T>(cancelled: T, content: (done: (value: T) => void) => ComponentChildren, props: DialogProps = {}): Promise<T> {
   return new Promise(resolve => {
     const host = hostElement();
-    const done = (value: T) => { host.querySelector("dialog")?.close(); render(null, host); host.remove(); resolve(value); };
+    const finish = () => { host.querySelector("dialog")?.close(); render(null, host); host.remove(); };
+    const done = (value: T) => {   // Ergebnis sofort, der Dialog blendet noch kurz aus
+      const dlg = host.querySelector("dialog");
+      if (dlg && motionOk()) { dlg.style.pointerEvents = "none"; dlg.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px) scale(.98)" }], { duration: 150, easing: "ease-in", fill: "forwards" }).onfinish = finish; } else finish();
+      resolve(value);
+    };
     render(<Modal {...props} onCancel={() => done(cancelled)}>{content(done)}</Modal>, host);
   });
 }
