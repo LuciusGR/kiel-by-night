@@ -2752,6 +2752,21 @@ T("U434", "Board", "1.96.0: Jede Kachel und jedes Panel mit eigener Überschrift
     if (last) await last.close(); last = p; }
   return last;
 });
+T("U435", "Board", "1.96.2: Lange erfundene Texte (mit und ohne Leerzeichen) verbreitern am Handy keinen Bereich", async () => {
+  const LONG = "Erfundener sehr langer Satz zur Prüfung des Umbruchs in schmalen Kacheln und Listen, er geht weiter und weiter. ".repeat(3), TOKEN = "Langeswortohneleerzeichen".repeat(8) + "/pfad/" + "abcdefghij".repeat(10);
+  let last;
+  for (const [role, views] of [["st", ["start", "chars", "sessions", "sessions/1", "wiki", "docs", "scenes", "play", "chronicles"]], ["player", ["start", "chars", "sessions", "wiki", "docs", "chronicles"]]]) for (const [txt, w] of [[LONG, 360], [TOKEN, 360], [TOKEN, 390]]) {
+    const p = await openApp(role, "start", { viewport: { width: w, height: 800 }, touch: true });
+    await p.evaluate(([tx]) => { const d = window.__db, K = ["name", "title", "body", "description", "summary", "label", "file_name"];
+      for (const t of Object.keys(d)) for (const r of d[t]) for (const k of K) if (typeof r[k] === "string" && r[k].length > 1) r[k] += " " + tx;
+      for (const i of [1, 2]) d.scenes.push({ id: "sc" + i, session_number: i === 1 ? 1 : null, position: i, title: "Szene " + i + " " + tx, place: tx, mood: tx, goal: tx, antagonist: tx, outcomes: [tx], threads: [tx], body: tx, details: tx, status: "open" }); }, [txt]);
+    for (const v of views) { await p.evaluate(x => { location.hash = x; }, v); await p.waitForTimeout(450);
+      const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(o <= 0, `${role} ${v} (${w}px, ${txt === TOKEN ? "ein langes Wort" : "langer Satz"}): Seite ${o}px zu breit`); }
+    if (last) await last.close(); last = p;
+  }
+  return last;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

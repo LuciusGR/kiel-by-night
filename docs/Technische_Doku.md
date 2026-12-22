@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.96.1 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.96.2 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -594,3 +594,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Ausnahmen: `.impeccable/config.json` (`npx impeccable ignores add-value|add-rule ... --reason "..."`). Aktuell ausgenommen: Schrift Montserrat, Regel `cream-palette`.
 - Workflow `.github/workflows/impeccable.yml` läuft bei Pull Requests auf `web/**`, schreibt den Bericht in die Zusammenfassung und bricht nie ab.
 - Skill-Befehle (1.82.7): `.claude/` im Repo enthält den Impeccable-Skill (`/impeccable audit`, `critique`, `polish`, `document` usw.) und fünf Hilfs-Agenten, installiert mit `npx impeccable install --providers=claude --scope=project` (Skill-Version 4.13.16). Erneuern mit demselben Befehl; dabei `.claude/settings.local.json` (Design-Hook) wieder löschen. Der Design-Hook ist bewusst nicht installiert. Die Befehle brauchen `impeccable.style` (in der Cloud-Umgebung freigegeben).
+- **22.12.2026 (Version 1.96.2):** Prüfung der ganzen Oberfläche mit langen erfundenen Texten (Handy, iPad, Desktop, hell/dunkel, ST und Spieler) und mit Impeccable. Lange Titel, Schilder und Wörter ohne Leerzeichen verbreitern keine Seite mehr (Regeln am Ende von `board.css`), Umschalter brechen am Handy um, die Handy-Navigation kürzt keine Beschriftung mehr. Test U435.
