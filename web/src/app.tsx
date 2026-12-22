@@ -4,6 +4,7 @@ import { APP_VERSION, SUPABASE_URL } from "./config.ts";
 import { S, go, loadChars, loadProfiles, parseHash, sb, setNavRenderer, showMain } from "./core.ts";
 import type { User } from "./core.ts";
 import { errMsg, store } from "./lib.ts";
+import { installErrorLog, flushErrors, noticeErrors } from "./errlog.ts";
 import { Login } from "./login.tsx";
 import { registerSW } from "./push.ts";
 import { mountShell, paintShell } from "./shell.tsx";
@@ -46,6 +47,7 @@ async function enterInner(user: User) {
   catch (e) { showLogin("Daten konnten nicht geladen werden: " + errMsg(e)); return; }
   if (!S.profiles.has(user.id)) { showLogin("Für dieses Konto gibt es kein Profil. Der Storyteller muss es anlegen."); return; }
   started = true;
+  void flushErrors(); if (S.isST) void noticeErrors();
   // Besuch: Liegt die letzte Aktivität mehr als 30 Minuten zurück, beginnt ein neuer Besuch und ihr Zeitpunkt wird zur Marke
   // für "Neu seit deinem letzten Besuch" (je Konto, nur in diesem Browser).
   const seenKey = "kbn-seen:" + user.id, prevKey = "kbn-seen-prev:" + user.id, seen = store(seenKey);
@@ -56,6 +58,7 @@ async function enterInner(user: User) {
 }
 
 (async function boot() {
+  installErrorLog();
   registerSW();
   if (SUPABASE_URL.includes("DEIN-PROJECT-REF")) { showMain(<div class="notice bad">web/src/config.ts ist noch nicht ausgefüllt (Supabase-URL und anon key).</div>); return; }
   paintShell(); mountShell();
