@@ -5,6 +5,7 @@ import { go, sb } from "../core.ts";
 import { openDialog } from "../dialogs.tsx";
 import { errMsg, toast } from "../lib.ts";
 import { normSect, normType } from "../map_look.ts";
+import type { Positions } from "../map_graph.ts";
 import { loadPositions, savePositions } from "../map_positions.ts";
 import { NODE_FIELDS, WESEN, buildGraph, figureSet, relationSet } from "../stmap_logic.ts";
 import type { Figure, StGraph } from "../stmap_logic.ts";
@@ -13,7 +14,6 @@ import { DocLinks } from "./doclinks.tsx";
 import { MapView } from "./map.tsx";
 import type { MapSource } from "./map.tsx";
 import { resetNpcCache, sceneMentions } from "./scenes.tsx";
-import { ST_CLUSTER_LAYOUT } from "./stlayout.ts";
 import { NO_SYNC_DATA, SyncPanel, useSync } from "./stsync.tsx";
 import type { SyncData, SyncTable } from "./stsync.tsx";
 
@@ -25,7 +25,7 @@ async function patchFigure(id: string, set: Update<"st_figures">) { if (!Object.
 async function patchRelation(id: string, set: Update<"st_relations">) { if (!Object.keys(set).length) return false; found(ok(await sb.from("st_relations").update(set).eq("id", id).select("id"))); }
 
 export function StMap({ focus }: { focus: string | null }) {
-  const [data, setData] = useState<SyncData | null>(null), act = useRef({ view: { nodes: new Map(), edges: new Map() } as StGraph, reload: () => {} }).current;   // act: gezeichneter Stand und Neuladen der Karte
+  const [data, setData] = useState<SyncData | null>(null), act = useRef({ view: { nodes: new Map(), edges: new Map() } as StGraph, reload: () => {}, presets: [] as NonNullable<MapSource["presetLayouts"]> }).current;   // act: gezeichneter Stand und Neuladen der Karte
   const sync = useSync(data, async () => act.reload());
   const src = useMemo((): MapSource => {
     // Schreiben: Fehler als Hinweis zeigen und weiterreichen (das Formular bleibt offen), danach den Abgleich vormerken
@@ -38,12 +38,13 @@ export function StMap({ focus }: { focus: string | null }) {
       freeLayout: true, exportName: "storytellerkarte", focus, types: WESEN, nodeFields: NODE_FIELDS, descLabel: "Notizen", deleteLabel: "Archivieren",
       canEditNode: n => !!n.raw, canDeleteNode: n => !!n.raw,
       noDeleteText: "Dieser Eintrag (Ort, Organisation) ist keine Figur. Er verschwindet, wenn keine Verbindung ihn mehr nennt.",
-      presetLayouts: [{ label: "Cluster-Anordnung", title: "Stellt die gespeicherte Gruppen-Anordnung wieder her (Figuren nach Beziehungen gruppiert)", positions: ST_CLUSTER_LAYOUT }],
+      presetLayouts: act.presets,   // aus der Tabelle st_layouts (nur für den ST lesbar), load() füllt sie
       async load() {
         let next: SyncData;
         try {
-          const [f, r, s, l] = await Promise.all([sb.from("st_figures").select("*").order("name"), sb.from("st_relations").select("*").order("id"), sb.from("st_sync_state").select("*").eq("id", 1).maybeSingle(), sb.from("st_sync_log").select("*").order("at", { ascending: false }).limit(30)]);
+          const [f, r, s, l, a] = await Promise.all([sb.from("st_figures").select("*").order("name"), sb.from("st_relations").select("*").order("id"), sb.from("st_sync_state").select("*").eq("id", 1).maybeSingle(), sb.from("st_sync_log").select("*").order("at", { ascending: false }).limit(30), sb.from("st_layouts").select("label,title,positions").order("label")]);
           if (s.error) throw s.error;
+          act.presets.splice(0, act.presets.length, ...(a.data || []).map(x => ({ label: x.label, title: x.title, positions: x.positions as unknown as Positions })));
           next = { figures: ok(f), relations: ok(r), state: s.data, log: ok(l) };
         } catch (e) { throw new Error("Figuren und Beziehungen konnten nicht geladen werden: " + errMsg(e)); }
         const positions = await loadPositions("st");

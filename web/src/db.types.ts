@@ -800,6 +800,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      st_layouts: {
+        Row: {
+          created_at: string;
+          label: string;
+          positions: Json;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          label: string;
+          positions?: Json;
+          title?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          label?: string;
+          positions?: Json;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       st_map_changes: {
         Row: {
           applied_at: string | null;

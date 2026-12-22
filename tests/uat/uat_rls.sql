@@ -385,7 +385,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe, shown_to_me)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=10');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=97');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=98');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -670,6 +670,18 @@ begin
   perform pg_temp.q('R838', 'Abgleich: falsches Format wird abgelehnt', null, 'service_role', $x$select (public.st_sync_apply('{"figures":[]}')->>'written')::int$x$, 'err:22023');
   perform pg_temp.q('R839', 'service_role liest Beziehungen nur über die Funktion', null, 'service_role', $x$select count(*) from public.st_relations$x$, 'err:42501');
   perform pg_temp.q('R840', 'Sicherung enthält die ST-Karte', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"st_figures":[{"id":"uat-b1","name":"UAT Sicherung"}]}}'::jsonb, false)->'tables'->'st_figures'->>'new')::int$x$, 'n=1');
+
+  -- v1.95: gespeicherte Anordnungen der ST-Karte nur für den ST. Alle Namen sind erfunden.
+  perform pg_temp.q('R850', 'ST: legt eine Anordnung an', st, 'authenticated', $x$insert into public.st_layouts(label, title, positions) values ('UAT Anordnung', 'Test', '{"UAT Figur Eins":[1,2]}')$x$, 'rows=1');
+  perform pg_temp.q('R851', 'ST: liest sie', st, 'authenticated', $x$select count(*) from public.st_layouts$x$, 'n=1');
+  perform pg_temp.q('R852', 'ST: überschreibt sie', st, 'authenticated', $x$update public.st_layouts set positions = '{"UAT Figur Eins":[3,4]}' where label = 'UAT Anordnung'$x$, 'rows=1');
+  perform pg_temp.q('R853', 'ST: kann keine löschen', st, 'authenticated', $x$delete from public.st_layouts$x$, 'err');
+  perform pg_temp.q('R854', 'Positionen müssen ein Objekt sein', st, 'authenticated', $x$insert into public.st_layouts(label, positions) values ('UAT Liste', '[1]')$x$, 'err:23514');
+  perform pg_temp.q('R855', 'Spieler: liest keine Anordnung', p1, 'authenticated', $x$select count(*) from public.st_layouts$x$, 'n=0');
+  perform pg_temp.q('R856', 'Spieler: legt keine an', p1, 'authenticated', $x$insert into public.st_layouts(label) values ('UAT Spieler')$x$, 'err');
+  perform pg_temp.q('R857', 'Spieler: ändert keine', p1, 'authenticated', $x$update public.st_layouts set title = 'x'$x$, 'rows=0|err');
+  perform pg_temp.q('R858', 'anon: liest keine Anordnung', null, 'anon', $x$select count(*) from public.st_layouts$x$, 'err');
+  perform pg_temp.q('R859', 'Sicherung enthält die Anordnungen', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"st_layouts":[{"label":"UAT Sicherung","positions":{}}]}}'::jsonb, false)->'tables'->'st_layouts'->>'new')::int$x$, 'n=1');
 
   -- v1.80: Würfeln nur für eigene Charaktere, verborgenes Testkonto
   perform pg_temp.q('R700', 'Spieler: Wurf ohne Charakter', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice) values ('UAT frei', 1, '{6}')$x$, 'err');
