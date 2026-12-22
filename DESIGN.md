@@ -1,6 +1,6 @@
 # DESIGN.md · Kiel by Night Website
 
-Stand: 22.12.2026 · Version 1.0.0 · gilt für Website 1.82.x. Quelle der Werte: `web/css/theme-v5.css` (Stil „Rulebook“) und `web/css/board.css` (Board-Ansicht, Standard seit 1.82.0). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
+Stand: 22.12.2026 · Version 1.1.0 · gilt für Website 1.85.x (seit 1.85.0 gibt es nur noch diesen einen Stil, die Altansichten „Klassisch“ und „Legacy“ sind entfernt). Quelle der Werte: `web/css/theme.css` (Farben, Schrift, Bausteine) und `web/css/board.css` (Raster, Seitenleiste). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
 
 ## Charakter
 Die Website soll sich wie ein V5-Regelbuch anfühlen: dunkles Papier, Karmesinrot, Messing, Didone-Titel, gesperrte Versalien als Beschriftung, dünne Linien statt schwerer Kästen. Der Stil ist Absicht, kein Zufall. Ein Design-Prüfer soll ihn nicht „glätten“.
@@ -18,7 +18,7 @@ Die Website soll sich wie ein V5-Regelbuch anfühlen: dunkles Papier, Karmesinro
 | Messing | #d2ab5e | #8a6a22 | `--brass` |
 | OK / Warnung / Fehler | #6fbf8a / #d9a441 / #ec7080 | #2f6b45 / #9a6a12 / #a8202f | `--ok` `--warn` `--bad` |
 
-Weitere Kennfarben (Moos, Pflaume, Petrol, Rost, Schiefer, Oliv, Grau) kennzeichnen Gruppen und Kartentypen; siehe `theme-v5.css`.
+Weitere Kennfarben (Moos, Pflaume, Petrol, Rost, Schiefer, Oliv, Grau) kennzeichnen Gruppen und Kartentypen; siehe `theme.css`.
 
 ## Schrift
 - Titel: Bodoni Moda (`--f-display`), Gewicht 500, Überschrift 2 = 2.5 rem, Überschrift 3 = 1.55 rem, Marke kursiv.
@@ -27,7 +27,7 @@ Weitere Kennfarben (Moos, Pflaume, Petrol, Rost, Schiefer, Oliv, Grau) kennzeich
 - Alle Schriften liegen lokal in `web/fonts/` (OFL).
 
 ## Form
-- Basisradius `--r: 2px` (Legacy und Tabellen), in der Board-Ansicht: Kacheln 18 px, Panels 14 px, Knöpfe Pillen (999 px), Seitenleiste 112 px breit (`--b-side`) mit runden Enden.
+- Basisradius `--r: 2px` (Tabellen, Felder), in der Board-Ansicht: Kacheln 18 px, Panels 14 px, Knöpfe Pillen (999 px), Seitenleiste 112 px breit (`--b-side`) mit runden Enden.
 - Linien 1 px (`--line`), Kopfband 2 px Karmesin. Keine Schlagschatten als Hauptmittel; Hover hebt Kacheln leicht (`translateY`), mit `prefers-reduced-motion` aus.
 - Ornament: Dreieck-Linienmotiv (`--orn`) im Kopf.
 

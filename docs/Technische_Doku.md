@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.83.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.85.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -34,8 +34,8 @@ flowchart LR
 ```
 web/                         Frontend ohne Build-Schritt
   index.html                 Rahmen, lädt cytoscape und js/app.js
-  css/theme.css              Design (hell/dunkel per Variablen)
-  css/theme-v5.css           Stil „Rulebook“ (Look der V5-Regelbücher), nur aktiv bei <html data-style="rulebook">
+  css/theme.css              Design: Farben und Schriften (hell/dunkel per Variablen), Grundelemente, Bausteine
+  css/board.css              Layout: Seitenleiste, Kachelraster, Einklappen, Handy-Anpassungen (lädt nach theme.css)
   js/config.js               Supabase-URL und öffentlicher Key (kein Geheimnis)
   js/app.js                  Start, Anmeldung, Navigation, Theme, Passwort-Dialog
   js/core.js                 Supabase-Client, Zustand S, Router (go/render), Profile/Charaktere laden
@@ -354,12 +354,12 @@ Der Tab „Anleitung“ (`#manual`, für Spieler und ST) enthält keinen eigenen
 
 ### 4.13 Stil „Rulebook“
 
-Voreingestelltes Erscheinungsbild, neben dem der bisherige Look („Klassisch“, nur `theme.css`) wählbar bleibt. `theme-v5.css` wird nach `theme.css` geladen und wirkt nur, wenn `<html data-style="rulebook">` gesetzt ist. Es überschreibt dieselben Variablen (`--paper`, `--surface`, `--ink`, `--sea` …) und ergänzt Schriften und Bausteine. Alle Selektoren beginnen mit `:root[data-style="rulebook"]`, `theme.css` bleibt unverändert und ist der Look „Klassisch“.
+Seit 1.85.0 der einzige Stil (vorher neben „Klassisch“ wählbar). `theme.css` enthält Variablen, Schriften und Bausteine in einem Stand, `board.css` das Layout des Boards (Seitenleiste, Raster, Kacheln); beide laden nacheinander ohne Attributschalter (`data-style` und `data-board` gibt es nicht mehr). Regeln in `board.css` stehen als Layout-Ebene bewusst nach `theme.css`.
 
-- **Auswählen:** Ein Dropdown „Theme“ (`<select id="theme-select">` in `<label class="hbtn theme-pick">`, `themePicker()` in `app.js`, auch vor der Anmeldung sichtbar) wählt direkt eine der sechs Kombinationen aus Stil (Rulebook, Klassisch) und Farbmodus (Auto, Hell, Dunkel): `MODES` = Rulebook Auto, Hell, Dunkel, Klassisch Auto, Hell, Dunkel, Option-Wert `stil:farbmodus`, Anzeige „Rulebook · Auto“ usw. (vorher ein Knopf, der bei jedem Klick weiterschaltete). Gespeichert wird getrennt im `localStorage`: `kbn-theme` (`light`/`dark`, sonst Auto) und `kbn-style` (nicht vorhanden = Rulebook, Voreinstellung auch bei gesperrtem `localStorage`, `classic` = Klassisch). Das Skript im `<head>` von `index.html` setzt `data-theme` und `data-style="rulebook"` vor dem ersten Rendern (kein Aufblitzen). Das Stylesheet hat die Blöcke hell, dunkel (System, `prefers-color-scheme`) und erzwungen dunkel.
-- **Karten:** `lib.js` beobachtet neben `data-theme` auch `data-style`, damit die Cytoscape-Karten ihre Farben (`tok()`) neu lesen.
+- **Auswählen:** Ein Dropdown „Theme“ (`<select id="theme-select">` in `<label class="hbtn theme-pick">`, `themePicker()` in `app.js`, auch vor der Anmeldung sichtbar) wählt nur noch den Farbmodus: Auto, Hell, Dunkel (`COLORS`). Gespeichert wird im `localStorage` `kbn-theme` (`light`/`dark`, sonst Auto). Das Skript im `<head>` von `index.html` setzt `data-theme` vor dem ersten Rendern und räumt die Reste der Altansichten (`kbn-style`, `kbn-legacy`, `kbn-board`) aus dem Browser; wer eine davon gespeichert hatte, landet so ohne Fehler auf der Standardansicht.
+- **Karten:** `lib.js` beobachtet `data-theme`, damit die Cytoscape-Karten ihre Farben (`tok()`) neu lesen.
 - **Look:** Vorlage sind die V5-Regelbücher. Papierweiß (hell) bzw. Fast-Schwarz (dunkel), Karmesinrot als Akzent (`--sea`), Gold nur sparsam (`--brass`), Titel in Bodoni Moda (Didone, kursiv bei Namen und Marke), Fließtext in EB Garamond, Beschriftungen als gesperrte Versalien in Montserrat (`--f-label`), Haarlinien statt Schatten und Rundungen (`--r: 2px`), rote Reiter an Karten und Artikeln, Zierlinie unter dem Seitenkopf und das Ornament aus verschränkten Dreiecken (`--orn`, SVG als Data-URI) rechts im Seitenkopf, sofern dort keine Knöpfe stehen.
-- **Schriften:** `web/fonts/BodoniModa-var.woff2`, `BodoniModa-Italic-var.woff2`, `EBGaramond-var.woff2`, `EBGaramond-Italic-var.woff2`, `Montserrat-var.woff2` (variable Schriften, SIL OFL 1.1, auf Latein zugeschnitten, zusammen rund 420 KB). Sie liegen auf der eigenen Domain, es gibt keine Verbindung zu Google. Der Browser lädt eine Schrift erst, wenn Text sie benutzt, im Stil „Klassisch“ werden sie also nicht geholt. Lizenzhinweise in `web/fonts/LICENSE.md`.
+- **Schriften:** `web/fonts/BodoniModa-var.woff2`, `BodoniModa-Italic-var.woff2`, `EBGaramond-var.woff2`, `EBGaramond-Italic-var.woff2`, `Montserrat-var.woff2` (variable Schriften, SIL OFL 1.1, auf Latein zugeschnitten, zusammen rund 420 KB). Sie liegen auf der eigenen Domain, es gibt keine Verbindung zu Google. Lizenzhinweise in `web/fonts/LICENSE.md`.
 - **Pflege:** Neue Bausteine mit festen Farben oder Schriften brauchen im Rulebook-Stil nur dann eine Regel, wenn sie Variablen umgehen. Kontrast prüfen (Tests U250a und U250b).
 
 ### 4.16 Spielerkarte-Export fürs Brain (`spielerkarte-export`, seit 1.31.0)
@@ -447,6 +447,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.77.4):** `board.css`: Bogenabstände über `.sheet{gap}` und Klasse `.sheet-slot` (`views/characters.js`), `.status-strip` als Kachel, `tabHints()` auch für `.sheet-nav`, Pfeilrichtung getauscht (offen = oben). Test U396.
 - **21.12.2026 (Version 1.77.3):** `board_fold.js` `tabHints()`: `.st-tabs` bekommt `data-more-l/-r` und scrollt den aktiven Reiter ins Bild, Maske in `board.css`; Konto-Menü und Dialoge mit Board-Radien. Test U395.
 - **21.12.2026 (Version 1.77.2):** Sessions: `summary.ses-row` als Grid (`theme.css`, Board-Variante mit Pfeilspalte in `board.css`), Zellen `.ses-title/.ses-date/.ses-status/.ses-count` in `views/sessions.js`. Test U393.
+- **22.12.2026 (Version 1.85.0):** Altansichten entfernt: Stil „Klassisch“ (`kbn-style`) und Legacy-Ansicht (`kbn-legacy`, `legacyButton()`, Zweige in `overview.js`, `wiki.js`, `board_fold.js`). `theme-v5.css` ist in `theme.css` aufgegangen, `board.css` ohne `data-board`-Präfix; Tests laufen auf der Standardansicht (`openApp` ohne Init-Skripte, `stTab()` für die Storyteller-Reiter, Beschriftungen ohne Versalien per Harness).
 - **21.12.2026 (Version 1.82.0):** Board ist Standard: Kopf-Skript in `index.html` setzt `data-board="1"`, außer `kbn-legacy` = "1"; Schalter `legacyButton()` in `app.js` (Attribut `data-legacy-toggle`). Browser-Tests setzen `kbn-legacy` per Init-Skript, Board-Tests mit `openApp(…, { board: true })` oder `kbn-board` in `o.init`.
 - **21.12.2026 (Version 1.77.1):** Breite der Board-Seitenleiste als `--b-side` (112 px), Leisten nur senkrecht scrollbar. Test U392.
 - **21.12.2026 (Version 1.76.0):** Seitenleiste der Board-Ansicht mit Storyteller-Bereichen: `#st-subnav` (index.html), befüllt in `renderNav()` über `stSubnav()`/`stActive()` aus `views/sttabs.js`; sichtbar nur mit Board ab 1000 px, dann ist `.st-tabs` ausgeblendet. Test U391.

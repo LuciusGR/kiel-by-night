@@ -161,12 +161,13 @@ export function revealOnNarrow(el, maxWidth, block = "start") {
     if (!el) return;
     const narrow = matchMedia("(max-width:" + maxWidth + "px)").matches;
     // Sofort springen (kein weiches Scrollen): Der Inhalt wird gleichzeitig ersetzt, ein weicher Lauf endet sonst in der Mitte.
-    requestAnimationFrame(() => {
+    // Zwei Bilder warten: Kacheln klappen (board_fold.js) erst nach dem Zeichnen ein, davor wäre die Zielhöhe noch falsch.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!el.isConnected) return;
       // Breit: nur scrollen, wenn der Anfang oberhalb der sichtbaren Fläche liegt (z. B. Link tief in einem langen Eintrag)
       const top = document.querySelector("header.top"), hh = top ? top.getBoundingClientRect().height : 0;
       if (narrow || el.getBoundingClientRect().top < hh) el.scrollIntoView({ block, behavior: "auto" });
-    });
+    }));
   } catch (_) {}
 }
 

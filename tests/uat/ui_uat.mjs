@@ -1944,7 +1944,7 @@ T("U309", "Layout", "Seitenbreite folgt dem Fenster: Kopfzeile, Inhalt und Fußz
   for (const [w, h] of [[1280, 900], [1920, 1080], [2560, 1400]]) {
     const p = await openApp("st", "map", { viewport: { width: w, height: h }, wait: 1500 }); last = p;
     const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return { main: b("main").width, top: b(".top-inner").width, foot: b(".site-foot").width, canvas: b(".map-canvas").height, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
-    const edge = Math.max(16, w * 0.016) * 2 + 2; assert.ok(r.main >= w - edge - 20, w + ": Inhalt nur " + r.main + " px breit"); assert.ok(r.top >= w - edge - 20, w + ": Kopfzeile nur " + r.top); assert.ok(r.foot >= w - edge - 20, w + ": Fußzeile nur " + r.foot);
+    const side = w >= 1000 ? 160 : 0, edge = Math.max(16, w * 0.016) * 2 + 2 + side; /* am Desktop steht die Kopfzeile als Seitenleiste links */ assert.ok(r.main >= w - edge - 20, w + ": Inhalt nur " + r.main + " px breit"); if (!side) assert.ok(r.top >= w - edge - 20, w + ": Kopfzeile nur " + r.top); assert.ok(r.foot >= w - edge - 20, w + ": Fußzeile nur " + r.foot);
     assert.ok(r.sw <= r.iw, w + ": horizontaler Überlauf"); if (h >= 1400) assert.ok(r.canvas > 820, "Karte bei " + h + " px Höhe nur " + r.canvas);
   }
   return last;
@@ -2146,8 +2146,8 @@ T("U322", "Würfelprotokoll", "Protokoll zeigt Würfe aller mit Name, Pool, Hung
 });
 T("U323", "Würfelprotokoll", "ST fordert einen Wurf an (für alle oder einen Charakter), Spieler sieht ihn; ST würfelt für einen NPC, leert das Protokoll nach Rückfrage und nimmt Anforderungen zurück", async () => {
   const p = await openApp("st", "dice"); assert.equal(await p.locator("[data-st-dice]").count(), 1);
-  await p.click("#dreq-label"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(200); assert.equal((await db(p, "dice_requests")).length, 0, "ohne Text keine Anforderung");
-  await p.fill("#dreq-label", "Selbstbeherrschung + Wille"); await p.fill("#dreq-diff", "4"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  await p.click("#dreq-label"); await p.getByRole("button", { name: "Anfordern", exact: true }).click(); await p.waitForTimeout(200); assert.equal((await db(p, "dice_requests")).length, 0, "ohne Text keine Anforderung");
+  await p.fill("#dreq-label", "Selbstbeherrschung + Wille"); await p.fill("#dreq-diff", "4"); await p.getByRole("button", { name: "Anfordern", exact: true }).click(); await p.waitForTimeout(500);
   const rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].character_id, null); assert.equal(rq[0].difficulty, 4); assert.equal(await p.locator("[data-dice-request]").count(), 1);
   await p.fill("#npc-label", "Aniq"); await p.fill("#npc-pool", "5"); await p.fill("#npc-hunger", "9"); await p.getByRole("button", { name: "Würfeln" }).click(); await p.waitForTimeout(500);
   const r = (await db(p, "dice_rolls"))[0]; assert.equal(r.who, "Aniq"); assert.equal(r.pool, 5); assert.equal(r.hunger, 5); assert.equal(r.normal_dice.length + r.hunger_dice.length, 5); assert.equal(r.character_id, null); assert.equal(await p.locator("[data-roll]").count(), 1);
@@ -2167,10 +2167,10 @@ T("U342", "Würfelprotokoll", "Würfeln steht am Bogen ganz oben (vor Schnelllei
 });
 T("U346", "Würfelprotokoll", "ST fordert einen Wurf mit Attribut- und Fertigkeits-Auswahl und eigenen Teilpools an (Wits (3) + Awareness (2)); bei einem Charakter kommen die Werte aus dem Bogen", async () => {
   const p = await openApp("st", "dice"); await p.selectOption("#dreq-attr", "Wits"); await p.fill("#dreq-va", "3"); await p.selectOption("#dreq-skill", "s:Awareness"); await p.fill("#dreq-vs", "2"); await p.fill("#dreq-mod", "1");
-  assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 6/); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  assert.match(await p.locator("[data-dreq-pool]").innerText(), /Pool 6/); await p.getByRole("button", { name: "Anfordern", exact: true }).click(); await p.waitForTimeout(500);
   let rq = await db(p, "dice_requests"); assert.equal(rq.length, 1); assert.equal(rq[0].label, "Wits (3) + Awareness (2) +1"); assert.equal(rq[0].character_id, null);
   await p.selectOption("#dreq-who", { index: 1 }); await p.selectOption("#dreq-attr", "Strength"); const v = await p.inputValue("#dreq-va"); assert.ok(v !== "", "Wert aus dem Bogen");
-  await p.fill("#dreq-va", "4"); await p.fill("#dreq-mod", "-1"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern" }).click(); await p.waitForTimeout(500);
+  await p.fill("#dreq-va", "4"); await p.fill("#dreq-mod", "-1"); await p.fill("#dreq-label", "Tür aufbrechen"); await p.getByRole("button", { name: "Anfordern", exact: true }).click(); await p.waitForTimeout(500);
   rq = await db(p, "dice_requests"); assert.ok(rq.some(r => r.label === "Strength (4) −1 · Tür aufbrechen" && r.character_id)); return p;
 });
 T("U347", "Charaktere", "Schnellleiste zeigt Willpower und Health als Kästchen (oberflächlich = Querstrich, schwer = gefüllt); der Würfelbereich im Bogen lässt sich ein- und ausklappen", async () => {
@@ -2220,7 +2220,7 @@ T("U351", "Wiki", "Ein Wiki-Verweis tief in einem langen Eintrag öffnet den Zie
     await p.setViewportSize(vp); await p.waitForTimeout(200);
     await p.locator(".list button", { hasText: "Quelle" }).first().click(); await p.waitForTimeout(300);
     await p.locator(".article button.wlink", { hasText: "Ziel" }).scrollIntoViewIfNeeded(); await p.locator(".article button.wlink", { hasText: "Ziel" }).click(); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => ({ t: document.querySelector(".article h2").getBoundingClientRect().top, hh: document.querySelector("header.top").getBoundingClientRect().height, h2: document.querySelector(".article h2").innerText }));
+    const r = await p.evaluate(() => ({ t: document.querySelector(".article h2").getBoundingClientRect().top, hh: (h => h.width > innerWidth / 2 && h.top < 50 ? h.height : 0)(document.querySelector("header.top").getBoundingClientRect()), h2: document.querySelector(".article h2").innerText }));
     assert.equal(r.h2, "Ziel"); assert.ok(r.t >= r.hh - 2 && r.t < r.hh + 150, vp.width + " px: Überschrift bei " + r.t + ", Kopfzeile " + r.hh);
   }
   return p;
@@ -2307,7 +2307,7 @@ T("U372", "Handy 390 px", "UX 1.59.0: Bogen am Handy mit nur Würfeln, Schnellle
   await p.locator('details.sec-fold[data-sec="Attribute"] > summary').click(); assert.equal(await open("Attribute"), true);
   await p.waitForTimeout(300); assert.ok(!(await p.evaluate(() => localStorage.getItem("kbn-fold"))).includes("Attribute"), "Wahl im Speicher"); await p.goto("https://kbn.test/#chars"); await p.waitForTimeout(500); await p.locator("button.pc").first().click(); await p.waitForTimeout(500); assert.equal(await open("Attribute"), true, "Wahl bleibt");
   const nav = await p.locator("nav.tabs").evaluate(e => { const r = e.getBoundingClientRect(); return { b: Math.round(r.bottom), h: innerHeight, pos: getComputedStyle(e).position }; });
-  assert.equal(nav.pos, "fixed"); assert.ok(Math.abs(nav.b - nav.h) <= 1, "Reiterleiste unten: " + JSON.stringify(nav));
+  assert.equal(nav.pos, "fixed"); assert.ok(Math.abs(nav.b - nav.h) <= 12, "Reiterleiste unten (schwebende Leiste mit Abstand): " + JSON.stringify(nav));
   await p.goto("https://kbn.test/#start"); await p.waitForTimeout(700); { const kt = await p.locator(".pc").first().innerText(); assert.match(kt, /willpower/i); assert.doesNotMatch(kt, /willpower \d/i, "Karten ohne Zahlen seit 1.77.6"); }
   await p.goto("https://kbn.test/#st"); await p.waitForTimeout(500); await p.goto("https://kbn.test/#map"); await p.waitForTimeout(900);
   assert.equal(await p.locator("details.legend-fold").evaluate(e => e.open), false, "Legende am Handy zu");
@@ -2355,9 +2355,9 @@ T("U379", "Storyteller", "Kontoverwaltung 1.64.0: Konten mit Benutzername, Sperr
   assert.deepEqual((await calls()).find(c => c.action === "set_password"), { action: "set_password", id: P1, password: "geheim123" });
   await row.getByRole("button", { name: "Sperren" }).click(); await p.getByRole("button", { name: "Ja, sperren" }).click(); await waitToast(p, /Konto gesperrt\./);
   assert.match(await p.locator(`[data-acct="${P1}"] label`).innerText(), /gesperrt/); await p.locator(`[data-acct="${P1}"]`).getByRole("button", { name: "Entsperren" }).click(); await waitToast(p, /Konto entsperrt\./);
-  await p.fill("#na-user", "A!"); await p.fill("#na-name", "Anna"); await p.fill("#na-pw", "geheim123"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Benutzername: 3 bis 32/);
-  await p.fill("#na-user", "doppelt"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /gibt es schon/);
-  await p.fill("#na-user", " Anna "); await p.selectOption("#na-kind", "optional"); await p.getByRole("button", { name: "Konto anlegen" }).click(); await waitToast(p, /Konto angelegt\. Benutzername: anna/);
+  await p.fill("#na-user", "A!"); await p.fill("#na-name", "Anna"); await p.fill("#na-pw", "geheim123"); await p.getByRole("button", { name: "Konto anlegen", exact: true }).click(); await waitToast(p, /Benutzername: 3 bis 32/);
+  await p.fill("#na-user", "doppelt"); await p.getByRole("button", { name: "Konto anlegen", exact: true }).click(); await waitToast(p, /gibt es schon/);
+  await p.fill("#na-user", " Anna "); await p.selectOption("#na-kind", "optional"); await p.getByRole("button", { name: "Konto anlegen", exact: true }).click(); await waitToast(p, /Konto angelegt\. Benutzername: anna/);
   assert.deepEqual((await calls()).filter(c => c.action === "create").pop(), { action: "create", username: "anna", password: "geheim123", display_name: "Anna", role: "player", player_kind: "optional" });
   await p.close();
   const q = await openApp("st", "st/group"); assert.equal(await q.locator("[data-admin=newaccount]").count(), 0); assert.equal(await q.locator("[data-acct]").count(), 0); assert.equal(await q.locator("[data-admin=newprofile]").count(), 1, "alter Weg bleibt"); return q;

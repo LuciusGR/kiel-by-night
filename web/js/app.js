@@ -270,8 +270,8 @@ async function enterInner(user) {
   window.addEventListener("hashchange", syncFromHash);
   // Höhe der festen Kopfzeile für Sprungziele (scroll-margin) bereitstellen
   const top = document.querySelector("header.top");
-  // In der Board-Ansicht steht die Kopfzeile am Desktop als feste Seitenleiste links: dann gibt es oben keinen Versatz
-  const setTopH = () => document.documentElement.style.setProperty("--top-h", (getComputedStyle(top).position === "fixed" ? 0 : Math.round(top.getBoundingClientRect().height)) + "px");
+  // Am Desktop steht die Kopfzeile als feste Seitenleiste links: dann gibt es oben keinen Versatz. Liegt sie als Leiste oben (auch fest, am Handy), zählt ihre Höhe.
+  const setTopH = () => { const r = top.getBoundingClientRect(), side = getComputedStyle(top).position === "fixed" && !(r.width > innerWidth / 2 && r.top < 50); document.documentElement.style.setProperty("--top-h", (side ? 0 : Math.round(r.height)) + "px"); };
   setTopH(); try { new ResizeObserver(setTopH).observe(top); } catch (_) {}
   const nav = document.getElementById("nav");
   const tsForm = document.getElementById("top-search"), tsIn = document.getElementById("top-search-q");

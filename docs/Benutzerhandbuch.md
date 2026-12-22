@@ -1,6 +1,6 @@
 # Kiel by Night · Benutzerhandbuch
 
-Stand: 21.12.2026 · gilt für Website-Version 1.82.0
+Stand: 22.12.2026 · gilt für Website-Version 1.85.0
 
 Dieses Handbuch erklärt die Chronik-Website für **Spieler** und für den **Storyteller (ST)**. Technische Hintergründe stehen in der [Technischen Dokumentation](Technische_Doku.md). Das Handbuch wird bei jeder Änderung an der Bedienung mitgepflegt.
 
@@ -14,7 +14,7 @@ Adresse: https://luciusgr.github.io/kiel-by-night/
 4. „Für dieses Konto gibt es kein Profil“: Der ST muss das Profil noch anlegen.
 
 In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe:
-- **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown), in dem du die Darstellung direkt wählst, ohne durchzuklicken. Es gibt sechs: **Rulebook** (voreingestellt) und **Klassisch**, jeweils mit **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Darstellung, zum Beispiel „Rulebook · Dunkel“. Rulebook ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
+- **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown) für den Farbmodus: **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Wahl. Das Aussehen ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
 - **Schrift (seit 1.32.0):** daneben ein zweites Auswahlfeld mit „Normal“, „Groß“ und „Sehr groß“. Es vergrößert die ganze Seite und gilt in diesem Browser, auch nach dem Neuladen. Am Handy steht es im „Menü“.
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**
@@ -33,7 +33,7 @@ Die **Chroniken** erreichst du über den Knopf „Chroniken“ oben in den Sessi
 
 **Zurück-Taste und Adressen:** Die Zurück-Taste des Browsers führt zum vorigen Bereich oder Eintrag. Ein geöffneter Bogen, eine Wiki-Seite, eine Session, eine Chronik und eine Suche haben eine eigene Adresse (zum Beispiel `…/#sessions/12`). Nach einem Neuladen (F5) stehst du wieder dort, und du kannst die Adresse als Lesezeichen speichern oder der Gruppe schicken. Wer nicht angemeldet ist, landet nach der Anmeldung auf dem Eintrag.
 
-**Board-Ansicht (Standard seit 1.82.0):** Die Übersicht besteht aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Seit 1.72.0 gilt der Board-Stil auf allen Seiten: Jede Kachel und jeder Kasten mit Überschrift klappt per Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus, der Zustand bleibt in diesem Browser. Untertitel und Erklärtexte entfallen im Board. Für den Storyteller stehen am Computer die Storyteller-Bereiche (Beziehungskarte, Szenen, Spielabend, Spielernotizen, Gruppe) direkt in der Seitenleiste. **Legacy-Ansicht:** Im Konto-Menü („Menü“) holt „Legacy-Ansicht: aus“ den alten Aufbau ohne Kacheln und Seitenleiste zurück; „Legacy-Ansicht: an“ schaltet wieder auf das Board. Die Einstellung gilt nur für diesen Browser.
+**Board-Ansicht (Standard seit 1.82.0):** Die Übersicht besteht aus Kacheln: nächste Session mit Zu- und Absagen, Monatskalender (farbig sind Spieltage, ein Klick öffnet die Session, gold umrandet ist heute), die Coterie, „Zur Erinnerung“, für den Storyteller „Offene Punkte“ und „Letzte Änderungen“. Am Computer stehen die Bereiche als Leiste mit Symbolen links, am Handy schwebt die Leiste unten. Inhalte und Rechte sind dieselben. Seit 1.72.0 gilt der Board-Stil auf allen Seiten: Jede Kachel und jeder Kasten mit Überschrift klappt per Tipp auf die Überschrift (oder den Pfeil rechts) ein und aus, der Zustand bleibt in diesem Browser. Untertitel und Erklärtexte entfallen im Board. Für den Storyteller stehen am Computer die Storyteller-Bereiche (Beziehungskarte, Szenen, Spielabend, Spielernotizen, Gruppe) direkt in der Seitenleiste. Die frühere „Legacy-Ansicht“ und der Stil „Klassisch“ gibt es seit 1.85.0 nicht mehr; wer eine davon gespeichert hatte, sieht automatisch die Standardansicht.
 
 ## 2a. Suche
 
@@ -398,3 +398,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **21.12.2026 (Version 1.82.2):** Auch „Verknüpfung lösen“ (✕) fragt per Popup nach.
 - **21.12.2026 (Version 1.82.3):** Seitenleiste passt auch auf dem iPad im Querformat; größere Treffer bei Fingerbedienung.
 - **21.12.2026 (Version 1.82.4):** Im Wiki sind die Schilder „versteckt“ und „nicht kanonisch“ auf dem iPad keine gestreckten Ovale mehr; die Einträge-Spalte ist breiter.
+- **22.12.2026 (Version 1.85.0):** Die Altansichten „Klassisch“ und „Legacy“ sind entfernt. Es gibt nur noch das Board im Stil „Rulebook“; im Theme-Feld wählst du nur noch Auto, Hell oder Dunkel (Abschnitt 1 und 2).
