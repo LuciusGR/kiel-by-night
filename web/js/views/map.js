@@ -402,6 +402,7 @@ export function MapView(root, src) {
     resultsOn = !!search.value.trim();
     if (!cy) { drawPanel(); return; }
     const ids = searchIds();
+    cy.stop(); // laufende Zoom-Animation beenden, bevor eine neue startet
     cy.$(":selected").unselect();
     if (!resultsOn) { sel = null; highlight(); drawPanel(); return; }
     if (ids.length === 1) {
@@ -419,8 +420,10 @@ export function MapView(root, src) {
   }
   function selectNode(id) { if (!cy) return; const n = cy.getElementById(id); if (n.empty()) return; sel = { kind: "node", id }; resultsOn = false; highlight(); drawPanel(); n.select(); cy.animate({ center: { eles: n }, zoom: Math.max(cy.zoom(), 1) }, { duration: 250 }); }
   function focusNode(id) { if (!cy) return; const n = cy.getElementById(id); if (!n.empty()) cy.animate({ center: { eles: n }, zoom: Math.max(cy.zoom(), 1) }, { duration: 250 }); }
-  search.addEventListener("input", applySearch);
-  search.addEventListener("keydown", e => { if (e.key === "Enter") applySearch(); }); // Enter: Ansicht erneut auf die Treffer einpassen
+  // Entprellt: Jeder Tastendruck startete sonst eine eigene Zoom-Animation, die sich mit der vorigen überlagerte (Bild zoomt mehrfach rein und raus).
+  let searchTimer = null;
+  search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(applySearch, 300); });
+  search.addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(searchTimer); applySearch(); } }); // Enter: Ansicht erneut auf die Treffer einpassen
 
   const nodeLabel = id => { const n = nodes.get(id); return n ? n.label : "?"; };
   const afterWrite = async () => { editing = null; await refresh(); };
@@ -455,7 +458,7 @@ export function MapView(root, src) {
       const det = h("details", { class: "panel hit", open: ids.length === 1 ? true : null },
         h("summary", { style: "cursor:pointer" }, h("strong", {}, n.label || "?"), " ", h("span", { class: "muted" }, normType(n.type) || "ohne Typ")),
         h("div", { class: "stack", style: "margin-top:8px" }, ...nodeBody(id, n, false)));
-      det.addEventListener("toggle", () => { if (det.open) focusNode(id); });
+      det.addEventListener("toggle", () => { if (det.open && ids.length > 1) focusNode(id); }); // bei genau einem Treffer zoomt applySearch schon (sonst doppelte Animation)
       box.append(det);
     }
     return box;

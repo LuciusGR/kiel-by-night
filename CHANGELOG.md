@@ -3,8 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.87.1 – 22.12.2026
-- **Arbeitsregeln (`CLAUDE.md`):** Die Stufenregel nennt nicht mehr den lokalen Vollauf als Merge-Tor. Den Vollauf vor dem Merge übernimmt GitHub (`tests.yml`), lokal reichen gezielte Tests. Die Haiku-Regel bleibt für Suiten, die ein Thread selbst startet. Keine Änderung an Code, Oberfläche oder Datenbank.
+## 1.88.0 – 22.12.2026
+- **Die Suche findet Figuren der ST-Karte.** Neue Trefferart „ST-Karte“ (Name, Kurzname, Wesen, Clan, Sekte, Status, Rang, Fraktion, Tags, Notizen; Archivierte nie). Nur der Storyteller sieht sie, für Spieler und Anonyme bleibt die Gruppe leer (RLS plus `is_st()`). Ein Klick springt zur Figur auf der ST-Karte. Ursache des Fehlers: `search_all` kannte `st_figures` nicht.
+- **Umlaute:** „Mueller“ findet „Müller“ und umgekehrt (ae/oe/ue/ss).
+- **Kartensuche (Spieler- und ST-Karte): kein Rein- und Rauszoomen mehr beim Tippen.** Jeder Tastendruck startete eine eigene Zoom-Animation, und bei genau einem Treffer zoomte zusätzlich das aufklappende Detailfeld noch einmal. Jetzt wird die Eingabe 300 ms entprellt (Enter sucht sofort), laufende Animationen werden vor einer neuen beendet, und es gibt höchstens eine Animation je Suche. Test U431.
+- Die Spielerkarte war schon Teil der Suche und bleibt es für alle Mitglieder (neu abgesichert).
+- Migration `20261222180000_search_st_karte_v1_88` (ersetzt `search_all`, gleiche Rechte). **Tests:** R614 bis R621, I11 erweitert, U430, U431.
 
 ## 1.87.0 – 22.12.2026
 - **Die ST-Karte speichert direkt.** Figuren und Beziehungen liegen in der Website-Datenbank (`st_figures`, `st_relations`) und werden auf der Karte sofort geändert, ohne Vormerken und ohne Stapel. „Archivieren“ ersetzt Löschen, das Archiv unter der Karte holt Einträge samt Beziehungen zurück.

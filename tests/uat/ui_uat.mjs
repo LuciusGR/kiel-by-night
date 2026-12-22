@@ -45,8 +45,9 @@ rep("    rpc: async (name, args) => {\n", "    rpc: async (name, args) => {\n" +
 "        for (const x of db.player_map_nodes) c.push(['Spielerkarte', x.id, null, x.label, [x.type, x.sect].filter(Boolean).join(' · '), x.description + ' ' + (x.tags || []).join(' ')]);",
 "        for (const x of db.private_notes) if (st || x.owner_id === me) c.push(['Private Notizen', x.id, null, x.title || 'Ohne Titel', x.owner_id === me ? '' : prof(x.owner_id), x.body]);",
 "        if (st) for (const x of db.scenes) c.push(['Szenen', x.id, x.session_number, x.title, x.session_number == null ? 'Vorrat' : 'Session ' + x.session_number, [x.place, x.mood, x.goal, x.antagonist, x.body, x.details, ...(x.threads || []), ...(x.outcomes || []), ...db.scene_npcs.filter(n => n.scene_id === x.id).flatMap(n => [n.name, n.motivation])].join(' ')]);",
-"        const order = ['Charaktere', 'Sessions', 'Session-Notizen', 'Wiki', 'Dokumente', 'Spielerkarte', 'Private Notizen', 'Szenen'];",
-"        const hit = c.filter(r => { const h = (r[3] + ' ' + r[4] + ' ' + r[5]).toLowerCase(); return words.every(w => h.includes(w)); });",
+"        if (st) for (const x of (db.st_figures || [])) if (!x.archived_at) c.push(['ST-Karte', x.id, null, x.name, [x.type, x.clan, x.sect].filter(Boolean).join(' · '), [x.label, x.status, x.category, x.rank, x.faction, (x.tags || []).join(' '), x.notes].join(' ')]);",
+"        const order = ['Charaktere', 'Sessions', 'Session-Notizen', 'Wiki', 'Dokumente', 'Spielerkarte', 'Private Notizen', 'Szenen', 'ST-Karte'];",
+"        const hit = c.filter(r => { const h = (r[3] + ' ' + r[4] + ' ' + r[5]).toLowerCase(); const f = t => t.replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'ss'); return words.every(w => h.includes(w) || f(h).includes(f(w))); });",
 "        const rows = []; for (const g of order) { const l = hit.filter(r => r[0] === g); l.slice(0, args.per_group || 40).forEach(r => rows.push({ grp: g, ref: r[1], ref_num: r[2], title: r[3], sub: r[4], snippet: clean(r[5]).slice(0, 170), total: l.length })); }",
 "        return { data: rows, error: null };",
 "      }"].join("\n") + "\n");
@@ -2704,6 +2705,21 @@ T("U399", "Charaktere", "1.78.0: XP-Abbuchung: Steigerung kostet XP (Attribut ne
   await row().locator(".dots button").nth(cur + 1).click(); await p.waitForTimeout(250);
   assert.equal(await on(), cur + 2, "freie Bearbeitung greift nicht");
   assert.equal(await p.inputValue("#n-xpSpent"), String((cur + 1) * 5)); assert.equal(await p.locator('[data-xp-pending="free"]').count(), 1); return p;
+});
+T("U430", "Suche", "1.88.0: Suche findet ST-Figuren der ST-Karte (Teilname, Umlaut-Schreibweise), nur der Storyteller sieht sie; Sprung öffnet die Figur auf der ST-Karte", async () => {
+  const groups = pg => pg.locator("[data-group]").evaluateAll(e => e.map(x => x.dataset.group));
+  const p = await openApp("player", "start"); await p.click("#top-search-btn"); await p.fill("#top-search-q", "Jaeger"); await p.press("#top-search-q", "Enter"); await p.waitForTimeout(500); await p.fill("#search-q", "Jaeger"); await p.waitForTimeout(500);
+  assert.ok(!(await groups(p)).includes("ST-Karte"), "Spieler sieht keine ST-Figuren"); assert.match(await p.locator("main .empty").innerText(), /Nichts gefunden/); await p.close();
+  const s = await openApp("st", "start"); await s.click("#top-search-btn"); await s.fill("#top-search-q", "Aniq"); await s.press("#top-search-q", "Enter"); await s.waitForTimeout(500); await s.fill("#search-q", "Aniq"); await s.waitForTimeout(500);
+  assert.ok((await groups(s)).includes("ST-Karte")); await s.fill("#search-q", "jaeger"); await s.waitForTimeout(500); assert.deepEqual(await groups(s), ["ST-Karte"], "ae findet ä");
+  await s.locator('[data-group="ST-Karte"] .hit .linkbtn').click(); await s.waitForTimeout(500); assert.match(await hashOf(s), /^#st\b/); return s;
+});
+T("U431", "Spielerkarte", "1.88.0: Tippen im Kartensuchfeld startet höchstens eine Zoom-Animation (keine überlagerten Animationen, kein Rein- und Rauszoomen)", async () => {
+  const p = await openApp("player", "map", { wait: 1800 });
+  await cyEval(p, cy => { window.__anim = 0; const o = cy.animate.bind(cy); cy.animate = (...a) => { window.__anim++; return o(...a); }; return 1; });
+  await p.locator("#map-search").pressSequentially("prinz", { delay: 60 }); await p.waitForTimeout(900);
+  assert.ok(await p.evaluate(() => window.__anim) <= 1, "Animationen: " + await p.evaluate(() => window.__anim));
+  assert.match(await p.locator(".map-panel").innerText(), /Prinz Aniq/); return p;
 });
 // ---------- Ende Würfelprotokoll ----------
 
