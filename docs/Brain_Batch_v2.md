@@ -1,5 +1,7 @@
 # Brain-Stapel (Batch) · Format `kbn-notion-batch/1` (Ausführung im Brain)
 
+> **Veraltet seit Version 1.87.0 (22.12.2026).** Die ST-Karte speichert direkt in der Datenbank und gleicht sich mit dem Brain ab, siehe Technische Doku, Abschnitt 4.19. Bleibt als Verlauf stehen.
+
 Stand: 19.12.2026 · Website-Version 1.33.0 · Ersetzt `Notion_Batch_v1.md` (nicht mehr gültig, bleibt als Verlauf).
 
 Die ST-Karte liest ihre NPCs und Beziehungen seit 1.33.0 aus dem Brain-Repo `LuciusGR/vtm-brain` (Seiten `wiki/figuren`, `wiki/beziehungen`), nicht mehr aus Notion. Der Ablauf der Vormerkungen in der Tabelle `st_map_changes` ist unverändert; der Stapel wird aber im Brain umgesetzt.

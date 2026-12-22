@@ -1,5 +1,5 @@
 // Kiel by Night · Regelkarte im Spielabend (nur Storyteller): V5-Regeln aus dem Brain nachschlagen, Suche über alle Regelseiten, Quelle mit Buch und Seite.
-// Die Seiten liefert die Edge Function brain-proxy (Body { part: "rules" }, Quelle: Brain-Repo, Schema 1.7.0) und werden erst beim ersten Suchen geladen (rund 1 MB).
+// Die Seiten stehen in der Tabelle brain_cache (nur Storyteller; der Workflow „Brain-Cache“ im Brain-Repo füllt sie) und werden erst beim ersten Suchen geladen (rund 1 MB).
 import { h } from "../lib.js";
 import { sb } from "../core.js";
 import { formatInto } from "../wikilinks.js";
@@ -10,12 +10,9 @@ let loaded = null; // { pages, bySlug, fetched_at } je Seitenaufruf der Website,
 
 async function loadRules() {
   if (loaded) return loaded;
-  const { data, error } = await sb.functions.invoke("brain-proxy", { body: { part: "rules" } });
-  if (error) {
-    let detail = ""; try { const j = await error.context.json(); detail = j.message || j.error || ""; } catch (_) {}
-    throw new Error("Regeln konnten nicht gelesen werden" + (detail ? ": " + detail : ".") + " (Edge Function brain-proxy; Workflow „Brain-Cache“ im Brain-Repo muss gelaufen sein)");
-  }
-  const pages = data.rules || [];
+  const { data, error } = await sb.from("brain_cache").select("rules:payload->rules, fetched_at").eq("id", 1).maybeSingle();
+  const pages = (data && data.rules) || [];
+  if (error || !pages.length) throw new Error("Regeln konnten nicht gelesen werden" + (error ? ": " + error.message : ": Es sind noch keine da.") + " (Workflow „Brain-Cache“ im Brain-Repo muss gelaufen sein)");
   loaded = { pages, bySlug: new Map(pages.map(p => [p.slug, p])), fetched_at: data.fetched_at };
   return loaded;
 }

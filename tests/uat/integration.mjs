@@ -130,13 +130,13 @@ await T("I07", "Storage: Upload nur in den eigenen Ordner, Fremde lesen nichts, 
 
 // ---------- 4 Edge Function ----------
 if (process.env.KBN_LOCAL_FUNCTIONS === "1") {
-  await T("I08", "Function brain-proxy: ST darf, Spieler nicht, ohne Anmeldung nicht", async () => {
-    const call = async tok => (await fetch(URL_ + "/functions/v1/brain-proxy", { method: "POST", headers: { "content-type": "application/json", apikey: ANON, ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: "{}" })).status;
+  await T("I08", "Function brain-apply: ST darf (ohne GitHub-Token 503), Spieler nicht, ohne Anmeldung nicht", async () => {
+    const call = async tok => (await fetch(URL_ + "/functions/v1/brain-apply", { method: "POST", headers: { "content-type": "application/json", apikey: ANON, ...(tok ? { authorization: "Bearer " + tok } : {}) }, body: "{}" })).status;
     const st = await login("st"), p1 = await login("p1");
     const sSt = await call((await st.auth.getSession()).data.session.access_token);
     const sP = await call((await p1.auth.getSession()).data.session.access_token);
     const sNo = await call(null);
-    ok(sSt === 200 || sSt === 404, "ST bekam " + sSt);
+    ok(sSt === 503, "ST bekam " + sSt);
     ok(sP === 401 || sP === 403, "Spieler bekam " + sP);
     ok(sNo === 401 || sNo === 403, "ohne Anmeldung " + sNo);
   });
