@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.85.0 (siehe `CHANGELOG.md`)
+Stand: 22.12.2026 · gilt für Website-Version 1.86.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -213,6 +213,9 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `dice_requests` | vom ST angeforderte Würfe: `created_by`, `character_id` (null = alle, Cascade), `label`, `difficulty`. „Offen“ ist eine Anforderung, solange kein `dice_rolls` mit ihrer `request_id` vorliegt (bei „alle“: je Person); keine Statusspalte |
 | `session_rsvps` | Zu- und Absagen (seit 1.32.0): Schlüssel `session_number` + `user_id`, `status` (`yes`, `maybe`, `no`), `note` (bis 200 Zeichen), `desires` (seit 1.50.0, bis 300 Zeichen), `updated_at`. Löschen der Session löscht die Antworten |
 | `brain_cache` | genau eine Zeile (`id = 1`): `payload` (jsonb: `npcs`, `rels`) und `fetched_at`; ersetzt seit 1.33.0 `notion_cache` (mit 1.36.0 gelöscht) |
+| `st_figures` | Figuren der ST-Karte (seit 1.86.0): `id` (frühere `notion_id`, Schlüssel von `map_positions`, `scene_npcs.notion_id`, `document_links.node_key`; nie ändern), `name`, `label`, `type`, `sect`, `clan`, `clan_sect`, `status`, `category`, `rank`, `faction`, `tags`, `notes`, `archived_at`. Kein DELETE-Recht: Löschen heißt `archived_at` setzen |
+| `st_relations` | Beziehungen der ST-Karte (seit 1.86.0): `from_ids`/`from_texts`, `to_ids`/`to_texts` (Figuren und Klartext), `direction`, `label`, `description`, `archived_at`, `archived_with` (mit dieser Figur archiviert, kommt mit ihr zurück). Trigger prüfen, dass die Figuren existieren, und archivieren Beziehungen mit der Figur |
+| `st_sync_state`, `st_sync_log` | letzter Abgleich mit dem Brain (Zähler, Warnungen) und überschriebene Werte. Schreibt nur `st_sync_apply()` |
 | `st_map_changes` | Puffer für Änderungen an der ST-Karte (nur ST): `kind` (`npc_create`, `npc_update`, `npc_delete`, `rel_create`, `rel_update`, `rel_delete`), `target` (Notion-Seiten-ID, bei `*_create` leer, per Prüfung erzwungen), `target_label`, `payload` (Notion-Eigenschaften, nur der Unterschied), `before` (Stand davor), `status` (`pending`, `applied`), `note`, `created_by`, `applied_at`. Index `(status, created_at)` |
 
 **Funktionen** (`security definer` mit festem `search_path`; Ausnahme `search_all(text, int)` seit 1.66.0: `security invoker`, nur `authenticated`): `is_st()`, `is_member()`, `wiki_category_visible(uuid)`, `ping_write()` (schreibt `public.keepalive` und liefert `ok:<Zähler>`, `volatile`, für den Keepalive). **Trigger:** `player_node_links_cleanup` (entfernt Verknüpfungen eines gelöschten Spielerkarten-Knotens), `touch_updated` (`updated_at`), `wiki_touch` (hält `created_by` unveränderlich), `wiki_pages_guard_visibility` (nur ST setzt `st_only`), `profiles_guard` (nur der ST ändert Rollen, nicht die eigene). **Realtime:** nur `player_map_nodes` und `player_map_edges`.
@@ -244,6 +247,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261213120100_wiki_regeln_xp_haven_v1_29.sql` | Kategorie „Regeln“ mit 6 Wiki-Seiten (nur Daten; durch `20261213130000` ersetzt) |
 | `20261217120000_dice_log_v1_30.sql` | Tabellen `dice_rolls` und `dice_requests` mit Rechten, 6 Policies, Trigger `dice_rolls_check`, Realtime (nur Schema, keine Daten) |
 | `20261219210000_wiki_export_grants_v1_51.sql` | SELECT auf `wiki_categories` und `wiki_pages` für `service_role` (Edge Function `wiki-export`), Spalte `wiki_pages.kanonisch`, Trigger `wiki_pages_guard_visibility` erweitert, Policies unverändert |
+| `20261222160000_st_karte_v1_86.sql` | Tabellen `st_figures`, `st_relations`, `st_sync_state`, `st_sync_log` (4 Policies, nur ST; `anon` ohne Rechte; nicht in Realtime), Funktionen `st_sync_export()` und `st_sync_apply(jsonb)` (nur `service_role`), `restore_backup` um die beiden Tabellen erweitert. Nur Schema, keine Daten |
 | `20261220170000_push_v1_68.sql` | Tabelle `push_subscriptions` (Geräte für Push; Policies: nur eigene lesen und löschen, Anlegen nur über `push_subscribe`), Funktion `push_subscribe` (authenticated, übernimmt ein Gerät von einem anderen Konto), Funktion `push_recipients(n, except_user)` (nur `service_role`), Rechte für `service_role` auf `push_subscriptions` (SELECT, DELETE) und `sessions` (SELECT); jetzt 81 Policies |
 | `20261219230000_player_kind_v1_55.sql` | Spalte `profiles.player_kind`, Tabelle `session_attendees` (3 Policies), Funktion `session_visible(int)`; Policies von `sessions`, `session_notes`, `session_info`, `session_rsvps` prüfen sie. Policies 76 → 79, Funktionsrechte 5 → 6 |
 | `20261219200000_session_desires_v1_50.sql` | Spalte `desires` in `session_rsvps` (Freitext, höchstens 300 Zeichen, Rechte unverändert) |
@@ -283,6 +287,8 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `session_info` | Mitglieder, soweit die Chronik sichtbar ist (ohne Chronik: alle) | ST |
 | `scenes`, `scene_npcs` | ST | ST |
 | `brain_cache` | ST (nur lesen) | ST liest direkt; geschrieben nur von `brain-import` über `service_role` |
+| `st_figures`, `st_relations` | ST | ST (kein Löschen); der Abgleich über `st_sync_apply()` |
+| `st_sync_state`, `st_sync_log` | ST | nur `st_sync_apply()` (`service_role`) |
 | `st_map_changes` | ST | ST |
 | Storage `documents` | eigener Ordner, ST alles, Mitglieder: Dateien zu freigegebenen Dokumenten | hochladen: eigener Ordner (ST jeder Ordner); löschen: eigener Ordner und ST |
 
@@ -377,6 +383,10 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 - **`brain-apply`:** Secrets `BRAIN_DISPATCH_TOKEN` (Pflicht, sonst 503 mit Hinweis), optional `BRAIN_REPO`, `BRAIN_WORKFLOW`, `BRAIN_REF`. GitHub-Fehler kommen als 502 ohne Token in der Antwort.
 - **Reihenfolge im Workflow:** Der Cache geht vor der Rückmeldung an die Website, damit die Karte nach „übernommen“ schon den neuen Stand liest. Schlägt Push oder Cache fehl, bleibt der Lauf rot und die Vormerkungen bleiben offen (ein erneuter Lauf meldet bereits angelegte Figuren als Konflikt).
 - **Grenzen:** Eine Kante kennt im Brain nur die Spalte Notiz; Beschriftung und Beschreibung stehen dort zusammen. Eine reine Beschriftungsänderung bei vorhandener Notiz wird als Konflikt gemeldet. Die Kantenkennungen sind Hashes über Enden, Richtung und Notiz; nach jeder Änderung einer Kante ändert sich ihre Kennung (der Cache liefert sie neu).
+
+### 4.19 Abgleich der ST-Karte mit dem Brain (`st-karte-sync`, seit 1.86.0)
+
+Edge Function `supabase/functions/st-karte-sync/index.ts`, Header `x-export-token` (Secret `EXPORT_TOKEN`, JWT-Prüfung aus). `GET` liefert alle Figuren und Beziehungen samt archivierter Zeilen, `POST` schreibt Änderungen über `st_sync_apply()` in einer Transaktion. Jeder Eintrag nennt mit `expect` den gelesenen `updated_at`; hat sich die Zeile seither geändert, kommt 409 und nichts wird geschrieben. Der Vergleich selbst läuft im Brain-Repo: `tools/st-karte-sync.mjs`, Workflow „ST-Karte abgleichen“, gegen den letzten gemeinsamen Stand `sync/st-karte-basis.json`.
 
 ### 4.15 ST-Karte bearbeiten über den Puffer (`st_map_changes`)
 
@@ -521,6 +531,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - **21.12.2026 (Version 1.69.5):** Würfelsymbole im Protokoll mittig im Würfelfeld (`.die svg` absolut zentriert).
 - **21.12.2026 (Version 1.70.0):** Würfel im Protokoll mit einheitlichem Rand und Farben wie die 3D-Würfel (`.die` in `theme.css`), neuer Totenschädel mit Vampirzähnen (`SKULL` in `dice_anim.js`, genutzt von `symbolSvg()` und der Canvas-Funktion `skull()`).
 - **21.12.2026 (Version 1.75.1):** Rouse Check: Texte „Hunger bleibt“ / „Hunger steigt“; `bannerFor()` liest den Würfel aus `normal[0]` (Rückfall `hunger[0]`).
+- **22.12.2026 (Version 1.86.0):** Tabellen und Schnittstelle für Figuren und Beziehungen der ST-Karte (Abschnitte 4.19, 5 und 6).
 
 
 ## XP-Abbuchung am Bogen (1.78.0)

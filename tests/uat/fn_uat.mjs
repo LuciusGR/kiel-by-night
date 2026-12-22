@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = HERE + "/out"; fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(OUT + "/web-push-stub.mjs", 'export default { setVapidDetails(s, pub, prv) { globalThis.__push.vapid = { s, pub, prv }; }, async sendNotification(sub, msg, opt) { globalThis.__push.sent.push({ sub, msg, opt }); const f = globalThis.__push.fail && globalThis.__push.fail[sub.endpoint]; if (f) { const e = new Error("push"); e.statusCode = f; throw e; } return { statusCode: 201 }; } };');
 const load = name => { const f = OUT + "/" + name + ".ts"; fs.writeFileSync(f, fs.readFileSync(path.resolve(HERE, "../../supabase/functions/" + name + "/index.ts"), "utf8").replace("npm:@supabase/supabase-js@2.45.4", "@supabase/supabase-js").replace("npm:web-push@3.6.7", "./web-push-stub.mjs")); return f; };
-const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply"), "account-admin": load("account-admin"), "push": load("push") };
+const FILES = { "brain-proxy": load("brain-proxy"), "brain-import": load("brain-import"), "spielerkarte-export": load("spielerkarte-export"), "wiki-export": load("wiki-export"), "spielerkarte-restore": load("spielerkarte-restore"), "brain-changes": load("brain-changes"), "brain-apply": load("brain-apply"), "st-karte-sync": load("st-karte-sync"), "account-admin": load("account-admin"), "push": load("push") };
 const URL_ = "https://proj.supabase.co", TOKEN = "t".repeat(40);
 const results = [];
 let seq = 0;
@@ -30,6 +30,8 @@ async function scenario(id, fn, name, opts, run) {
       if (tok === "good-player") return J(200, { id: "22222222-2222-2222-2222-222222222222", aud: "authenticated", email: "p@x" });
       return J(401, { msg: "invalid JWT", code: 401 });
     }
+    if (url.startsWith(URL_ + "/rest/v1/rpc/st_sync_export")) return J(200, o.sync);
+    if (url.startsWith(URL_ + "/rest/v1/rpc/st_sync_apply")) { writes.push({ table: "rpc:st_sync_apply", body: JSON.parse(init.body) }); return o.syncError ? J(o.syncError === "40001" ? 500 : 400, { message: "Eintrag wurde inzwischen geändert.", code: o.syncError }) : J(200, { ok: true, written: 1, logged: 0 }); }
     if (url.startsWith(URL_ + "/rest/v1/rpc/is_member")) return J(200, tok === "good-st" || tok === "good-player");
     if (url.startsWith(URL_ + "/rest/v1/rpc/push_recipients")) { writes.push({ table: "rpc:push_recipients", body: JSON.parse(init.body) }); return J(200, o.targets || []); }
     if (url.startsWith(URL_ + "/rest/v1/rpc/is_st")) return o.isStError ? J(500, { message: "boom" }) : J(200, tok === "good-st");
@@ -248,6 +250,22 @@ await scenario("F78", "brain-apply", "Token fehlt: 503 mit Hinweis; GitHub lehnt
 await scenario("F79", "brain-apply", "GitHub antwortet 401: 502, Token steht nicht in der Antwort", { env: ENV_GH, gh: 401 }, async ({ call }) => {
   const r = await call(post("good-st", {})); const tx = await r.text(); assert.equal(r.status, 502); assert.match(tx, /dispatch_failed/); assert.ok(!tx.includes(ENV_GH.BRAIN_DISPATCH_TOKEN));
 });
+
+// ---- st-karte-sync ----
+const SY = { format: "kbn-st-karte/1", figures: [{ id: "a1", expect: null, archived: false, set: { name: "Aniq" } }], relations: [], log: [], summary: { konflikte: 0 } };
+await scenario("F100", "st-karte-sync", "Ohne oder mit falschem Token (auch mit ST-Anmeldung): 401, Datenbank wird nicht angesprochen; PUT: 405", {}, async ({ call, calls }) => {
+  for (const r of [exp(null), exp("x".repeat(40)), post("good-st", SY), imp("x".repeat(40), SY)]) assert.equal((await call(r)).status, 401);
+  assert.equal((await call({ method: "PUT" })).status, 405); assert.equal(calls.length, 0);
+});
+await scenario("F101", "st-karte-sync", "Token fehlt in der Umgebung oder ist zu kurz: 503", { env: { EXPORT_TOKEN: "kurz" } }, async ({ call }) => { assert.equal((await call(exp("kurz"))).status, 503); });
+await scenario("F102", "st-karte-sync", "GET: liefert den Export unverändert und schreibt nichts", { sync: { format: "kbn-st-karte/1", figures: [{ id: "a1" }], relations: [] } }, async ({ call, writes }) => { const r = await call(exp(TOKEN)); assert.equal(r.status, 200); assert.equal((await js(r)).figures[0].id, "a1"); assert.equal(writes.length, 0); });
+await scenario("F103", "st-karte-sync", "POST: gibt Figuren, Beziehungen, Protokoll und Zusammenfassung an st_sync_apply weiter", {}, async ({ call, writes }) => { const r = await call(imp(TOKEN, SY)); assert.equal(r.status, 200); assert.equal((await js(r)).written, 1); assert.deepEqual(writes[0].body.p, SY); });
+await scenario("F104", "st-karte-sync", "POST: falsches Format, kein JSON, fehlende oder zu lange Liste: 400; zu groß: 413; nichts geschrieben", {}, async ({ call, writes }) => {
+  for (const b of ["{kaputt", { ...SY, format: "x" }, { ...SY, relations: undefined }, { ...SY, figures: Array(501).fill({}) }]) assert.equal((await call(imp(TOKEN, b))).status, 400);
+  assert.equal((await call(imp(TOKEN, { ...SY, pad: "x".repeat(4_100_000) }))).status, 413); assert.equal(writes.length, 0);
+});
+await scenario("F105", "st-karte-sync", "Zeile inzwischen geändert (40001): 409", { syncError: "40001" }, async ({ call }) => { const r = await call(imp(TOKEN, SY)); assert.equal(r.status, 409); assert.ok(!(await r.text()).includes(TOKEN)); });
+await scenario("F106", "st-karte-sync", "Datenbank lehnt den Inhalt ab: 400", { syncError: "23503" }, async ({ call }) => { assert.equal((await call(imp(TOKEN, SY))).status, 400); });
 
 // ---- account-admin ----
 const SELF = "11111111-1111-1111-1111-111111111111", OTHER = "22222222-2222-2222-2222-222222222222";

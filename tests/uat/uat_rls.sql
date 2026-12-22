@@ -385,7 +385,7 @@ begin
   perform pg_temp.q('R192', 'authenticated ohne TRUNCATE/REFERENCES/TRIGGER', null, 'postgres', $x$select count(*) from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')$x$, 'n=0');
   perform pg_temp.q('R193', 'Funktionsrechte nur wie vorgesehen (ping_write, is_st, is_member, wiki_category_visible, return_character, session_visible, search_all, restore_backup, push_subscribe, shown_to_me)', null, 'postgres', $x$select count(*) from information_schema.role_routine_grants where grantee in ('anon','authenticated') and routine_schema = 'public'$x$, 'n=10');
   perform pg_temp.q('R194', 'RLS auf allen public-Tabellen', null, 'postgres', $x$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$x$, 'n=0');
-  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=93');
+  perform pg_temp.q('R195', 'Anzahl Policies public', null, 'postgres', $x$select count(*) from pg_policies where schemaname = 'public'$x$, 'n=97');
   perform pg_temp.q('R196', 'security definer Funktionen mit festem search_path', null, 'postgres', $x$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and (p.proconfig is null or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%'))$x$, 'n=0');
   perform pg_temp.q('R197', 'Bucket documents ist privat, Limit 20 MB', null, 'postgres', $x$select count(*) from storage.buckets where id = 'documents' and not public and file_size_limit = 20971520$x$, 'n=1');
   perform pg_temp.q('R198', 'profiles.role akzeptiert nur st/player', null, 'postgres', format($x$insert into public.profiles(id, role) values (%L, 'admin')$x$, nop), 'err');
@@ -615,6 +615,49 @@ begin
   perform pg_temp.q('R555', 'Absender wird ausgenommen', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L)$x$, p2), 'n=0');
   perform pg_temp.q('R556', 'Optional: löscht das eigene Gerät', p2, 'authenticated', $x$delete from public.push_subscriptions where endpoint like '%ep2-%'$x$, 'rows=1');
   perform pg_temp.q('R557', 'service_role darf Geräte lesen und löschen', null, 'postgres', $x$select (has_table_privilege('service_role','public.push_subscriptions','SELECT') and has_table_privilege('service_role','public.push_subscriptions','DELETE'))::int$x$, 'n=1');
+
+  -- v1.86: ST-Karte (Figuren, Beziehungen, Abgleich) nur für den ST. Alle Namen sind erfunden.
+  perform pg_temp.q('R800', 'ST: legt eine Figur an', st, 'authenticated', $x$insert into public.st_figures(id, name, notes) values ('uat-f1', 'UAT Figur Eins', 'geheim'), ('uat-f2', 'UAT Figur Zwei', ''), ('uat-f3', 'UAT Figur Drei', '')$x$, 'rows=3');
+  perform pg_temp.q('R801', 'ST: legt Beziehungen an (Figur zu Figur, Figur zu Ort)', st, 'authenticated', $x$insert into public.st_relations(id, from_ids, to_ids, to_texts) values ('uat-r1', '{uat-f1}', '{uat-f2}', '{}'), ('uat-r2', '{uat-f2}', '{}', '{UAT Hafen}'), ('uat-r3', '{uat-f1}', '{uat-f2,uat-f3}', '{}')$x$, 'rows=3');
+  perform pg_temp.q('R802', 'Beziehung zu unbekannter Figur wird abgelehnt', st, 'authenticated', $x$insert into public.st_relations(from_ids, to_ids) values ('{uat-f1}', '{uat-gibtsnicht}')$x$, 'err:23503');
+  perform pg_temp.q('R803', 'Beziehung ohne Ende wird abgelehnt', st, 'authenticated', $x$insert into public.st_relations(from_ids) values ('{uat-f1}')$x$, 'err:23514');
+  perform pg_temp.q('R804', 'Spieler: liest st_figures nicht', p1, 'authenticated', $x$select count(*) from public.st_figures$x$, 'n=0');
+  perform pg_temp.q('R805', 'ohne Profil: liest st_figures nicht', nop, 'authenticated', $x$select count(*) from public.st_figures$x$, 'n=0');
+  perform pg_temp.q('R806', 'anon: kein Zugriff auf st_figures', null, 'anon', $x$select count(*) from public.st_figures$x$, 'err:42501');
+  perform pg_temp.q('R807', 'Spieler: liest st_relations nicht', p1, 'authenticated', $x$select count(*) from public.st_relations$x$, 'n=0');
+  perform pg_temp.q('R808', 'ohne Profil: liest st_relations nicht', nop, 'authenticated', $x$select count(*) from public.st_relations$x$, 'n=0');
+  perform pg_temp.q('R809', 'anon: kein Zugriff auf st_relations', null, 'anon', $x$select count(*) from public.st_relations$x$, 'err:42501');
+  perform pg_temp.q('R810', 'Spieler: liest st_sync_state nicht', p1, 'authenticated', $x$select count(*) from public.st_sync_state$x$, 'n=0');
+  perform pg_temp.q('R811', 'ohne Profil: liest st_sync_state nicht', nop, 'authenticated', $x$select count(*) from public.st_sync_state$x$, 'n=0');
+  perform pg_temp.q('R812', 'anon: kein Zugriff auf st_sync_state', null, 'anon', $x$select count(*) from public.st_sync_state$x$, 'err:42501');
+  perform pg_temp.q('R813', 'Spieler: liest st_sync_log nicht', p1, 'authenticated', $x$select count(*) from public.st_sync_log$x$, 'n=0');
+  perform pg_temp.q('R814', 'ohne Profil: liest st_sync_log nicht', nop, 'authenticated', $x$select count(*) from public.st_sync_log$x$, 'n=0');
+  perform pg_temp.q('R815', 'anon: kein Zugriff auf st_sync_log', null, 'anon', $x$select count(*) from public.st_sync_log$x$, 'err:42501');
+  perform pg_temp.q('R816', 'Spieler: legt keine Figur an', p1, 'authenticated', $x$insert into public.st_figures(name) values ('UAT Unbefugt')$x$, 'err:42501');
+  perform pg_temp.q('R817', 'Spieler: ändert keine Figur', p1, 'authenticated', $x$update public.st_figures set notes = 'x'$x$, 'rows=0');
+  perform pg_temp.q('R818', 'Spieler: legt keine Beziehung an', p1, 'authenticated', $x$insert into public.st_relations(from_texts, to_texts) values ('{a}', '{b}')$x$, 'err:42501');
+  perform pg_temp.q('R819', 'Spieler: ändert keine Beziehung', p1, 'authenticated', $x$update public.st_relations set description = 'x'$x$, 'rows=0');
+  perform pg_temp.q('R820', 'Spieler: findet Figuren nicht über die Suche', p1, 'authenticated', $x$select count(*) from public.search_all('UAT Figur', 50)$x$, 'n=0');
+  perform pg_temp.q('R821', 'Spieler: Export-Funktion gesperrt', p1, 'authenticated', $x$select count(*) from public.st_sync_export() e where e is not null$x$, 'err:42501');
+  perform pg_temp.q('R822', 'Spieler: Schreib-Funktion gesperrt', p1, 'authenticated', $x$select count(*) from public.st_sync_apply('{}') e where e is not null$x$, 'err:42501');
+  perform pg_temp.q('R823', 'anon: Export-Funktion gesperrt', null, 'anon', $x$select count(*) from public.st_sync_export() e where e is not null$x$, 'err:42501');
+  perform pg_temp.q('R824', 'ST: auch der ST ruft die Abgleich-Funktionen nicht direkt auf', st, 'authenticated', $x$select count(*) from public.st_sync_export() e where e is not null$x$, 'err:42501');
+  perform pg_temp.q('R825', 'ST: kein endgültiges Löschen von Figuren', st, 'authenticated', $x$delete from public.st_figures where id = 'uat-f1'$x$, 'err:42501');
+  perform pg_temp.q('R826', 'ST: kein endgültiges Löschen von Beziehungen', st, 'authenticated', $x$delete from public.st_relations where id = 'uat-r1'$x$, 'err:42501');
+  perform pg_temp.q('R827', 'Karten nicht in Realtime (Löschmeldungen gingen an alle)', null, 'postgres', $x$select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename like 'st\_%'$x$, 'n=0');
+  perform pg_temp.q('R828', 'ST: archiviert Figur Zwei', st, 'authenticated', $x$update public.st_figures set archived_at = now() where id = 'uat-f2'$x$, 'rows=1');
+  perform pg_temp.q('R829', 'Beziehungen der Figur sind mit archiviert', st, 'authenticated', $x$select count(*) from public.st_relations where archived_with = 'uat-f2'$x$, 'n=3');
+  perform pg_temp.q('R830', 'ST: archiviert auch Figur Drei', st, 'authenticated', $x$update public.st_figures set archived_at = now() where id = 'uat-f3'$x$, 'rows=1');
+  perform pg_temp.q('R831', 'ST: holt Figur Zwei zurück', st, 'authenticated', $x$update public.st_figures set archived_at = null where id = 'uat-f2'$x$, 'rows=1');
+  perform pg_temp.q('R832', 'Beziehungen sind zurück, außer der zur noch archivierten Figur Drei', st, 'authenticated', $x$select count(*) from public.st_relations where archived_at is null and id like 'uat-r%'$x$, 'n=2');
+  perform pg_temp.q('R833', 'Abgleich: legt Figur und Beziehung an und protokolliert', null, 'service_role', $x$select (public.st_sync_apply('{"format":"kbn-st-karte/1","figures":[{"id":"uat-f9","expect":null,"set":{"name":"UAT Neun","tags":["Kine"]}}],"relations":[{"id":"uat-r9","expect":null,"set":{"from_ids":["uat-f9"],"to_texts":["UAT Kai"],"direction":"mutual"}}],"log":[{"kind":"figure","target":"uat-f9","field":"status","winner":"brain","won_value":"Tot","lost_value":"Aktiv"}],"summary":{"warnungen":[]}}')->>'written')::int$x$, 'n=2');
+  perform pg_temp.q('R834', 'ST: sieht das Protokoll', st, 'authenticated', $x$select count(*) from public.st_sync_log where lost_value = 'Aktiv'$x$, 'n=1');
+  perform pg_temp.q('R835', 'ST: sieht den letzten Lauf', st, 'authenticated', $x$select count(*) from public.st_sync_state$x$, 'n=1');
+  perform pg_temp.q('R836', 'Abgleich: veralteter Stand bricht ab', null, 'service_role', $x$select (public.st_sync_apply('{"format":"kbn-st-karte/1","figures":[{"id":"uat-f1","expect":"2020-01-01T00:00:00Z","set":{"name":"Falsch"}}]}')->>'written')::int$x$, 'err:40001');
+  perform pg_temp.q('R837', 'Abgleich: Anlegen einer vorhandenen Figur bricht ab', null, 'service_role', $x$select (public.st_sync_apply('{"format":"kbn-st-karte/1","figures":[{"id":"uat-f1","expect":null,"set":{"name":"Falsch"}}]}')->>'written')::int$x$, 'err:40001');
+  perform pg_temp.q('R838', 'Abgleich: falsches Format wird abgelehnt', null, 'service_role', $x$select (public.st_sync_apply('{"figures":[]}')->>'written')::int$x$, 'err:22023');
+  perform pg_temp.q('R839', 'service_role liest Beziehungen nur über die Funktion', null, 'service_role', $x$select count(*) from public.st_relations$x$, 'err:42501');
+  perform pg_temp.q('R840', 'Sicherung enthält die ST-Karte', st, 'authenticated', $x$select (public.restore_backup('{"format":"kbn-backup/1","tables":{"st_figures":[{"id":"uat-b1","name":"UAT Sicherung"}]}}'::jsonb, false)->'tables'->'st_figures'->>'new')::int$x$, 'n=1');
 
   -- v1.80: Würfeln nur für eigene Charaktere, verborgenes Testkonto
   perform pg_temp.q('R700', 'Spieler: Wurf ohne Charakter', p1, 'authenticated', $x$insert into public.dice_rolls(who, pool, normal_dice) values ('UAT frei', 1, '{6}')$x$, 'err');

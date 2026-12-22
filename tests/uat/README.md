@@ -7,7 +7,7 @@ Umfangreiche Abnahmetests für die Website. Sie laufen lokal und ändern nichts 
 | Rechte | `npm run rls` | alle Rollen (anonym, ohne Profil, Spieler, ST) lesen, anlegen, ändern, löschen, dazu Konfiguration der Datenbank. Läuft auf PGlite (PostgreSQL) mit allen Migrationen aus `supabase/migrations` | 296 von 296 |
 | Edge Function | `npm run function` | `brain-proxy`, `brain-import`, `spielerkarte-export` und `-restore` mit gespieltem Supabase | 40 von 40 |
 | Browser | `npm run ui` | alle Bereiche, beide Rollen, Handy, Barrierefreiheit, Kontrast, Sicherheit, Modi (Chrome, Attrappe von Supabase ohne RLS aus `tests/browser/fake-supabase.js`) | 211 von 211 |
-| Echte Datenbank | `npm run integration` | Anmeldung, Rechte, Storage, Function und Browser-Login gegen eine lokale Supabase (nur im Job „Echte Datenbank“ oder mit lokalem Docker; nicht Teil von `npm test`) | 9 von 9 |
+| Echte Datenbank | `npm run integration` | Anmeldung, Rechte, Storage, Functions, ST-Karte und Browser-Login gegen eine lokale Supabase (nur im Job „Echte Datenbank“ oder mit lokalem Docker; nicht Teil von `npm test`) | 13 von 13 |
 
 
 ## Voraussetzungen
