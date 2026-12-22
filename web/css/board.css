@@ -74,6 +74,14 @@ button.cal-d{font:inherit;cursor:pointer;background:none;color:inherit}
 .cal-key.sess{background:var(--sea)}
 .cal-key.today{border-color:var(--brass)}
 .cal-key.played{border:1px dashed var(--line2)}
+/* Handy und schmale iPads: zuerst, was man oft braucht (Termin, Coterie, Erinnerung, offene Punkte), der Kalender danach */
+@media (max-width:999px){
+  .board-grid .t-cot{order:1}
+  .board-grid .t-recap{order:2}
+  .board-grid .t-todo{order:3}
+  .board-grid .t-cal{order:4}
+  .board-grid .t-feed{order:5}
+}
 @media (min-width:1000px){
   .board-grid .t-hero{grid-column:span 8}
   .board-grid .t-cal{grid-column:span 4}
