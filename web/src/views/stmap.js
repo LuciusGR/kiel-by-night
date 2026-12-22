@@ -4,7 +4,7 @@ import { h, toast, errMsg } from "../lib.ts";
 import { sb, go } from "../core.ts";
 import { MapView, normType, normSect } from "./map.js";
 import { savePositions, loadPositions } from "./playermap.js";
-import { sceneMentions, resetNpcCache } from "./scenes.js";
+import { sceneMentions, resetNpcCache } from "./scenes.tsx";
 import { docLinksBox } from "./doclinks.tsx";
 import { ST_CLUSTER_LAYOUT } from "./stlayout.js";
 import { syncPanel } from "./stsync.js";

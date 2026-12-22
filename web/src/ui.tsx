@@ -56,8 +56,8 @@ export function ConfirmButton({ label, onYes }: { label: string; onYes: () => un
 }
 
 // Umschalter aus mehreren Knöpfen, genau einer ist gedrückt
-export function Toggle<K extends string>({ label, options, value, onPick, data, class: cls = "toggle" }: { label: string; options: readonly (readonly [K, string])[]; value: K | null; onPick: (k: K) => void; data?: string; class?: string }) {
-  return <div class={cls} role="group" aria-label={label}>
+export function Toggle<K extends string>({ label, options, value, onPick, data, class: cls = "toggle", style }: { label: string; options: readonly (readonly [K, string])[]; value: K | null; onPick: (k: K) => void; data?: string; class?: string; style?: string }) {
+  return <div class={cls} style={style} role="group" aria-label={label}>
     {options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} {...(data ? { [data]: k } : {})} onClick={() => onPick(k)}>{l}</button>)}</div>;
 }
 
@@ -80,12 +80,12 @@ const foldState = (): Record<string, 0 | 1> => { try { return JSON.parse(store(F
 type FoldProps = Omit<DivProps, "title"> & {
   title: ComponentChildren;
   name?: string;                          // Schlüssel und Name für Screenreader, wenn title kein reiner Text ist
-  as?: "div" | "section"; level?: 2 | 3 | 4; headClass?: string;
+  as?: "div" | "section"; level?: 2 | 3 | 4; headClass?: string; headStyle?: string;
   before?: ComponentChildren;             // steht über der Überschrift und bleibt eingeklappt sichtbar (Klasse fold-keep selbst setzen)
   narrow?: boolean;                       // am schmalen Bildschirm eingeklappt, solange nichts gespeichert ist
   tile?: string;                          // Kennung einer Kachel der Übersicht, ersetzt die Überschrift im Schlüssel
 };
-export function Fold({ title, name, as = "div", level = 3, headClass, before, narrow, tile, class: cls = "panel", children, ...rest }: FoldProps) {
+export function Fold({ title, name, as = "div", level = 3, headClass, headStyle, before, narrow, tile, class: cls = "panel", children, ...rest }: FoldProps) {
   const label = (name ?? String(title)).trim(), H = `h${level}` as const, Tag = as as "div";
   const key = useMemo(() => ((location.hash.split("/")[0] || "#start").slice(1) || "start") + "|" + (tile || label.slice(0, 60)), []);
   const [folded, setFolded] = useState(() => { const st = foldState()[key]; return st === undefined ? !!narrow && matchMedia("(max-width:1000px)").matches : !!st; });
@@ -97,7 +97,7 @@ export function Fold({ title, name, as = "div", level = 3, headClass, before, na
   };
   return <Tag {...rest} class={cls + (folded ? " folded" : "")} data-tile={tile} data-fold-default={narrow ? "narrow" : undefined} data-folded={folded ? "1" : "0"}>
     {before}
-    <H class={(headClass ? headClass + " " : "") + "fold-keep fold-head"} onClick={flip}>{title}
+    <H class={(headClass ? headClass + " " : "") + "fold-keep fold-head"} style={headStyle} onClick={flip}>{title}
       <button type="button" class="fold-btn" aria-expanded={!folded} aria-label={(folded ? "Ausklappen: " : "Einklappen: ") + label} /></H>
     {children}
   </Tag>;
