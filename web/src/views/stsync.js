@@ -3,7 +3,7 @@
 // die Website stößt ihn nur an (Edge Function brain-apply): kurz nach der letzten Änderung, beim Verlassen der Karte oder per Knopf.
 import { h, toast, errMsg, fmtDateTime, onHide } from "../lib.js";
 import { sb, onCleanup } from "../core.js";
-import { relationName, openCount } from "../stmap_logic.js";
+import { relationName, openCount } from "../stmap_logic.ts";
 
 export const WAIT_MS = 90000, POLL_MS = 4000, POLL_MAX = 45;
 

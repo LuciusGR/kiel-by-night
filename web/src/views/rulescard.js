@@ -3,7 +3,7 @@
 import { h } from "../lib.js";
 import { sb } from "../core.js";
 import { formatInto } from "../wikilinks.js";
-import { searchRules, sourceLine, blocks, parseLink } from "../rules_logic.js";
+import { searchRules, sourceLine, blocks, parseLink } from "../rules_logic.ts";
 
 const CHIPS = ["Hunger", "Rouse Check", "Frenzy", "Willenskraft", "Kampf", "Disziplin"];
 let loaded = null; // { pages, bySlug, fetched_at } je Seitenaufruf der Website, nicht dauerhaft gespeichert

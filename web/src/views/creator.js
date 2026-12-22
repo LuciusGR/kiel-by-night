@@ -7,12 +7,12 @@ import { dotsUI } from "./characters.js";
 import {
   ERAS, SECTS, ATTR_DIST, SKILL_DISTS, FREE_SPEC_SKILLS, DISCIPLINES, AMALGAM, RITUALS_L1, CEREMONIES_L1, FORMULAE_L1, CLANS, CLAN_VARIANTS, CAITIFF, THIN, OTHER_CLAN,
   CLAN_CHOICES, CLAN_NOTES, PREDATORS, ADVANTAGES, LORESHEETS, PATHS, THIN_MERITS, THIN_FLAWS,
-} from "../rules_v5.js";
+} from "../rules_v5.ts";
 import {
   STEPS, ATTRS, SKILL_LIST, DEFAULT_NAME, defaultCreation, normCreation, buildSheet, validate, isThin, eraOf, predOf, gensFor, allowedDisciplines,
   finalDisciplines, predatorDisc, predatorDiscs, predatorMerits, requiredSpecs, clanName, advBlock, hasThinMerit,
   checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible,
-} from "../creator_logic.js";
+} from "../creator_logic.ts";
 
 // Neuen Entwurf anlegen (Besitzer = angemeldete Person). Liefert die Id.
 export async function newDraft() {

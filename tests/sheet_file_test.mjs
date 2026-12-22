@@ -1,6 +1,6 @@
-// Bogen als Datei (web/src/sheet_file.js). Aufruf: node tests/sheet_file_test.mjs
+// Bogen als Datei (web/src/sheet_file.ts). Aufruf: node tests/sheet_file_test.mjs
 import assert from "node:assert/strict";
-import { sheetToFile, parseSheetFile, sheetFileName } from "../web/src/sheet_file.js";
+import { sheetToFile, parseSheetFile, sheetFileName } from "../web/src/sheet_file.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const sheet = { attr: { Wits: 3 }, hunger: 2, history: [{ d: "x", by: "u", ch: ["a"] }], portrait: { id: "p", path: "u/p.png" } };

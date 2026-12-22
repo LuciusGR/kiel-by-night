@@ -1,6 +1,6 @@
-// Wiki-Verweise und Gliederung (web/src/wiki_logic.js). Aufruf: node tests/wiki_test.mjs
+// Wiki-Verweise und Gliederung (web/src/wiki_logic.ts). Aufruf: node tests/wiki_test.mjs
 import assert from "node:assert/strict";
-import { linkTitles, backlinksOf, headingsOf } from "../web/src/wiki_logic.js";
+import { linkTitles, backlinksOf, headingsOf } from "../web/src/wiki_logic.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 const pages = [

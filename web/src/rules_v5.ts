@@ -4,10 +4,24 @@
 // Blood Sigils (Rituale, Formeln), Loresheets aus Grundregelwerk, Anarch, Camarilla und Black Hand.
 // Reine Daten, keine Oberfläche. Seitenangaben beziehen sich auf die englischen Bücher.
 // Was hier fehlt (Blutlinien, weitere Loresheets), trägt der Creator als freier Eintrag ein, der Storyteller prüft es.
+import type { MeritKind } from "./types.ts";
+
+export type Count = [points: number, count: number];                        // [Punkte, Anzahl]
+export interface Era { id: string; label: string; text: string; gens: [string, number][]; xp: number; adv: number; flaw: number; hum: number } // gens: [Generation, Blood Potency]
+export interface Clan { discs: string[]; bane: string; compulsion: string; blurb: string; src?: string }
+export interface Grant { kind: MeritKind; name: string; dots: number }
+export interface Predator {
+  id: string; name: string; text: string; src?: string; specs: [string, string][]; discs: string[]; hum: number; bp: number;
+  grants?: Grant[]; alts?: Grant[][]; alts2?: Grant[][]; splits?: { kind: MeritKind; total: number; parts: [string, string] }[];
+  noClan?: string[]; only?: Record<string, string[]>; fixed?: string; sabbat?: boolean; maxBp?: number;
+}
+export interface CatalogEntry { kind: MeritKind; name: string; dots: [number, number]; note?: string; group?: string; only?: string; sabbat?: boolean }
+export interface Amalgam { amalgam?: [string, number]; pre?: string[]; preAny?: [string, string[]] }
+
 
 // ---------- Alter und Generation (S. 59 f.) ----------
 // gens: wählbare Generationen mit Blood Potency. xp/adv/flaw/hum: Zuschläge der Altersstufe.
-export const ERAS = [
+export const ERAS: Era[] = [
   { id: "childe", label: "Childe (Fledgling)", text: "In den letzten 15 Jahren Embraced. 14. bis 16. Generation sind Thin-Bloods (Blood Potency 0), 12. oder 13. Generation haben Blood Potency 1.",
     gens: [["12", 1], ["13", 1], ["14", 0], ["15", 0], ["16", 0]], xp: 0, adv: 0, flaw: 0, hum: 0 },
   { id: "neonate", label: "Neonat", text: "Zwischen 1940 und vor rund zehn Jahren Embraced. 12. oder 13. Generation, Blood Potency 1, 15 Erfahrungspunkte.",
@@ -18,8 +32,8 @@ export const ERAS = [
 export const SECTS = ["Camarilla", "Anarch", "Unabhängig", "Sabbat", "Noch ohne Sekte"];
 
 // ---------- Attribute und Fertigkeiten ----------
-export const ATTR_DIST = [[4, 1], [3, 3], [2, 4], [1, 1]]; // [Punkte, Anzahl]
-export const SKILL_DISTS = [
+export const ATTR_DIST: Count[] = [[4, 1], [3, 3], [2, 4], [1, 1]]; // [Punkte, Anzahl]
+export const SKILL_DISTS: { id: string; label: string; text: string; dist: Count[] }[] = [
   { id: "jack", label: "Allrounder (Jack of all Trades)", text: "Eine Fertigkeit auf 3, acht auf 2, zehn auf 1.", dist: [[3, 1], [2, 8], [1, 10]] },
   { id: "balanced", label: "Ausgewogen (Balanced)", text: "Drei Fertigkeiten auf 3, fünf auf 2, sieben auf 1.", dist: [[3, 3], [2, 5], [1, 7]] },
   { id: "specialist", label: "Spezialist (Specialist)", text: "Eine Fertigkeit auf 4, drei auf 3, drei auf 2, drei auf 1.", dist: [[4, 1], [3, 3], [2, 3], [1, 3]] },
@@ -30,7 +44,7 @@ export const FREE_SPEC_SKILLS = ["Academics", "Craft", "Performance", "Science"]
 // ---------- Disziplinen ----------
 // Kräfte bis Stufe 3 (mehr gibt es bei der Erschaffung nicht: höchstens 2 Punkte plus bis zu 2 aus dem Jäger-Typ)
 // Grundregelwerk plus Players Guide (neue Kräfte und Amalgam-Kräfte, Oblivion). Voraussetzungen stehen unten in AMALGAM.
-export const DISCIPLINES = {
+export const DISCIPLINES: Record<string, string[][]> = {
   "Animalism": [["Bond Famulus", "Sense the Beast"], ["Feral Whispers", "Animal Messenger", "Plague of Beasts"], ["Animal Succulence", "Quell the Beast", "Unliving Hive", "Messenger's Command"]],
   "Auspex": [["Heightened Senses", "Sense the Unseen"], ["Premonition", "Panacea", "Reveal Temperament"], ["Scry the Soul", "Share the Senses", "Fatal Flaw"]],
   "Blood Sorcery": [["Corrosive Vitae", "A Taste for Blood"], ["Extinguish Vitae"], ["Blood of Potency", "Scorpion's Touch"]],
@@ -46,7 +60,7 @@ export const DISCIPLINES = {
 export const DISCIPLINE_NAMES = Object.keys(DISCIPLINES);
 // Amalgam-Kräfte: gehören zu einer Disziplin, brauchen aber Punkte in einer zweiten (amalgam: [Disziplin, Stufe]).
 // pre: Kräfte derselben Disziplin, die du ebenfalls haben musst. preAny: eine aus der Liste (Disziplin, Kräfte).
-export const AMALGAM = {
+export const AMALGAM: Record<string, Amalgam> = {
   "Animalism|Animal Messenger": { amalgam: ["Auspex", 1], pre: ["Bond Famulus"] },
   "Animalism|Messenger's Command": { amalgam: ["Dominate", 1], pre: ["Animal Messenger"], preAny: ["Dominate", ["Compel", "Mesmerize"]] },
   "Auspex|Panacea": { amalgam: ["Fortitude", 1] },
@@ -78,7 +92,7 @@ export const FORMULAE_L1 = ["Far Reach", "Haze", "Profane Hieros Gamos", "Mercur
 
 // ---------- Clans (S. 63 bis 113) ----------
 // discs: die drei Clan-Disziplinen. bane und compulsion kurz zusammengefasst, Einzelheiten im Regelwerk.
-export const CLANS = {
+export const CLANS: Record<string, Clan> = {
   "Brujah": { discs: ["Celerity", "Potence", "Presence"], bane: "Violent Temper: Auf Würfe gegen Fury-Frenzy gibt es Abzug in Höhe der Bane Severity.", compulsion: "Rebellion: Du stellst dich gegen Erwartungen und Befehle, bis du jemanden umgestimmt oder das Gegenteil getan hast (−2 Würfel).", blurb: "Rebellen und Kämpfer, Idealisten, Aktivisten." },
   "Gangrel": { discs: ["Animalism", "Fortitude", "Protean"], bane: "Bestial Features: Im Frenzy zeigen sich so viele Tiermerkmale wie die Bane Severity, jedes mit Attributsabzug.", compulsion: "Feral Impulses: Eine Szene lang −3 Würfel auf Manipulation und Intelligence, nur Ein-Wort-Sätze.", blurb: "Einzelgänger, Wanderer, enge Verwandte der Bestie." },
   "Malkavian": { discs: ["Auspex", "Dominate", "Obfuscate"], bane: "Fractured Perspective: Bei Bestial Failure oder Compulsion Abzug in Höhe der Bane Severity auf eine Poolkategorie (körperlich, sozial oder geistig) für die Szene.", compulsion: "Delusion: Verschobene Wahrnehmung, −2 Würfel auf Dexterity, Manipulation, Composure und Wits für eine Szene.", blurb: "Seher und Narren, gezeichnet von Wahnsinn und Einsicht." },
@@ -96,7 +110,7 @@ export const CLANS = {
   "Tzimisce": { src: "Players Guide", discs: ["Animalism", "Dominate", "Protean"], bane: "Grounded: Du wählst eine Bindung (Land, Personengruppe, Organisation) und musst umgeben davon schlafen, sonst nimmst du aggravated Willenskraft-Schaden in Höhe der Bane Severity.", compulsion: "Covetousness: Du musst etwas in der Szene besitzen wollen. Jede andere Handlung −2 Würfel, bis du es hast oder es unerreichbar ist.", blurb: "Herren über Land und Fleisch („Dragons“), Gestaltmeister." },
 };
 // Optionale Bane-Varianten (Players Guide S. 56 bis 59), mit Zustimmung des Storytellers statt der Standard-Bane (oder zusätzlich mit dem Nachteil Twice-Cursed)
-export const CLAN_VARIANTS = {
+export const CLAN_VARIANTS: Record<string, string> = {
   "Banu Haqim": "Noxious Blood: Dein Blut ist für Sterbliche Gift (aggravated Schaden in Höhe der Bane Severity je Rouse-Check an getrunkenem Blut) und gefährdet Ghule und Blutbande.",
   "Brujah": "Violence: Bei einem Messy Critical außerhalb des Kampfes richtest du am Gegenüber Schaden in Höhe der Bane Severity an.",
   "Gangrel": "Survival Instincts: Auf Würfe gegen Terror-Frenzy Abzug in Höhe der Bane Severity.",
@@ -115,7 +129,7 @@ export const CLAN_VARIANTS = {
 // Die Sonderfälle ohne Clan
 export const CAITIFF = "Caitiff", THIN = "Thin-Blood", OTHER_CLAN = "Anderer Clan";
 export const CLAN_CHOICES = [...Object.keys(CLANS), CAITIFF, THIN, OTHER_CLAN];
-export const CLAN_NOTES = {
+export const CLAN_NOTES: Record<string, string> = {
   [CAITIFF]: "Kein Clan, keine Clan-Disziplinen: Du wählst zwei beliebige Disziplinen (zwei Punkte in der einen, einer in der anderen). Keine Clan-Bane, aber auch kein Rückhalt. Dazu gibt es Caitiff-Vorteile und -Nachteile (Schritt 8).",
   [THIN]: "Dünnes Blut, 14. bis 16. Generation. Keine Disziplinen, keine Clan-Bane. Statt Predator-Typ und Disziplinen wählst du Thin-Blood-Vorteile und ebenso viele Thin-Blood-Nachteile (1 bis 3).",
   [OTHER_CLAN]: "Ein Clan oder eine Blutlinie, die nicht in der Liste steht (z. B. aus einem Chronikband). Trage Clan und Disziplinen selbst ein, der Storyteller prüft sie.",
@@ -127,7 +141,7 @@ export const CLAN_NOTES = {
 // noClan: für diese Clans gesperrt. only: Disziplin nur für diese Clans wählbar. fixed: zusätzlich ein fester Disziplin-Punkt (Sabbat).
 // alts / alts2: je eine Gruppe von Alternativen. sabbat: nur für Sabbat-Charaktere (The Black Hand).
 const V = "Vorteil", H = "Hintergrund", N = "Nachteil";
-export const PREDATORS = [
+export const PREDATORS: Predator[] = [
   { id: "alleycat", name: "Alleycat", text: "Kampfbetonter Überfall-Jäger: Du verfolgst, überwältigst und trinkst von wem und wann du kannst.",
     specs: [["Intimidation", "Stickups"], ["Brawl", "Grappling"]], discs: ["Celerity", "Potence"], hum: -1, bp: 0,
     grants: [{ kind: H, name: "Contacts (Kriminelle)", dots: 3 }] },
@@ -216,7 +230,7 @@ export const PREDATORS = [
 
 // ---------- Vorteile, Hintergründe, Nachteile (S. 179 bis 190) ----------
 // dots: [von, bis]. note: Kurzhinweis für die Beschreibung. Was fehlt, trägt man als eigenen Eintrag ein.
-export const ADVANTAGES = [
+export const ADVANTAGES: CatalogEntry[] = [
   // Merits
   { kind: V, name: "Linguistics", dots: [1, 5], note: "Je Punkt eine weitere fließend gesprochene und gelesene Sprache. Gib die Sprachen an." },
   { kind: V, name: "Looks: Beautiful", dots: [2, 2], note: "+1 Würfel auf passende soziale Pools." },
@@ -323,7 +337,7 @@ export const ADVANTAGES = [
 
 // ---------- Loresheets ----------
 // Bücher: Grundregelwerk (S. 382 bis 406), Anarch, Camarilla, The Black Hand. Weitere trägst du als eigenen Eintrag ein.
-export const LORESHEETS = [
+export const LORESHEETS: [string, string][] = [
   ["The Bahari", "Core"], ["Theo Bell", "Core"], ["Cainite Heresy", "Core"], ["Carna", "Core"], ["The Circulatory System", "Core"], ["Convention of Thorns", "Core"],
   ["The First Inquisition", "Core"], ["Golconda", "Core"], ["Descendant of Hardestadt", "Core"], ["Descendant of Helena", "Core"], ["Sect War Veteran", "Core"],
   ["The Trinity", "Core"], ["Jeanette/Therese Voerman", "Core"], ["The Week of Nightmares", "Core"], ["Rudi", "Core"], ["Descendant of Tyler", "Core"],

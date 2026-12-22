@@ -1,8 +1,8 @@
 // Kiel by Night · Spielabend (nur Storyteller): die Szenen einer Session der Reihe nach, die Coterie im Blick, Notizen nur für den ST
 import { h, toast, guard, head, bindDraft, store } from "../lib.js";
-import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.js";
-import { damage, heal, counts } from "../quick_logic.js";
-import { initValue, order, active, finish, pass, nextRound, add } from "../initiative_logic.js";
+import { addMinutes, minutesUntil, durationText, dawnLevel, validTime } from "../night_clock.ts";
+import { damage, heal, counts } from "../quick_logic.ts";
+import { initValue, order, active, finish, pass, nextRound, add } from "../initiative_logic.ts";
 import { sb, S, go, registerView, onCleanup, setRoute, draftKey, loadChars, personName, watchTables } from "../core.js";
 import { normSheet } from "./characters.js";
 import { STATUS } from "./scenes.js";

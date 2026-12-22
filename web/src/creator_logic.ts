@@ -4,7 +4,15 @@
 import {
   ERAS, ATTR_DIST, SKILL_DISTS, FREE_SPEC_SKILLS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, CLANS, CLAN_VARIANTS, CAITIFF, THIN, OTHER_CLAN,
   PREDATORS, ADVANTAGES, THIN_MERITS, THIN_FLAWS, PATHS, BUDGET,
-} from "./rules_v5.js";
+} from "./rules_v5.ts";
+import type { CatalogEntry, Era, Predator } from "./rules_v5.ts";
+import type { Creation, Disc, Merit, Sheet } from "./types.ts";
+
+export interface FinalDisc { name: string; lvl: number; alch?: boolean; thin?: boolean }
+export interface Problem { step: number; level: "err" | "warn"; text: string }
+export type StepState = "ok" | "warn" | "err";
+export interface Budget { adv: number; advSpent: number; flaw: number; flawTaken: number }
+export interface Validation { problems: Problem[]; steps: StepState[]; ok: boolean; budget: Budget }
 
 export const STEPS = ["Konzept", "Clan & Alter", "Attribute", "Fertigkeiten", "Disziplinen", "Jagd", "Überzeugungen", "Vorteile", "Prüfen"];
 export const ATTRS = ["Strength", "Dexterity", "Stamina", "Charisma", "Manipulation", "Composure", "Intelligence", "Wits", "Resolve"];
@@ -13,9 +21,9 @@ export const SKILL_LIST = ["Athletics", "Brawl", "Craft", "Drive", "Firearms", "
   "Academics", "Awareness", "Finance", "Investigation", "Medicine", "Occult", "Politics", "Science", "Technology"];
 export const DEFAULT_NAME = "Neuer Charakter";
 
-export function defaultCreation() {
-  const attr = {}; for (const a of ATTRS) attr[a] = 1;
-  const skills = {}; for (const k of SKILL_LIST) skills[k] = { v: 0, spec: "" };
+export function defaultCreation(): Creation {
+  const attr: Creation["attr"] = {}; for (const a of ATTRS) attr[a] = 1;
+  const skills: Creation["skills"] = {}; for (const k of SKILL_LIST) skills[k] = { v: 0, spec: "" };
   return {
     v: 1, step: 0,
     name: "", concept: "", mortalName: "", life: "", embrace: "",
@@ -28,44 +36,44 @@ export function defaultCreation() {
   };
 }
 // Gespeicherte Eingaben auffüllen (ältere Stände, fehlende Felder)
-export function normCreation(c) {
-  const d = defaultCreation(); c = c && typeof c === "object" ? JSON.parse(JSON.stringify(c)) : {};
-  const o = { ...d, ...c };
+export function normCreation(raw: unknown): Creation {
+  const d = defaultCreation(), c: Partial<Creation> = raw && typeof raw === "object" ? JSON.parse(JSON.stringify(raw)) : {};
+  const o: Creation = { ...d, ...c };
   o.attr = { ...d.attr, ...(c.attr || {}) };
-  o.skills = {}; for (const k of SKILL_LIST) o.skills[k] = { v: 0, spec: "", ...((c.skills || {})[k] || {}) };
+  o.skills = {}; for (const k of SKILL_LIST) o.skills[k] = { ...d.skills[k], ...(c.skills || {})[k] };
   o.predator = { ...d.predator, ...(c.predator || {}) };
   o.discNames = Array.isArray(c.discNames) ? [c.discNames[0] || "", c.discNames[1] || ""] : ["", ""];
   o.powers = c.powers && typeof c.powers === "object" ? c.powers : {};
   o.powersText = c.powersText && typeof c.powersText === "object" ? c.powersText : {};
-  o.convictions = Array.isArray(c.convictions) && c.convictions.length ? c.convictions.slice(0, 3).map(x => ({ text: "", touchstone: "", note: "", path: false, ...x })) : d.convictions;
+  o.convictions = Array.isArray(c.convictions) && c.convictions.length ? c.convictions.slice(0, 3).map(x => ({ ...d.convictions[0], ...x })) : d.convictions;
   o.adv = Array.isArray(c.adv) ? c.adv : [];
   return o;
 }
 
 // ---------- Hilfen ----------
-export const isThin = c => c.clan === THIN;
-export const clanName = c => c.clan === OTHER_CLAN ? (c.otherClan || "").trim() : c.clan;
-export const eraOf = c => ERAS.find(e => e.id === c.era) || ERAS[1];
-export const predOf = c => PREDATORS.find(p => p.id === c.predator.id) || null;
-export const bpOf = c => { const g = eraOf(c).gens.find(x => x[0] === String(c.gen)); return g ? g[1] : 0; };
+export const isThin = (c: Creation): boolean => c.clan === THIN;
+export const clanName = (c: Creation): string => c.clan === OTHER_CLAN ? (c.otherClan || "").trim() : c.clan;
+export const eraOf = (c: Creation): Era => ERAS.find(e => e.id === c.era) || ERAS[1];
+export const predOf = (c: Creation): Predator | null => PREDATORS.find(p => p.id === c.predator.id) || null;
+export const bpOf = (c: Creation): number => { const g = eraOf(c).gens.find(x => x[0] === String(c.gen)); return g ? g[1] : 0; };
 // Wählbare Generationen: Thin-Bloods nur 14 bis 16, alle anderen nur Generationen mit Blood Potency ab 1
-export function gensFor(c) { const e = eraOf(c); return e.gens.filter(g => isThin(c) ? g[1] === 0 : g[1] > 0); }
+export function gensFor(c: Creation): [string, number][] { const e = eraOf(c); return e.gens.filter(g => isThin(c) ? g[1] === 0 : g[1] > 0); }
 // Disziplinen, aus denen gewählt werden darf
-export function allowedDisciplines(c) {
+export function allowedDisciplines(c: Creation): string[] {
   if (isThin(c)) return [];
   if (c.clan === CAITIFF) return Object.keys(DISCIPLINES);
   if (CLANS[c.clan]) return CLANS[c.clan].discs;
   return [];
 }
 // Dots des Jäger-Typs: Disziplin, auf die der zusätzliche Punkt fällt
-export function predatorDisc(c) { const p = predOf(c); return p && c.predator.disc && p.discs.includes(c.predator.disc) ? c.predator.disc : ""; }
+export function predatorDisc(c: Creation): string { const p = predOf(c); return p && c.predator.disc && p.discs.includes(c.predator.disc) ? c.predator.disc : ""; }
 // Alle Predator-Punkte in Disziplinen: fester Punkt (Sabbat) und gewählter Punkt
-export function predatorDiscs(c) { const p = predOf(c); if (!p || isThin(c)) return []; const l = []; if (p.fixed) l.push(p.fixed); const d = predatorDisc(c); if (d) l.push(d); return l; }
+export function predatorDiscs(c: Creation): string[] { const p = predOf(c); if (!p || isThin(c)) return []; const l: string[] = []; if (p.fixed) l.push(p.fixed); const d = predatorDisc(c); if (d) l.push(d); return l; }
 export const ALCHEMY = "Thin-Blood Alchemy";
-export const hasThinMerit = (c, name) => c.adv.some(a => a.tb && a.name === name && a.kind !== "Nachteil");
+export const hasThinMerit = (c: Creation, name: string): boolean => c.adv.some(a => a.tb && a.name === name && a.kind !== "Nachteil");
 // Endgültige Disziplin-Stufen: [{name, lvl, alch?, thin?}]
-export function finalDisciplines(c) {
-  const out = [];
+export function finalDisciplines(c: Creation): FinalDisc[] {
+  const out: FinalDisc[] = [];
   if (!isThin(c)) {
     if (c.discNames[0]) out.push({ name: c.discNames[0], lvl: 2 });
     if (c.discNames[1] && c.discNames[1] !== c.discNames[0]) out.push({ name: c.discNames[1], lvl: 1 });
@@ -77,22 +85,22 @@ export function finalDisciplines(c) {
   return out;
 }
 // Sperrgrund eines Katalogeintrags für diesen Charakter (leer = erlaubt)
-export function advBlock(c, cat) {
+export function advBlock(c: Creation, cat: CatalogEntry | null | undefined): string {
   if (!cat) return "";
   if (cat.only && clanName(c) !== cat.only) return "nur " + cat.only;
   if (cat.sabbat && c.sect !== "Sabbat") return "nur Sabbat";
   return "";
 }
-const powerAt = (c, name, lvl) => (c.powers[name] || [])[lvl - 1] || "";
-export const countDots = (obj, vals) => { const n = {}; for (const v of vals) n[v] = 0; for (const x of obj) if (x in n) n[x]++; return n; };
+const powerAt = (c: Creation, name: string, lvl: number): string => (c.powers[name] || [])[lvl - 1] || "";
+export const countDots = (obj: number[], vals: number[]): Record<number, number> => { const n: Record<number, number> = {}; for (const v of vals) n[v] = 0; for (const x of obj) if (x in n) n[x]++; return n; };
 
 // Pflicht-Spezialisierungen: Fertigkeiten, die eine Gratis-Spezialisierung bekommen
-export const requiredSpecs = c => FREE_SPEC_SKILLS.filter(k => (c.skills[k] || {}).v > 0);
+export const requiredSpecs = (c: Creation): string[] => FREE_SPEC_SKILLS.filter(k => (c.skills[k]?.v ?? 0) > 0);
 
 // Einträge des Jäger-Typs als Vorteile/Nachteile (ohne Punkte aus dem Budget)
-export function predatorMerits(c) {
+export function predatorMerits(c: Creation): Merit[] {
   const p = predOf(c); if (!p) return [];
-  const out = [], src = "Jäger-Typ " + p.name;
+  const out: Merit[] = [], src = "Jäger-Typ " + p.name;
   for (const g of p.grants || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
   if (p.alts) for (const g of p.alts[Math.max(0, Math.min(p.alts.length - 1, c.predator.alt | 0))] || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
   if (p.alts2) for (const g of p.alts2[Math.max(0, Math.min(p.alts2.length - 1, c.predator.alt2 | 0))] || []) out.push({ kind: g.kind, name: g.name, dots: g.dots, note: src });
@@ -107,13 +115,13 @@ export function predatorMerits(c) {
 // ---------- Sofortprüfung bei der Eingabe ----------
 // Pfade der Erleuchtung (Path of Enlightenment) sehen vorerst nur Storyteller. Auf true setzen, sobald Sabbat-Charaktere gebaut werden.
 export const PATH_FOR_PLAYERS = false;
-export const pathVisible = isST => !!isST || PATH_FOR_PLAYERS;
+export const pathVisible = (isST?: boolean): boolean => !!isST || PATH_FOR_PLAYERS;
 
-const dotsTxt = n => "•".repeat(n);
+const dotsTxt = (n: number) => "•".repeat(n);
 // Zählt, wie oft ein Punktwert unter den Werten vorkommt (ohne den Eintrag `skip`)
-const countOthers = (vals, v) => vals.filter(x => x === v).length;
+const countOthers = (vals: number[], v: number) => vals.filter(x => x === v).length;
 // Prüft, ob ein Attribut auf den neuen Wert gesetzt werden darf. Liefert "" (erlaubt) oder den Hinweis, warum nicht.
-export function checkAttrChange(attr, name, v) {
+export function checkAttrChange(attr: Record<string, number>, name: string, v: number): string {
   if (v < 1 || v > 4) return "Attribute liegen zwischen 1 und 4 Punkten.";
   if (v === 1) return "";
   const dist = ATTR_DIST.find(d => d[0] === v); if (!dist) return "";
@@ -125,7 +133,7 @@ export function checkAttrChange(attr, name, v) {
   return "";
 }
 // Dasselbe für Fertigkeiten, abhängig von der gewählten Verteilung
-export function checkSkillChange(c, name, v) {
+export function checkSkillChange(c: Creation, name: string, v: number): string {
   if (v < 0 || v > 4) return "Fertigkeiten liegen zwischen 0 und 4 Punkten.";
   if (v === 0) return "";
   const sd = SKILL_DISTS.find(d => d.id === c.skillDist); if (!sd) return "Wähle zuerst eine Verteilung der Fertigkeiten.";
@@ -136,7 +144,7 @@ export function checkSkillChange(c, name, v) {
   return "";
 }
 // Prüft, ob ein Vorteil, Hintergrund oder Nachteil das Budget sprengt. `e` = { kind, name, dots }
-export function checkAdvAdd(raw, e) {
+export function checkAdvAdd(raw: unknown, e: { kind: string; name: string; dots: number }): string {
   const c = normCreation(raw), b = validate(c).budget, d = e.dots | 0;
   if (e.kind === "Nachteil") { if (b.flawTaken + d > b.flaw) return "Nicht möglich: Nachteile haben höchstens " + b.flaw + " Punkte, mit „" + e.name + "“ wären es " + (b.flawTaken + d) + "."; }
   else if (b.advSpent + d > b.adv) return "Nicht möglich: Vorteile und Hintergründe haben höchstens " + b.adv + " Punkte, mit „" + e.name + "“ wären es " + (b.advSpent + d) + ".";
@@ -144,20 +152,20 @@ export function checkAdvAdd(raw, e) {
 }
 
 // ---------- Bogen ableiten ----------
-export function buildSheet(raw) {
-  const c = normCreation(raw), era = eraOf(c), p = predOf(c), sheet = {};
+export function buildSheet(raw: unknown): { name: string; clan: string; sheet: Partial<Sheet> } {
+  const c = normCreation(raw), era = eraOf(c), p = predOf(c), sheet: Partial<Sheet> & Pick<Sheet, "skills"> = { skills: {} };
   sheet.attr = { ...c.attr };
-  sheet.skills = {}; for (const k of SKILL_LIST) sheet.skills[k] = { v: c.skills[k].v | 0, spec: c.skills[k].spec || "" };
+  for (const k of SKILL_LIST) sheet.skills[k] = { v: c.skills[k].v | 0, spec: c.skills[k].spec || "" };
   // Jäger-Typ: eine Spezialisierung; fehlt die Fertigkeit, gibt es dafür einen Punkt
   if (p && p.specs[c.predator.spec]) {
     const [sk, sp] = p.specs[c.predator.spec], s = sheet.skills[sk];
     if (s) { if (!s.v) s.v = 1; s.spec = s.spec ? s.spec + ", " + sp : sp; }
   }
-  sheet.disc = finalDisciplines(c).map(d => {
-    let powers;
+  sheet.disc = finalDisciplines(c).map((d): Disc => {
+    let powers: string;
     if (d.alch) powers = c.formula ? "Formula: " + c.formula : "";
     else if (c.clan === OTHER_CLAN) powers = (c.powersText[d.name] || "").trim();
-    else { const l = []; for (let i = 1; i <= d.lvl; i++) l.push(powerAt(c, d.name, i)); powers = l.filter(Boolean).join(", "); }
+    else { const l: string[] = []; for (let i = 1; i <= d.lvl; i++) l.push(powerAt(c, d.name, i)); powers = l.filter(Boolean).join(", "); }
     if (d.name === "Blood Sorcery" && c.ritual) powers += (powers ? "; " : "") + "Ritual: " + c.ritual;
     if (d.name === "Oblivion" && c.ceremony) powers += (powers ? "; " : "") + "Ceremony: " + c.ceremony;
     return { name: d.name, lvl: d.lvl, powers };
@@ -171,7 +179,7 @@ export function buildSheet(raw) {
   sheet.generation = c.gen + ". Generation"; sheet.ambition = c.ambition.trim(); sheet.desire = c.desire.trim();
   sheet.touchstones = c.convictions.filter(x => x.text.trim() || x.touchstone.trim())
     .map(x => (x.path ? "Path Conviction: " : "Conviction: ") + x.text.trim() + "\nTouchstone: " + x.touchstone.trim() + (x.note.trim() ? " (" + x.note.trim() + ")" : "")).join("\n\n");
-  const notes = [];
+  const notes: string[] = [];
   if (c.mortalName.trim()) notes.push("Name im Leben: " + c.mortalName.trim());
   if (c.sect) notes.push("Sekte: " + c.sect);
   if (c.sect === "Sabbat" && c.path) notes.push("Path of Enlightenment: " + c.path);
@@ -186,9 +194,9 @@ export function buildSheet(raw) {
 
 // ---------- Regelprüfung ----------
 // Liefert { problems: [{ step, level: "err" | "warn", text }], steps: ["ok" | "warn" | "err" ...], ok }
-export function validate(raw) {
-  const c = normCreation(raw), era = eraOf(c), p = predOf(c), thin = isThin(c), P = [];
-  const err = (step, text) => P.push({ step, level: "err", text }), warn = (step, text) => P.push({ step, level: "warn", text });
+export function validate(raw: unknown): Validation {
+  const c = normCreation(raw), era = eraOf(c), p = predOf(c), thin = isThin(c), P: Problem[] = [];
+  const err = (step: number, text: string) => P.push({ step, level: "err", text }), warn = (step: number, text: string) => P.push({ step, level: "warn", text });
 
   // 0 Konzept
   if (!c.name.trim() || c.name.trim() === DEFAULT_NAME) err(0, "Dem Charakter fehlt ein Name.");
@@ -246,10 +254,11 @@ export function validate(raw) {
       else {
         const am = AMALGAM[d.name + "|" + pw];
         if (am) {
-          if (am.amalgam && !fin.some(x => x.name === am.amalgam[0] && x.lvl >= am.amalgam[1])) err(stp, pw + " ist eine Amalgam-Kraft und braucht " + am.amalgam[0] + " " + am.amalgam[1] + " (Punkt in der zweiten Disziplin).");
+          const { amalgam, preAny } = am;
+          if (amalgam && !fin.some(x => x.name === amalgam[0] && x.lvl >= amalgam[1])) err(stp, pw + " ist eine Amalgam-Kraft und braucht " + amalgam[0] + " " + amalgam[1] + " (Punkt in der zweiten Disziplin).");
           const have = (c.powers[d.name] || []).slice(0, d.lvl);
           for (const pre of am.pre || []) if (!have.includes(pre)) err(stp, pw + " setzt die Kraft „" + pre + "“ voraus.");
-          if (am.preAny) { const o = fin.find(x => x.name === am.preAny[0]); if (!o || !(c.powers[o.name] || []).slice(0, o.lvl).some(q => am.preAny[1].includes(q))) err(stp, pw + " setzt eine dieser Kräfte voraus: " + am.preAny[1].join(" oder ") + " (" + am.preAny[0] + ")."); }
+          if (preAny) { const o = fin.find(x => x.name === preAny[0]); if (!o || !(c.powers[o.name] || []).slice(0, o.lvl).some(q => preAny[1].includes(q))) err(stp, pw + " setzt eine dieser Kräfte voraus: " + preAny[1].join(" oder ") + " (" + preAny[0] + ")."); }
         }
       }
     }
@@ -326,7 +335,7 @@ export function validate(raw) {
     for (const a of tb) if (![...THIN_MERITS, ...THIN_FLAWS].includes(a.name)) err(7, "„" + a.name + "“ ist kein Thin-Blood-Eintrag.");
   } else if (tb.length) err(7, "Thin-Blood-Vorteile und -Nachteile gibt es nur für Thin-Bloods.");
 
-  const steps = STEPS.map((_, i) => { const l = P.filter(x => x.step === i); return l.some(x => x.level === "err") ? "err" : l.length ? "warn" : "ok"; });
+  const steps = STEPS.map((_, i): StepState => { const l = P.filter(x => x.step === i); return l.some(x => x.level === "err") ? "err" : l.length ? "warn" : "ok"; });
   steps[8] = P.some(x => x.level === "err") ? "err" : P.length ? "warn" : "ok";
   return { problems: P, steps, ok: !P.some(x => x.level === "err"), budget: { adv: budA, advSpent: spend, flaw: budF, flawTaken: take } };
 }

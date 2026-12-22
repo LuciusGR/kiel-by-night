@@ -6,8 +6,8 @@
 // (Fehlschlag leer, Erfolg Ankh, Zehn Ankh mit Sternen, Hunger-Zehn wie die normale Zehn, Hunger-Eins Totenschädel). Das Overlay bleibt stehen, bis erneut
 // geklickt oder getippt wird (kein Timer); dieser Klick wird abgefangen und löst darunter nichts aus. Bei „Bewegung reduzieren“ entfällt die Animation.
 // Der Zufall der Animation (Math.random) ist vom Wurf getrennt: Das Ergebnis steht vorher fest und wird nur gezeigt.
-import { evaluate, verdictText, isOpenResult } from "./dice.js";
-import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.js";
+import { evaluate, verdictText, isOpenResult } from "./dice.ts";
+import { FACES, FACE_VALUE, qrand, qstep, qmat, mvec, slerp, faceUpQuat, dot, norm } from "./dice_geo.ts";
 
 // Totenschädel mit Vampirzähnen (Hunger-Eins, Bestie): Pfade in einem 24er-Raster, gemeinsam für Protokoll (SVG) und 3D-Würfel (Canvas).
 export const SKULL = {

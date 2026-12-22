@@ -1,8 +1,8 @@
 // Kiel by Night · Übersicht: nächster Termin, Charakterkarten, letzte Änderungen (mit "neu seit dem letzten Besuch"), für den ST offene Punkte
 // "Letzte Änderungen" liest direkt aus den Tabellen. RLS blendet ST-Seiten und Entwürfe für Spieler aus.
 import { h, head, fmtShort, fmtDate, fmtDateTime, plainLinks, store, toast, errMsg } from "../lib.js";
-import { sessionIcs } from "../ics.js";
-import { download } from "../export.js";
+import { sessionIcs } from "../ics.ts";
+import { download } from "../export.ts";
 import { sb, S, go, registerView, loadChars, authorName, personName } from "../core.js";
 import { pcCard, normSheet } from "./characters.js";
 

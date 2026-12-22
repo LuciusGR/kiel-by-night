@@ -1,7 +1,7 @@
-// Charakter-Creator: Regelprüfung und Bogenableitung nach V5 (web/src/creator_logic.js). Aufruf: node tests/creator_test.mjs
+// Charakter-Creator: Regelprüfung und Bogenableitung nach V5 (web/src/creator_logic.ts). Aufruf: node tests/creator_test.mjs
 import assert from "node:assert/strict";
-import { checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible, defaultCreation, buildSheet, validate, normCreation, finalDisciplines, gensFor, predatorMerits, ATTRS, SKILL_LIST } from "../web/src/creator_logic.js";
-import { CLANS, CLAN_VARIANTS, PREDATORS, ADVANTAGES, LORESHEETS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, RITUALS_L1, PATHS, THIN_MERITS, THIN_FLAWS } from "../web/src/rules_v5.js";
+import { checkAttrChange, checkSkillChange, checkAdvAdd, pathVisible, defaultCreation, buildSheet, validate, normCreation, finalDisciplines, gensFor, predatorMerits, ATTRS, SKILL_LIST } from "../web/src/creator_logic.ts";
+import { CLANS, CLAN_VARIANTS, PREDATORS, ADVANTAGES, LORESHEETS, DISCIPLINES, AMALGAM, CEREMONIES_L1, FORMULAE_L1, RITUALS_L1, PATHS, THIN_MERITS, THIN_FLAWS } from "../web/src/rules_v5.ts";
 
 const THIN = () => "Thin-Blood";
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };

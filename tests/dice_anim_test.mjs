@@ -43,7 +43,7 @@ T("Zusatzzeile: Erfolge, Schwierigkeit und Differenz wie im Protokoll", () => {
   assert.equal(detailFor({ normal: [], hunger: [9] }, 0, "rouse"), "");
 });
 T("ohne Browser passiert nichts", () => { rollAnimation({ normal: [7], hunger: [] }); });
-import { FACES, FACE_VALUE, faceIndex, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/src/dice_geo.js";
+import { FACES, FACE_VALUE, faceIndex, faceUpQuat, qmat, mvec, qrand, qstep, slerp, qnorm, dot, sub } from "../web/src/dice_geo.ts";
 T("D10-Geometrie: zehn ebene Flächen, Normalen zeigen nach außen", () => {
   assert.equal(FACES.length, 10);
   for (const f of FACES) { assert.ok(dot(f.n, f.c) > 0); for (const p of f.verts) assert.ok(Math.abs(dot(sub(p, f.c), f.n)) < 1e-9, "eben"); }

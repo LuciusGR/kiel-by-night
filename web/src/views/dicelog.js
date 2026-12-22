@@ -2,7 +2,7 @@
 // Messy/Bestial). Der ST kann Würfe anfordern und selbst für NPCs würfeln. Das Ergebnis berechnet die Datenbank (Trigger) nach.
 import { h, head, toast, guard, errMsg, fmtDateTime, ask } from "../lib.js";
 import { sb, S, registerView, loadChars, personName, watchTables, go } from "../core.js";
-import { rollPool, evaluate, verdictText, isOpenResult } from "../dice.js";
+import { rollPool, evaluate, verdictText, isOpenResult } from "../dice.ts";
 import { rollAnimation, symbolFor, symbolSvg, dieCaption } from "../dice_anim.js";
 import { ATTR, SKILLS, normSheet } from "./characters.js"; // Zyklus ist gewollt: nur Zugriff zur Laufzeit, nie beim Laden
 

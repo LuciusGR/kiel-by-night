@@ -4,7 +4,7 @@ import { h, toast, guard, head, fmtDate, fmtDateTime, confirmBtn, splitTags, bin
 import { sb, S, registerView, setRoute, draftKey, authorName, saveChecked, deleteWithUndo, watchTables } from "../core.js";
 import { forgetWikiTitles, formatInto } from "../wikilinks.js";
 import { docLinksBox } from "./doclinks.js";
-import { backlinksOf, headingsOf } from "../wiki_logic.js";
+import { backlinksOf, headingsOf } from "../wiki_logic.ts";
 
 registerView("wiki", async m => {
   const route = (arg, push) => setRoute(arg, push, "wiki");

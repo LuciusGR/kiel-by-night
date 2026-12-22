@@ -4,9 +4,12 @@
 // dann höhere Composure, dann Würfel (hier: ein beim Anlegen gewürfelter Wert `tie`). Wer passt, rückt ans Ende der Runde; spätere Passer stehen vor früheren Passern.
 // Eintrag: { id, name, sc: Bool (Spielercharakter), vamp: Bool, comp, aw, tie, acted: Bool, pass: 0 | Nummer des Passens in dieser Runde }
 
-export const initValue = e => (Number(e.comp) || 0) + (Number(e.aw) || 0);
+export interface InitEntry { id: string; name: string; sc: boolean; vamp: boolean; comp: number; aw: number; tie: number; acted: boolean; pass: number }
+export type InitInput = { id?: string; name: string; sc?: boolean; vamp?: boolean; comp: number | string; aw: number | string; tie?: number };
 
-export function order(list) {
+export const initValue = (e: Pick<InitEntry, "comp" | "aw">): number => (Number(e.comp) || 0) + (Number(e.aw) || 0);
+
+export function order(list: InitEntry[]): InitEntry[] {
   return list.slice().sort((a, b) => {
     const pa = a.pass > 0, pb = b.pass > 0;
     if (pa !== pb) return pa ? 1 : -1;
@@ -16,20 +19,20 @@ export function order(list) {
 }
 
 // Wer ist dran: der erste in der Reihenfolge, der in dieser Runde noch nicht gehandelt hat. null, wenn die Runde durch ist.
-export function active(list) { const e = order(list).find(x => !x.acted); return e ? e.id : null; }
+export function active(list: InitEntry[]): string | null { const e = order(list).find(x => !x.acted); return e ? e.id : null; }
 
-export function finish(list, id) { const e = list.find(x => x.id === id); if (e) e.acted = true; return list; }
+export function finish(list: InitEntry[], id: string): InitEntry[] { const e = list.find(x => x.id === id); if (e) e.acted = true; return list; }
 
 // Passen: nur wer noch nicht gehandelt hat; die laufende Nummer bestimmt die Stellung unter den Passern.
-export function pass(list, id) {
+export function pass(list: InitEntry[], id: string): InitEntry[] {
   const e = list.find(x => x.id === id); if (!e || e.acted) return list;
   e.pass = Math.max(0, ...list.map(x => x.pass | 0)) + 1; return list;
 }
 
 // Neue Runde: alle haben wieder nicht gehandelt, Passen gilt nicht mehr.
-export function nextRound(list) { for (const e of list) { e.acted = false; e.pass = 0; } return list; }
+export function nextRound(list: InitEntry[]): InitEntry[] { for (const e of list) { e.acted = false; e.pass = 0; } return list; }
 
-export function add(list, { id, name, sc, vamp, comp, aw, tie }) {
+export function add(list: InitEntry[], { id, name, sc, vamp, comp, aw, tie }: InitInput): { error?: string; list?: InitEntry[] } {
   const n = String(name || "").trim(); if (!n) return { error: "Bitte einen Namen eintragen." };
   const c = Math.floor(Number(comp)), a = Math.floor(Number(aw));
   if (!(c >= 0 && c <= 10) || !(a >= 0 && a <= 10)) return { error: "Composure und Awareness 0 bis 10." };

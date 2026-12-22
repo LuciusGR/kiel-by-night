@@ -1,7 +1,7 @@
 // Kiel by Night · Szenenkarten (nur Storyteller): Karten je Session oder im Vorrat, Import aus JSON mit Vorschau, NPC-Verknüpfung zur ST-Karte
 import { h, toast, guard, confirmBtn, bindDraft } from "../lib.js";
 import { sb, go, draftKey } from "../core.js";
-import { groupThreads, canonicalize, threadKey } from "../threads_logic.js";
+import { groupThreads, canonicalize, threadKey } from "../threads_logic.ts";
 
 export const SCENE_FORMAT = "kbn-scenes/1";
 export const STATUS = { open: "Offen", played: "Gespielt", skipped: "Übersprungen", postponed: "Verschoben" };

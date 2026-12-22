@@ -1,14 +1,14 @@
 // Kiel by Night · Charakterbögen (V5, Trait-Namen nach Corebook)
 import { h, toast, errMsg, head, guard, confirmBtn, fmtDate, fmtDateTime, onHide, ask } from "../lib.js";
-import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.js";
+import { rollPool, evaluate, rerollWillpower, d10, verdictText, isOpenResult } from "../dice.ts";
 import { die, postRoll, openRequests, ruleLink, loadRuleLinks, rollLogPanel } from "./dicelog.js";
 import { sb, S, go, registerView, onCleanup, personName, loadChars, statusOf, isHidden, setLeaveGuard } from "../core.js";
-import { baseOf, hasBase, pending as xpPending, canBook, book as xpBook, revert as xpRevert, xpFree as xpFreeOf } from "../xp_logic.js";
-import { validate, normCreation } from "../creator_logic.js";
-import { sheetDiff, addHistory } from "../sheet_history.js";
-import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.js";
-import { download } from "../export.js";
-import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary, counts } from "../quick_logic.js";
+import { baseOf, hasBase, pending as xpPending, canBook, book as xpBook, revert as xpRevert, xpFree as xpFreeOf } from "../xp_logic.ts";
+import { validate, normCreation } from "../creator_logic.ts";
+import { sheetDiff, addHistory } from "../sheet_history.ts";
+import { sheetToFile, parseSheetFile, sheetFileName } from "../sheet_file.ts";
+import { download } from "../export.ts";
+import { damage, heal, canDamage, healAgg, canHeal, rouse as rouseHunger, clampHunger, snapshot, restore, summary, counts } from "../quick_logic.ts";
 import { newDraft, deleteDraft } from "./creator.js";
 
 export const ATTR = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];

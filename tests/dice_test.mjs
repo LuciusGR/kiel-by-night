@@ -1,6 +1,6 @@
-// Würfelregeln nach V5 (web/src/dice.js). Aufruf: node tests/dice_test.mjs
+// Würfelregeln nach V5 (web/src/dice.ts). Aufruf: node tests/dice_test.mjs
 import assert from "node:assert/strict";
-import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../web/src/dice.js";
+import { rollPool, evaluate, rerollWillpower, d10, verdictText } from "../web/src/dice.ts";
 
 const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };

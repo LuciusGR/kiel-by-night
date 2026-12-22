@@ -4,7 +4,7 @@ import { sb, S, go, registerView, personName, charOf, loadProfiles, loadChars, s
 import { normSheet, visibilityToggle, ownerSelect } from "./characters.js";
 import { richText } from "../wikilinks.js";
 import { stTabs } from "./sttabs.js";
-import { download, stamp } from "../export.js";
+import { download, stamp } from "../export.ts";
 import { stMap } from "./stmap.js";
 
 registerView("st", async m => {

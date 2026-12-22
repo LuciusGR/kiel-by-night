@@ -4,7 +4,7 @@
 import cytoscape from "cytoscape";
 import { h, toast, tok, themeListeners, confirmBtn, splitTags, onHide } from "../lib.js";
 import { onCleanup } from "../core.js";
-import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.js";
+import { toCsv, toXlsx, mapTables, download, MIME, stamp } from "../export.ts";
 import { STYLES, STYLE_IDS, getStyleId, setStyleId, nodeFaceUri, glyphIcon, frameClip, framePolygon } from "../glyphs.js";
 
 // ---------- Symbol = Art des Wesens, Farbe = Zugehörigkeit (Sekte) ----------

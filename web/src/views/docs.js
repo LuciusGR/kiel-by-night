@@ -3,7 +3,7 @@
 import { pdfJs } from "../pdf.ts";
 import { h, toast, errMsg, guard, head, fmtDate, confirmBtn, ask } from "../lib.js";
 import { sb, S, go, registerView, authorName } from "../core.js";
-import { parseTags, docMatches } from "../doc_filter.js";
+import { parseTags, docMatches } from "../doc_filter.ts";
 
 const BUCKET = "documents";
 const MAX = 20 * 1024 * 1024;

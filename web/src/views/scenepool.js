@@ -1,6 +1,6 @@
 // Kiel by Night · Tab Szenen (nur Storyteller): Szenenkarten sammeln, ohne sie vorab einer Session zuzuordnen
 import { h, head, toast, guard, ask } from "../lib.js";
-import { groupThreads, similarPairs, renameInScenes } from "../threads_logic.js";
+import { groupThreads, similarPairs, renameInScenes } from "../threads_logic.ts";
 import { S, sb, go, registerView } from "../core.js";
 import { sceneBoard, resetNpcCache, STATUS } from "./scenes.js";
 import { stTabs } from "./sttabs.js";
