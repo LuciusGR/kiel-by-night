@@ -2793,6 +2793,33 @@ T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewe
   await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
   await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
 });
+T("U436", "Anmeldung", "1.98.2: Abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel: Name sichtbar, Felder gleich hoch, nichts abgeschnitten, kein Einklappen, kein Überlauf; Fehlerzustand", async () => {
+  let last;
+  for (const [w, h, touch] of [[390, 844, true], [820, 1180, true], [1440, 900, false]]) for (const scheme of ["light", "dark"]) {
+    const p = await openApp("st", "", { loggedOut: true, viewport: { width: w, height: h }, touch, scheme, caps: true });
+    const tag = `${w}px ${scheme}`;
+    assert.equal(await p.locator("main h1.login-brand").innerText().then(t => /Kiel by Night/i.test(t)), true, tag + ": Name fehlt");
+    assert.equal(await p.locator("main .login .fold-btn").count(), 0, tag + ": Anmeldekachel darf sich nicht einklappen lassen");
+    assert.equal(await p.locator("header.top").isVisible(), false, tag + ": leere Kopfleiste bleibt verborgen");
+    const m = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), u = r("#login-user"), pw = r("#login-pw");
+      const sel = ["#theme-select", "#fs-select"].map(i => { const e = document.querySelector(i), b = e.closest("label").getBoundingClientRect(); return { fits: e.getBoundingClientRect().right <= b.right + 1 && e.scrollWidth <= e.clientWidth + 1, vis: b.width > 0, inCard: !!e.closest(".login"), vw: b.right <= innerWidth }; });
+      return { hu: Math.round(u.height), hp: Math.round(pw.height), wu: Math.round(u.width), wp: Math.round(pw.width), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, sel, pwRadius: getComputedStyle(document.querySelector("#login-pw")).borderRadius, uRadius: getComputedStyle(document.querySelector("#login-user")).borderRadius }; });
+    assert.equal(m.hu, m.hp, tag + ": Passwortfeld " + m.hp + " px, Benutzername " + m.hu + " px"); assert.equal(m.wu, m.wp, tag + ": Feldbreiten"); assert.equal(m.pwRadius, m.uRadius, tag + ": Passwortfeld im Standardstil des Browsers");
+    assert.ok(m.over <= 0, tag + ": Seite " + m.over + " px zu breit");
+    for (const x of m.sel) assert.ok(x.fits && x.vis && x.inCard && x.vw, tag + ": Theme- oder Schriftfeld abgeschnitten oder außerhalb: " + JSON.stringify(x));
+    // Fehler: Hinweis steht sichtbar, Knopf wieder bedienbar
+    await p.fill("#login-user", "anna"); await p.fill("#login-pw", "falsch"); await p.click("button[type=submit]"); await waitToast(p, /falsch/);
+    assert.equal(await p.locator("button[type=submit]").isEnabled(), true, tag + ": Knopf nach Fehler");
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), tag + ": Überlauf nach Fehler");
+    if (last) await last.close(); last = p;
+  }
+  return last;
+});
+T("U437", "Anmeldung", "1.98.2: Meldung ohne Profil und Fehlerhinweis in der Anmeldekachel sind sichtbar und laufen nicht über", async () => {
+  const p = await openApp("noprofile", "start", { viewport: { width: 390, height: 800 } });
+  assert.match(await p.locator("main .login .notice.bad").innerText(), /kein Profil/); assert.equal(await p.locator("main .login .notice.bad[role=alert]").count(), 1);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

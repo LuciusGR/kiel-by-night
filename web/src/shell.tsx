@@ -85,7 +85,7 @@ function RootPicker({ attr, storeKey, id, text, label, title, options }: { attr:
   const pick = (v: string) => { const std = v === options[0]![0]; if (std) delete root[attr]; else root[attr] = v; store(storeKey, std ? null : v); setValue(v); }; // erster Eintrag = Standard, wird nicht gespeichert
   return <label class="hbtn theme-pick">{text + " "}<select id={id} aria-label={label} title={title} value={value} onChange={e => pick(e.currentTarget.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
 }
-const Pickers = () => <>
+export const Pickers = () => <>
   <RootPicker attr="theme" storeKey="kbn-theme" id="theme-select" text="Theme" label="Darstellung: Farbmodus" title="Farbmodus wählen: Auto, Hell oder Dunkel" options={[["auto", "Auto"], ["light", "Hell"], ["dark", "Dunkel"]]} />
   <RootPicker attr="fs" storeKey="kbn-fs" id="fs-select" text="Schrift" label="Schriftgröße" title="Schriftgröße der Seite" options={[["", "Normal"], ["l", "Groß"], ["xl", "Sehr groß"]]} /></>;
 
@@ -131,7 +131,7 @@ async function signOut() {
 }
 // Am Desktop stehen die Konto-Knöpfe nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
 function Account() {
-  if (!S.user) return <span class="who-box" id="who"><Pickers /></span>;
+  if (!S.user) return <span class="who-box" id="who" />;   // Abgemeldet stehen Theme und Schrift in der Anmeldekachel
   return <span class={"who-box has-menu" + (menuOpen ? " open" : "")} id="who">
     <button class="hbtn who-toggle" type="button" aria-expanded={menuOpen} aria-controls="who-items" onClick={() => { menuOpen = !menuOpen; paint(); }}>Menü</button>
     <div class="who-items" id="who-items"><span>{(S.isST ? "Storyteller" : "Spieler") + " · " + personName(S.user.id)}</span><span class="ver" title="Stand der Website">{"Version " + APP_VERSION}</span>
