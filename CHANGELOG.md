@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.101.0 – 22.12.2026
+- **Bedienung, Abläufe am Handy.** Spielabend (ST): Die Coterie (Hunger, Schaden, Willenskraft) steht jetzt ganz oben, dann Nachtuhr, Szenen, Initiative, Regelkarte, Gegner, Notizen. Vorher standen Initiative und Regelkarte vor der Coterie, für Hunger oder Schaden musste man erst über zwei lange Kacheln scrollen.
+- **Würfelfeld im Bogen:** Attribut, Fertigkeit, Disziplin und Modifikator stehen am Handy je zu zweit nebeneinander (vorher fünf Felder untereinander, rund 250 px weniger Höhe bis zum Knopf „Würfeln“).
+- **Übersicht am Handy:** erst Coterie, Erinnerung und offene Punkte, danach der Kalender (vorher lag der Kalender mit rund 290 px vor der Coterie).
+- Keine Migration. **Tests:** U442 neu.
+
 ## 1.100.1 – 22.12.2026
 - **Bedienung: lesbare Navigation.** Beschriftungen der Seitenleiste am PC wachsen von 9,6 auf 11,2 px, am Handy von 9,6 auf 10,7 px (bis 380 px Breite 10,2 px; Leiste 6 px vom Rand, kein Abstand zwischen den Reitern, damit „Spielerkarte“ bei 360 px nicht abgeschnitten wird).
 - **Übersicht ohne Termin** ist kompakt: „Nächste Session“ wird eine schmale Leiste, Kalender und Coterie rücken nach oben, „Zur Erinnerung“ nutzt die volle Breite (vorher große leere Kachel neben dem Kalender).

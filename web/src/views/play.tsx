@@ -166,6 +166,6 @@ function Evening() {
     {data && (num == null ? <Empty>Noch keine Session. Lege im Bereich Sessions eine an und ordne ihr Szenen zu.</Empty> : <>
       <Field label="Session" id="play-session" style="max-width:420px;margin-bottom:14px"><select id="play-session" aria-label="Session" value={String(num)} onChange={e => go("play", { session: Number(e.currentTarget.value) })}>{data.nums.map(n => <option key={n} value={String(n)}>{"Session " + n + (data.titles.get(n) ? " · " + data.titles.get(n) : "")}</option>)}</select></Field>
       <div class="play-grid"><div class="stack play-main" style="min-width:0"><Scenes num={num} scenes={data.scenes} setScenes={scenes => setData({ ...data, scenes })} /></div>
-        <aside class="stack play-side"><Clock num={num} /><Coterie /><Initiative num={num} /><RulesCard /><Foes num={num} /><NoteForm num={num} note={data.note} /></aside></div></>)}</>;
+        <aside class="stack play-side"><Clock num={num} /><Coterie /><Initiative num={num} /><div data-play-rules="1"><RulesCard /></div><Foes num={num} /><NoteForm num={num} note={data.note} /></aside></div></>)}</>;
 }
 registerPage("play", () => S.isST ? <Evening /> : <div class="notice bad">Dieser Bereich ist nur für den Storyteller.</div>);

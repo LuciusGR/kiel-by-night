@@ -972,8 +972,16 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
   [data-play-coterie]{order:1}
   [data-play-clock]{order:2}
   .play-main{order:3}
-  [data-play-foes]{order:4}
-  [data-play-note]{order:5}
+  [data-play-init]{order:4}
+  [data-play-rules]{order:5}
+  [data-play-foes]{order:6}
+  [data-play-note]{order:7}
+}
+/* Würfelfeld am Handy: Attribut und Fertigkeit, Disziplin und Modifikator, Schwierigkeit teilen sich je eine Zeile (1.101.0) */
+@media (max-width:600px){
+  .dice-panel>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dice-panel>.row>.field{min-width:0 !important;max-width:none !important;width:auto !important;flex:none !important}
+  .dice-panel>.row input[type=number]{max-width:none !important;width:100%}
 }
 /* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
 /* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */

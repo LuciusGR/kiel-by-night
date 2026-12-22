@@ -2853,6 +2853,15 @@ T("U439", "Board", "1.100.1: Navigation lesbar (>= 10,2 px, nichts abgeschnitten
   await d.locator(".wiki-grid .list:not(.cat-list) button").first().click(); await d.waitForTimeout(300);
   assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 3, "drei Spalten mit Seite"); await d.close();
 });
+T("U442", "Board", "1.101.0: Handy: Coterie vor Initiative im Spielabend und vor dem Kalender in der Übersicht, Würfelfelder zu zweit", async () => {
+  const V = { width: 390, height: 844 }, top = (p, sel) => p.locator(sel).first().evaluate(e => e.getBoundingClientRect().top + scrollY);
+  let p = await openApp("st", "play", { viewport: V }); 
+  const c = await top(p, "[data-play-coterie]"), i = await top(p, "[data-play-init]"), r = await top(p, "[data-play-rules]"); assert.ok(c < i && i < r, "Coterie < Initiative < Regelkarte: " + [c, i, r]); await p.close();
+  p = await openApp("st", "start", { viewport: V }); assert.ok(await top(p, "[data-tile=cot]") < await top(p, "[data-tile=cal]"), "Coterie vor Kalender"); await p.close();
+  p = await openApp("player", "chars", { viewport: V }); await p.locator(".pc").first().click(); await p.waitForTimeout(600);
+  const y = await p.locator("#dice-attr").evaluate(e => e.getBoundingClientRect().top), y2 = await p.locator("#dice-skill").evaluate(e => e.getBoundingClientRect().top);
+  assert.ok(Math.abs(y - y2) < 4, "Attribut und Fertigkeit nebeneinander: " + [y, y2]); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
