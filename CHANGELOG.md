@@ -6,6 +6,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 ## 1.99.0 – 22.12.2026
 - **Automatische Vollsicherung der Datenbank.** Die Function `backup-export` (nur lesend, Token wie bei den anderen Exporten) liefert alle Tabellen von `public`, `auth`, `storage`, `kbn_admin`, dazu Schema, Policies, Funktionen und die Dateien. Passwort-Hashes, Konto-Token und geheime Auth-Tabellen gibt sie nie aus. Der Workflow `Datensicherung` im privaten Repo `vtm-brain` holt alles täglich, prüft Zeilenzahlen und Prüfsummen und legt Änderungen als Commit auf dem Zweig `datensicherung` ab. Bricht ein Lauf ab, mailt GitHub; bricht eine Tabelle auf unter die Hälfte ein, wird nichts überschrieben. Kostenlos (GitHub-Freikontingent), keine Inhalte in Logs.
 - Keine Migration. **Tests:** F110 bis F113 (Function).
+
 ## 1.98.2 – 22.12.2026
 - **Anmeldeseite überarbeitet** (die UI-Prüfung 1.96.2 hatte abgemeldete Ansichten nicht erfasst). Am PC stand eine leere Seitenleiste mit abgeschnittenen Feldern „Theme“ und „Schrift“ neben der Kachel, das Passwortfeld hatte den Standardstil des Browsers und war niedriger als der Benutzername, die Kachel ließ sich einklappen, und der Name der Website war nirgends zu sehen.
 - Jetzt steht „Kiel by Night“ über der Kachel, Theme und Schrift sind in der Kachel, die leere Kopfleiste bleibt auf der Anmeldeseite verborgen, alle Feldarten (`password`, `email`, `url`, `tel`) bekommen den Feldstil, der Fehlerhinweis meldet sich als `role="alert"`.
