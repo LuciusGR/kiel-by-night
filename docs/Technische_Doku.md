@@ -402,10 +402,13 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 
 | Test | Aufruf | Prüft |
 |---|---|---|
+| Echte Datenbank (Job „Echte Datenbank“, seit 1.84.0) | `cd tests/uat && npm run integration` (braucht lokale Supabase, siehe unten) | Anmeldung, Rechte, Storage, Function, Browser-Login gegen echte lokale Supabase |
 | Gesamtlauf (Merge-Tor) | `cd tests/uat && npm test` | Rechte (PGlite), Edge Functions, Browser in 8 Shards, jede Datei `tests/*_test.mjs` |
 | Einzeltest | `node tests/<name>_test.mjs` | z. B. Würfelregeln (`dice`), Puffer-Logik der ST-Karte (`mapchanges`) |
 | Migrationen und RLS gegen echtes Postgres | `tests/run_tests.sh` (PostgreSQL 16 mit Nachbau von auth/storage, `tests/mock_supabase.sql`) | Rechte aller Rollen |
 | Browser-Smoke | `cd tests/browser && npm install && npm test` | alle Bereiche, beide Rollen, hell und dunkel (Attrappe von Supabase ohne RLS) |
+
+**Echte Datenbank (seit 1.84.0):** Job „Echte Datenbank“ in `tests.yml` startet `supabase start` (Migrationen und Startdaten laufen mit), `supabase functions serve` und `tests/uat/integration.mjs`. Lokal: Docker, in der Repo-Wurzel `supabase start -x studio,imgproxy,logflare,vector`, dann `eval "$(supabase status -o env | sed 's/^/export /')"`, `KBN_LOCAL_URL=$API_URL KBN_LOCAL_ANON_KEY=$ANON_KEY KBN_LOCAL_SERVICE_KEY=$SERVICE_ROLE_KEY npm run integration`. Das Skript bricht ab, wenn die URL nicht lokal ist. Neue Durchläufe kommen als `T("Ixx", …)` dazu, Testdaten immer erfunden. Der Job ist bislang keine Pflichtprüfung im Ruleset (Name „Echte Datenbank“); `pages.yml` wartet aber auf ihn.
 
 **Merge-Tor in GitHub (seit 1.83.0):** Workflow `.github/workflows/tests.yml` (Job „Tests“) führt `npm test` bei jedem Pull Request gegen `main` aus. `pages.yml` ruft ihn vor der Veröffentlichung auf (`needs: tests`), rote Tests veröffentlichen also nichts. Das Ruleset „main schützen“ (Settings → Rules → Rulesets) verlangt die Prüfung „Tests“ und einen Pull Request, aber keine Freigabe durch eine zweite Person; so kann Claude grüne PRs selbst mergen. Ein roter Test blockiert den Merge-Knopf. Kosten: keine (öffentliches Repo).
 
@@ -432,6 +435,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **22.12.2026 (Version 1.84.0):** Testumgebung mit echter lokaler Supabase (Job „Echte Datenbank“).
 - **22.12.2026 (Version 1.83.0):** Merge-Tor in GitHub: `tests.yml`, `pages.yml` mit `needs: tests`, Ruleset für `main` (Abschnitt 10).
 - **21.12.2026 (Version 1.77.0):** `board.css`: Tokens `--b-r-tile`, `--b-r-box`, `--b-r-pill`, `--b-pad`, `--b-gap`, `--b-fold-size`; Aufklapper (`details>summary`) in `main` als Kasten mit Pfeilknopf (`::after`), nur mit Board; Pillen `nowrap`; Navigationsbeschriftung kleiner mit Innenabstand. Test U391.
 - **21.12.2026 (Version 1.74.0):** Wiki: in `views/wiki.js` Kacheln (`.wiki-tile`, `data-fold-default="narrow"`) nur mit Board; `board_fold.js` klappt sie bei Breite ≤ 1000 px standardmäßig zu, solange kein Zustand in `kbn-fold` liegt (ausgeklappt wird als 0 gespeichert). Test U389.

@@ -45,3 +45,53 @@ jobs:
           name: tests-out
           path: tests/uat/out
           retention-days: 7
+
+  # Echte Datenbank: lokale Supabase (Docker, nur während dieses Laufs, kostenlos) mit allen Migrationen und Startdaten.
+  # Der Lauf bekommt keine Secrets und spricht nur mit 127.0.0.1; tests/uat/integration.mjs bricht sonst ab.
+  integration:
+    name: Echte Datenbank
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/uat/package-lock.json
+      - name: Abhängigkeiten
+        working-directory: tests/uat
+        run: npm ci
+      - name: Chromium für Playwright
+        working-directory: tests/uat
+        run: npx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Lokale Supabase starten (Migrationen laufen dabei)
+        run: supabase start -x studio,imgproxy,logflare,vector
+      - name: Verbindung der lokalen Supabase
+        run: |
+          supabase status -o env > /tmp/sb.env
+          . /tmp/sb.env
+          echo "KBN_LOCAL_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "KBN_LOCAL_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "KBN_LOCAL_SERVICE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+      - name: Edge Functions lokal bereitstellen
+        run: |
+          nohup supabase functions serve --no-verify-jwt > /tmp/functions.log 2>&1 &
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$KBN_LOCAL_URL/functions/v1/brain-proxy" -H "apikey: $KBN_LOCAL_ANON_KEY" -H 'content-type: application/json' -d '{}' || true)
+            if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "503" ]; then echo "Functions bereit (HTTP $code)"; echo "KBN_LOCAL_FUNCTIONS=1" >> "$GITHUB_ENV"; exit 0; fi
+            sleep 3
+          done
+          echo "Functions nicht bereit, Log:"; cat /tmp/functions.log; exit 1
+      - name: Durchläufe gegen die echte Datenbank
+        working-directory: tests/uat
+        run: node integration.mjs
+      - name: Protokolle bei Fehler
+        if: failure()
+        run: |
+          cat /tmp/functions.log || true
+          supabase status || true
+          docker ps -a || true

@@ -8,7 +8,8 @@
     "all": "node run_parallel.mjs",
     "rls": "node run_rls.mjs",
     "function": "node fn_uat.mjs",
-    "ui": "node ui_uat.mjs"
+    "ui": "node ui_uat.mjs",
+    "integration": "node integration.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
