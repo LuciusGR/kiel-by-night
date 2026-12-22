@@ -7,7 +7,7 @@ const SEKTEN = ["Camarilla", "Anarch", "Sabbat", "Unabhängig", "Second Inquisit
 const H = { normType: x => x || "", normSect: s => { const k = String(s || "").replace("Unabhaengig", "Unabhängig"); return SEKTEN.includes(k) ? k : ""; } };
 const F = (id, name, o) => ({ id, name, label: "", type: "Kindred", sect: "", clan: "", status: "Aktiv", category: "", rank: "", faction: "", tags: [], notes: "", archived_at: null, updated_at: "2026-12-20T10:00:00Z", ...o });
 const R = (id, o) => ({ id, from_ids: [], from_texts: [], to_ids: [], to_texts: [], direction: "directed", label: "", description: "", archived_at: null, updated_at: "2026-12-20T10:00:00Z", ...o });
-const figs = [F("a1", "Orsino", { sect: "Unabhaengig", clan: "Ventrue", tags: ["Prinz"], notes: "Alt\nsehr alt" }), F("a2", "Tamsin", { label: "Die Alte", status: "Tot" }), F("a3", "Weg", { archived_at: "2026-12-20T10:00:00Z" })];
+const figs = [F("a1", "Balthasar", { sect: "Unabhaengig", clan: "Ventrue", tags: ["Prinz"], notes: "Alt\nsehr alt" }), F("a2", "Tamsin", { label: "Die Alte", status: "Tot" }), F("a3", "Weg", { archived_at: "2026-12-20T10:00:00Z" })];
 const form = (f, o) => ({ label: f.name, type: H.normType(f.type), sect: H.normSect(f.sect), tags: [...f.tags], description: f.notes, extra: { status: f.status, category: f.category, clan: f.clan, rank: f.rank, faction: f.faction, label: f.label }, ...o });
 
 t("Karte: archivierte Einträge fehlen, Orte werden Platzhalter, Klartext findet die Figur über Namen und Kurznamen", () => {
@@ -28,7 +28,7 @@ t("Beziehung: neu, geändert ohne Enden, Ende auf Ort", () => {
   assert.deepEqual(relationSet(b, null, g.nodes), { from_ids: ["a1"], from_texts: [], to_ids: ["a2"], to_texts: [], direction: "directed", label: "Herrin" });
 });
 t("Anzeige: Name einer Beziehung, Zahl offener Änderungen", () => {
-  assert.equal(relationName(R("r", { from_ids: ["a1"], to_ids: ["a2"], to_texts: ["Ort"], direction: "undirected" }), figs), "Orsino — Tamsin, Ort");
+  assert.equal(relationName(R("r", { from_ids: ["a1"], to_ids: ["a2"], to_texts: ["Ort"], direction: "undirected" }), figs), "Balthasar — Tamsin, Ort");
   assert.equal(openCount(figs, [R("r", { updated_at: "2026-12-22T00:00:00Z" })], { last_at: "2026-12-21T00:00:00Z" }), 1); assert.equal(openCount(figs, [], null), 3);
 });
 console.log(process.exitCode ? "\nFEHLER" : "\nalle " + n + " Fälle ok");
