@@ -14,7 +14,7 @@ const html = fs.readFileSync(SITE + "/index.html", "utf8");
 T("Build: alle Skripte und Stylesheets der Startseite tragen einen Hash und sind vorhanden", () => {
   const refs = [...html.matchAll(/(?:href|src)="\.(\/assets\/[^"]+)"/g)].map(m => m[1]);
   assert.ok(refs.some(r => r.endsWith(".js")) && refs.some(r => r.endsWith(".css")), "Skript und Stylesheet eingebunden");
-  for (const r of refs) { assert.match(r, /-[\w-]{8}\.(js|css)$/); assert.ok(files.includes(r), r); }
+  for (const r of refs) { assert.match(r, /-[\w-]{8}\.(js|css|woff2)$/); assert.ok(files.includes(r), r); }
   for (const f of files.filter(f => f.startsWith("/assets/"))) assert.match(f, /-[\w-]{8}\.\w+$/, f);
 });
 T("Build: config und supabase sind eigene Dateien mit ungekürzten Namen, sonst prüfen die Tests nicht den Build", () => {
