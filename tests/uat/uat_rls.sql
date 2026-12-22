@@ -706,6 +706,10 @@ begin
   perform pg_temp.q('R716', 'ST: macht Spieler 2 wieder sichtbar', st, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'rows=1');
   perform pg_temp.q('R717', 'Spieler 1: sieht Spieler 2 wieder', p1, 'authenticated', format($x$select count(*) from public.profiles where id = %L$x$, p2), 'n=1');
 
+  -- v1.97: keine Rechte TRUNCATE/REFERENCES/TRIGGER für anon und authenticated; Triggerfunktion nicht aufrufbar
+  perform pg_temp.q('R870', 'Härtung: anon/authenticated ohne TRUNCATE, REFERENCES, TRIGGER auf public-Tabellen', null, 'postgres', $x$select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace cross join (values ('anon'), ('authenticated')) r(rolle) where n.nspname = 'public' and c.relkind in ('r', 'p') and (has_table_privilege(r.rolle, c.oid, 'truncate') or has_table_privilege(r.rolle, c.oid, 'references') or has_table_privilege(r.rolle, c.oid, 'trigger'))$x$, 'n=0');
+  perform pg_temp.q('R871', 'Härtung: Triggerfunktion wiki_pages_guard_visibility nicht für anon/authenticated aufrufbar', null, 'postgres', $x$select count(*) from (values ('anon'), ('authenticated')) r(rolle) where has_function_privilege(r.rolle, 'public.wiki_pages_guard_visibility()'::regprocedure, 'execute')$x$, 'n=0');
+
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
   into rep from pg_temp.res;

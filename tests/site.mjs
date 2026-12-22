@@ -24,6 +24,11 @@ export const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascr
 // Datei der gebauten Website zu einem Pfad, sonst null
 export function siteFile(p) {
   const f = path.join(SITE, p === "/" ? "/index.html" : p);
-  return f.startsWith(SITE) && fs.existsSync(f) && fs.statSync(f).isFile() ? { type: TYPES[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f) } : null;
+  if (!(f.startsWith(SITE) && fs.existsSync(f) && fs.statSync(f).isFile())) return null;
+  let body = fs.readFileSync(f);
+  // Die Tests sprechen eine Attrappe oder die lokale Datenbank an, nicht die Produktion: Nur in connect-src und img-src wird die
+  // Adresse der Produktion durch * ersetzt. Alle übrigen Regeln der Inhaltsrichtlinie (script-src, style-src ...) gelten wie ausgeliefert.
+  if (path.extname(f) === ".html") body = Buffer.from(body.toString("utf8").replace(/(connect-src|img-src)([^;"]*)/g, (m, d, v) => d + v.replace(/(?:https|wss):\/\/[a-z0-9]+\.supabase\.co/g, "").trimEnd() + " *"));
+  return { type: TYPES[path.extname(f)] || "application/octet-stream", body };
 }
 export const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);

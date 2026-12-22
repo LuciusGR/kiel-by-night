@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.97.0 – 22.12.2026
+- **Sicherheitsprüfung, erste Härtungen.** Geprüft wurden Tabellenrechte und Richtlinien in der Produktion (nur lesend), Edge Functions, Workflows und Frontend. Rollen-, Besitz- und Sichtbarkeitsregeln hielten stand.
+- **Tabellenrechte:** `anon` und `authenticated` verlieren die nicht benötigten Rechte TRUNCATE, REFERENCES und TRIGGER auf allen Tabellen in `public` (auch als Voreinstellung für neue Tabellen); die Triggerfunktion `wiki_pages_guard_visibility` ist nicht mehr über die Daten-API aufrufbar.
+- **Inhaltsrichtlinie (CSP)** in `web/index.html`: Skripte nur von der Seite selbst (das eine Inline-Skript per Hash), Verbindungen nur zur Datenbank und zum Benutzerhandbuch, keine Objekte, kein Referrer. Die Tests laufen mit der echten Richtlinie (nur Datenbankadresse und Bildquelle sind für die Attrappe offen); jede Verletzung färbt einen Browser-Fall rot.
+- **Edge Functions:** Ohne gesetztes Secret `ALLOWED_ORIGIN` erlauben `account-admin`, `brain-apply` und `push` nur noch `https://luciusgr.github.io` statt jeder Herkunft (neu deployen, siehe Technische Doku).
+- **Migration:** `20261222200000_haertung_v1_97.sql`. **Tests:** R870 und R871 (Rechte), neue Datei `tests/csp_test.mjs`, Attrappe der signierten Adressen liefert `data:`-Bilder.
+
 ## 1.96.2 – 22.12.2026
 - **Gesamte Oberfläche mit langen Texten geprüft** (Handy 360 und 390 px, iPad, Desktop, hell und dunkel, Storyteller und Spieler; je ein langer Satz und ein Wort ohne Leerzeichen in allen Titeln, Beschreibungen und Szenenfeldern) und der Impeccable-Detektor auf Quelltext und gerenderten Seiten ausgewertet.
 - **Behoben:** Sessions (Notizzeile), Szenen, Spielabend (Szenenreiter und Szenenkopf), Dokumente, Chroniken, Startseite, Storyteller-Gruppe und Privat-Notizen wurden durch lange Texte breiter als der Bildschirm. Schilder und Chips brechen um, Aufklapp-Pfeile bleiben ganz, Umschalter (Vorrat, Zugeordnet, Alle, Fäden) laufen am Handy in zwei Reihen statt aus dem Rahmen. Die Beschriftungen der Handy-Navigation werden bei 360 und 390 px nicht mehr abgeschnitten („Spielerkarte“).
