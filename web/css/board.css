@@ -307,6 +307,11 @@ main details>summary:not(.btn) :is(h2,h3,h4,h5){
   color: var(--ink);
 }
 main details>summary:not(.btn):not(.ses-row) .muted{margin-left:auto !important}
+/* 1.91.1: Szenenkarten: Ort bricht in eine eigene Zeile um, nichts ragt am Handy aus der Karte */
+main details>summary.scene-sum:not(.btn){flex-wrap:wrap}
+main details>summary.scene-sum:not(.btn)>strong{min-width:0;flex:1 1 8rem;overflow-wrap:anywhere}
+main details>summary.scene-sum:not(.btn) .muted{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 100%;margin-left:0 !important;order:5}
+main details>summary.scene-sum:not(.btn)::after{order:4}
 /* ---------- 1.76.0: Storyteller-Bereiche direkt in der Seitenleiste (nur Desktop mit Board) ---------- */
 .st-subnav{display:none}
 @media (min-width:1000px){

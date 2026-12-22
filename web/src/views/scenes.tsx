@@ -134,7 +134,7 @@ function SceneCard({ scene: sc, i, list, nums, numbered, sortable, chronicle, dr
     onDrop: async (ev: DragEvent) => { ev.preventDefault(); setOver(false); const from = list.findIndex(x => x.id === drag.current); drag.current = null; if (from >= 0 && from !== i) await reorder(from, i); },
   };
   return <details class={"panel" + (over ? " drop" : "")} open={list.length === 1} data-scene={sc.id} {...drop}>
-    <summary style="cursor:pointer">{sortable && list.length > 1 && <span class="grip" draggable title="Ziehen, um die Reihenfolge zu ändern" aria-hidden="true"
+    <summary class="scene-sum" style="cursor:pointer">{sortable && list.length > 1 && <span class="grip" draggable title="Ziehen, um die Reihenfolge zu ändern" aria-hidden="true"
       onDragStart={ev => { ev.dataTransfer!.setData("text/plain", "kbn-scene:" + sc.id); ev.dataTransfer!.effectAllowed = "move"; drag.current = sc.id; }}>⠿</span>}
       <strong>{(numbered ? (i + 1) + ". " : "") + sc.title}</strong>{" "}<StatusBadge status={sc.status} />
       {!numbered && sc.session_number != null && <span class="badge">{"Session " + sc.session_number}</span>}{chronicle && <StBadge>{chronicle}</StBadge>}{sc.place && <span class="muted">{" · " + sc.place}</span>}</summary>

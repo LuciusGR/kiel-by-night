@@ -969,6 +969,14 @@ T("U163", "Handy 390 px", "Session aufgeklappt mit Szenenkarte: Status-Knöpfe u
   const r = await p.evaluate(() => { const w = innerWidth; const bad = [...document.querySelectorAll(".toggle.wrap button, [data-scene] .btn, .session-item")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 1 || b.left < -1); }).map(e => e.textContent.trim().slice(0, 20)); return { bad, scroll: document.documentElement.scrollWidth <= w }; });
   assert.deepEqual(r.bad, []); assert.equal(r.scroll, true); return p;
 });
+T("U163b", "Handy 390 px", "Zugeklappte Szenenkarten mit langem Ort: Ort bricht um, nichts ragt aus der Karte, kein horizontales Scrollen (auch wenn die Handy-Abfrage nicht greift, 700 px)", async () => {
+  const p = await openApp("st", "sessions", { viewport: { width: 700, height: 800 }, wait: 1000 });
+  const lang = "Wechselnd: Lagerhalle, Werkstatt, Kontor, Frau Beispiel (Ort nach ihrer Wahl), Kai, Nachbarschaft, Gemeindesaal, Dachboden";
+  await importFile(p, { format: "kbn-scenes/1", chronik: "Kiel by Night", session: 1, szenen: [{ titel: "Szene 2: Die Probe", ort: lang }, { titel: "Auftakt: Das erste Paket", ort: lang }] });
+  await p.getByRole("button", { name: "2 Szenen importieren" }).click(); await waitToast(p, /2 Szenen importiert/); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { const w = innerWidth; const bad = [...document.querySelectorAll("[data-scene] > summary, [data-scene] > summary *")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 1 || b.left < -1); }).map(e => e.textContent.trim().slice(0, 20)); return { bad, scroll: document.documentElement.scrollWidth <= w }; });
+  assert.deepEqual(r.bad, []); assert.equal(r.scroll, true); return p;
+});
 const POOL = { format: "kbn-scenes/1", szenen: [
   { titel: "Verfolgung am Hafen", ort: "Hafen", stimmung: "Hektisch", npcs: [{ name: "Aniq", motivation: "Will entkommen" }] },
   { titel: "Gespräch im Elysium", ort: "Elysium", npcs: ["Mara"], faeden: ["Faden B"] }] };
