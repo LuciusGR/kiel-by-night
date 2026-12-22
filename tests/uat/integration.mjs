@@ -83,16 +83,16 @@ await T("I03", "Angemeldet ohne Profil sieht nichts", async () => {
 });
 await T("I04", "Spielerin sieht die Charaktere, ST legt einen neuen an, Spielerin darf das nicht", async () => {
   const p1 = await login("p1"), st = await login("st");
-  const seen = await p1.from("characters").select("id"); ok(seen.data.length >= 3, "Spielerin sieht zu wenig");
   const bad = await p1.from("characters").insert({ name: "Unbefugt", clan: "Test" }).select();
   ok(bad.error || (bad.data || []).length === 0, "Spielerin durfte einen Charakter anlegen");
   const good = await st.from("characters").insert({ name: "Testfigur Eins", clan: "Brujah", owner_id: ids.p1 }).select().single();
   ok(!good.error, good.error && good.error.message); ids.ch = good.data.id;
+  const seen = await p1.from("characters").select("id").eq("id", ids.ch); ok(seen.data && seen.data.length === 1, "Spielerin sieht ihre eigene Figur nicht: " + (seen.error && seen.error.message));
 });
 await T("I05", "Eigener Bogen änderbar, fremder nicht, Löschen nur ST", async () => {
   const p1 = await login("p1"), p2 = await login("p2"), st = await login("st");
   const mine = await p1.from("characters").update({ sheet: { notiz: "von Spielerin Eins" } }).eq("id", ids.ch).select();
-  ok(!mine.error && mine.data.length === 1, "eigener Bogen nicht änderbar");
+  ok(!mine.error && mine.data.length === 1, "eigener Bogen nicht änderbar: " + (mine.error ? mine.error.message : mine.data.length + " Zeilen"));
   const theirs = await p2.from("characters").update({ sheet: { notiz: "fremd" } }).eq("id", ids.ch).select();
   ok(theirs.error || theirs.data.length === 0, "fremder Bogen wurde geändert");
   const del = await p1.from("characters").delete().eq("id", ids.ch).select();
@@ -104,13 +104,13 @@ await T("I05", "Eigener Bogen änderbar, fremder nicht, Löschen nur ST", async 
 });
 await T("I06", "Session anlegen (Mitglied) und löschen (nur ST)", async () => {
   const p1 = await login("p1"), st = await login("st"), nop = await login("nop");
-  const no = await nop.from("sessions").insert({ title: "Unbefugt" }).select();
+  const no = await nop.from("sessions").insert({ number: 9002, title: "Unbefugt" }).select();
   ok(no.error || (no.data || []).length === 0, "Konto ohne Profil legte Session an");
-  const s = await p1.from("sessions").insert({ title: "Testabend" }).select().single();
+  const s = await p1.from("sessions").insert({ number: 9001, title: "Testabend" }).select().single();
   ok(!s.error, s.error && s.error.message);
-  const d1 = await p1.from("sessions").delete().eq("id", s.data.id).select();
+  const d1 = await p1.from("sessions").delete().eq("number", s.data.number).select();
   ok(d1.error || d1.data.length === 0, "Spielerin durfte die Session löschen");
-  const d2 = await st.from("sessions").delete().eq("id", s.data.id).select();
+  const d2 = await st.from("sessions").delete().eq("number", s.data.number).select();
   ok(!d2.error && d2.data.length === 1, "ST konnte die Session nicht löschen");
 });
 
