@@ -7,7 +7,7 @@ import type { Json } from "../db.types.ts";
 import { guard, toast } from "../lib.ts";
 import { normSheet } from "../sheet.ts";
 import { addHistory } from "../sheet_history.ts";
-import { Empty, Field, Fold, Head, Skeleton, StBadge, registerPage, useFields, useLoad, useRedraw } from "../ui.tsx";
+import { Empty, Field, Fold, Head, MoreMenu, Skeleton, StBadge, registerPage, useFields, useLoad, useRedraw } from "../ui.tsx";
 import { deleteDraft, newDraft } from "./creator.tsx";
 import { PcCard } from "./pccard.tsx";
 import { SheetPage } from "./sheet.tsx";
@@ -25,8 +25,8 @@ function CharacterList() {
   const listed = S.chars.filter(c => c.owner_id);
   return <>
     <Head title="Charaktere" text={S.isST ? "Freigegebene Bögen sind für die Gruppe sichtbar, ausgeblendete nur für dich und die jeweilige Person. Eingereichte Charaktere prüfst und gibst du hier frei." : "Freigegebene Bögen sind für die Gruppe sichtbar. Bearbeiten können die jeweilige Person und der Storyteller. Mit dem Creator erstellst du einen neuen Charakter, den nur du siehst, bis der Storyteller ihn freigibt."}>
-      {S.isST && <><button class="btn" type="button" onClick={() => setForm("xp")}>XP vergeben</button><button class="btn" type="button" onClick={() => setForm("new")}>Leeren Charakter anlegen</button></>}
-      <button class="btn primary" type="button" data-create="1" disabled={busy} onClick={create}>Charakter erstellen</button></Head>
+      <button class="btn primary" type="button" data-create="1" disabled={busy} onClick={create}>Charakter erstellen</button>
+      {S.isST && <MoreMenu title="Charaktere"><button class="btn" type="button" onClick={() => setForm("xp")}>XP vergeben</button><button class="btn" type="button" onClick={() => setForm("new")}>Leeren Charakter anlegen</button></MoreMenu>}</Head>
     <div style="margin-bottom:16px">{form === "xp" && <XpForm close={close} />}{form === "new" && <NewCharForm close={close} />}</div>
     {review.length ? <section class="stack" data-section="review" style="margin-bottom:22px"><h3>Zur Prüfung eingereicht <StBadge>{review.length}</StBadge></h3><div class="cards">{review.map(c => <PendingCard key={c.id} c={c} onGone={redraw} />)}</div></section> : null}
     {mine.length ? <section class="stack" data-section="mine" style="margin-bottom:22px"><h3>Meine Charaktere in Arbeit</h3><div class="cards">{mine.map(c => <PendingCard key={c.id} c={c} onGone={redraw} />)}</div></section> : null}

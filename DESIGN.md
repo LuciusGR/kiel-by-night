@@ -44,6 +44,7 @@ Selten gebrauchte Aktionen einer Ansicht oder Kachel (Werkzeuge, Verwalten, Expo
 - **Handy (bis 900 px):** Blatt von unten, wie Detailblatt der Karte und „Mehr“-Menü (Griff, Titel, Hintergrund abgedunkelt). Zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion. Kein Aufklappen im Seitenfluss.
 - **PC und iPad quer:** kleines Menü direkt am Knopf, rechtsbündig.
 - Bedienung: Knopf mit `aria-label`, `aria-haspopup` und `aria-expanded`; Fokus wandert ins Menü und beim Schließen zurück zum „⋯“; Pfeil auf/ab springt zwischen den Einträgen; Auswahlfelder (`select`) und Einträge mit `data-keep-open` lassen es offen.
+- Stand der Umstellung (1.112.0): Karten (Werkzeuge), Charaktere (XP vergeben, Leeren Charakter anlegen), Chronik (bearbeiten, Kapitel verwalten), Wiki (Kategorie hinzufügen, verwalten). Bewusst nicht umgestellt: Navigation zwischen Bereichen („Chroniken“, „Sessions“), Hauptaktionen („Neue Session“, „Neue Notiz“, „Neue Seite“, „Charakter erstellen“, „Neue Chronik“), der einzelne Knopf der Anleitung, Aufklapper mit eigenen Formularen im Inhalt (Verwaltung im Bogen, Profil für ein neues Konto, Chronik/Kapitel in der Session) und die Legende mit Filter.
 - Kein „⋯“ für eine einzelne Aktion (dann sichtbarer Knopf) und nicht für Aktionen, die man bei jeder Benutzung braucht.
 
 ## Bedienung

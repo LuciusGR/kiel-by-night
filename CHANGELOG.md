@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.112.0 – 23.12.2026
+- **Nebenaktionen hinter „⋯“ oben rechts** (Regel in `DESIGN.md`, Baustein `MoreMenu` seit 1.111.0), jetzt auch an diesen Stellen: **Charaktere** (ST: „XP vergeben“, „Leeren Charakter anlegen“; „Charakter erstellen“ bleibt sichtbar), **Chronik** (ST: „Chronik bearbeiten“, „Kapitel verwalten“), **Wiki** (neben der Suche: „Kategorie hinzufügen“ für alle, „Kategorie verwalten“ für den ST; die Schublade „Kategorien verwalten“ entfällt, die Formulare erscheinen unter der Liste und „Kategorie verwalten“ hat einen Schließen-Knopf).
+- Bewusst nicht umgestellt: Navigation und Hauptaktionen der Köpfe, der einzelne Knopf der Anleitung, Aufklapper mit eigenen Formularen im Inhalt, die Legende mit Filter (Liste in `DESIGN.md`).
+- Keine Migration. **Tests:** U461 neu; betroffene Wiki-, Charakter- und Chronik-Tests öffnen das „⋯“-Menü.
+
 ## 1.111.0 – 23.12.2026
 - **Neuer Baustein „⋯“-Menü (`MoreMenu` in `ui.tsx`)** und neue Gestaltungsregel in `DESIGN.md` („Neben- und Verwaltungsaktionen“): Selten gebrauchte Aktionen liegen hinter „⋯“ oben rechts. Am Handy (bis 900 px) öffnet es ein Blatt von unten wie das Detailblatt der Karte (Griff, Titel, abgedunkelter Hintergrund; zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion), am PC ein kleines Menü am Knopf. Mit Beschriftung für Screenreader, Fokus ins Menü und zurück, Pfeiltasten; Auswahlfelder lassen es offen.
 - **Karten:** „Werkzeuge“ (Neu anordnen, feste Anordnungen, Symbolstil, Herunterladen) liegen hinter „⋯“ oben rechts; die Schublade „Werkzeuge“ und das Herunterladen-Aufklappmenü entfallen.

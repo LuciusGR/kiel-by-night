@@ -537,29 +537,29 @@ T("U84", "Wiki", "Suche und Tag-Filter grenzen die Liste ein", async () => {
   await p.fill("#wiki-search", ""); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), true); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), false); assert.match(await p.locator(".wiki-tags > summary").innerText(), /#camarilla/, "gewählter Tag steht auch bei zu"); return p;
 });
 T("U85", "Wiki", "Seite bearbeiten, Kategorie wechseln, löschen (Ersteller)", async () => {
-  const p = await openApp("player", "wiki"); await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
+  const p = await openApp("player", "wiki"); await openMore(p); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
   await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.getByRole("button", { name: "Bearbeiten" }).click();
   await p.selectOption("#wp-cat", { label: "Orte" }); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.match(await p.locator(".cat-list .current, .cat-list [aria-current=true]").innerText(), /Orte/);
   await p.getByRole("button", { name: "Bearbeiten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/); return p;
 });
 T("U86", "Wiki", "Spieler sieht keine Kategorie-Verwaltung (Umbenennen/Löschen)", async () => {
-  const p = await openApp("player", "wiki"); assert.equal(await p.locator("summary", { hasText: "Kategorie verwalten" }).count(), 0); return p;
+  const p = await openApp("player", "wiki"); await openMore(p); assert.equal(await p.getByRole("button", { name: "Kategorie verwalten", exact: true }).count(), 0, "Spieler sehen kein Verwalten"); return p;
 });
 T("U87", "Wiki", "ST: Kategorie umbenennen; leere löschen; belegte nicht", async () => {
-  const p = await openApp("st", "wiki"); await p.locator(".cat-list button", { hasText: "ST-Notizen" }).click(); await p.locator(".wiki-manage > summary").click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click();
+  const p = await openApp("st", "wiki"); await p.locator(".cat-list button", { hasText: "ST-Notizen" }).click(); await openMore(p); await p.getByRole("button", { name: "Kategorie verwalten", exact: true }).click();
   await p.fill("#cat-rename", "Geheim"); await p.getByRole("button", { name: "Umbenennen" }).click(); await waitToast(p, /Umbenannt/); assert.ok(await p.locator(".cat-list button", { hasText: "Geheim" }).count());
-  await p.locator("summary", { hasText: "Kategorie verwalten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/);
-  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click(); assert.match(await p.locator(".wiki-manage").innerText(), /Löschen erst, wenn die Kategorie leer ist/); return p;
+  await openMore(p); await p.getByRole("button", { name: "Kategorie verwalten", exact: true }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/);
+  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await openMore(p); await p.getByRole("button", { name: "Kategorie verwalten", exact: true }).click(); assert.match(await p.locator(".wiki-manage").innerText(), /Löschen erst, wenn die Kategorie leer ist/); return p;
 });
 T("U88", "Wiki", "HTML/Script in Titel, Tags, Text und Kategorie wird nicht ausgeführt", async () => {
   const p = await openApp("st", "wiki"); const x = '<img src=x onerror="window.__xss=1">';
-  await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", x); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
+  await openMore(p); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", x); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
   await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", x); await p.fill("#wp-tags", x); await p.fill("#wp-body", x + "[[" + x + "]]<script>window.__xss=2</script>");
   await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/); assert.equal(await p.evaluate(() => window.__xss), undefined); assert.equal(await p.locator("main img").count(), 0); return p;
 });
 T("U89", "Wiki", "Leeres Kategoriename-Feld legt nichts an", async () => {
-  const p = await openApp("player", "wiki"); const n = (await db(p, "wiki_categories")).length; await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "   "); await p.getByRole("button", { name: "Anlegen" }).click();
+  const p = await openApp("player", "wiki"); const n = (await db(p, "wiki_categories")).length; await openMore(p); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "   "); await p.getByRole("button", { name: "Anlegen" }).click();
   await p.waitForTimeout(300); assert.equal((await db(p, "wiki_categories")).length, n); return p;
 });
 T("U90", "Wiki", "Sehr lange Seite (200 KB) lässt sich speichern und anzeigen", async () => {
@@ -914,10 +914,10 @@ T("U202", "Chroniken", "Detail: Zeitleiste mit Kapitel, Session, Ingame-Datum un
   for (const n of ["Chronik bearbeiten", "Kapitel verwalten"]) assert.equal(await a.getByRole("button", { name: n }).count(), 0, n); return a;
 });
 T("U203", "Chroniken", "ST: Kapitel anlegen; doppelte Nummer und Nummer 0 werden abgewiesen", async () => {
-  const p = await openApp("st", "chronicles"); await p.locator(".linkbtn", { hasText: "Kiel by Night" }).click(); await p.getByRole("button", { name: "Kapitel verwalten" }).click();
+  const p = await openApp("st", "chronicles"); await p.locator(".linkbtn", { hasText: "Kiel by Night" }).click(); await openMore(p); await p.getByRole("button", { name: "Kapitel verwalten" }).click();
   assert.equal(await p.inputValue("#kn-nr"), "2"); await p.fill("#kn-title", "Zweites"); await p.getByRole("button", { name: "Kapitel anlegen" }).click(); await waitToast(p, /Kapitel angelegt/); await p.waitForTimeout(300);
   assert.equal((await db(p, "chapters")).length, 2);
-  if (!(await p.locator("#kn-nr").count())) await p.getByRole("button", { name: "Kapitel verwalten" }).click();
+  if (!(await p.locator("#kn-nr").count())) await openMore(p); await p.getByRole("button", { name: "Kapitel verwalten" }).click();
   await p.fill("#kn-nr", "1"); await p.getByRole("button", { name: "Kapitel anlegen" }).click(); await waitToast(p, /gibt es schon/); await p.fill("#kn-nr", "0"); await p.getByRole("button", { name: "Kapitel anlegen" }).click(); await waitToast(p, /ab 1/);
   assert.equal((await db(p, "chapters")).length, 2); return p;
 });
@@ -1361,7 +1361,7 @@ T("U268", "Storyteller", "ST bearbeitet und löscht eine fremde Session-Notiz, d
   assert.equal((await db(p, "session_notes")).length, 0); return p;
 });
 T("U269", "Storyteller", "ST legt einen Charakter an, ordnet ihn einem Spieler zu und löscht ihn; Spieler sehen weder 'Leeren Charakter anlegen' noch die Verwaltung", async () => {
-  const p = await openApp("st", "chars"); await p.getByRole("button", { name: "Leeren Charakter anlegen" }).click(); await p.getByRole("button", { name: "Anlegen", exact: true }).click(); await waitToast(p, /Namen eintragen/);
+  const p = await openApp("st", "chars"); await openMore(p); await p.getByRole("button", { name: "Leeren Charakter anlegen" }).click(); await p.getByRole("button", { name: "Anlegen", exact: true }).click(); await waitToast(p, /Namen eintragen/);
   await p.fill("#nc-name", "Marta Voss"); await p.fill("#nc-clan", "Nosferatu"); await p.getByRole("button", { name: "Anlegen", exact: true }).click(); await waitToast(p, /Charakter angelegt\./); await p.waitForTimeout(300);
   assert.equal(await p.locator("main h2").innerText(), "Marta Voss"); let c = (await db(p, "characters")).find(x => x.name === "Marta Voss"); assert.equal(c.clan, "Nosferatu"); assert.equal(c.owner_id, null); assert.equal(c.sort, 4);
   await p.locator("[data-admin=char] summary").click(); await p.selectOption("#ca-owner", { label: "Anna" }); await p.getByRole("button", { name: "Zuordnung speichern" }).click(); await waitToast(p, /Zuordnung gespeichert\./);
@@ -1660,7 +1660,7 @@ T("U330", "Charaktere", "Änderungen am Bogen: Steigerungen stehen mit Person un
   await p.locator('button[aria-label="Dexterity: 2 Punkte"]').click(); await p.waitForTimeout(1100); await p.locator('button[aria-label="Dexterity: 3 Punkte"]').click(); await p.locator('button[aria-label="Hunger 4"]').click(); await p.waitForTimeout(1400);
   let h = (await db(p, "characters"))[0].sheet.history; assert.equal(h.length, 1); assert.deepEqual(h[0].ch, ["Dexterity 1 → 3"]); assert.equal(h[0].by, "22222222-2222-2222-2222-222222222222");
   await p.locator("[data-sheet-history] summary").click(); assert.match(await p.locator("[data-sheet-history]").innerText(), /Anna[\s\S]*Dexterity 1 → 3/);
-  const s = await openApp("st", "chars"); await s.getByRole("button", { name: "XP vergeben" }).click(); await s.fill("#xp-amount", "4"); await s.getByRole("button", { name: "Vergeben", exact: true }).click(); await s.waitForTimeout(500);
+  const s = await openApp("st", "chars"); await openMore(s); await s.getByRole("button", { name: "XP vergeben" }).click(); await s.fill("#xp-amount", "4"); await s.getByRole("button", { name: "Vergeben", exact: true }).click(); await s.waitForTimeout(500);
   h = (await db(s, "characters"))[0].sheet.history; assert.deepEqual(h[h.length - 1].ch, ["XP gesamt 0 → 4"]); await s.close(); return p;
 });
 T("U335", "Charaktere", "Bogen als Datei: herunterladen (kbn-sheet/1, ohne Protokoll und Porträt) und als neuen Stand laden (Rückfrage, Name bleibt, Änderung steht im Protokoll); falsche Datei gibt eine Meldung; fremde Bögen nur herunterladen", async () => {
@@ -1724,7 +1724,7 @@ T("U348", "Charaktere", "Würfelanimation: auf dem Touchgerät schließt ein Tip
   await dice.locator(".btn.primary").tap(); await cv.waitFor({ timeout: 3000 }); return p;
 });
 T("U285", "Storyteller", "XP vergeben: Betrag kommt zu 'XP gesamt' der gewählten Charaktere und steht mit Grund im XP-Verlauf", async () => {
-  const p = await openApp("st", "chars"); await p.evaluate(() => { window.__db.characters[1].owner_id = null; window.__db.characters[2].owner_id = null; }); await nav(p, "Übersicht"); await nav(p, "Charaktere"); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
+  const p = await openApp("st", "chars"); await p.evaluate(() => { window.__db.characters[1].owner_id = null; window.__db.characters[2].owner_id = null; }); await nav(p, "Übersicht"); await nav(p, "Charaktere"); await openMore(p); await p.getByRole("button", { name: "XP vergeben" }).click(); assert.deepEqual(await p.locator("[data-xp-char]").evaluateAll(e => e.map(x => x.checked)), [true, false, false], "vorgewählt sind Charaktere mit Spieler");
   await p.fill("#xp-amount", "0"); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /1 bis 99 XP/);
   await p.fill("#xp-amount", "2"); await p.fill("#xp-reason", "Session 1"); await p.locator("[data-xp-char]").nth(1).check(); await p.getByRole("button", { name: "Vergeben", exact: true }).click(); await waitToast(p, /2 XP an 2 Charaktere vergeben/);
   const c = await db(p, "characters"); assert.equal(c[0].sheet.xpTotal, 2); assert.equal(c[0].sheet.hunger, 2, "übriger Bogen unverändert"); assert.equal(c[0].sheet.xplog[0].t, "Session 1"); assert.equal(c[0].sheet.xplog[0].n, 2); assert.equal(c[1].sheet.xpTotal, 2); assert.ok(!c[2].sheet.xpTotal);
@@ -2949,6 +2949,14 @@ T("U460", "Karte", "1.111.0: „⋯“-Menü der Karten: PC kleines Menü am Kno
   const g = await p.locator(".more-grip").boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 80, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500);
   assert.equal(await p.locator(".more-pop").count(), 0, "Wischen nach unten am Griff schließt");
   await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450); await p.mouse.click(195, 60); await p.waitForTimeout(500); assert.equal(await p.locator(".more-pop").count(), 0, "Tipp auf den Hintergrund schließt"); return p;
+});
+T("U461", "Bedienung", "1.112.0: Nebenaktionen hinter „⋯“: Charaktere (ST: XP, leerer Charakter), Chronik (ST), Wiki (Kategorie hinzufügen für alle, verwalten nur ST); Hauptaktionen bleiben sichtbar; Spieler sehen kein ⋯ bei Charakteren", async () => {
+  const st = await openApp("st", "chars"); assert.equal(await st.getByRole("button", { name: "Charakter erstellen" }).isVisible(), true, "Hauptaktion sichtbar");
+  assert.equal(await st.getByRole("button", { name: "XP vergeben" }).count(), 0, "XP vergeben nicht mehr offen im Kopf"); await openMore(st);
+  assert.deepEqual(await st.locator(".more-pop .more-body button").allInnerTexts(), ["XP vergeben", "Leeren Charakter anlegen"]); await st.close();
+  const pl = await openApp("player", "chars"); assert.equal(await pl.locator(".more-menu").count(), 0, "Spieler: kein ⋯ bei Charakteren"); await pl.close();
+  const w = await openApp("player", "wiki"); await openMore(w); assert.deepEqual(await w.locator(".more-pop .more-body button").allInnerTexts(), ["Kategorie hinzufügen"]); await w.close();
+  const sw = await openApp("st", "wiki"); await openMore(sw); assert.deepEqual(await sw.locator(".more-pop .more-body button").allInnerTexts(), ["Kategorie hinzufügen", "Kategorie verwalten"]); return sw;
 });
 T("U458", "Karte", "1.110.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
