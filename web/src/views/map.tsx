@@ -47,12 +47,12 @@ function filterKeys(nodes: Graph["nodes"]): FilterKeys {
 const keyList = (k: FilterKeys) => [...k.types.map(t => "t:" + t), ...k.sects.map(t => "s:" + t), ...k.cats.map(t => "c:" + t)];
 function Legend({ float, keys, hidden, onToggle, onAll }: { float: boolean; keys: FilterKeys; hidden: ReadonlySet<string>; onToggle: (key: string) => void; onAll: () => void }) {
   const [open] = useState(false), off = keyList(keys).filter(k => hidden.has(k)).length;
-  const chip = (key: string, label: ComponentChildren) => <button key={key} type="button" class="chip" aria-pressed={!hidden.has(key)} onClick={() => onToggle(key)}>{label}</button>;
+  const chip = (key: string, label: ComponentChildren, name: string) => <button key={key} type="button" class="chip" title={name} aria-pressed={!hidden.has(key)} onClick={() => onToggle(key)}>{label}<span class="chip-label">{name}</span></button>;
   return <details class={"legend-fold" + (float ? " legend-float" : "")} open={open}><summary class="muted">Legende und Filter{off > 0 && <span class="badge" data-filter-active="1">{off + " ausgeblendet"}</span>}</summary>
     <div class="shape-legend" aria-label="Symbole und Farben, antippen blendet aus oder ein">
-      <div class="lg-row"><strong>Art:</strong>{keys.types.map(t => chip("t:" + t, <><Glyph type={glyphKey(t)} />{typeName(t)}</>))}</div>
-      {keys.sects.length > 0 && <div class="lg-row"><strong>Sekte:</strong>{keys.sects.map(t => chip("s:" + t, <><span class="dot" style={`background:${sectColor(t)};clip-path:${frameClip()}`} />{t || "ohne Sekte"}</>))}</div>}
-      {keys.cats.length > 0 && <div class="lg-row"><strong>Kategorie:</strong>{keys.cats.map(c => chip("c:" + c, c))}</div>}
+      <div class="lg-row"><strong>Art:</strong>{keys.types.map(t => chip("t:" + t, <Glyph type={glyphKey(t)} />, typeName(t)))}</div>
+      {keys.sects.length > 0 && <div class="lg-row"><strong>Sekte:</strong>{keys.sects.map(t => chip("s:" + t, <span class="dot" style={`background:${sectColor(t)};clip-path:${frameClip()}`} />, t || "ohne Sekte"))}</div>}
+      {keys.cats.length > 0 && <div class="lg-row"><strong>Kategorie:</strong>{keys.cats.map(c => chip("c:" + c, null, c))}</div>}
       {off > 0 && <div class="lg-row"><button class="btn small" type="button" data-filter-reset="1" onClick={onAll}>Alle zeigen</button></div>}
     </div></details>;
 }
