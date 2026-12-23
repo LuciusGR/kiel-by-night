@@ -3,10 +3,15 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.107.0 – 23.12.2026
+- **Sessions blättern:** Neuer Umschalter „Darstellung: Liste / Blättern“ (Wahl wird im Browser gemerkt, Liste bleibt Standard). Beim Blättern steht eine Session je Ansicht, darüber ein Streifen mit „‹“ (ältere), Auswahlfeld, „›“ (neuere) und Position. Wischen auf dem Streifen wechselt ebenfalls (nach links = neuere); im Inhalt der Session wischt man weiter nur zum Scrollen, der Reiterwechsel gilt dort nicht für den Streifen. Die Session gleitet je nach Richtung ein (nicht bei „weniger Bewegung“).
+- **Legende und Filter** sind auf jedem Gerät anfangs zugeklappt (vorher am PC offen).
+- **Karten: eigenes Symbol für „Ohne NPC-Eintrag“** (Knoten, die nur als Endpunkt in Beziehungen vorkommen: Seite mit Eselsohr). Vorher teilte er das gepunktete Kreis-Symbol mit „ohne Typ“ (leerer Typ), obwohl beides Verschiedenes bedeutet.
+- Keine Migration. **Tests:** U447 neu; U110d, U115, U141, U445 öffnen die Legende zuerst.
+
 ## 1.106.1 – 23.12.2026
 - **Wiki, Handy:** Wer eine Kategorie antippt, landet direkt bei den Einträgen: Die Kachel „Einträge“ klappt auf, falls sie zu ist, und die Seite springt dorthin (vorher lag die Liste unter der Kategorienkachel außerhalb des Bildes).
 - Keine Migration. **Tests:** U446.
-
 
 ## 1.106.0 – 23.12.2026
 - **Karten (ST-Karte und Spielerkarte): Legende und Filter sind eine Kachel „Legende und Filter“.** Jeder Eintrag erklärt Symbol oder Farbe und blendet beim Antippen die Knoten dieser Art aus oder ein. Zeilen: Art, Sekte (neu als Filter), Kategorie. Die Einträge entstehen aus den Knoten der Karte, nicht aus einer festen Liste: Ein neuer Typ, den jemand über ein Element anlegt, erscheint sofort ohne Neuladen; Sekten und Kategorien zeigt die Kachel nur, wenn Knoten sie tragen (ein Spieler sieht also nichts, was auf seiner Karte nicht steht). Fällt ein Eintrag weg oder wird umbenannt, während danach gefiltert wird, entfällt der Filter mit.
