@@ -701,7 +701,7 @@ T("U111", "Spielerkarte", "Knoten antippen zeigt Details und Verbindungen; Bearb
 T("U110b", "Spielerkarte", "Standard ist Ansicht: Schalter vorhanden, Anlegen/Neu anordnen ausgeblendet, Knoten nicht verschiebbar", async () => {
   const p = await openApp("player", "map", { wait: 1800 });
   assert.equal(await p.locator('.toggle button[aria-pressed="true"]').innerText(), "Ansicht");
-  for (const n of ["Person/Ort hinzufügen", "Verbindung hinzufügen", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), false, n + " sichtbar in Ansicht");
+  for (const n of ["Person/Ort hinzufügen", "Verbindung per Formular", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), false, n + " sichtbar in Ansicht");
   const n = await cyEval(p, cy => { const x = cy.nodes()[1]; return { id: x.id(), rx: x.renderedPosition().x, ry: x.renderedPosition().y, grab: x.grabbable() }; }); assert.equal(n.grab, false);
   const before = JSON.stringify((await db(p, "map_positions")).map(x => [x.node_key, x.x, x.y]).sort()); const box = await p.locator(".map-canvas").boundingBox();
   await p.mouse.move(box.x + n.rx, box.y + n.ry); await p.mouse.down(); await p.mouse.move(box.x + n.rx + 60, box.y + n.ry + 40, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(1300);
@@ -710,7 +710,7 @@ T("U110b", "Spielerkarte", "Standard ist Ansicht: Schalter vorhanden, Anlegen/Ne
 });
 T("U110c", "Spielerkarte", "Bearbeitung zeigt die Knöpfe; Zurück auf Ansicht schließt offene Formulare und sperrt wieder", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  for (const n of ["Person/Ort hinzufügen", "Verbindung hinzufügen", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), true, n + " fehlt in Bearbeitung");
+  for (const n of ["Person/Ort hinzufügen", "Verbindung per Formular", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), true, n + " fehlt in Bearbeitung");
   await p.getByRole("button", { name: "Person/Ort hinzufügen" }).click(); assert.equal(await p.locator("#nf-label").count(), 1);
   await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.locator("#nf-label").count(), 0, "Formular geschlossen"); assert.equal(await p.getByRole("button", { name: "Person/Ort hinzufügen" }).isVisible(), false);
   assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), false); return p;
@@ -763,7 +763,7 @@ T("U112b", "Spielerkarte", "Typ ist eine Auswahl: ohne Typ möglich, eigener Typ
   assert.equal((await db(p, "player_map_nodes")).find(n => n.label === "Seltsam").type, "Wechselbalg"); return p;
 });
 T("U113", "Spielerkarte", "Verbindung anlegen: gleiche Knoten werden abgewiesen, gültige gespeichert", async () => {
-  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbindung hinzufügen" }).click(); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /zwei verschiedene/);
+  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbindung per Formular" }).click(); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /zwei verschiedene/);
   const opts = await p.locator("#ef-from option").evaluateAll(o => o.map(x => x.value).filter(Boolean)); await p.selectOption("#ef-from", opts[0]); await p.selectOption("#ef-to", opts[0]); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /zwei verschiedene/);
   await p.selectOption("#ef-to", opts[1]); await p.fill("#ef-label", "kennt"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Verbindung angelegt/); assert.equal((await db(p, "player_map_edges")).length, 2); return p;
 });
@@ -2025,8 +2025,8 @@ T("U311", "ST-Karte", "Neue Figur (Sekte ohne Umlaut gespeichert) und Verbindung
   const p = await openApp("st", "st", { wait: 2500 }); await stEdit(p); await p.getByRole("button", { name: "Person/Ort hinzufügen" }).click();
   await p.fill("#nf-label", "Neuer Spitzel"); await p.selectOption("#nf-type", "Sterblicher"); await p.selectOption("#nf-sect", "Unabhängig"); await p.selectOption("#nf-x-category", "Statist"); await stSave(p, /Angelegt/);
   const f = (await db(p, "st_figures")).find(x => x.name === "Neuer Spitzel"); assert.equal(f.type, "Sterblicher"); assert.equal(f.sect, "Unabhaengig"); assert.equal(f.category, "Statist"); assert.equal(await cyEval(p, cy => cy.nodes().length), 6);
-  await p.getByRole("button", { name: "Verbindung hinzufügen" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Balthasar" }); await p.fill("#ef-label", "informiert"); await stSave(p, /Verbindung angelegt/);
-  await p.getByRole("button", { name: "Verbindung hinzufügen" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Hafenamt" }); await p.selectOption("#ef-dir", "undirected"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(600);
+  await p.getByRole("button", { name: "Verbindung per Formular" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Balthasar" }); await p.fill("#ef-label", "informiert"); await stSave(p, /Verbindung angelegt/);
+  await p.getByRole("button", { name: "Verbindung per Formular" }).click(); await p.selectOption("#ef-from", { label: "Neuer Spitzel" }); await p.selectOption("#ef-to", { label: "Hafenamt" }); await p.selectOption("#ef-dir", "undirected"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(600);
   const rel = (await db(p, "st_relations")).filter(x => (x.from_ids || []).includes(f.id)); assert.equal(rel.length, 2);
   assert.deepEqual([rel[0].to_ids, rel[0].label, rel[0].direction], [["a1"], "informiert", "directed"]); assert.deepEqual([rel[1].to_ids, rel[1].to_texts, rel[1].direction], [[], ["Hafenamt"], "undirected"]);
   assert.equal(await cyEval(p, cy => cy.edges().length), 5); return p;
@@ -2255,8 +2255,8 @@ T("U352", "Storyteller", "Gruppe: Jeder Charakter hat ein Auswahlfeld für den S
 });
 T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet das Formular mit Von und Nach vorbelegt; erneutes Antippen desselben Knotens bricht ab; nur in Bearbeitung sichtbar", async () => {
   const p = await openApp("player", "map", { wait: 1800 });
-  assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false, "in Ansicht kein Verbinden");
-  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbinden", exact: true }).click();
+  assert.equal(await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).isVisible(), false, "in Ansicht kein Verbindung per Antippen");
+  await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).click();
   const names = await cyEval(p, cy => cy.nodes().slice(0, 2).map(n => n.data("label")));
   const before = await cyEval(p, cy => cy.edges().length);
   await tapNode(p, names[0]); await tapNode(p, names[0]); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "gleicher Knoten bricht ab");
@@ -2264,7 +2264,7 @@ T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet 
   assert.equal(await p.locator("#ef-from option:checked").innerText(), names[0]); assert.equal(await p.locator("#ef-to option:checked").innerText(), names[1]);
   await p.fill("#ef-label", "kennt"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(700);
   assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
-  await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbinden", exact: true }).isVisible(), false); return p;
+  await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).isVisible(), false); return p;
 });
 T("U354", "Storyteller", "Spielerart: Basic oder Optional je Mitglied (Gruppe); optionale Spieler zählen beim Termin nur, wenn der ST sie in der Session hinzufügt; Spieler sehen die Auswahl nicht", async () => {
   const d = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), BEA = "33333333-3333-3333-3333-333333333333";
@@ -2918,6 +2918,17 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   assert.ok(await p.locator("[data-doc]", { hasText: "Neu" }).count(), "Dokument steht in der Liste"); await p.close();
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
+});
+T("U449", "Karte", "1.108.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
+  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  const add = p.getByRole("button", { name: "Verbindung per Formular", exact: true }), link = p.getByRole("button", { name: "Verbindung per Antippen", exact: true });
+  await add.click(); assert.equal(await p.locator("#ef-from").count(), 1, "Formular offen"); await add.click(); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "zweiter Tipp schließt (nichts eingetippt, keine Rückfrage)");
+  await add.click(); await link.click(); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "Verbindung per Antippen schließt das leere Formular"); assert.equal(await link.getAttribute("aria-pressed"), "true", "Verbindungsmodus läuft");
+  await add.click(); await p.waitForTimeout(300); assert.equal(await link.getAttribute("aria-pressed"), "false", "Formular öffnen beendet den Verbindungsmodus"); assert.equal(await p.locator("#ef-from").count(), 1);
+  await p.fill("#ef-label", "kennt"); await link.click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: "Weiter bearbeiten" }).click(); await p.waitForTimeout(300); assert.equal(await p.inputValue("#ef-label"), "kennt", "Text bleibt nach Rückfrage Nein"); assert.equal(await link.getAttribute("aria-pressed"), "false");
+  await add.click(); await p.waitForTimeout(300); assert.ok(await p.getByRole("button", { name: "Weiter bearbeiten" }).count(), "Rückfrage auch beim Schließen mit Text"); await p.getByRole("button", { name: "Verwerfen" }).click(); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "verworfen");
+  return p;
 });
 T("U448", "Karten", "1.107.1: Legende und Filter am Handy kompakt: offen höchstens 220 px hoch, Einträge einzeilig und flach, Trefferfläche größer als der Eintrag", async () => {
   for (const [role, view] of [["player", "map"], ["st", "st"]]) {

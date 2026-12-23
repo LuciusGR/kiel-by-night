@@ -4,7 +4,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { MIME, download, mapTables, stamp, toCsv, toXlsx } from "../export.ts";
 import { STYLES, STYLE_IDS, frameClip, getStyleId, glyphMask, setStyleId } from "../glyphs.ts";
-import { onHide, themeListeners, toast } from "../lib.ts";
+import { ask, onHide, themeListeners, toast } from "../lib.ts";
 import { motionOk } from "../motion.ts";
 import { createGraph, drawnEdge } from "../map_graph.ts";
 import type { MapGraph, Placed, Positions, Selection } from "../map_graph.ts";
@@ -194,7 +194,20 @@ export function MapView({ src }: { src: MapSource }) {
     }
   };
   const written = async () => { await refresh(); setEditing(null); };
-  const openForm = (form: Editing) => setEditing({ form, key: ++forms.current });
+  const openForm = (form: Editing) => { setLink(null); setEditing({ form, key: ++forms.current }); };   // Formular und Verbindungsmodus schließen sich gegenseitig aus
+  // Ein offenes Formular mit schon eingetipptem Text wird nicht kommentarlos geschlossen oder ersetzt
+  const dirty = useRef(false);
+  const discardOk = async () => !editing || !dirty.current || await ask("Eingabe verwerfen?", "Im Formular steht ungespeicherter Text.", "Verwerfen", "Weiter bearbeiten");
+  const toggleForm = async (form: Editing) => {
+    const same = editing?.form.kind === form.kind && !editing.form.id;
+    if (editing && !(await discardOk())) return;
+    if (same) setEditing(null); else openForm(form);
+  };
+  const toggleLink = async () => {
+    if (link) { setLink(null); return; }
+    if (editing && !(await discardOk())) return;
+    setEditing(null); setLink({ from: null });
+  };
 
   // ---------- Auswahl ----------
   const select = (next: Selection | null) => { setSel(next); setEditing(null); setQuery(""); };
@@ -208,7 +221,7 @@ export function MapView({ src }: { src: MapSource }) {
     if (!link || !edit || next.kind !== "node") { select(next); return; }
     if (!link.from) { setLink({ from: next.id }); return; }
     setLink({ from: null }); if (link.from === next.id) return;     // derselbe Knoten nochmal: abgebrochen
-    setSel(null); setQuery(""); openForm({ kind: "edge", edge: { from: link.from, to: next.id } });
+    setSel(null); setQuery(""); openForm({ kind: "edge", edge: { from: link.from, to: next.id } });     // openForm beendet den Verbindungsmodus
   };
   const now = { pick, refresh, editing, jump, applySearch, nodes }, live = useRef(now); live.current = now;
 
@@ -251,7 +264,7 @@ export function MapView({ src }: { src: MapSource }) {
     <label class="symstyle">{"Symbolstil "}<select id="map-symstyle" aria-label="Symbolstil" value={symbols} onChange={e => chooseSymbols(e.currentTarget.value)}>{STYLE_IDS.map(id => <option key={id} value={id}>{STYLES[id].name}</option>)}</select></label>
     <ExportMenu graph={graph} name={src.exportName} image={() => map.current && mapPng(map.current.cy)} />
   </>;
-  const status = link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindungsmodus: erst den Ausgangsknoten, dann den Zielknoten antippen.")
+  const status = link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindung per Antippen: erst den Ausgangsknoten, dann den Zielknoten antippen.")
     : nodes.size ? nodes.size + " Knoten · " + edges.size + " Verbindungen" : "";
   const message = problem && !map.current ? problem : !graph ? "Karte wird geladen …" : !nodes.size ? "Die Karte ist leer. Oben auf „Bearbeitung“ umschalten und „Person/Ort hinzufügen“ wählen." : "";
 
@@ -267,10 +280,10 @@ export function MapView({ src }: { src: MapSource }) {
     onOpen={other => { setSel({ kind: "node", id: other }); setQuery(""); }} onEdit={() => openForm({ kind: "node", id, node: n })} onDelete={async () => { await src.deleteNode(id); setSel(null); await written(); }} />;
   const details = () => {
     const f = editing?.form;
-    if (f?.kind === "node") return <NodeForm key={editing!.key} src={src} graph={graph || { nodes, edges }} id={f.id} node={f.node} close={() => setEditing(null)}
+    if (f?.kind === "node") return <NodeForm key={editing!.key} dirty={dirty} src={src} graph={graph || { nodes, edges }} id={f.id} node={f.node} close={() => setEditing(null)}
       preview={look => { const n = f.id && live.current.nodes.get(f.id); if (n) map.current?.preview(f.id!, look || { type: normType(n.type), sect: normSect(n.sect) }); }}
       onSave={async b => { if (f.id) await src.updateNode(f.id, b); else { const id = await src.addNode(b); if (id) setSel({ kind: "node", id }); } await written(); }} />;
-    if (f?.kind === "edge") return <EdgeForm key={editing!.key} graph={graph || { nodes, edges }} id={f.id} edge={f.edge} close={() => setEditing(null)}
+    if (f?.kind === "edge") return <EdgeForm key={editing!.key} dirty={dirty} graph={graph || { nodes, edges }} id={f.id} edge={f.edge} close={() => setEditing(null)}
       onSave={async b => { if (f.id) await src.updateEdge(f.id, b); else await src.addEdge(b); await written(); }} />;
     // Trefferliste: mehrere Treffer zugeklappt, genau ein Treffer aufgeklappt (dann hat die Suche schon hingezoomt)
     if (query) return <div class="stack" key={query}><span class="eyebrow" role="status">{hits.length ? hits.length + " Treffer" : "Keine Treffer"}</span>
@@ -290,9 +303,9 @@ export function MapView({ src }: { src: MapSource }) {
   return <>
     <div class="row" style="margin-bottom:10px">
       <Toggle label="Modus" value={mode} options={[["view", "Ansicht"], ["edit", "Bearbeitung"]]} onPick={chooseMode} />
-      {edit && <button class="btn primary" type="button" onClick={() => openForm({ kind: "node" })}>Person/Ort hinzufügen</button>}
-      {edit && <button class="btn" type="button" onClick={() => openForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })}>Verbindung hinzufügen</button>}
-      {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={() => setLink(link ? null : { from: null })}>Verbinden</button>}
+      {edit && <button class="btn primary" type="button" onClick={() => toggleForm({ kind: "node" })}>Person/Ort hinzufügen</button>}
+      {edit && <button class="btn" type="button" onClick={() => toggleForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })} title="Formular öffnen: Von und Nach aus Listen wählen">Verbindung per Formular</button>}
+      {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={toggleLink} title="Zwei Knoten auf der Karte nacheinander antippen">Verbindung per Antippen</button>}
       {tools ? <details class="map-more" style="flex:1 1 100%"><summary class="btn">Werkzeuge</summary><div class="row" style="margin-top:8px">{layoutTools}</div></details> : layoutTools}
       <span class="muted" style="font-size:.86rem">{status}</span>
     </div>
