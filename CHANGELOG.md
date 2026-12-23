@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.105.1 – 23.12.2026
+- **Wiki, Handy:** Wer eine Kategorie antippt, landet direkt bei den Einträgen: Die Kachel „Einträge“ klappt auf, falls sie zu ist, und die Seite springt dorthin (vorher lag die Liste unter der Kategorienkachel außerhalb des Bildes).
+- Keine Migration. **Tests:** U445.
+
 ## 1.105.0 – 23.12.2026
 - **Staging-Umgebung:** Eine zweite, vom Betrieb getrennte Fassung der Website unter `<Adresse>/staging/` mit eigener Supabase-Datenbank und nur erfundenen Testdaten. Gebaut wird sie von `pages.yml` aus dem Zweig `staging` (oder von Hand aus jedem Zweig: Actions → Run workflow → `staging_ref`, dann laufen die Tests nicht erneut). `tools/staging-prepare.mjs` tauscht im CI-Arbeitsverzeichnis Adresse und öffentlichen Schlüssel (Konfiguration und Inhaltsrichtlinie), setzt den Titel „STAGING“ und blendet ein festes Band ein; es bricht ab bei der Produktionsadresse, bei http, fremden Adressen und bei secret-/service_role-Schlüsseln. Die Produktion wird immer aus `main` gebaut. Ohne die Repo-Secrets `STAGING_SUPABASE_URL` und `STAGING_SUPABASE_ANON_KEY` entfällt Staging ohne Fehler.
 - **Staging-Datenbank:** Workflow `staging-db.yml` (nur von Hand, nur aus `main`) spielt die Migrationen per `supabase db push` in das Staging-Projekt ein und legt mit `tests/uat/staging-seed.mjs` drei erfundene Konten an (Storyteller, zwei Spieler). Bricht ab, wenn eine Adresse die Produktionskennung enthält. Produktions-Migrationen laufen weiter nur über `migrate.yml`.
