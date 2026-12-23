@@ -3,8 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.108.1 – 23.12.2026
+## 1.108.2 – 23.12.2026
 - **security-guidance wieder aus:** `.claude/settings.json` entfernt (Roland: automatische Prüfung aus). Vorher einmal alle Dateien beider Repos durch die Muster des Plugins geschickt: 4 Treffer, alle harmlos (Test-Hilfen mit `eval`/`new Function` und festen Texten in `ui_uat.mjs`; P-256-Schlüssel in `vapid-keys.mjs`, vom Web-Push-Standard so verlangt). vtm-brain: 0 Treffer. Der Cloudflare-Skill und der Secret-Scan bleiben.
+
+## 1.108.1 – 23.12.2026
 - **Legende und Filter kompakter:** Einträge kleiner (24 px hoch statt 30 px, kleinere Schrift und Abstände), einzeilig (lange Namen kürzen mit „…“, der volle Name steht als Tooltip) und dicht gepackt. Die Trefferfläche ist um 3 px je Seite größer als der sichtbare Eintrag. Gemessen am Handy (390 px, Testdaten, offen): ST-Karte mit 11 Einträgen 278 px → 220 px, Spielerkarte mit 3 Einträgen 142 px → 132 px. Bei sehr vielen Einträgen (eigene Typen der Spieler) wächst die Kachel nur bis 42 % der Bildschirmhöhe und scrollt dann innen.
 - Keine Migration. **Tests:** U448 neu (Höhe, einzeilig, Trefferfläche); U272 nimmt die Legenden-Einträge aus der 40-px-Regel aus (die Regel galt bisher auch für Einträge in zugeklappten Aufklappern).
 
