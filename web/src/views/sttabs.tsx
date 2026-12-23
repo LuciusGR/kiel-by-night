@@ -7,8 +7,8 @@ import { useScrollHints } from "../ui.tsx";
 export type StTab = "map" | "scenes" | "play" | "private" | "group";
 // [Kennung, Beschriftung, kurze Beschriftung der Seitenleiste, Ziel]
 const TABS: [StTab, string, string, () => void][] = [
-  ["map", "Beziehungskarte", "Beziehungskarte", () => go("st", { tab: "map" })], ["scenes", "Szenen", "Szenen", () => go("scenes")], ["play", "Spielabend", "Spielabend", () => go("play")],
-  ["private", "Private Spielernotizen", "Spielernotizen", () => go("st", { tab: "private" })], ["group", "Gruppe", "Gruppe", () => go("st", { tab: "group" })]];
+  ["map", "Beziehungskarte", "Karte", () => go("st", { tab: "map" })], ["scenes", "Szenen", "Szenen", () => go("scenes")], ["play", "Spielabend", "Spielabend", () => go("play")],
+  ["private", "Private Spielernotizen", "Notizen", () => go("st", { tab: "private" })], ["group", "Gruppe", "Gruppe", () => go("st", { tab: "group" })]];
 export const ST_VIEWS = new Set(["st", "scenes", "play"]);
 // Aktiver Reiter zur Ansicht
 const activeTab = () => S.view === "scenes" || S.view === "play" ? S.view : S.view === "st" ? S.arg?.tab || "map" : null;

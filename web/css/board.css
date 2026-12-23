@@ -359,9 +359,9 @@ main details>summary.scene-sum:not(.btn)::after{order:4}
     color: var(--band-muted);
     cursor: pointer;
     font-family: var(--f-label,inherit);
-    font-size: .58rem;
+    font-size: .69rem;   /* 1.107.0: 11,04 px wie die Seitenleiste (vorher 9,28 px) */
     font-weight: 600;
-    letter-spacing: .05em;
+    letter-spacing: .01em;
     text-transform: uppercase;
     line-height: 1.15;
     text-align: center;
