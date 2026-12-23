@@ -2907,6 +2907,15 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
 });
+T("U446", "Wiki", "1.106.1: Kategorie gewählt (Handy): Einträge klappen auf und stehen im Bild", async () => {
+  const V = { width: 390, height: 844 };
+  const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
+  const tile = p.locator("[data-entries] [data-folded]"); assert.equal(await tile.getAttribute("data-folded"), "1", "Einträge anfangs zu");
+  await p.locator("[data-fold-default] .fold-btn").first().click(); await p.waitForTimeout(500);
+  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.waitForTimeout(700);
+  assert.equal(await tile.getAttribute("data-folded"), "0", "Einträge offen");
+  const top = await p.locator("[data-entries]").evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= 0 && top < V.height - 200, "Einträge im Bild: " + top); return p;
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================

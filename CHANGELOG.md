@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.106.1 – 23.12.2026
+- **Wiki, Handy:** Wer eine Kategorie antippt, landet direkt bei den Einträgen: Die Kachel „Einträge“ klappt auf, falls sie zu ist, und die Seite springt dorthin (vorher lag die Liste unter der Kategorienkachel außerhalb des Bildes).
+- Keine Migration. **Tests:** U446.
+
+
 ## 1.106.0 – 23.12.2026
 - **Karten (ST-Karte und Spielerkarte): Legende und Filter sind eine Kachel „Legende und Filter“.** Jeder Eintrag erklärt Symbol oder Farbe und blendet beim Antippen die Knoten dieser Art aus oder ein. Zeilen: Art, Sekte (neu als Filter), Kategorie. Die Einträge entstehen aus den Knoten der Karte, nicht aus einer festen Liste: Ein neuer Typ, den jemand über ein Element anlegt, erscheint sofort ohne Neuladen; Sekten und Kategorien zeigt die Kachel nur, wenn Knoten sie tragen (ein Spieler sieht also nichts, was auf seiner Karte nicht steht). Fällt ein Eintrag weg oder wird umbenannt, während danach gefiltert wird, entfällt der Filter mit.
 - Die Kachel ist am Handy anfangs zu; ist etwas ausgeblendet, steht das auch bei zugeklappter Kachel in der Kopfzeile („2 ausgeblendet“), „Alle zeigen“ setzt zurück. Am PC bleibt sie anfangs offen. Die separate Knopfreihe unter dem Suchfeld entfällt.
