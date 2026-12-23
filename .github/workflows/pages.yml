@@ -1,13 +1,22 @@
 # Kiel by Night · Baut die Website (web/, Vite) und veröffentlicht web/dist auf GitHub Pages
 # Einmalig: Settings → Pages → Source: "GitHub Actions"
 # Seit 1.83.0: veröffentlicht nur, wenn der Gesamtlauf (tests.yml) auf dem Stand von main grün ist.
+# Seit 1.105.0: zusätzlich Staging unter <Adresse>/staging/ (eigene Datenbank, Testdaten), siehe docs/Technische_Doku.md Abschnitt 9a.
+#  - Quelle ist der Zweig `staging`; von Hand (Run workflow) lässt sich jeder andere Zweig als `staging_ref` vorab ansehen.
+#  - Die Produktion wird immer aus main gebaut, nie aus dem Staging-Zweig. Das Staging braucht die Repo-Secrets
+#    STAGING_SUPABASE_URL und STAGING_SUPABASE_ANON_KEY; fehlen sie, entfällt Staging ohne Fehler.
 name: Deploy Pages
 
 on:
   push:
     branches: [main]
-    paths: ["web/**", "tools/keep-live-assets.mjs", ".github/workflows/pages.yml", ".github/workflows/tests.yml"]
+    paths: ["web/**", "tools/keep-live-assets.mjs", "tools/staging-prepare.mjs", ".github/workflows/pages.yml", ".github/workflows/tests.yml"]
   workflow_dispatch:
+    inputs:
+      staging_ref:
+        description: "Zweig für die Staging-Vorschau (leer = Zweig staging). Mit Angabe laufen die Tests nicht erneut (Produktion bleibt der getestete main)."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -20,16 +29,20 @@ concurrency:
 
 jobs:
   tests:
+    if: inputs.staging_ref == ''
     uses: ./.github/workflows/tests.yml
 
   deploy:
     needs: tests
+    if: always() && needs.tests.result != 'failure' && needs.tests.result != 'cancelled'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/configure-pages@v5
       - uses: actions/setup-node@v4
         with:
@@ -42,6 +55,36 @@ jobs:
         run: npm ci && npm run build
       - name: Dateien der bisherigen Fassung behalten
         run: node tools/keep-live-assets.mjs https://luciusgr.github.io/kiel-by-night/ web/dist
+      # Staging: fremder Quelltext wird ohne Secrets gebaut (nur Adresse und öffentlicher Schlüssel der Staging-Datenbank werden eingesetzt)
+      - name: Staging-Quelltext holen
+        id: stg
+        env:
+          STAGING_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          REF: ${{ inputs.staging_ref || 'staging' }}
+        run: |
+          if [ -z "$STAGING_URL" ] || [ -z "$STAGING_KEY" ]; then echo "Staging-Secrets fehlen, Staging entfällt"; exit 0; fi
+          if ! git ls-remote --exit-code --heads origin "$REF" >/dev/null; then echo "Zweig $REF fehlt, Staging entfällt"; exit 0; fi
+          git fetch --depth 1 origin "refs/heads/$REF:refs/remotes/origin/stg"
+          git worktree add ../stg-src origin/stg
+          cp tools/staging-prepare.mjs ../stg-prepare.mjs  # Werkzeug aus main, nicht aus dem fremden Zweig
+          echo "dir=$(realpath ../stg-src)" >> "$GITHUB_OUTPUT"
+      - name: Staging vorbereiten und bauen
+        if: steps.stg.outputs.dir != ''
+        env:
+          STAGING_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          node ../stg-prepare.mjs "${{ steps.stg.outputs.dir }}/web" "$STAGING_URL" "$STAGING_KEY"
+      - name: Staging bauen (ohne Secrets)
+        if: steps.stg.outputs.dir != ''
+        working-directory: ${{ steps.stg.outputs.dir }}/web
+        run: npm ci && npm run build
+      - name: Staging einhängen
+        if: steps.stg.outputs.dir != ''
+        run: |
+          cp -r "${{ steps.stg.outputs.dir }}/web/dist" web/dist/staging
+          node tools/keep-live-assets.mjs https://luciusgr.github.io/kiel-by-night/staging/ web/dist/staging
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist
