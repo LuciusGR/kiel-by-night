@@ -1238,6 +1238,7 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
 @media (prefers-reduced-motion:no-preference){
   .skel-bar{background:linear-gradient(90deg,var(--line2) 25%,var(--line) 50%,var(--line2) 75%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite}
   @keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+  .map-panel>:not(.sheet-grip):not(.sheet-close){animation:sheet-fade .2s ease-out}
   @media (max-width:900px){
     .map-panel.sheet-open{animation:sheet-up .26s cubic-bezier(.2,.7,.2,1)}
     @keyframes sheet-up{from{transform:translateY(40%);opacity:0}}
