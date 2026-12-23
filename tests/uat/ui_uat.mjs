@@ -130,6 +130,7 @@ const stTab = (page, label) => page.locator(`#st-subnav button[title="${label}"]
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
+const openLegend = async page => { const d = page.locator("details.legend-fold"); if (!(await d.evaluate(e => e.open))) { await d.locator("summary").click(); await page.waitForTimeout(350); } };
 const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; const r = (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); return r && typeof r === "object" && typeof r.cy === "function" ? null : r; /* Cytoscape-Sammlungen (z. B. von emit) nicht zurückgeben: Playwright würde das ganze Diagramm serialisieren, das dauerte Sekunden bis endlos (U231) */ }, [fn.toString(), arg]);
 
 const AREAS = {};
@@ -716,10 +717,23 @@ T("U110c", "Spielerkarte", "Bearbeitung zeigt die Knöpfe; Zurück auf Ansicht s
 });
 T("U110d", "Spielerkarte", "Suche, Filter und Auswahl funktionieren auch in Ansicht", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
-  const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
+  await openLegend(p); const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
+});
+T("U447", "Sessions", "1.107.0: Sessions blättern: Umschalter Liste/Blättern, eine Session je Ansicht, Pfeile und Auswahl wechseln, Wischen auf dem Streifen wechselt (nicht den Reiter), Wahl bleibt", async () => {
+  const p = await openApp("st", "sessions", { viewport: { width: 390, height: 800 }, touch: true }); await p.getByRole("button", { name: "Neue Session", exact: true }).click(); await p.waitForTimeout(900);
+  assert.equal(await p.locator("[data-pager]").count(), 0, "Liste ist Standard");
+  await p.locator(".toggle button", { hasText: "Blättern" }).click(); await p.waitForTimeout(500);
+  assert.equal(await p.locator("[data-pager]").count(), 1, "Streifen"); assert.equal(await p.locator("details.session-item").count(), 0, "keine Liste");
+  const cur = () => p.locator(".pager-body").getAttribute("data-session"); const n1 = Number(await cur()); assert.ok(n1 >= 2, "neueste Session zuerst");
+  assert.equal(await p.locator("[data-pager-next]").isDisabled(), true, "neueste: Weiter aus");
+  await p.locator("[data-pager-prev]").click(); await p.waitForTimeout(400); assert.equal(Number(await cur()), n1 - 1, "Pfeil zurück");
+  const b = await p.locator("[data-pager]").boundingBox(), y = b.y + 6; const hash = await p.evaluate(() => location.hash.split("/")[0]);
+  await p.mouse.move(b.x + b.width - 120, y); await p.mouse.down(); await p.mouse.move(b.x + 60, y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400);
+  assert.equal(Number(await cur()), n1, "Wischen nach links = neuere Session"); assert.equal(await p.evaluate(() => location.hash.split("/")[0]), hash, "Reiter bleibt");
+  await p.evaluate(() => { location.hash = "#docs"; }); await p.waitForTimeout(600); await p.evaluate(() => { location.hash = "#sessions"; }); await p.waitForTimeout(900); assert.equal(await p.locator("[data-pager]").count(), 1, "Wahl bleibt nach Bereichswechsel"); return p;
 });
 T("U445", "Karten", "1.106.0: Legende und Filter sind eine Kachel (Art, Sekte, Kategorie aus den Knoten), Antippen blendet aus, bei zu bleibt der aktive Filter sichtbar, Alle zeigen setzt zurück; am Handy anfangs zu", async () => {
-  const p = await openApp("player", "map", { wait: 1800, motion: false }); const lf = p.locator("details.legend-fold");
+  const p = await openApp("player", "map", { wait: 1800, motion: false }); const lf = p.locator("details.legend-fold"); assert.equal(await lf.evaluate(e => e.open), false, "auch am PC anfangs zu"); await openLegend(p);
   assert.equal(await p.locator(".map-tools .chips").count(), 0, "keine zweite Knopfreihe mehr");
   assert.ok((await lf.locator(".lg-row strong").allInnerTexts()).includes("Art:"), "Zeile Art");
   const n0 = await cyEval(p, cy => cy.nodes(".hide").length); assert.equal(n0, 0);
@@ -728,7 +742,8 @@ T("U445", "Karten", "1.106.0: Legende und Filter sind eine Kachel (Art, Sekte, K
   await lf.locator("summary").click(); await lf.locator("[data-filter-reset]").click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0, "Alle zeigen"); assert.equal(await lf.locator("[data-filter-active]").count(), 0);
   const sect = lf.locator(".lg-row", { hasText: "Sekte:" }).locator(".chip").first(); if (await sect.count()) { await sect.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1, "Sekte filtert"); }
   await p.close();
-  const q = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 1800 }); assert.equal(await q.locator("details.legend-fold").evaluate(e => e.open), false, "am Handy anfangs zu"); return q;
+  const q = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 1800 }); assert.equal(await q.locator("details.legend-fold").evaluate(e => e.open), false, "am Handy anfangs zu");
+  await q.locator("details.legend-fold summary").click(); await q.waitForTimeout(400); assert.ok(await q.locator(".legend-fold .lg-row .glyph").count() >= 2, "1.106.1: Legende nach dem Aufklappen sichtbar"); return q;
 });
 T("U110e", "Spielerkarte", "Modus bleibt beim Wechsel der Ansicht nicht stehen: neu geöffnet = Ansicht", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await nav(p, "Charaktere", 400); await nav(p, "Spielerkarte", 1800);
@@ -759,7 +774,7 @@ T("U114", "Spielerkarte", "Knoten löschen: Rückfrage, Kanten und Position vers
 });
 T("U115", "Spielerkarte", "Suche springt zum Treffer; Typ-Filter blendet Knoten aus und ein", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
-  const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); await chip.click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0); return p;
+  await openLegend(p); const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); await chip.click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0); return p;
 });
 T("U116", "Spielerkarte", "Knoten ziehen: Position wird gespeichert und bleibt nach Ansichtswechsel erhalten (Regression)", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); const n = await cyEval(p, cy => { const x = cy.nodes()[1]; return { id: x.id(), rx: x.renderedPosition().x, ry: x.renderedPosition().y }; });
@@ -861,7 +876,7 @@ T("U141b", "ST-Karte", "ST-Karte hat den Modus-Schalter (Änderungen gehen in de
   assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), true); assert.equal(await p.getByRole("button", { name: "Neu anordnen" }).isVisible(), true); return p;
 });
 T("U141", "ST-Karte", "Legende zeigt Symbole je Art und Farben je Sekte", async () => {
-  const p = await openApp("st", "st", { wait: 2500 }); const t = await p.locator(".shape-legend").innerText();
+  const p = await openApp("st", "st", { wait: 2500 }); const t = await p.locator(".shape-legend").textContent();
   assert.match(t, /Art:[\s\S]*Kindred/); assert.match(t, /Sekte:[\s\S]*Camarilla/);   // seit 1.105.0 aus den Knoten, mit Filterfunktion
   assert.ok(await p.locator(".shape-legend .glyph").count() >= 2); return p;
 });
@@ -2907,7 +2922,7 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
 });
-T("U446", "Wiki", "1.107.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie antippen klappt ihre Einträge auf und die andere zu, Handy: alle zu, Eintrag im Bild", async () => {
+T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie antippen klappt ihre Einträge auf und die andere zu, Handy: alle zu, Eintrag im Bild", async () => {
   const V = { width: 390, height: 844 };
   const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
   assert.equal(await p.locator(".wiki-acc.open").count(), 0, "Handy: alle zu");

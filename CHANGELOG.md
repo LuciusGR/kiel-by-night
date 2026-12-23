@@ -3,14 +3,23 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.107.0 – 23.12.2026
+## 1.109.0 – 23.12.2026
 - **Wiki neu geordnet (Akkordeon):** Jede Kategorie ist eine Zeile; Antippen klappt ihre Einträge direkt darunter auf und die zuvor offene zu (am PC ist anfangs die erste offen, am Handy alle zu). Am Handy springt die Kategorie nach oben ins Bild. Die Kopfzeile der offenen Kategorie bleibt beim Scrollen durch lange Listen unter der Kopfleiste stehen; ein Tipp darauf klappt zu und zeigt die Kategorie wieder. Leere Kategorien sind kleiner und gedämpft. Suche (jetzt über das ganze Wiki, zeigt nur Kategorien mit Treffern), „Neue Seite“ stehen über der Liste, „Kategorien verwalten“ (Hinzufügen, Umbenennen, Löschen) ist ein Menü unter der Liste. Zwei Spalten statt drei: Liste links, Artikel rechts. Löst den Sprung aus 1.106.1 ab.
 - Keine Migration. **Tests:** U446 neu (ersetzt die Kachel-Fassung), U85, U87, U88, U89 öffnen zuerst „Kategorien verwalten“.
+
+## 1.108.0 – 23.12.2026
+- **Sicherheitswerkzeuge:** Neuer Workflow `secret-scan.yml` („Secret-Scan“, TruffleHog 3.101.0, Prüfsumme geprüft, ohne Prüfung beim Anbieter): sucht bei jedem PR, jedem Push auf `main` und wöchentlich nach Schlüsseln im Git-Verlauf. Das Protokoll nennt nur Art, Datei, Zeile und Commit, nie den Wert. Erster Lauf über den ganzen Verlauf (509 Commits): 0 Funde. Neuer Projekt-Skill `.claude/skills/security-audit` (Cloudflare, MIT, Commit ff8913c, siehe `HERKUNFT.md`) für Sicherheitsprüfung einzelner Änderungen oder des Codes. Plugin `security-guidance` (Anthropic) in `.claude/settings.json` eingeschaltet, Modell auf Sonnet gesetzt. Nicht eingebaut: Strix (braucht kostenpflichtigen LLM-Schlüssel), SkillSpector (nur als einmalige Prüfung genutzt).
+- Keine Migration, kein Code der Website. Nur `APP_VERSION` mitgezogen.
+
+## 1.107.0 – 23.12.2026
+- **Sessions blättern:** Neuer Umschalter „Darstellung: Liste / Blättern“ (Wahl wird im Browser gemerkt, Liste bleibt Standard). Beim Blättern steht eine Session je Ansicht, darüber ein Streifen mit „‹“ (ältere), Auswahlfeld, „›“ (neuere) und Position. Wischen auf dem Streifen wechselt ebenfalls (nach links = neuere); im Inhalt der Session wischt man weiter nur zum Scrollen, der Reiterwechsel gilt dort nicht für den Streifen. Die Session gleitet je nach Richtung ein (nicht bei „weniger Bewegung“).
+- **Legende und Filter** sind auf jedem Gerät anfangs zugeklappt (vorher am PC offen).
+- **Karten: eigenes Symbol für „Ohne NPC-Eintrag“** (Knoten, die nur als Endpunkt in Beziehungen vorkommen: Seite mit Eselsohr). Vorher teilte er das gepunktete Kreis-Symbol mit „ohne Typ“ (leerer Typ), obwohl beides Verschiedenes bedeutet.
+- Keine Migration. **Tests:** U447 neu; U110d, U115, U141, U445 öffnen die Legende zuerst.
 
 ## 1.106.1 – 23.12.2026
 - **Wiki, Handy:** Wer eine Kategorie antippt, landet direkt bei den Einträgen: Die Kachel „Einträge“ klappt auf, falls sie zu ist, und die Seite springt dorthin (vorher lag die Liste unter der Kategorienkachel außerhalb des Bildes).
 - Keine Migration. **Tests:** U446.
-
 
 ## 1.106.0 – 23.12.2026
 - **Karten (ST-Karte und Spielerkarte): Legende und Filter sind eine Kachel „Legende und Filter“.** Jeder Eintrag erklärt Symbol oder Farbe und blendet beim Antippen die Knoten dieser Art aus oder ein. Zeilen: Art, Sekte (neu als Filter), Kategorie. Die Einträge entstehen aus den Knoten der Karte, nicht aus einer festen Liste: Ein neuer Typ, den jemand über ein Element anlegt, erscheint sofort ohne Neuladen; Sekten und Kategorien zeigt die Kachel nur, wenn Knoten sie tragen (ein Spieler sieht also nichts, was auf seiner Karte nicht steht). Fällt ein Eintrag weg oder wird umbenannt, während danach gefiltert wird, entfällt der Filter mit.

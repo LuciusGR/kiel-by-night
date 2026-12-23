@@ -5,7 +5,7 @@ import type cytoscape from "cytoscape";
 import { STYLES, framePolygon, nodeFaceUri } from "./glyphs.ts";
 import { tok } from "./lib.ts";
 
-const GLYPH_ALIAS: Record<string, string> = { Kine: "Sterblicher", Ghul: "Ghoul", "": "unbekannt", "Ohne NPC-Eintrag": "unbekannt" };
+const GLYPH_ALIAS: Record<string, string> = { Kine: "Sterblicher", Ghul: "Ghoul", "": "unbekannt" };
 // alte Schreibweise abfangen
 export const normType = (t: string | null | undefined): string => (t === "Ghul" ? "Ghoul" : (t || ""));
 export const glyphKey = (type: string): string => { const t = normType(type), k = GLYPH_ALIAS[t] || t; return STYLES.spritzer.g[k] ? k : "sonst"; };

@@ -1,0 +1,8 @@
+{
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true
+  },
+  "env": {
+    "SECURITY_REVIEW_MODEL": "claude-sonnet-5-6"
+  }
+}

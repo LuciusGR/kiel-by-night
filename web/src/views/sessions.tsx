@@ -132,6 +132,10 @@ function Sessions() {
   const [fresh, setFresh] = useState<number | null>(null);           // frisch angelegte Session: Titel und Datum gleich zum Ausfüllen offen
   const [editing, setEditing] = useState<Editing | null>(null), [stale, setStale] = useState(false), [scrollTo, setScrollTo] = useState<number | null>(null);
   const list = numbersOf(data);
+  // Blättern statt Liste: eine Session je Ansicht, Wechsel per Pfeil, Auswahl oder Wischen auf dem Streifen (nicht im Inhalt: dort wischt man zum Scrollen und der Reiterwechsel gilt)
+  const [pager, setPagerState] = useState(() => { try { return localStorage.getItem("kbn-sessions-pager") === "1"; } catch (_) { return false; } });
+  const setPager = (on: boolean) => { setPagerState(on); try { localStorage.setItem("kbn-sessions-pager", on ? "1" : "0"); } catch (_) {} };
+  const dir = useRef(0), swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   const reload = async () => { const d = await loadAll(); if (d) setData(d); };
   // Ohne Wunsch in der Adresse ist die neueste Session offen
   const ready = useLoad(async () => { const d = await loadAll(); if (!d) return; setData(d); if (!jump) setCur(numbersOf(d)[0] ?? null); else setScrollTo(cur); });
@@ -140,7 +144,7 @@ function Sessions() {
   // und ohne diesen Sprung stünde man mitten im oder am Ende des neuen Eintrags.
   useLayoutEffect(() => {
     if (scrollTo == null || !ready) return;
-    const frame = requestAnimationFrame(() => { box.current?.querySelector(`details[data-session="${scrollTo}"][open]`)?.scrollIntoView({ block: "start" }); setScrollTo(null); });
+    const frame = requestAnimationFrame(() => { box.current?.querySelector(`details[data-session="${scrollTo}"][open], .pager-strip`)?.scrollIntoView({ block: "start" }); setScrollTo(null); });
     return () => cancelAnimationFrame(frame);
   }, [scrollTo, ready]);
   // Live: Änderungen anderer erscheinen ohne Neuladen. Ist gerade ein Editor offen oder ein Feld in Arbeit, kommt nur ein Hinweis.
@@ -149,7 +153,7 @@ function Sessions() {
     const a = document.activeElement; if (editing || (a && box.current?.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) setStale(true); else setData(d);
   });
 
-  const open = (num: number) => { setCur(num); setEditing(null); setScrollTo(num); };
+  const open = (num: number) => { dir.current = cur == null ? 0 : Math.sign(num - cur); setCur(num); setEditing(null); setScrollTo(num); };
   const newSession = async () => {
     const next = (list[0] || 0) + 1;
     await guard(sb.from("sessions").insert({ number: next, title: "", play_date: null, updated_by: me }), "Session " + next + " angelegt.");
@@ -185,13 +189,27 @@ function Sessions() {
       <div style="margin-top:12px">{num === cur && body(num)}</div></details>;
   };
   const own = data.notes.filter(n => n.author_id === me).sort((a, b) => (b.session_number - a.session_number) || (Date.parse(b.updated_at) - Date.parse(a.updated_at)));
+  const at = cur != null ? list.indexOf(cur) : -1;
+  const go2 = (step: number) => { const n = list[at - step]; if (n != null) open(n); };     // step +1 = neuere Session (Liste läuft von neu nach alt)
+  const title = (n: number) => "Session " + n + (data.meta.get(n)?.title ? " · " + data.meta.get(n)!.title : "");
+  const pagerView = at < 0 ? null : <>
+    <div class="pager-strip no-swipe" data-pager="1" style="touch-action:pan-y"
+      onPointerDown={e => { if ((e.target as Element).closest("select,button")) return; swipe.current = { x: e.clientX, y: e.clientY, t: Date.now() }; }}
+      onPointerUp={e => { const w = swipe.current; swipe.current = null; if (!w) return; const dx = e.clientX - w.x, dy = e.clientY - w.y; if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - w.t < 700) go2(dx < 0 ? 1 : -1); }}
+      onPointerCancel={() => { swipe.current = null; }}>
+      <button class="btn" type="button" data-pager-prev="1" aria-label="Ältere Session" disabled={at >= list.length - 1} onClick={() => go2(-1)}>‹</button>
+      <label class="pager-pick"><span class="sr-only">Session wählen</span><select value={String(cur)} onChange={e => open(Number((e.currentTarget as HTMLSelectElement).value))}>{list.map(n => <option key={n} value={String(n)}>{title(n)}</option>)}</select></label>
+      <button class="btn" type="button" data-pager-next="1" aria-label="Neuere Session" disabled={at <= 0} onClick={() => go2(1)}>›</button>
+      <span class="muted mono pager-pos">{(list.length - at) + " / " + list.length}</span></div>
+    <div class="panel session-item pager-body" key={cur} data-session={String(cur)} data-dir={String(dir.current)}>{body(cur!)}</div></>;
   return <><Head title="Sessions" text="Eine Zeile je Session zum Aufklappen. Jede Person schreibt ihren eigenen Abschnitt, alle können mitlesen.">
       <Toggle label="Ansicht" options={[["all", "Alle"], ["mine", "Nur meine"]]} value={mine ? "mine" : "all"} onPick={k => setMine(k === "mine")} />
+      {!mine && <Toggle label="Darstellung" options={[["list", "Liste"], ["page", "Blättern"]]} value={pager ? "page" : "list"} onPick={k => setPager(k === "page")} />}
       <button class="btn" type="button" data-to-chronicles="1" onClick={() => go("chronicles")}>Chroniken</button>
       {!S.isOptional && <button class="btn primary" type="button" onClick={newSession}>Neue Session</button>}<button class="btn" type="button" onClick={newNote}>Neue Notiz</button></Head>
     <div class="notice live-hint" aria-live="polite" hidden={!stale}>Es gibt neue Änderungen von anderen. <button class="btn small" type="button" onClick={async () => { setStale(false); await reload(); }}>Jetzt laden</button></div>
     <div class="stack sessions-list" ref={box}>{!ready ? <Skeleton rows={4} /> : mine
       ? <div class="article"><h3>Meine Notizen</h3>{own.length ? own.map(n => <Entry key={n.id} note={n} title={"Session " + n.session_number} unfolded={unfolded} onEdit={() => edit(n)} />) : <p class="muted" style="margin-top:10px">Du hast noch keine Notizen geschrieben.</p>}</div>
-      : <>{!list.length && <Empty>Noch keine Sessions. Lege mit „Neue Notiz“ die erste an.</Empty>}{editing && !editing.id && !list.includes(editing.session) && form(null, editing.session)}{list.map(item)}</>}</div></>;
+      : <>{!list.length && <Empty>Noch keine Sessions. Lege mit „Neue Notiz“ die erste an.</Empty>}{editing && !editing.id && !list.includes(editing.session) && form(null, editing.session)}{pager ? pagerView : list.map(item)}</>}</div></>;
 }
 registerPage("sessions", Sessions);
