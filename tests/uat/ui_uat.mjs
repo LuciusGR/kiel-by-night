@@ -2567,14 +2567,11 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   assert.equal(await p.evaluate(() => document.querySelector(".map-panel").style.overflow), "", "1.104.0: Animation lässt kein overflow:hidden zurück");
   return p;
 });
-T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und Einträge als Kacheln, anfangs eingeklappt, aufklappbar, Zustand bleibt", async () => {
+T("U389", "Navigation", "1.109.0: Wiki mit Board am Handy: Kategorien als Akkordeon, anfangs alle zu, Auswahl eines Eintrags lässt die Kategorie offen", async () => {
   const p = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(800);
-  const t = p.locator(".wiki-tile"); assert.ok((await t.count()) >= 2, "Kacheln fehlen");
-  const kat = t.filter({ has: p.locator("h3", { hasText: /^Kategorien$/ }) });
-  assert.equal(await kat.getAttribute("data-folded"), "1", "am Handy anfangs eingeklappt"); assert.equal(await kat.locator(".cat-list").isVisible(), false);
-  await kat.locator(".fold-head").click(); await p.waitForTimeout(200); assert.equal(await kat.locator(".cat-list").isVisible(), true, "aufgeklappt");
-  await kat.locator(".cat-list button").first().click(); await p.waitForTimeout(400);
-  assert.equal(await p.locator(".wiki-tile", { has: p.locator("h3", { hasText: /^Kategorien$/ }) }).getAttribute("data-folded"), "0", "bleibt offen nach Auswahl");
+  assert.equal(await p.locator(".wiki-acc").count() >= 2, true, "Kategorien fehlen"); assert.equal(await p.locator(".wiki-acc.open").count(), 0, "am Handy anfangs alle zu");
+  await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); assert.equal(await p.locator(".wiki-acc.open").count(), 1, "aufgeklappt");
+  await p.locator(".wiki-acc.open .list button").first().click(); await p.waitForTimeout(400); assert.equal(await p.locator(".wiki-acc.open").count(), 1, "bleibt offen nach Auswahl");
   return p;
 });
 T("U391", "Navigation", "1.76.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
@@ -2888,7 +2885,7 @@ T("U439", "Board", "1.100.1: Navigation lesbar (>= 10,2 px, nichts abgeschnitten
   await nav(d, "Wiki"); assert.ok(await d.locator(".wiki-grid.no-detail").count(), "Wiki ohne Auswahl");
   const cols = await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length); assert.equal(cols, 2, "zwei Spalten ohne gewählte Seite");
   await d.locator(".wiki-grid .list:not(.cat-list) button").first().click(); await d.waitForTimeout(300);
-  assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 3, "drei Spalten mit Seite"); await d.close();
+  assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 2, "zwei Spalten mit Seite (Liste, Artikel), seit 1.109.0 ohne eigene Spalte für Einträge"); assert.ok(await d.locator(".wiki-grid article").isVisible(), "Artikel steht rechts"); await d.close();
 });
 T("U442", "Board", "1.101.0: Handy: Coterie vor Initiative im Spielabend und vor dem Kalender in der Übersicht, Würfelfelder zu zweit", async () => {
   const V = { width: 390, height: 844 }, top = (p, sel) => p.locator(sel).first().evaluate(e => e.getBoundingClientRect().top + scrollY);
