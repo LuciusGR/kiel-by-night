@@ -533,7 +533,7 @@ T("U83", "Wiki", "Verweis ohne Beachtung der Groß-/Kleinschreibung", async () =
 T("U84", "Wiki", "Suche und Tag-Filter grenzen die Liste ein", async () => {
   const p = await openApp("player", "wiki"); await p.fill("#wiki-search", "zzz"); assert.match(await p.locator(".wiki-grid").innerText(), /Keine Seiten\./);
   await p.fill("#wiki-search", "prinz"); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count());
-  await p.fill("#wiki-search", ""); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); return p;
+  await p.fill("#wiki-search", ""); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), true); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), false); assert.match(await p.locator(".wiki-tags > summary").innerText(), /#camarilla/, "gewählter Tag steht auch bei zu"); return p;
 });
 T("U85", "Wiki", "Seite bearbeiten, Kategorie wechseln, löschen (Ersteller)", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
@@ -1395,7 +1395,7 @@ T("U272", "Handy 390 px", "Tippflächen: Punkte und Kästchen des Bogens mindest
   const sz = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }), sel);
   assert.ok((await sz(".dots button")).every(v => v >= 28), "Punkte"); assert.ok((await sz(".boxes button")).every(v => v >= 28), "Kästchen");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "Bogen läuft nicht über");
-  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && !e.matches(".legend-fold .chip") /* 1.108.2: dicht gepackt, Trefferfläche per ::after größer (U448) */ && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
+  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && !e.matches(".legend-fold .chip, .wiki-tags .chip") /* 1.107.1: dicht gepackt, Trefferfläche per ::after größer (U448) */ && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
   const inView = sel => p.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(), top = document.querySelector("header.top").getBoundingClientRect().bottom; return r.top >= top - 2 && r.top <= innerHeight - 120; }, sel);
   await p.locator(".split .list button", { hasText: "Verdacht" }).click(); await p.waitForTimeout(900); assert.ok(await inView(".split > :last-child"), "private Notiz sichtbar");
   await p.evaluate(() => { location.hash = "#map"; }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector(".map-canvas").scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
@@ -2942,11 +2942,36 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
+T("U449", "Wiki", "1.110.0: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
+  for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
+    const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
+    await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });
+    await p.waitForTimeout(500); await p.evaluate(() => { location.hash = "#wiki"; }); await p.waitForTimeout(900);
+    const open = p.locator(".wiki-acc.open > .wiki-acc-h").first();
+    if (!(await open.count())) { await p.locator(".wiki-acc-h").first().click(); await p.waitForTimeout(600); }
+    assert.ok((await p.locator(".wiki-acc.open .list button").count()) >= 60, name + ": lange Liste fehlt");
+    const bar = await p.evaluate(() => { const h = document.querySelector("header.top"), r = h ? h.getBoundingClientRect() : null; return r && r.top <= 1 && r.width >= innerWidth * .9 ? r.bottom : 0; });
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+    const y0 = await open.evaluate(e => e.getBoundingClientRect().top);
+    await p.evaluate(() => window.scrollBy(0, 900)); await p.waitForTimeout(400);
+    const y1 = await open.evaluate(e => e.getBoundingClientRect().top);
+    const sr = await p.locator(".wiki-search").evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+    assert.ok(sr.top >= bar - 1 && sr.top <= bar + 6, name + ": Suche bleibt nicht stehen: " + Math.round(sr.top) + ", Kopfleiste unten " + Math.round(bar));
+    assert.ok(y1 >= sr.bottom - 2 && y1 <= sr.bottom + 6, name + ": Kopfzeile liegt nicht direkt unter der Suche: " + Math.round(y1) + " gegen " + Math.round(sr.bottom));
+    assert.ok(y1 >= bar - 1 && y1 <= bar + 120, name + ": Kopfzeile bleibt nicht stehen: vorher " + Math.round(y0) + ", nachher " + Math.round(y1) + ", Kopfleiste unten " + Math.round(bar));
+    await p.evaluate(() => window.scrollBy(0, 400)); await p.waitForTimeout(300);
+    const y2 = await open.evaluate(e => e.getBoundingClientRect().top); assert.ok(Math.abs(y2 - y1) <= 1, name + ": Kopfzeile wandert beim Weiterscrollen: " + y1 + " -> " + y2);
+    const tg = p.locator(".wiki-acc.open .wiki-tags"); if (await tg.count()) assert.equal(await tg.evaluate(e => e.open), false, name + ": Tags anfangs zu");
+    await open.click(); await p.waitForTimeout(500); assert.equal(await p.locator(".wiki-acc.open").count(), 0, name + ": Tipp klappt zu");
+    const top = await p.locator(".wiki-acc-h").first().evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= bar && top < V.height - 100, name + ": Kategorie nach dem Zuklappen im Bild und nicht unter der Suche: " + top);
+    if (name === "PC") return p; await p.close();
+  }
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // ---------- Wiederkehrende Prüfungen über alle Ansichten (1.107.1, aus der erneuten UI-Prüfung) ----------
 const VIEWS_ALL = { player: ["start", "chars", "sessions", "chronicles", "map", "wiki", "docs", "private", "manual"], st: ["start", "chars", "sessions", "chronicles", "wiki", "docs", "st", "st/private", "st/group", "scenes", "play"] };
-T("U453", "Navigation", "1.109.1: Seitenleiste des Storyteller-Bereichs am PC und iPad quer: Schrift mindestens 11 px, nichts läuft über, Tipp öffnet den Bereich", async () => {
+T("U453", "Navigation", "1.110.1: Seitenleiste des Storyteller-Bereichs am PC und iPad quer: Schrift mindestens 11 px, nichts läuft über, Tipp öffnet den Bereich", async () => {
   for (const [w, h] of [[1000, 800], [1180, 820], [1440, 900]]) {
     const p = await openApp("st", "start", { viewport: { width: w, height: h }, caps: true });
     const r = await p.locator("#st-subnav button:visible").evaluateAll(b => b.map(x => ({ t: x.textContent, title: x.title, fs: parseFloat(getComputedStyle(x).fontSize), cut: x.scrollWidth > x.clientWidth + 1 })));
@@ -2955,7 +2980,7 @@ T("U453", "Navigation", "1.109.1: Seitenleiste des Storyteller-Bereichs am PC un
     await stTab(p, "Gruppe").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash), "#st/group", w + " px"); await p.close();
   }
 });
-T("U454", "Barrierefreiheit", "1.109.1: Jedes Feld, jeder Knopf und jeder Aufklapper hat in allen Ansichten einen Namen (Spieler und Storyteller, Handy)", async () => {
+T("U454", "Barrierefreiheit", "1.110.1: Jedes Feld, jeder Knopf und jeder Aufklapper hat in allen Ansichten einen Namen (Spieler und Storyteller, Handy)", async () => {
   let last;
   for (const role of ["player", "st"]) {
     const p = await openApp(role, "start", { viewport: { width: 390, height: 800 }, touch: true });
@@ -2970,7 +2995,7 @@ T("U454", "Barrierefreiheit", "1.109.1: Jedes Feld, jeder Knopf und jeder Aufkla
   }
   return last;
 });
-T("U455", "Board", "1.109.1: Aufklapper (details) und Kacheln: mehrfaches schnelles Auf und Zu endet im verlangten Zustand, der Inhalt ist danach sichtbar (alle Ansichten, beide Rollen, Handy und PC)", async () => {
+T("U455", "Board", "1.110.1: Aufklapper (details) und Kacheln: mehrfaches schnelles Auf und Zu endet im verlangten Zustand, der Inhalt ist danach sichtbar (alle Ansichten, beide Rollen, Handy und PC)", async () => {
   let last;
   for (const [role, vp] of [["player", { width: 390, height: 800 }], ["st", { width: 390, height: 800 }], ["st", { width: 1440, height: 900 }], ["player", { width: 1440, height: 900 }]]) {
     const p = await openApp(role, "start", { viewport: vp, scheme: "dark", motion: true, touch: vp.width < 600 });
@@ -3008,7 +3033,7 @@ T("U455", "Board", "1.109.1: Aufklapper (details) und Kacheln: mehrfaches schnel
   }
   return last;
 });
-T("U456", "Board", "1.109.1: Kein seitliches Scrollen an iPad hoch und quer und am PC, hell und dunkel, in allen Ansichten (Spieler und Storyteller)", async () => {
+T("U456", "Board", "1.110.1: Kein seitliches Scrollen an iPad hoch und quer und am PC, hell und dunkel, in allen Ansichten (Spieler und Storyteller)", async () => {
   let last;
   for (const role of ["player", "st"]) for (const [w, h] of [[820, 1100], [1180, 820], [1440, 900]]) for (const scheme of ["light", "dark"]) {
     const p = await openApp(role, "start", { viewport: { width: w, height: h }, scheme });
@@ -3021,7 +3046,7 @@ T("U456", "Board", "1.109.1: Kein seitliches Scrollen an iPad hoch und quer und 
   }
   return last;
 });
-T("U457", "Storyteller", "1.109.1: Gruppe: Kontrollkästchen „Für Spieler unsichtbar“ hat einen zugänglichen Namen", async () => {
+T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler unsichtbar“ hat einen zugänglichen Namen", async () => {
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });
