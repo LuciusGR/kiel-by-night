@@ -5,6 +5,7 @@ import { useContext, useEffect, useErrorBoundary, useLayoutEffect, useMemo, useR
 import { reportError } from "./errlog.ts";
 import { onCleanup, registerView, startBusy, subscribeTables } from "./core.ts";
 import { ask, drafts, fmtDateTime, onHide, store, toast } from "./lib.ts";
+import { motionOk as motionAllowed } from "./motion.ts";
 import type { TableName } from "./types.ts";
 
 // ---------- Bereiche ----------
@@ -35,6 +36,45 @@ export function useRedraw(): () => void { const [, redraw] = useReducer((n: numb
 export function useTables(name: string, tables: TableName[], onChange: () => unknown): void {
   const latest = useRef(onChange); latest.current = onChange;
   useEffect(() => subscribeTables(name, tables, () => latest.current()), []);
+}
+
+// ---------- „⋯“-Menü ----------
+// Regel (DESIGN.md, „Neben- und Verwaltungsaktionen“): Selten gebrauchte Aktionen einer Ansicht oder Kachel liegen hinter „⋯“ oben rechts.
+// Am Handy (bis 900 px) öffnet es ein Blatt von unten (wie das Detailblatt der Karte): zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion.
+// Am PC ist es ein kleines Menü am Knopf. Ein Tipp auf eine Schaltfläche im Menü führt aus und schließt; Auswahlfelder und Elemente mit data-keep-open lassen es offen.
+export function MoreMenu({ label = "Weitere Aktionen", title, children, class: cls = "" }: { label?: string; title?: string; children: ComponentChildren; class?: string }) {
+  const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), drag = useRef<number | null>(null), wrap = useRef<HTMLSpanElement>(null);
+  const close = (focus = true) => {
+    if (!open || leaving) return;
+    const done = () => { setOpen(false); setLeaving(false); if (focus) btn.current?.focus(); };
+    if (!motionAllowed()) { done(); return; }
+    setLeaving(true); setTimeout(done, 170);
+  };
+  useEffect(() => {
+    if (!open) return;
+    pop.current?.querySelector<HTMLElement>("button, select, a, input")?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const items = [...pop.current!.querySelectorAll<HTMLElement>("button:not(:disabled), select, a, input")], i = items.indexOf(document.activeElement as HTMLElement);
+      if (!items.length) return; e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+    };
+    const outside = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) close(false); };
+    document.addEventListener("keydown", key, true); document.addEventListener("pointerdown", outside);
+    return () => { document.removeEventListener("keydown", key, true); document.removeEventListener("pointerdown", outside); };
+  }, [open, leaving]);
+  return <span class={"more-menu " + cls} ref={wrap}>
+    <button ref={btn} class="btn more-btn" type="button" aria-haspopup="true" aria-expanded={open} aria-label={label} title={label} onClick={() => open ? close() : setOpen(true)}><span aria-hidden="true">⋯</span></button>
+    {open && <>
+      <div class="more-backdrop no-swipe" data-leaving={leaving ? "1" : undefined} onClick={() => close()} />
+      <div class="more-pop no-swipe" role="group" aria-label={label} ref={pop} data-leaving={leaving ? "1" : undefined}
+        onClick={e => { const t = (e.target as Element).closest("button, a"); if (t && !t.hasAttribute("data-keep-open")) close(); }}>
+        <div class="more-grip" onPointerDown={e => { drag.current = e.clientY; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }}
+          onPointerMove={e => { if (drag.current != null && e.clientY - drag.current > 40) { drag.current = null; close(); } }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+          <span class="grip-bar" /><strong class="more-title">{title || label}</strong></div>
+        <div class="more-body">{children}</div></div></>}
+  </span>;
 }
 
 // ---------- Kopf, Felder, Knöpfe ----------

@@ -3,6 +3,12 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.111.0 – 23.12.2026
+- **Neuer Baustein „⋯“-Menü (`MoreMenu` in `ui.tsx`)** und neue Gestaltungsregel in `DESIGN.md` („Neben- und Verwaltungsaktionen“): Selten gebrauchte Aktionen liegen hinter „⋯“ oben rechts. Am Handy (bis 900 px) öffnet es ein Blatt von unten wie das Detailblatt der Karte (Griff, Titel, abgedunkelter Hintergrund; zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion), am PC ein kleines Menü am Knopf. Mit Beschriftung für Screenreader, Fokus ins Menü und zurück, Pfeiltasten; Auswahlfelder lassen es offen.
+- **Karten:** „Werkzeuge“ (Neu anordnen, feste Anordnungen, Symbolstil, Herunterladen) liegen hinter „⋯“ oben rechts; die Schublade „Werkzeuge“ und das Herunterladen-Aufklappmenü entfallen.
+- **Verbindung per Antippen läuft weiter:** Sobald das vorausgefüllte Formular offen ist, ruht der Modus (Statuszeile sagt es); nach Speichern oder Abbrechen wartet er auf den nächsten Ausgangsknoten, bis der Knopf erneut getippt oder zur Ansicht gewechselt wird. (Korrigiert 1.110.2, wo er endete.)
+- Keine Migration. **Tests:** U459 und U460 neu; Karten-Tests öffnen das „⋯“-Menü, wo sie Werkzeuge brauchen.
+
 ## 1.110.2 – 23.12.2026
 - **Karten (Bearbeitung): Formular und Verbindungsmodus schließen sich aus.** Öffnet man ein Formular, endet der Verbindungsmodus; startet man ihn, schließt sich das Formular. Ein zweiter Tipp auf „Person/Ort hinzufügen“ oder „Verbindung per Formular“ schließt das Formular wieder. Steht schon Text im Formular, fragt die Karte vorher („Eingabe verwerfen?“ mit „Verwerfen“ oder „Weiter bearbeiten“). Nach dem Anlegen einer Verbindung per Antippen läuft der Modus nicht mehr weiter, er muss neu gestartet werden.
 - **Neue Namen:** „Verbindung hinzufügen“ heißt „Verbindung per Formular“, „Verbinden“ heißt „Verbindung per Antippen“ (mit Tooltip, Statuszeile und Handbuch angepasst).
