@@ -38,7 +38,7 @@ const Glyph = ({ type }: { type: string }) => <span class="glyph " aria-hidden="
 
 // Legende und Filter in einem: Jeder Eintrag erklärt Symbol oder Farbe und ist zugleich der Schalter, ihn aus- oder einzublenden.
 // Die Einträge entstehen aus den Knoten der Karte (nicht aus einer festen Liste); ein neuer Typ, eine neue Sekte oder Kategorie erscheint also sofort.
-// Anfangs zu, damit die Karte früher beginnt (am Handy). Im Vollbild liegt sie als eingeklapptes Feld über der Karte. Zu sieht man, wie viel ausgeblendet ist.
+// Anfangs zu (auf jedem Gerät), damit die Karte früher beginnt. Im Vollbild liegt sie als eingeklapptes Feld über der Karte. Zu sieht man, wie viel ausgeblendet ist.
 interface FilterKeys { types: string[]; sects: string[]; cats: string[] }
 function filterKeys(nodes: Graph["nodes"]): FilterKeys {
   const list = [...nodes.values()], present = new Set(list.map(n => normSect(n.sect)));
@@ -46,7 +46,7 @@ function filterKeys(nodes: Graph["nodes"]): FilterKeys {
 }
 const keyList = (k: FilterKeys) => [...k.types.map(t => "t:" + t), ...k.sects.map(t => "s:" + t), ...k.cats.map(t => "c:" + t)];
 function Legend({ float, keys, hidden, onToggle, onAll }: { float: boolean; keys: FilterKeys; hidden: ReadonlySet<string>; onToggle: (key: string) => void; onAll: () => void }) {
-  const [open] = useState(() => !float && !isNarrow()), off = keyList(keys).filter(k => hidden.has(k)).length;
+  const [open] = useState(false), off = keyList(keys).filter(k => hidden.has(k)).length;
   const chip = (key: string, label: ComponentChildren) => <button key={key} type="button" class="chip" aria-pressed={!hidden.has(key)} onClick={() => onToggle(key)}>{label}</button>;
   return <details class={"legend-fold" + (float ? " legend-float" : "")} open={open}><summary class="muted">Legende und Filter{off > 0 && <span class="badge" data-filter-active="1">{off + " ausgeblendet"}</span>}</summary>
     <div class="shape-legend" aria-label="Symbole und Farben, antippen blendet aus oder ein">
