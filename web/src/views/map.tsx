@@ -12,7 +12,7 @@ import { mapPng } from "../map_image.ts";
 import { SEKTEN, fontReady, glyphKey, normSect, normType, sectColor, typeName } from "../map_look.ts";
 import type { EdgeInput, NodeInput } from "../stmap_logic.ts";
 import type { Graph, MapEdge, MapNode } from "../types.ts";
-import { ConfirmButton, Fold, Toggle, useRedraw } from "../ui.tsx";
+import { ConfirmButton, Fold, MoreMenu, Toggle, useRedraw } from "../ui.tsx";
 import { EdgeForm, NodeForm } from "./mapforms.tsx";
 
 export interface NodeFieldDef { key: string; label: string; options?: string[]; get: (n: { raw?: unknown }) => string }
@@ -33,7 +33,6 @@ export interface MapSource {
 }
 type Editing = { kind: "node"; id?: string; node?: MapNode } | { kind: "edge"; id?: string; edge: Partial<MapEdge> };
 
-const isNarrow = () => matchMedia("(max-width:600px)").matches;
 const Glyph = ({ type }: { type: string }) => <span class="glyph " aria-hidden="true" style={`-webkit-mask-image:${glyphMask(type)};mask-image:${glyphMask(type)}`} />;
 
 // Legende und Filter in einem: Jeder Eintrag erklärt Symbol oder Farbe und ist zugleich der Schalter, ihn aus- oder einzublenden.
@@ -58,7 +57,7 @@ function Legend({ float, keys, hidden, onToggle, onAll }: { float: boolean; keys
 }
 
 // Herunterladen als Bild (PNG), CSV (Knoten, Verbindungen) oder Excel (beides als zwei Blätter), z. B. zur Auswertung durch Claude
-function ExportMenu({ graph, name, image }: { graph: Graph | null; name: string; image: () => Promise<Blob> | null }) {
+function ExportMenu({ graph, name, image, flat = false }: { graph: Graph | null; name: string; image: () => Promise<Blob> | null; flat?: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const save = async (kind: "png" | "xlsx" | "nodes" | "edges") => {
     const { nodeRows, edgeRows } = mapTables(graph?.nodes || new Map(), graph?.edges || new Map()), base = name + "_" + stamp();
@@ -69,9 +68,11 @@ function ExportMenu({ graph, name, image }: { graph: Graph | null; name: string;
     else download(base + (kind === "nodes" ? "_knoten" : "_verbindungen") + ".csv", toCsv(kind === "nodes" ? nodeRows : edgeRows), MIME.csv);
     if (menu.current) menu.current.open = false;
   };
+  const buttons = ([["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]] as const)
+    .map(([label, kind]) => <button key={kind} class="btn small" type="button" onClick={() => save(kind)}>{label}</button>);
+  if (flat) return <div class="more-group" role="group" aria-label="Herunterladen"><span class="eyebrow">Herunterladen</span><div class="more-list">{buttons}</div></div>;
   return <details class="export-menu" ref={menu}><summary class="btn" aria-label="Karte herunterladen">Herunterladen</summary>
-    <div class="row" style="margin-top:6px">{([["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]] as const)
-      .map(([label, kind]) => <button key={kind} class="btn small" type="button" onClick={() => save(kind)}>{label}</button>)}</div></details>;
+    <div class="row" style="margin-top:6px">{buttons}</div></details>;
 }
 
 // Positionen: Verschobenes sammeln und kurz danach speichern; beim Verlassen und Schließen sofort
@@ -172,8 +173,8 @@ export function MapView({ src }: { src: MapSource }) {
   const [graph, setGraph] = useState<Graph | null>(null), [problem, setProblem] = useState("");
   const [mode, setMode] = useState<"view" | "edit">("view"), [sel, setSel] = useState<Selection | null>(null), [editing, setEditing] = useState<{ form: Editing; key: number } | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()), [query, setQuery] = useState("");          // query: angewendete Suche, solange die Trefferliste offen ist
-  const [link, setLink] = useState<{ from: string | null } | null>(null);                                          // Verbindungsmodus: zwei Knoten nacheinander antippen
-  const [full, setFull] = useFullscreen(), [symbols, setSymbols] = useState(getStyleId), [tools] = useState(isNarrow);
+  const [link, setLink] = useState<{ from: string | null; paused?: boolean } | null>(null);                                          // Verbindungsmodus: zwei Knoten nacheinander antippen
+  const [full, setFull] = useFullscreen(), [symbols, setSymbols] = useState(getStyleId);
   const redraw = useRedraw(), pos = usePositions(src.savePositions), map = useRef<MapGraph | null>(null), alive = useRef(true), search = useRef<HTMLInputElement>(null), typing = useRef(0), forms = useRef(0);
   const edit = mode === "edit", nodes: Graph["nodes"] = graph?.nodes || new Map(), edges: Graph["edges"] = graph?.edges || new Map();
   const nodeLabel = (id: string) => nodes.get(id)?.label ?? "?";
@@ -194,9 +195,10 @@ export function MapView({ src }: { src: MapSource }) {
     }
   };
   const written = async () => { await refresh(); setEditing(null); };
-  const openForm = (form: Editing) => { setLink(null); setEditing({ form, key: ++forms.current }); };   // Formular und Verbindungsmodus schließen sich gegenseitig aus
+  const openForm = (form: Editing, pause = false) => { setLink(pause ? { from: null, paused: true } : null); setEditing({ form, key: ++forms.current }); };   // Formular und Verbindungsmodus schließen sich aus: pause = der Modus ruht, bis das Formular zu ist, und läuft dann weiter
   // Ein offenes Formular mit schon eingetipptem Text wird nicht kommentarlos geschlossen oder ersetzt
   const dirty = useRef(false);
+  useEffect(() => { if (!editing) setLink(l => l?.paused ? { from: null } : l); }, [editing]);      // Formular zu (gespeichert, abgebrochen, anderer Knoten): ruhender Modus läuft weiter
   const discardOk = async () => !editing || !dirty.current || await ask("Eingabe verwerfen?", "Im Formular steht ungespeicherter Text.", "Verwerfen", "Weiter bearbeiten");
   const toggleForm = async (form: Editing) => {
     const same = editing?.form.kind === form.kind && !editing.form.id;
@@ -218,10 +220,10 @@ export function MapView({ src }: { src: MapSource }) {
   };
   const pick = (next: Selection | null) => {
     if (!next) { setSel(null); setQuery(""); return; }               // Tippen ins Leere lässt ein offenes Formular stehen
-    if (!link || !edit || next.kind !== "node") { select(next); return; }
+    if (!link || link.paused || !edit || next.kind !== "node") { select(next); return; }
     if (!link.from) { setLink({ from: next.id }); return; }
     setLink({ from: null }); if (link.from === next.id) return;     // derselbe Knoten nochmal: abgebrochen
-    setSel(null); setQuery(""); openForm({ kind: "edge", edge: { from: link.from, to: next.id } });     // openForm beendet den Verbindungsmodus
+    setSel(null); setQuery(""); openForm({ kind: "edge", edge: { from: link.from, to: next.id } }, true);     // der Modus ruht während des Formulars
   };
   const now = { pick, refresh, editing, jump, applySearch, nodes }, live = useRef(now); live.current = now;
 
@@ -262,9 +264,9 @@ export function MapView({ src }: { src: MapSource }) {
     {free && <button class="btn" type="button" onClick={() => map.current?.relayout(true)}>Neu anordnen</button>}
     {free && src.presetLayouts?.map(p => <button key={p.label} class="btn" type="button" title={p.title} onClick={() => preset(p)}>{p.label}</button>)}
     <label class="symstyle">{"Symbolstil "}<select id="map-symstyle" aria-label="Symbolstil" value={symbols} onChange={e => chooseSymbols(e.currentTarget.value)}>{STYLE_IDS.map(id => <option key={id} value={id}>{STYLES[id].name}</option>)}</select></label>
-    <ExportMenu graph={graph} name={src.exportName} image={() => map.current && mapPng(map.current.cy)} />
+    <ExportMenu flat graph={graph} name={src.exportName} image={() => map.current && mapPng(map.current.cy)} />
   </>;
-  const status = link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindung per Antippen: erst den Ausgangsknoten, dann den Zielknoten antippen.")
+  const status = link?.paused ? "Verbindung per Antippen ruht, bis das Formular geschlossen ist." : link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindung per Antippen: erst den Ausgangsknoten, dann den Zielknoten antippen.")
     : nodes.size ? nodes.size + " Knoten · " + edges.size + " Verbindungen" : "";
   const message = problem && !map.current ? problem : !graph ? "Karte wird geladen …" : !nodes.size ? "Die Karte ist leer. Oben auf „Bearbeitung“ umschalten und „Person/Ort hinzufügen“ wählen." : "";
 
@@ -306,8 +308,8 @@ export function MapView({ src }: { src: MapSource }) {
       {edit && <button class="btn primary" type="button" onClick={() => toggleForm({ kind: "node" })}>Person/Ort hinzufügen</button>}
       {edit && <button class="btn" type="button" onClick={() => toggleForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })} title="Formular öffnen: Von und Nach aus Listen wählen">Verbindung per Formular</button>}
       {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={toggleLink} title="Zwei Knoten auf der Karte nacheinander antippen">Verbindung per Antippen</button>}
-      {tools ? <details class="map-more" style="flex:1 1 100%"><summary class="btn">Werkzeuge</summary><div class="row" style="margin-top:8px">{layoutTools}</div></details> : layoutTools}
       <span class="muted" style="font-size:.86rem">{status}</span>
+      <MoreMenu label="Werkzeuge" title="Werkzeuge">{layoutTools}</MoreMenu>
     </div>
     {!full && legend}
     <div class={"map-grid" + (full ? " map-full" : "")}>

@@ -131,6 +131,7 @@ const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
 const openLegend = async page => { const d = page.locator("details.legend-fold"); if (!(await d.evaluate(e => e.open))) { await d.locator("summary").click(); await page.waitForTimeout(350); } };
+const openMore = async page => { const b = page.locator(".more-menu .more-btn").first(); if ((await b.getAttribute("aria-expanded")) !== "true") { await b.click(); await page.waitForTimeout(350); } };   // „⋯“-Menü (MoreMenu), z. B. Werkzeuge der Karten
 const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; const r = (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); return r && typeof r === "object" && typeof r.cy === "function" ? null : r; /* Cytoscape-Sammlungen (z. B. von emit) nicht zurückgeben: Playwright würde das ganze Diagramm serialisieren, das dauerte Sekunden bis endlos (U231) */ }, [fn.toString(), arg]);
 
 const AREAS = {};
@@ -710,7 +711,7 @@ T("U110b", "Spielerkarte", "Standard ist Ansicht: Schalter vorhanden, Anlegen/Ne
 });
 T("U110c", "Spielerkarte", "Bearbeitung zeigt die Knöpfe; Zurück auf Ansicht schließt offene Formulare und sperrt wieder", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  for (const n of ["Person/Ort hinzufügen", "Verbindung per Formular", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), true, n + " fehlt in Bearbeitung");
+  await openMore(p); for (const n of ["Person/Ort hinzufügen", "Verbindung per Formular", "Neu anordnen"]) assert.equal(await p.getByRole("button", { name: n }).isVisible(), true, n + " fehlt in Bearbeitung");
   await p.getByRole("button", { name: "Person/Ort hinzufügen" }).click(); assert.equal(await p.locator("#nf-label").count(), 1);
   await p.getByRole("button", { name: "Ansicht", exact: true }).click(); assert.equal(await p.locator("#nf-label").count(), 0, "Formular geschlossen"); assert.equal(await p.getByRole("button", { name: "Person/Ort hinzufügen" }).isVisible(), false);
   assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), false); return p;
@@ -789,7 +790,7 @@ T("U117", "Spielerkarte", "Mehrfach ziehen: alle Verschiebungen werden gespeiche
   for (const [id, x, y] of pos) { const r = rows.find(z => z.node_key === id); assert.deepEqual([r.x, r.y], [x, y], id); } return p;
 });
 T("U118", "Spielerkarte", "'Neu anordnen' speichert die neue Anordnung", async () => {
-  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); const before = JSON.stringify((await db(p, "map_positions")).map(x => [x.node_key, x.x, x.y]).sort()); await p.getByRole("button", { name: "Neu anordnen" }).click(); await p.waitForTimeout(1800);
+  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); const before = JSON.stringify((await db(p, "map_positions")).map(x => [x.node_key, x.x, x.y]).sort()); await openMore(p); await p.getByRole("button", { name: "Neu anordnen" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => cy.nodes().map(n => [n.id(), Math.round(n.position("x")), Math.round(n.position("y"))])); const rows = await db(p, "map_positions"); for (const [id, x, y] of pos) { const r = rows.find(z => z.node_key === id); assert.deepEqual([r.x, r.y], [x, y]); } return p;
 });
 T("U119", "Spielerkarte", "Spielerkarte: alle Knoten haben denselben eckigen Umriss, Symbol folgt dem Typ, Farbe der Sekte (ohne Sekte grau)", async () => {
@@ -873,7 +874,7 @@ T("U141d", "ST-Karte", "ST-Karte: Suche zeigt mehrere Personen mit gemeinsamem B
 });
 T("U141b", "ST-Karte", "ST-Karte hat den Modus-Schalter (Änderungen gehen in den Puffer), Knoten bleiben in der Ansicht verschiebbar", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); assert.equal(await p.locator(".toggle button", { hasText: /^(Ansicht|Bearbeitung)$/ }).count(), 2);
-  assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), true); assert.equal(await p.getByRole("button", { name: "Neu anordnen" }).isVisible(), true); return p;
+  assert.equal(await cyEval(p, cy => cy.nodes()[0].grabbable()), true); await openMore(p); assert.equal(await p.getByRole("button", { name: "Neu anordnen" }).isVisible(), true); return p;
 });
 T("U141", "ST-Karte", "Legende zeigt Symbole je Art und Farben je Sekte", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const t = await p.locator(".shape-legend").textContent();
@@ -1790,14 +1791,14 @@ T("U292", "Handy 390 px", "Session öffnen springt an ihren Anfang, auch wenn di
 });
 T("U293", "ST-Karte", "Symbolstil umschaltbar (Holzschnitt, Sigil, Spritzer, Würfel): Knotenbild, Legende und Auswahl wechseln, die Wahl bleibt nach dem Neuladen", async () => {
   const p = await openApp("st", "st", { wait: 2500 });
-  const sel = p.locator("#map-symstyle"); assert.deepEqual(await sel.locator("option").allInnerTexts(), ["Holzschnitt", "Sigil", "Spritzer", "Würfel"]); assert.equal(await sel.inputValue(), "spritzer", "Standard ist Spritzer");
+  await openMore(p); const sel = p.locator("#map-symstyle"); assert.deepEqual(await sel.locator("option").allInnerTexts(), ["Holzschnitt", "Sigil", "Spritzer", "Würfel"]); assert.equal(await sel.inputValue(), "spritzer", "Standard ist Spritzer");
   const img = () => cyEval(p, cy => cy.nodes().filter(n => n.data("label") === "Balthasar")[0].style("background-image"));
   const seen = new Set([await img()]); const legend = [await p.locator(".shape-legend .glyph").first().getAttribute("style")];
   for (const id of ["holzschnitt", "sigil", "wuerfel"]) { await sel.selectOption(id); await p.waitForTimeout(300); seen.add(await img()); legend.push(await p.locator(".shape-legend .glyph").first().getAttribute("style")); }
   assert.equal(seen.size, 4, "vier verschiedene Knotenbilder"); assert.equal(new Set(legend).size, 4, "Legende wechselt mit");
   assert.ok((await seen.values().next().value).includes("polygon") || [...seen].every(x => /svg\+xml/.test(x)), "Knotenbild ist ein SVG");
   assert.equal(await p.evaluate(() => localStorage.getItem("kbn_symstyle")), "wuerfel");
-  await p.reload(); await p.waitForTimeout(2500); assert.equal(await p.locator("#map-symstyle").inputValue(), "wuerfel", "Wahl bleibt nach dem Neuladen"); return p;
+  await p.reload(); await p.waitForTimeout(2500); await openMore(p); assert.equal(await p.locator("#map-symstyle").inputValue(), "wuerfel", "Wahl bleibt nach dem Neuladen"); return p;
 });
 
 // =====================================================================
@@ -1957,7 +1958,7 @@ T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id ze
 T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const L = await p.evaluate(() => window.__db.st_layouts[0].positions);
   await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
-  await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
+  await openMore(p); await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
   for (const l of ["Lukas", "Balthasar", "Tamsin"]) assert.deepEqual(pos[l], L[l], l + " nicht an der festen Position");
   for (const l of ["Jäger", "Hafenamt"]) assert.ok(!(pos[l][0] === 5 && pos[l][1] === 5), l + " (ohne Eintrag) bleibt unplatziert");
@@ -2393,7 +2394,7 @@ T("U374", "Handy 390 px", "UX 1.61.0: untere Leiste mit vier Zielen plus Mehr (S
   await b.goto("https://kbn.test/#dice"); await b.waitForTimeout(900);
   const pos = await b.evaluate(() => ({ log: document.querySelector("[data-dice-log]").getBoundingClientRect().top, st: document.querySelector("[data-st-dice]").getBoundingClientRect().top }));
   assert.ok(pos.st > 0 && pos.st < pos.log, "Würfelaktionen oben, Protokoll darunter " + JSON.stringify(pos)); assert.equal(await b.locator("details.st-dice-fold").count(), 0);
-  await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator("details.map-more").count(), 1, "Werkzeuge-Schublade"); return b;
+  await b.goto("https://kbn.test/#st"); await b.waitForTimeout(900); assert.equal(await b.locator(".more-menu .more-btn").count(), 1, "Werkzeuge-Schublade"); return b;
 });
 T("U375", "Würfelprotokoll", "UX 1.61.0 (V2): Spieler haben keinen Reiter Würfel, der Bogen zeigt das Protokoll der Gruppe mit Link auf das ganze Protokoll; der ST behält den Reiter", async () => {
   const p = await openApp("player", "chars"); assert.equal(await p.locator("#nav button", { hasText: /^Würfel$/ }).count(), 0, "kein Würfel-Reiter für Spieler");
@@ -2918,6 +2919,36 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   assert.ok(await p.locator("[data-doc]", { hasText: "Neu" }).count(), "Dokument steht in der Liste"); await p.close();
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
+});
+T("U459", "Karte", "1.110.3: Verbindung per Antippen: Während das vorausgefüllte Formular offen ist ruht der Modus, nach Abbrechen und nach Speichern läuft er weiter, bis der Knopf erneut getippt wird", async () => {
+  const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
+  const link = p.getByRole("button", { name: "Verbindung per Antippen", exact: true }); await link.click();
+  const names = await cyEval(p, cy => cy.nodes().slice(0, 3).map(n => n.data("label"))); const before = await cyEval(p, cy => cy.edges().length);
+  await tapNode(p, names[0]); await tapNode(p, names[1]); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 1, "Formular offen"); assert.equal(await link.getAttribute("aria-pressed"), "true", "Modus ruht, ist aber nicht beendet"); assert.match(await p.locator(".row .muted").last().innerText(), /ruht/, "Statuszeile sagt ruht");
+  await mp(p).getByRole("button", { name: "Abbrechen" }).click(); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0);
+  assert.match(await p.locator(".row .muted").last().innerText(), /Ausgangsknoten/, "Modus läuft nach Abbrechen weiter");
+  await tapNode(p, names[0]); await tapNode(p, names[2]); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 1, "zweite Verbindung: Formular wieder offen");
+  await p.fill("#ef-label", "kennt"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(700); assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, "Verbindung angelegt");
+  assert.match(await p.locator(".row .muted").last().innerText(), /Ausgangsknoten/, "Modus läuft nach Speichern weiter");
+  await link.click(); assert.equal(await link.getAttribute("aria-pressed"), "false", "Knopf beendet den Modus"); return p;
+});
+T("U460", "Karte", "1.111.0: „⋯“-Menü der Karten: PC kleines Menü am Knopf, Handy Blatt von unten; Esc, Tipp daneben und Wischen am Griff schließen; Aktion schließt, Auswahlfeld nicht; Pfeiltasten; Beschriftung für Screenreader", async () => {
+  let p = await openApp("player", "map", { wait: 1800, motion: true }); const btn = p.locator(".more-menu .more-btn");
+  assert.equal(await btn.getAttribute("aria-label"), "Werkzeuge"); assert.equal(await btn.getAttribute("aria-expanded"), "false"); assert.equal(await p.locator(".more-pop").count(), 0, "zu: nichts im Dokument");
+  const box = await btn.boundingBox(); assert.ok(box.x > 700, "oben rechts: " + box.x);
+  await btn.click(); await p.waitForTimeout(350); assert.equal(await btn.getAttribute("aria-expanded"), "true"); assert.equal(await p.locator(".more-pop").evaluate(e => getComputedStyle(e).position), "absolute", "PC: Menü am Knopf");
+  await p.keyboard.press("ArrowDown"); assert.ok(await p.evaluate(() => !!document.activeElement.closest(".more-pop")), "Fokus im Menü");
+  await p.selectOption("#map-symstyle", "sigil"); await p.waitForTimeout(250); assert.equal(await p.locator(".more-pop").count(), 1, "Auswahlfeld lässt das Menü offen");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400); assert.equal(await p.locator(".more-pop").count(), 0, "Esc schließt"); assert.equal(await p.evaluate(() => document.activeElement.classList.contains("more-btn")), true, "Fokus zurück auf ⋯");
+  await btn.click(); await p.waitForTimeout(300); await p.mouse.click(200, 400); await p.waitForTimeout(400); assert.equal(await p.locator(".more-pop").count(), 0, "Tipp daneben schließt");
+  await btn.click(); await p.waitForTimeout(300); await p.locator(".more-pop").getByRole("button", { name: "Bild (.png)" }).click().catch(() => {}); await p.waitForTimeout(400); assert.equal(await p.locator(".more-pop").count(), 0, "Aktion schließt");
+  await p.close();
+  p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 1800, motion: true, touch: true }); await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450);
+  const r = await p.locator(".more-pop").evaluate(e => { const b = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, bottom: Math.round(b.bottom), w: Math.round(b.width), vh: innerHeight }; });
+  assert.deepEqual([r.pos, r.bottom, r.w], ["fixed", r.vh, 390], "Handy: Blatt am unteren Rand über die ganze Breite"); assert.equal(await p.locator(".more-backdrop").count(), 1);
+  const g = await p.locator(".more-grip").boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 80, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500);
+  assert.equal(await p.locator(".more-pop").count(), 0, "Wischen nach unten am Griff schließt");
+  await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450); await p.mouse.click(195, 60); await p.waitForTimeout(500); assert.equal(await p.locator(".more-pop").count(), 0, "Tipp auf den Hintergrund schließt"); return p;
 });
 T("U458", "Karte", "1.110.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();

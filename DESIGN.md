@@ -1,6 +1,6 @@
 # DESIGN.md · Kiel by Night Website
 
-Stand: 22.12.2026 · Version 1.1.0 · gilt für Website 1.85.x (seit 1.85.0 gibt es nur noch diesen einen Stil, die Altansichten „Klassisch“ und „Legacy“ sind entfernt). Quelle der Werte: `web/css/theme.css` (Farben, Schrift, Bausteine) und `web/css/board.css` (Raster, Seitenleiste). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
+Stand: 23.12.2026 · Version 1.2.0 · gilt für Website 1.85.x (seit 1.85.0 gibt es nur noch diesen einen Stil, die Altansichten „Klassisch“ und „Legacy“ sind entfernt). Quelle der Werte: `web/css/theme.css` (Farben, Schrift, Bausteine) und `web/css/board.css` (Raster, Seitenleiste). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
 
 ## Charakter
 Die Website soll sich wie ein V5-Regelbuch anfühlen: dunkles Papier, Karmesinrot, Messing, Didone-Titel, gesperrte Versalien als Beschriftung, dünne Linien statt schwerer Kästen. Der Stil ist Absicht, kein Zufall. Ein Design-Prüfer soll ihn nicht „glätten“.
@@ -37,6 +37,14 @@ Weitere Kennfarben (Moos, Pflaume, Petrol, Rost, Schiefer, Oliv, Grau) kennzeich
 - Ladebalken `.loadbar` mit Endlosanimation (Regel `marquee` meldet sie; ist ein Ladeindikator, kein Laufband).
 - Akzentstreifen oben an Karten und Wiki-Artikeln, wo die Kartenart farblich markiert wird (seit 1.96.2 als innerer Schatten, der den runden Ecken folgt, nicht als Rand).
 - Beschriftungen der Handy-Navigation (10,7 px): Icon plus kurzes Wort in fünf Spalten, größer passt „Spielerkarte“ bei 360 px nicht; Regel `undersized-ui-text` meldet sie bewusst. Seitenleiste am PC 11,2 px (seit 1.100.1), die Storyteller-Einträge darin 11 px mit Kurzbeschriftung „Karte“ und „Notizen“ (seit 1.110.1, vorher 9,3 px).
+
+## Neben- und Verwaltungsaktionen: „⋯“ oben rechts
+Selten gebrauchte Aktionen einer Ansicht oder Kachel (Werkzeuge, Verwalten, Export, Layout, Einstellungen der Ansicht) liegen hinter einem Knopf „⋯“ oben rechts. Hauptaktionen (anlegen, speichern, der Modus der Ansicht) bleiben sichtbar.
+- Baustein: `MoreMenu` in `web/src/ui.tsx`. Immer diesen nehmen, keine eigene Schublade (`details`) und keine zweite Knopfreihe.
+- **Handy (bis 900 px):** Blatt von unten, wie Detailblatt der Karte und „Mehr“-Menü (Griff, Titel, Hintergrund abgedunkelt). Zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion. Kein Aufklappen im Seitenfluss.
+- **PC und iPad quer:** kleines Menü direkt am Knopf, rechtsbündig.
+- Bedienung: Knopf mit `aria-label`, `aria-haspopup` und `aria-expanded`; Fokus wandert ins Menü und beim Schließen zurück zum „⋯“; Pfeil auf/ab springt zwischen den Einträgen; Auswahlfelder (`select`) und Einträge mit `data-keep-open` lassen es offen.
+- Kein „⋯“ für eine einzelne Aktion (dann sichtbarer Knopf) und nicht für Aktionen, die man bei jeder Benutzung braucht.
 
 ## Bedienung
 Zielgerät iPad (Safari, Hoch und Quer) und Handy; Fingerziele bei `pointer: coarse` mindestens 32 px. Mindestschrift im Fließtext 1.1 rem; Beschriftungen dürfen klein sein, brauchen aber Kontrast ≥ 4.5 : 1.
