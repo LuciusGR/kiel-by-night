@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.108.0 – 23.12.2026
+- **Sicherheitswerkzeuge:** Neuer Workflow `secret-scan.yml` („Secret-Scan“, TruffleHog 3.101.0, Prüfsumme geprüft, ohne Prüfung beim Anbieter): sucht bei jedem PR, jedem Push auf `main` und wöchentlich nach Schlüsseln im Git-Verlauf. Das Protokoll nennt nur Art, Datei, Zeile und Commit, nie den Wert. Erster Lauf über den ganzen Verlauf (509 Commits): 0 Funde. Neuer Projekt-Skill `.claude/skills/security-audit` (Cloudflare, MIT, Commit ff8913c, siehe `HERKUNFT.md`) für Sicherheitsprüfung einzelner Änderungen oder des Codes. Plugin `security-guidance` (Anthropic) in `.claude/settings.json` eingeschaltet, Modell auf Sonnet gesetzt. Nicht eingebaut: Strix (braucht kostenpflichtigen LLM-Schlüssel), SkillSpector (nur als einmalige Prüfung genutzt).
+- Keine Migration, kein Code der Website. Nur `APP_VERSION` mitgezogen.
+
 ## 1.107.0 – 23.12.2026
 - **Sessions blättern:** Neuer Umschalter „Darstellung: Liste / Blättern“ (Wahl wird im Browser gemerkt, Liste bleibt Standard). Beim Blättern steht eine Session je Ansicht, darüber ein Streifen mit „‹“ (ältere), Auswahlfeld, „›“ (neuere) und Position. Wischen auf dem Streifen wechselt ebenfalls (nach links = neuere); im Inhalt der Session wischt man weiter nur zum Scrollen, der Reiterwechsel gilt dort nicht für den Streifen. Die Session gleitet je nach Richtung ein (nicht bei „weniger Bewegung“).
 - **Legende und Filter** sind auf jedem Gerät anfangs zugeklappt (vorher am PC offen).
