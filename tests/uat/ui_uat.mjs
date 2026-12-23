@@ -2919,7 +2919,7 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
 });
-T("U448", "Karten", "1.108.1: Legende und Filter am Handy kompakt: offen höchstens 220 px hoch, Einträge einzeilig und flach, Trefferfläche größer als der Eintrag", async () => {
+T("U448", "Karten", "1.107.1: Legende und Filter am Handy kompakt: offen höchstens 220 px hoch, Einträge einzeilig und flach, Trefferfläche größer als der Eintrag", async () => {
   for (const [role, view] of [["player", "map"], ["st", "st"]]) {
     const p = await openApp(role, view, { viewport: { width: 390, height: 800 }, wait: 2200 }); await openLegend(p);
     const m = await p.evaluate(() => { const d = document.querySelector("details.legend-fold"), cs = [...d.querySelectorAll(".chip")]; return { h: Math.round(d.getBoundingClientRect().height), n: cs.length, ch: Math.round(Math.max(...cs.map(c => c.getBoundingClientRect().height))), over: document.documentElement.scrollWidth > innerWidth, hit: (() => { const c = cs[0].getBoundingClientRect(), el = document.elementFromPoint(c.left + c.width / 2, c.bottom + 1.5); return el === cs[0] || cs[0].contains(el); })() }; });
