@@ -4,10 +4,11 @@
 const MS = 220, EASE = "cubic-bezier(.2,.7,.2,1)";
 export const motionOk = (): boolean => typeof Element.prototype.animate === "function" && !matchMedia("(prefers-reduced-motion:reduce)").matches;
 const running = new WeakMap<HTMLDetailsElement, Animation>();
+const enders = new WeakMap<HTMLDetailsElement, () => void>();   // beendet die laufende Bewegung sofort und räumt auf (finish() meldet sich erst später)
 const heights = (d: HTMLElement) => { const c = getComputedStyle(d); return { height: c.height, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom }; };
 
 export function toggleDetails(d: HTMLDetailsElement): void {
-  running.get(d)?.finish();
+  enders.get(d)?.();   // 1.107.1: vorher finish(): Das Ereignis kam erst nach dem Merken von overflow, danach blieb overflow:hidden dauerhaft stehen
   const sum = d.querySelector(":scope > summary") as HTMLElement | null;
   const popover = d.matches(".export-menu,.map-more");
   if (!sum || !motionOk()) { d.open = !d.open; return; }
@@ -33,7 +34,7 @@ export function toggleDetails(d: HTMLDetailsElement): void {
   }
   running.set(d, anim);
   const done = () => { if (running.get(d) !== anim) return; running.delete(d); d.style.overflow = prev; if (!opening) d.open = false; kidAnims.forEach(a => a.cancel()); };   // sonst bleibt der Inhalt mit opacity 0 hängen und bleibt beim nächsten Öffnen unsichtbar
-  anim.onfinish = done; anim.oncancel = done;
+  anim.onfinish = done; anim.oncancel = done; enders.set(d, () => { if (running.get(d) === anim) { done(); anim.cancel(); } });
 }
 
 export function mountDetailsMotion(): void {

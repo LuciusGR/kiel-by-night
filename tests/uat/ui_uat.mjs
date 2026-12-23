@@ -533,7 +533,7 @@ T("U83", "Wiki", "Verweis ohne Beachtung der Groß-/Kleinschreibung", async () =
 T("U84", "Wiki", "Suche und Tag-Filter grenzen die Liste ein", async () => {
   const p = await openApp("player", "wiki"); await p.fill("#wiki-search", "zzz"); assert.match(await p.locator(".wiki-grid").innerText(), /Keine Seiten\./);
   await p.fill("#wiki-search", "prinz"); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count());
-  await p.fill("#wiki-search", ""); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); return p;
+  await p.fill("#wiki-search", ""); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), true); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); await p.locator(".wiki-tags > summary").click(); assert.equal(await p.locator(".wiki-tags").evaluate(e => e.open), false); assert.match(await p.locator(".wiki-tags > summary").innerText(), /#camarilla/, "gewählter Tag steht auch bei zu"); return p;
 });
 T("U85", "Wiki", "Seite bearbeiten, Kategorie wechseln, löschen (Ersteller)", async () => {
   const p = await openApp("player", "wiki"); await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
@@ -1395,7 +1395,7 @@ T("U272", "Handy 390 px", "Tippflächen: Punkte und Kästchen des Bogens mindest
   const sz = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }), sel);
   assert.ok((await sz(".dots button")).every(v => v >= 28), "Punkte"); assert.ok((await sz(".boxes button")).every(v => v >= 28), "Kästchen");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "Bogen läuft nicht über");
-  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && !e.matches(".legend-fold .chip") /* 1.107.1: dicht gepackt, Trefferfläche per ::after größer (U448) */ && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
+  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && !e.matches(".legend-fold .chip, .wiki-tags .chip") /* 1.107.1: dicht gepackt, Trefferfläche per ::after größer (U448) */ && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
   const inView = sel => p.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(), top = document.querySelector("header.top").getBoundingClientRect().bottom; return r.top >= top - 2 && r.top <= innerHeight - 120; }, sel);
   await p.locator(".split .list button", { hasText: "Verdacht" }).click(); await p.waitForTimeout(900); assert.ok(await inView(".split > :last-child"), "private Notiz sichtbar");
   await p.evaluate(() => { location.hash = "#map"; }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector(".map-canvas").scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
@@ -2253,7 +2253,7 @@ T("U352", "Storyteller", "Gruppe: Jeder Charakter hat ein Auswahlfeld für den S
   assert.equal((await db(p, "characters")).find(c => c.id === jo.id).owner_id, null);
   await nav(p, "Charaktere"); await p.waitForTimeout(300); assert.ok(!(await p.locator(".cards .pc h3").allInnerTexts()).some(t => /Talschmidt/.test(t)), "ohne Spieler nicht in der Liste"); return p;
 });
-T("U353", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet das Formular mit Von und Nach vorbelegt; erneutes Antippen desselben Knotens bricht ab; nur in Bearbeitung sichtbar", async () => {
+T("U353b", "Karte", "Verbindungsmodus: Zwei Knoten nacheinander antippen öffnet das Formular mit Von und Nach vorbelegt; erneutes Antippen desselben Knotens bricht ab; nur in Bearbeitung sichtbar", async () => {
   const p = await openApp("player", "map", { wait: 1800 });
   assert.equal(await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).isVisible(), false, "in Ansicht kein Verbindung per Antippen");
   await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).click();
@@ -2607,7 +2607,7 @@ T("U390", "Karten", "1.75.0: Bild direkt am Karteneintrag hinzufügen: Spielerka
 T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen direkt in der Seitenleiste, der aktive ist markiert, die Reiterzeile im Bereich entfällt; Spieler sehen keine; am Handy stattdessen die Reiterzeile im Bereich", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
   const p = await openApp("st", "st", { viewport: { width: 1440, height: 1000 }, scheme: "dark", init });
-  const sub = p.locator("#st-subnav button"); assert.deepEqual(await sub.allTextContents(), ["Beziehungskarte", "Szenen", "Spielabend", "Spielernotizen", "Gruppe"]);
+  const sub = p.locator("#st-subnav button"); assert.deepEqual(await sub.allTextContents(), ["Karte", "Szenen", "Spielabend", "Notizen", "Gruppe"]);
   assert.ok(await sub.first().isVisible(), "in der Seitenleiste sichtbar");
   const over = await p.evaluate(() => [...document.querySelectorAll("#nav, #st-subnav, #nav button, #st-subnav button")].filter(e => getComputedStyle(e).display !== "none" && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.textContent));
   assert.deepEqual(over, [], "1.77.1: nichts läuft über, kein Querbalken in der Seitenleiste"); assert.equal(await p.locator('#st-subnav [aria-current="page"]').getAttribute("data-sub"), "map");
@@ -2845,7 +2845,7 @@ T("U441", "Board", "1.100.0: Storyteller sieht gemeldete Fehler gruppiert in der
   assert.match(await panel.innerText(), /UAT Fehler A[\s\S]*2×/); assert.match(await panel.innerText(), /Safari 17 · iOS/); await panel.locator('[data-act="error-done"]').first().click(); await p.waitForTimeout(500);
   assert.equal((await db(p, "client_errors")).length, 1, "eine Gruppe gelöscht"); assert.equal(await panel.locator("[data-error-group]").count(), 1); await p.close();
 });
-T("U436", "Anmeldung", "1.98.2: Abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel: Name sichtbar, Felder gleich hoch, nichts abgeschnitten, kein Einklappen, kein Überlauf; Fehlerzustand", async () => {
+T("U436b", "Anmeldung", "1.98.2: Abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel: Name sichtbar, Felder gleich hoch, nichts abgeschnitten, kein Einklappen, kein Überlauf; Fehlerzustand", async () => {
   let last;
   for (const [w, h, touch] of [[390, 844, true], [820, 1180, true], [1440, 900, false]]) for (const scheme of ["light", "dark"]) {
     const p = await openApp("st", "", { loggedOut: true, viewport: { width: w, height: h }, touch, scheme, caps: true });
@@ -2867,7 +2867,7 @@ T("U436", "Anmeldung", "1.98.2: Abgemeldete Ansicht an Handy, iPad und PC, hell 
   }
   return last;
 });
-T("U437", "Anmeldung", "1.98.2: Meldung ohne Profil und Fehlerhinweis in der Anmeldekachel sind sichtbar und laufen nicht über", async () => {
+T("U437b", "Anmeldung", "1.98.2: Meldung ohne Profil und Fehlerhinweis in der Anmeldekachel sind sichtbar und laufen nicht über", async () => {
   const p = await openApp("noprofile", "start", { viewport: { width: 390, height: 800 } });
   assert.match(await p.locator("main .login .notice.bad").innerText(), /kein Profil/); assert.equal(await p.locator("main .login .notice.bad[role=alert]").count(), 1);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); return p;
@@ -2919,7 +2919,7 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
 });
-T("U449", "Karte", "1.108.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
+T("U458", "Karte", "1.110.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   const add = p.getByRole("button", { name: "Verbindung per Formular", exact: true }), link = p.getByRole("button", { name: "Verbindung per Antippen", exact: true });
   await add.click(); assert.equal(await p.locator("#ef-from").count(), 1, "Formular offen"); await add.click(); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from").count(), 0, "zweiter Tipp schließt (nichts eingetippt, keine Rückfrage)");
@@ -2953,8 +2953,114 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
+T("U449", "Wiki", "1.110.0: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
+  for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
+    const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
+    await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });
+    await p.waitForTimeout(500); await p.evaluate(() => { location.hash = "#wiki"; }); await p.waitForTimeout(900);
+    const open = p.locator(".wiki-acc.open > .wiki-acc-h").first();
+    if (!(await open.count())) { await p.locator(".wiki-acc-h").first().click(); await p.waitForTimeout(600); }
+    assert.ok((await p.locator(".wiki-acc.open .list button").count()) >= 60, name + ": lange Liste fehlt");
+    const bar = await p.evaluate(() => { const h = document.querySelector("header.top"), r = h ? h.getBoundingClientRect() : null; return r && r.top <= 1 && r.width >= innerWidth * .9 ? r.bottom : 0; });
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+    const y0 = await open.evaluate(e => e.getBoundingClientRect().top);
+    await p.evaluate(() => window.scrollBy(0, 900)); await p.waitForTimeout(400);
+    const y1 = await open.evaluate(e => e.getBoundingClientRect().top);
+    const sr = await p.locator(".wiki-search").evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+    assert.ok(sr.top >= bar - 1 && sr.top <= bar + 6, name + ": Suche bleibt nicht stehen: " + Math.round(sr.top) + ", Kopfleiste unten " + Math.round(bar));
+    assert.ok(y1 >= sr.bottom - 2 && y1 <= sr.bottom + 6, name + ": Kopfzeile liegt nicht direkt unter der Suche: " + Math.round(y1) + " gegen " + Math.round(sr.bottom));
+    assert.ok(y1 >= bar - 1 && y1 <= bar + 120, name + ": Kopfzeile bleibt nicht stehen: vorher " + Math.round(y0) + ", nachher " + Math.round(y1) + ", Kopfleiste unten " + Math.round(bar));
+    await p.evaluate(() => window.scrollBy(0, 400)); await p.waitForTimeout(300);
+    const y2 = await open.evaluate(e => e.getBoundingClientRect().top); assert.ok(Math.abs(y2 - y1) <= 1, name + ": Kopfzeile wandert beim Weiterscrollen: " + y1 + " -> " + y2);
+    const tg = p.locator(".wiki-acc.open .wiki-tags"); if (await tg.count()) assert.equal(await tg.evaluate(e => e.open), false, name + ": Tags anfangs zu");
+    await open.click(); await p.waitForTimeout(500); assert.equal(await p.locator(".wiki-acc.open").count(), 0, name + ": Tipp klappt zu");
+    const top = await p.locator(".wiki-acc-h").first().evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= bar && top < V.height - 100, name + ": Kategorie nach dem Zuklappen im Bild und nicht unter der Suche: " + top);
+    if (name === "PC") return p; await p.close();
+  }
+});
 // ---------- Ende Würfelprotokoll ----------
 
+// ---------- Wiederkehrende Prüfungen über alle Ansichten (1.107.1, aus der erneuten UI-Prüfung) ----------
+const VIEWS_ALL = { player: ["start", "chars", "sessions", "chronicles", "map", "wiki", "docs", "private", "manual"], st: ["start", "chars", "sessions", "chronicles", "wiki", "docs", "st", "st/private", "st/group", "scenes", "play"] };
+T("U453", "Navigation", "1.110.1: Seitenleiste des Storyteller-Bereichs am PC und iPad quer: Schrift mindestens 11 px, nichts läuft über, Tipp öffnet den Bereich", async () => {
+  for (const [w, h] of [[1000, 800], [1180, 820], [1440, 900]]) {
+    const p = await openApp("st", "start", { viewport: { width: w, height: h }, caps: true });
+    const r = await p.locator("#st-subnav button:visible").evaluateAll(b => b.map(x => ({ t: x.textContent, title: x.title, fs: parseFloat(getComputedStyle(x).fontSize), cut: x.scrollWidth > x.clientWidth + 1 })));
+    assert.deepEqual(r.map(x => x.title), ["Beziehungskarte", "Szenen", "Spielabend", "Private Spielernotizen", "Gruppe"], w + " px");
+    for (const x of r) { assert.ok(x.fs >= 11, `${w} px: Schrift ${x.fs} (${x.t})`); assert.equal(x.cut, false, `${w} px: abgeschnitten: ${x.t}`); }
+    await stTab(p, "Gruppe").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash), "#st/group", w + " px"); await p.close();
+  }
+});
+T("U454", "Barrierefreiheit", "1.110.1: Jedes Feld, jeder Knopf und jeder Aufklapper hat in allen Ansichten einen Namen (Spieler und Storyteller, Handy)", async () => {
+  let last;
+  for (const role of ["player", "st"]) {
+    const p = await openApp(role, "start", { viewport: { width: 390, height: 800 }, touch: true });
+    for (const v of VIEWS_ALL[role]) {
+      await p.evaluate(x => { location.hash = x; }, v); await p.waitForTimeout(450);
+      const bad = await p.evaluate(() => [...document.querySelectorAll("#main :is(button,a[href],input,select,textarea,summary,[role=button],[role=switch])")].filter(e => e.type !== "hidden" && !e.closest("[hidden]") && getComputedStyle(e).display !== "none")
+        .filter(e => { const lab = e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") && document.getElementById(e.getAttribute("aria-labelledby"))?.textContent) || e.title || (e.labels && e.labels.length) || e.getAttribute("placeholder") || [...e.querySelectorAll("img[alt]")].some(i => i.alt) || (e.textContent || "").trim(); return !lab; })
+        .map(e => e.outerHTML.slice(0, 120)));
+      assert.deepEqual(bad, [], `${role} ${v}: ohne Namen`);
+    }
+    if (last) await last.close(); last = p;
+  }
+  return last;
+});
+T("U455", "Board", "1.110.1: Aufklapper (details) und Kacheln: mehrfaches schnelles Auf und Zu endet im verlangten Zustand, der Inhalt ist danach sichtbar (alle Ansichten, beide Rollen, Handy und PC)", async () => {
+  let last;
+  for (const [role, vp] of [["player", { width: 390, height: 800 }], ["st", { width: 390, height: 800 }], ["st", { width: 1440, height: 900 }], ["player", { width: 1440, height: 900 }]]) {
+    const p = await openApp(role, "start", { viewport: vp, scheme: "dark", motion: true, touch: vp.width < 600 });
+    for (const v of VIEWS_ALL[role]) {
+      await p.evaluate(x => { location.hash = x; }, v); await p.waitForTimeout(400);
+      const bad = await p.evaluate(async () => {
+        const sleep = ms => new Promise(r => setTimeout(r, ms)), bad = [];
+        const shown = k => { const cs = getComputedStyle(k); return cs.display === "none" || (cs.opacity === "1" && (k.getBoundingClientRect().height > 0 || !k.textContent.trim())); };
+        // Die Ansichten zeichnen sich beim Umschalten teils neu: Elemente werden vor jedem Schritt über ihre Nummer neu gesucht
+        const dets = () => [...document.querySelectorAll("#main details")].filter(d => d.querySelector(":scope > summary")?.getBoundingClientRect().height > 0), nd = Math.min(dets().length, 6);
+        for (let n = 0; n < nd; n++) {
+          const D = () => dets()[n], S = () => D().querySelector(":scope > summary"), label = (S().textContent || "").trim().slice(0, 30);
+          if (D().open) { S().click(); await sleep(400); }
+          for (let i = 0; i < 3; i++) { S().click(); await sleep(50); S().click(); await sleep(50); } // dreimal auf und zu, endet zu
+          await sleep(450); if (D().open) bad.push("details nicht zu: " + label);
+          S().click(); await sleep(450); const d = D(); if (!d.open) { bad.push("details nicht offen: " + label); continue; }
+          const dead = [...d.children].filter(k => k !== S() && !shown(k)); if (dead.length) bad.push("details Inhalt unsichtbar: " + label);
+          if (d.style.overflow || d.getAnimations().length) bad.push("details Rest der Animation: " + label);
+        }
+        const folds = () => [...document.querySelectorAll("#main .fold-btn")].filter(b => b.closest("[data-folded]") && b.getBoundingClientRect().height > 0), nf = Math.min(folds().length, 6);
+        for (let n = 0; n < nf; n++) {
+          const B = () => folds()[n], label = B().getAttribute("aria-label") || "", box0 = B().closest("[data-folded]"), start = box0.getAttribute("data-folded");
+          for (let i = 0; i < 4; i++) { B().click(); await sleep(60); } await sleep(500);
+          let box = B().closest("[data-folded]"); if (box.getAttribute("data-folded") !== start) bad.push("Kachel Zustand nach 4 Klicks: " + label);
+          if (box.getAttribute("data-folded") === "1") { B().click(); await sleep(500); box = B().closest("[data-folded]"); }
+          if (box.getAttribute("data-folded") !== "0") { bad.push("Kachel nicht offen: " + label); continue; }
+          const dead = [...box.children].filter(k => !k.classList.contains("fold-ghost") && !k.classList.contains("fold-keep") && !shown(k)); if (dead.length) bad.push("Kachel Inhalt unsichtbar: " + label);
+          if (box.style.overflow || box.querySelector(".fold-ghost")) bad.push("Kachel Rest der Animation: " + label);
+        }
+        return bad;
+      });
+      assert.ok(!bad.length, `${role} ${vp.width} ${v}: ${bad.join(" / ")}`);
+    }
+    if (last) await last.close(); last = p;
+  }
+  return last;
+});
+T("U456", "Board", "1.110.1: Kein seitliches Scrollen an iPad hoch und quer und am PC, hell und dunkel, in allen Ansichten (Spieler und Storyteller)", async () => {
+  let last;
+  for (const role of ["player", "st"]) for (const [w, h] of [[820, 1100], [1180, 820], [1440, 900]]) for (const scheme of ["light", "dark"]) {
+    const p = await openApp(role, "start", { viewport: { width: w, height: h }, scheme });
+    for (const v of VIEWS_ALL[role]) {
+      await p.evaluate(x => { location.hash = x; }, v); await p.waitForTimeout(350);
+      const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(o <= 0, `${role} ${v} (${w} px, ${scheme}): ${o} px zu breit`);
+    }
+    if (last) await last.close(); last = p;
+  }
+  return last;
+});
+T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler unsichtbar“ hat einen zugänglichen Namen", async () => {
+  const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
+  assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
+});
 // =====================================================================
 // Ausführen
 // =====================================================================
