@@ -1395,7 +1395,7 @@ T("U272", "Handy 390 px", "Tippflächen: Punkte und Kästchen des Bogens mindest
   const sz = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }), sel);
   assert.ok((await sz(".dots button")).every(v => v >= 28), "Punkte"); assert.ok((await sz(".boxes button")).every(v => v >= 28), "Kästchen");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "Bogen läuft nicht über");
-  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
+  for (const v of ["sessions", "docs", "wiki", "map", "private"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(700); const low = await p.evaluate(() => [...document.querySelectorAll("main .btn, main .toggle button, main button.chip, header .hbtn")].filter(e => e.offsetParent && !e.matches(".legend-fold .chip") /* 1.107.1: dicht gepackt, Trefferfläche per ::after größer (U448) */ && e.getBoundingClientRect().height < 39.5).map(e => e.textContent.trim().slice(0, 20))); assert.deepEqual(low, [], v + ": zu flache Knöpfe"); }
   const inView = sel => p.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(), top = document.querySelector("header.top").getBoundingClientRect().bottom; return r.top >= top - 2 && r.top <= innerHeight - 120; }, sel);
   await p.locator(".split .list button", { hasText: "Verdacht" }).click(); await p.waitForTimeout(900); assert.ok(await inView(".split > :last-child"), "private Notiz sichtbar");
   await p.evaluate(() => { location.hash = "#map"; }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector(".map-canvas").scrollIntoView({ block: "start" })); await p.waitForTimeout(300);
@@ -2921,6 +2921,15 @@ T("U444", "Board", "1.103.0: Upload-Formular der Dokumente ist anfangs zu, ein T
   assert.ok(await p.locator("[data-doc]", { hasText: "Neu" }).count(), "Dokument steht in der Liste"); await p.close();
   p = await openApp("st", "docs", { viewport: V, upload: true }); const top = await p.getByRole("button", { name: "Freigeben", exact: true }).first().evaluate(e => e.getBoundingClientRect().bottom);
   assert.ok(top <= V.height, "Freigeben ohne Scrollen im Bild: " + top); return p;
+});
+T("U448", "Karten", "1.107.1: Legende und Filter am Handy kompakt: offen höchstens 220 px hoch, Einträge einzeilig und flach, Trefferfläche größer als der Eintrag", async () => {
+  for (const [role, view] of [["player", "map"], ["st", "st"]]) {
+    const p = await openApp(role, view, { viewport: { width: 390, height: 800 }, wait: 2200 }); await openLegend(p);
+    const m = await p.evaluate(() => { const d = document.querySelector("details.legend-fold"), cs = [...d.querySelectorAll(".chip")]; return { h: Math.round(d.getBoundingClientRect().height), n: cs.length, ch: Math.round(Math.max(...cs.map(c => c.getBoundingClientRect().height))), over: document.documentElement.scrollWidth > innerWidth, hit: (() => { const c = cs[0].getBoundingClientRect(), el = document.elementFromPoint(c.left + c.width / 2, c.bottom + 1.5); return el === cs[0] || cs[0].contains(el); })() }; });
+    assert.equal(m.hit, true, role + ": Trefferfläche reicht über den sichtbaren Eintrag hinaus");
+    assert.ok(m.h <= 220, role + ": Kachel offen zu hoch " + m.h + " (" + m.n + " Einträge)"); assert.ok(m.ch <= 26, role + ": Eintrag einzeilig und flach " + m.ch); assert.equal(m.over, false, "kein Überlauf nach rechts");
+    if (role === "player") await p.close(); else return p;
+  }
 });
 T("U446", "Wiki", "1.106.1: Kategorie gewählt (Handy): Einträge klappen auf und stehen im Bild", async () => {
   const V = { width: 390, height: 844 };

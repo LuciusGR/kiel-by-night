@@ -1249,6 +1249,15 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
   }
 }
 .legend-fold .badge{margin-left:8px}
+/* v1.107.1: Legende und Filter dicht gepackt. Eintrag einzeilig (lange Namen mit …), Trefferfläche per ::after größer als die Sichtfläche, bei sehr vielen Einträgen scrollt die Kachel innen. */
+.legend-fold .shape-legend{gap:6px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain}
+.legend-fold .lg-row{gap:5px 5px}
+.legend-fold .lg-row strong{flex:none;font-size:.7rem;margin-right:2px}
+.legend-fold .lg-row .chip{position:relative;flex:0 1 auto;min-height:24px;max-width:100%;padding:2px 8px;gap:4px;font-size:.64rem;letter-spacing:.05em;white-space:nowrap;display:inline-flex}
+.legend-fold .lg-row .chip::after{content:"";position:absolute;inset:-3px -2px}
+.legend-fold .lg-row .chip .glyph{width:11px;height:11px;flex:none}
+.legend-fold .lg-row .chip .dot{width:10px;height:10px;flex:none}
+.legend-fold .lg-row .chip .chip-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---------- v1.107: Sessions blättern ---------- */
 .pager-strip{display:flex;align-items:center;gap:8px;position:sticky;top:calc(var(--top-h,110px) + 4px);z-index:2;padding:6px;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r);user-select:none}
 .pager-strip .pager-pick{flex:1 1 auto;min-width:0}

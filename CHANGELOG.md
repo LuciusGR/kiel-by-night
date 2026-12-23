@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.108.1 – 23.12.2026
+- **Legende und Filter kompakter:** Einträge kleiner (24 px hoch statt 30 px, kleinere Schrift und Abstände), einzeilig (lange Namen kürzen mit „…“, der volle Name steht als Tooltip) und dicht gepackt. Die Trefferfläche ist um 3 px je Seite größer als der sichtbare Eintrag. Gemessen am Handy (390 px, Testdaten, offen): ST-Karte mit 11 Einträgen 278 px → 220 px, Spielerkarte mit 3 Einträgen 142 px → 132 px. Bei sehr vielen Einträgen (eigene Typen der Spieler) wächst die Kachel nur bis 42 % der Bildschirmhöhe und scrollt dann innen.
+- Keine Migration. **Tests:** U448 neu (Höhe, einzeilig, Trefferfläche); U272 nimmt die Legenden-Einträge aus der 40-px-Regel aus (die Regel galt bisher auch für Einträge in zugeklappten Aufklappern).
+
 ## 1.108.0 – 23.12.2026
 - **Sicherheitswerkzeuge:** Neuer Workflow `secret-scan.yml` („Secret-Scan“, TruffleHog 3.101.0, Prüfsumme geprüft, ohne Prüfung beim Anbieter): sucht bei jedem PR, jedem Push auf `main` und wöchentlich nach Schlüsseln im Git-Verlauf. Das Protokoll nennt nur Art, Datei, Zeile und Commit, nie den Wert. Erster Lauf über den ganzen Verlauf (509 Commits): 0 Funde. Neuer Projekt-Skill `.claude/skills/security-audit` (Cloudflare, MIT, Commit ff8913c, siehe `HERKUNFT.md`) für Sicherheitsprüfung einzelner Änderungen oder des Codes. Plugin `security-guidance` (Anthropic) in `.claude/settings.json` eingeschaltet, Modell auf Sonnet gesetzt. Nicht eingebaut: Strix (braucht kostenpflichtigen LLM-Schlüssel), SkillSpector (nur als einmalige Prüfung genutzt).
 - Keine Migration, kein Code der Website. Nur `APP_VERSION` mitgezogen.
