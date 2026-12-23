@@ -1,0 +1,59 @@
+# Kiel by Night · Staging-Datenbank: Migrationen einspielen und erfundene Testkonten anlegen
+# Nur von Hand (Actions → Run workflow) und nur aus main gestartet. Arbeitet ausschließlich mit den Staging-Secrets
+# STAGING_DB_URL (Postgres-Verbindung des Staging-Projekts, Session-Pooler), STAGING_SUPABASE_URL, STAGING_SERVICE_KEY, STAGING_TEST_PASSWORD.
+# Nie die Produktionsdatenbank: Der Lauf bricht ab, wenn eine der Adressen die Produktionskennung enthält.
+# Die Produktion migriert weiter nur migrate.yml.
+name: Staging-Datenbank
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Danach erfundene Testkonten anlegen oder Passwort zurücksetzen"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-db
+  cancel-in-progress: false
+
+jobs:
+  staging-db:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Sperre gegen Produktion
+        env:
+          DB: ${{ secrets.STAGING_DB_URL }}
+          URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          SVC: ${{ secrets.STAGING_SERVICE_KEY }}
+        run: |
+          for v in DB URL SVC; do [ -n "${!v}" ] || { echo "Secret für $v fehlt (STAGING_*)"; exit 1; }; done
+          case "$DB$URL" in *ueiqslwzpjzfpexiwtbb*) echo "Produktionskennung gefunden, Abbruch"; exit 1;; esac
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+          github-token: ${{ github.token }}
+      - name: Migrationen einspielen
+        env:
+          DB: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          echo "::add-mask::$DB"
+          supabase db push --db-url "$DB" --include-all
+      - name: Testkonten anlegen
+        if: inputs.seed
+        env:
+          STAGING_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SERVICE_KEY: ${{ secrets.STAGING_SERVICE_KEY }}
+          STAGING_TEST_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
+        run: |
+          npm ci --prefix tests/uat
+          cd tests/uat && node staging-seed.mjs

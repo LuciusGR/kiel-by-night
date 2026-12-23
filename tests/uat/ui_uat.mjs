@@ -718,7 +718,7 @@ T("U110d", "Spielerkarte", "Suche, Filter und Auswahl funktionieren auch in Ansi
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
   const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
 });
-T("U445", "Karten", "1.105.0: Legende und Filter sind eine Kachel (Art, Sekte, Kategorie aus den Knoten), Antippen blendet aus, bei zu bleibt der aktive Filter sichtbar, Alle zeigen setzt zurück; am Handy anfangs zu", async () => {
+T("U445", "Karten", "1.106.0: Legende und Filter sind eine Kachel (Art, Sekte, Kategorie aus den Knoten), Antippen blendet aus, bei zu bleibt der aktive Filter sichtbar, Alle zeigen setzt zurück; am Handy anfangs zu", async () => {
   const p = await openApp("player", "map", { wait: 1800, motion: false }); const lf = p.locator("details.legend-fold");
   assert.equal(await p.locator(".map-tools .chips").count(), 0, "keine zweite Knopfreihe mehr");
   assert.ok((await lf.locator(".lg-row strong").allInnerTexts()).includes("Art:"), "Zeile Art");
