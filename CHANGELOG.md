@@ -3,6 +3,14 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.110.0 – 23.12.2026
+- **Wiki: Suche bleibt oben stehen, Tags sind aufklappbar.** Die Suche steht beim Scrollen direkt unter der Kopfleiste, die Kopfzeile der offenen Kategorie darunter (Höhe der Suche wird gemessen und als `--wiki-sh` an die Kopfzeile und den Sprung weitergegeben, sie überdecken sich nicht). Die Tags einer offenen Kategorie liegen in einem Aufklapper „Tags“, anfangs zu; ein gewählter Tag steht auch bei geschlossenem Aufklapper in der Überschrift („Tags · #camarilla“) mit „Alle zeigen“. Offen sind die Tags kleiner und dichter, wie in „Legende und Filter“.
+- Keine Migration. **Tests:** U449 misst jetzt auch die feste Suche und die Lage der Kopfzeile darunter, U84 prüft den Tag-Aufklapper.
+
+## 1.109.2 – 23.12.2026
+- **Wiki: feste Kategorie-Kopfzeile jetzt gemessen geprüft.** Keine Codeänderung am Verhalten (`overflow: clip` am Akkordeon-Kasten, nicht `hidden`, sonst wirkt `position: sticky` nicht). Neuer Test U449 hängt 60 Einträge an die offene Kategorie, scrollt am Handy und am PC und misst, dass die Kopfzeile unter der Kopfleiste stehen bleibt, beim Weiterscrollen nicht wandert und nach dem Zuklappen im Bild ist. Gegenprobe mit `overflow: hidden`: der Test wird rot.
+- Keine Migration. **Tests:** U449.
+
 ## 1.109.1 – 23.12.2026
 - **security-guidance wieder aus:** `.claude/settings.json` entfernt (Roland: automatische Prüfung aus). Vorher einmal alle Dateien beider Repos durch die Muster des Plugins geschickt: 4 Treffer, alle harmlos (Test-Hilfen mit `eval`/`new Function` und festen Texten in `ui_uat.mjs`; P-256-Schlüssel in `vapid-keys.mjs`, vom Web-Push-Standard so verlangt). vtm-brain: 0 Treffer. Der Cloudflare-Skill und der Secret-Scan bleiben.
 ## 1.109.0 – 23.12.2026
