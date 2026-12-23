@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.110.2 – 23.12.2026
+- **Karten (Bearbeitung): Formular und Verbindungsmodus schließen sich aus.** Öffnet man ein Formular, endet der Verbindungsmodus; startet man ihn, schließt sich das Formular. Ein zweiter Tipp auf „Person/Ort hinzufügen“ oder „Verbindung per Formular“ schließt das Formular wieder. Steht schon Text im Formular, fragt die Karte vorher („Eingabe verwerfen?“ mit „Verwerfen“ oder „Weiter bearbeiten“). Nach dem Anlegen einer Verbindung per Antippen läuft der Modus nicht mehr weiter, er muss neu gestartet werden.
+- **Neue Namen:** „Verbindung hinzufügen“ heißt „Verbindung per Formular“, „Verbinden“ heißt „Verbindung per Antippen“ (mit Tooltip, Statuszeile und Handbuch angepasst).
+- Keine Migration. **Tests:** U458 neu; die vorhandenen Karten-Tests mit den neuen Namen.
+
 ## 1.110.1 – 23.12.2026
 - **Korrektur: Aufklapper (`details`) blieb nach schnellem Auf und Zu mit `overflow:hidden` stehen.** Die Bewegung beendete eine noch laufende Bewegung über `finish()`, dessen Ereignis erst später kommt; der nächste Lauf merkte sich dadurch `overflow:hidden` als „Ausgangszustand“ und stellte es nach dem Ende wieder her. Folge: abgeschnittene Schatten und Fokusringe, am Handy bei Sessions, Chroniken und Dokumenten. `motion.ts` beendet die laufende Bewegung jetzt sofort und räumt auf.
 - **Seitenleiste am PC und iPad quer:** Die Storyteller-Einträge (Beziehungskarte, Szenen, Spielabend, Notizen, Gruppe) hatten 9,3 px Schrift, jetzt 11 px wie die übrige Seitenleiste. Kurzbeschriftungen „Karte“ und „Notizen“, damit alles in die Leiste passt (Tooltip und Name bleiben „Beziehungskarte“ und „Private Spielernotizen“).

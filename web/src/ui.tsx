@@ -171,12 +171,12 @@ export function useDraft<F extends Record<string, string>>(key: string, original
   };
 }
 
-// Felder eines Formulars ohne Entwurf: Werte, set({ name: wert }) und Eigenschaften für <input>, <textarea> und <select>
+// Felder eines Formulars ohne Entwurf: Werte, dirty (etwas gegenüber dem Start geändert), set({ name: wert }) und Eigenschaften für <input>, <textarea> und <select>
 export function useFields<F extends Record<string, string>>(initial: F) {
-  const [values, setValues] = useState(initial);
+  const [values, setValues] = useState(initial), base = useRef(initial).current;
   const set = (patch: Partial<F>) => setValues(v => ({ ...v, ...patch }));
   return {
-    values, set,
+    values, set, dirty: (Object.keys(base) as (keyof F)[]).some(k => values[k] !== base[k]),
     bind: (name: keyof F & string) => ({ value: values[name], onInput: (ev: TargetedEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set({ [name]: ev.currentTarget.value } as Partial<F>) }),
   };
 }

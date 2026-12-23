@@ -19,14 +19,16 @@ function FormButtons({ save, close }: { save: () => Promise<unknown> | undefined
   const run = async () => { setBusy(true); try { await save(); } catch (_) { /* schon gemeldet */ } finally { setBusy(false); } };
   return <div class="row"><button class="btn primary" type="button" disabled={busy} onClick={run}>Speichern</button><button class="btn" type="button" onClick={close}>Abbrechen</button></div>;
 }
+function useDirty(ref: { current: boolean } | undefined, value: boolean) { useLayoutEffect(() => { if (ref) ref.current = value; return () => { if (ref) ref.current = false; }; }, [value]); }
 const Form = ({ title, children }: { title: string; children: ComponentChildren }) => <Fold class="panel stack" title={title}>{children}</Fold>;
 
 export interface NodeFormProps {
   src: MapSource; graph: Graph; id?: string; node?: MapNode;
   preview: (look: { type: string; sect: string } | null) => void;   // zeigt Typ und Sekte sofort am Knoten der Karte; null: wieder der gespeicherte Stand
   onSave: (body: NodeInput) => Promise<unknown>; close: () => void;
+  dirty?: { current: boolean };                                     // meldet der Karte, ob schon etwas eingetippt ist (sonst fragt sie vor dem Schließen nicht)
 }
-export function NodeForm({ src, graph, id, node, preview, onSave, close }: NodeFormProps) {
+export function NodeForm({ src, graph, id, node, preview, onSave, close, dirty }: NodeFormProps) {
   const current = normType(node?.type), fields = src.nodeFields || [];
   const types = unique(src.types ? [...src.types, current] : [...BASIC_TYPES, ...[...graph.nodes.values()].map(n => normType(n.type)), current]);
   const f = useFields<Record<string, string>>({
@@ -34,6 +36,7 @@ export function NodeForm({ src, graph, id, node, preview, onSave, close }: NodeF
     ...Object.fromEntries(fields.map(x => ["x-" + x.key, x.get(node || {})])),
   });
   const v = f.values, isNew = v.type === NEW;
+  useDirty(dirty, f.dirty);
   useLayoutEffect(() => { if (!isNew) preview({ type: v.type, sect: v.sect }); }, [v.type, v.sect]);
   useLayoutEffect(() => () => preview(null), []);
   const save = () => {
@@ -61,8 +64,9 @@ export function NodeForm({ src, graph, id, node, preview, onSave, close }: NodeF
 }
 
 const DIRECTIONS: [Direction, string][] = [["directed", "gerichtet (→)"], ["mutual", "wechselseitig (↔)"], ["undirected", "ungerichtet (—)"]];
-export function EdgeForm({ graph, id, edge, onSave, close }: { graph: Graph; id?: string; edge: Partial<MapEdge>; onSave: (body: EdgeInput) => Promise<unknown>; close: () => void }) {
+export function EdgeForm({ graph, id, edge, onSave, close, dirty }: { graph: Graph; id?: string; edge: Partial<MapEdge>; onSave: (body: EdgeInput) => Promise<unknown>; close: () => void; dirty?: { current: boolean } }) {
   const f = useFields({ from: edge.from || "", to: edge.to || "", label: edge.label || "", direction: edge.direction || "directed" as string, description: edge.description || "" }), v = f.values;
+  useDirty(dirty, f.dirty);
   const nodes = [...graph.nodes].sort((a, b) => (a[1].label || "").localeCompare(b[1].label || "", "de"));
   const pick = (name: "from" | "to") => <select id={"ef-" + name} {...f.bind(name)}><option value="">— wählen —</option>{nodes.map(([key, n]) => <option key={key} value={key}>{n.label}</option>)}</select>;
   const save = () => {
