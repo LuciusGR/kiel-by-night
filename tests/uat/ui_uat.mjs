@@ -2797,6 +2797,9 @@ T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewe
   await d.locator("summary").click(); r = await st(); assert.ok(r.open && r.anims > 0, "Schließen: erst Bewegung, noch offen: " + JSON.stringify(r));
   await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims, r.ov], [false, 0, ""], "danach zu");
   await d.locator("summary").click(); await d.locator("summary").click(); await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims], [false, 0], "schnelles Doppelklicken endet zu");
+  await d.locator("summary").click(); await p.waitForTimeout(450); const vis = () => d.evaluate(el => [...el.children].filter(k => k.tagName !== "SUMMARY").map(k => getComputedStyle(k).opacity));
+  assert.ok((await vis()).every(o => o === "1"), "1.104.3: nach Zu- und Wiederaufklappen bleibt der Inhalt sichtbar: " + (await vis()));
+  await d.locator("summary").click(); await p.waitForTimeout(450);
   await p.emulateMedia({ reducedMotion: "reduce" }); await d.locator("summary").click(); r = await st(); assert.deepEqual([r.open, r.anims], [true, 0], "ohne Bewegung sofort offen");
   await d.locator("summary").click(); r = await st(); assert.equal(r.open, false, "ohne Bewegung sofort zu"); await p.close();
 });

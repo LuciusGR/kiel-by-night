@@ -12,7 +12,7 @@ export function toggleDetails(d: HTMLDetailsElement): void {
   const popover = d.matches(".export-menu,.map-more");
   if (!sum || !motionOk()) { d.open = !d.open; return; }
   const opening = !d.open, prev = d.style.overflow;
-  let anim: Animation;
+  let anim: Animation, kidAnims: Animation[] = [];
   if (popover) {
     // Menüs: Inhalt blendet ein beziehungsweise aus, die Höhe bleibt
     const kids = [...d.children].filter(k => k !== sum) as HTMLElement[];
@@ -28,11 +28,11 @@ export function toggleDetails(d: HTMLDetailsElement): void {
       const c = getComputedStyle(d), box = c.boxSizing === "border-box";
       const closed = sum.offsetHeight + (box ? parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) : 0);
       d.style.overflow = "hidden"; anim = d.animate([from, { ...from, height: closed + "px" }], { duration: MS, easing: EASE });
-      [...d.children].filter(k => k !== sum).forEach(k => (k as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * .8, easing: "ease-in", fill: "forwards" }));
+      kidAnims = [...d.children].filter(k => k !== sum).map(k => (k as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * .8, easing: "ease-in", fill: "forwards" }));
     }
   }
   running.set(d, anim);
-  const done = () => { if (running.get(d) !== anim) return; running.delete(d); d.style.overflow = prev; if (!opening) d.open = false; };
+  const done = () => { if (running.get(d) !== anim) return; running.delete(d); d.style.overflow = prev; if (!opening) d.open = false; kidAnims.forEach(a => a.cancel()); };   // sonst bleibt der Inhalt mit opacity 0 hängen und bleibt beim nächsten Öffnen unsichtbar
   anim.onfinish = done; anim.oncancel = done;
 }
 
