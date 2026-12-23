@@ -862,8 +862,8 @@ T("U141b", "ST-Karte", "ST-Karte hat den Modus-Schalter (Änderungen gehen in de
 });
 T("U141", "ST-Karte", "Legende zeigt Symbole je Art und Farben je Sekte", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const t = await p.locator(".shape-legend").innerText();
-  assert.match(t, /Symbol[\s\S]*Kindred[\s\S]*Ghoul[\s\S]*Sterblicher/); assert.match(t, /Farbe[\s\S]*Camarilla[\s\S]*Anarch[\s\S]*Sabbat[\s\S]*ohne Sekte/);
-  assert.ok(await p.locator(".shape-legend .glyph").count() >= 10); return p;
+  assert.match(t, /Art:[\s\S]*Kindred/); assert.match(t, /Sekte:[\s\S]*Camarilla/);   // seit 1.105.0 aus den Knoten, mit Filterfunktion
+  assert.ok(await p.locator(".shape-legend .glyph").count() >= 2); return p;
 });
 
 // =====================================================================
