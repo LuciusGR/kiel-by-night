@@ -2520,7 +2520,7 @@ T("U387", "Karten", "1.72.2: Vollbild am Handy: Suche öffnet das Detailfeld als
   return p;
 });
 T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimieren und wieder öffnen, Auswahl bleibt; neue Auswahl öffnet es wieder", async () => {
-  const p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 2500 });
+  const p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 2500, motion: true });
   await p.locator("#map-search").fill("a"); await p.waitForTimeout(500);
   const H = () => p.evaluate(() => document.querySelector(".map-panel").getBoundingClientRect().height);
   const grip = p.locator(".map-panel.sheet-open .sheet-grip"); assert.equal(await grip.count(), 1, "Griff fehlt");
@@ -2533,6 +2533,9 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   const h2 = await H(); assert.ok(h2 > 150, "Blatt nicht wieder offen " + h2);
   await grip.click(); await p.waitForTimeout(400); assert.ok(await H() < 60, "Tippen minimiert nicht");
   await grip.click(); await p.waitForTimeout(400); assert.ok(await H() > 150, "Tippen öffnet nicht");
+  await p.locator(".map-panel .sheet-close").click(); await p.waitForTimeout(60);
+  assert.ok(await p.locator('.map-panel[aria-hidden="true"]').count() >= 1, "1.104.1: Schließen fährt das Blatt weg (Kopie steht kurz)");
+  await p.waitForTimeout(500); assert.equal(await p.locator('.map-panel[aria-hidden="true"]').count(), 0, "Kopie ist wieder weg");
   assert.equal(await p.evaluate(() => document.querySelector(".map-panel").style.overflow), "", "1.104.0: Animation lässt kein overflow:hidden zurück");
   return p;
 });

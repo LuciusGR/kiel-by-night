@@ -111,8 +111,25 @@ function Canvas({ start }: { start: (box: HTMLElement) => () => void }) {
 
 // Detailfeld. Am Handy ist es ein Blatt am unteren Rand: am Griff nach unten wischen (oder tippen) klappt es auf einen schmalen Streifen,
 // nach oben wischen holt es zurück. Auswahl und Hervorhebung bleiben dabei; eine neue Auswahl (anderer key) öffnet es wieder ganz.
+let ghost: { node: HTMLElement; parent: HTMLElement } | null = null;
 function Panel({ open, onClose, children }: { open: boolean; onClose: () => void; children: ComponentChildren }) {
   const panel = useRef<HTMLElement>(null), drag = useRef<{ y: number | null; moved: boolean }>({ y: null, moved: false }).current, [min, setMin] = useState(false);
+  // Schließen: Der alte Panel-Knoten verschwindet sofort (neuer key), deshalb bleibt eine Kopie kurz stehen und fährt nach unten weg.
+  // Wechselt nur die Auswahl, ist das neue Panel wieder offen und die Kopie wird verworfen.
+  useLayoutEffect(() => {
+    const g = ghost; ghost = null;
+    if (g && !open && motionOk() && g.parent.isConnected) {
+      const a = g.node.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 200, easing: "ease-in" });
+      g.parent.append(g.node); a.onfinish = a.oncancel = () => g.node.remove();
+    }
+    const el = panel.current;
+    return () => {
+      if (!open || !el || !el.parentElement || !motionOk() || !matchMedia("(max-width:900px)").matches) return;
+      const node = el.cloneNode(true) as HTMLElement; node.style.animation = "none"; node.style.pointerEvents = "none"; node.setAttribute("aria-hidden", "true"); node.removeAttribute("id");
+      node.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); node.querySelectorAll("button,input,select,textarea,a").forEach(n => n.setAttribute("tabindex", "-1"));
+      ghost = { node, parent: el.parentElement };
+    };
+  }, []);
   const from = useRef<number | null>(null);
   const size = (small: boolean) => {
     if (small === min) return;
