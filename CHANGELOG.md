@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.104.3 – 23.12.2026
+- **Korrektur: Legende (und andere Aufklapper) zeigten nach Zu- und Wiederaufklappen einen leeren Kasten.** Die Zuklapp-Animation ließ den Inhalt auf Deckkraft 0 stehen (`fill: forwards`), die Öffnen-Animation fiel danach darauf zurück. Die Animation wird jetzt nach dem Zuklappen entfernt (`motion.ts`). Betrifft alle `details`-Aufklapper (Legende, Werkzeuge, Menüs, Sessions).
+- Keine Migration. **Tests:** U437 öffnet, schließt und öffnet erneut und prüft die Deckkraft des Inhalts (war vorher rot).
+
 ## 1.104.2 – 23.12.2026
 - **ST-Karte, Detailblatt am Handy:** Die ganze Kopfzeile des Blatts ist zum Hoch- und Runterwischen da (bisher nur der schmale Griff): Griff und die freie Fläche links neben „Schließen“. „Schließen“ bleibt ein normaler Knopf und steht auch im minimierten Blatt in der Kopfzeile.
 - Keine Migration. **Tests:** U388 wischt jetzt in der freien Fläche der Kopfzeile und prüft, dass „Schließen“ rechts darin sitzt.
