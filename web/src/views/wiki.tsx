@@ -137,9 +137,15 @@ const route = (id: string | null, push = false) => setRoute(id ? { page: id } : 
 function WikiView() {
   const [wiki, setWiki] = useState<Wiki>({ cats: [], pages: [] }), [stale, setStale] = useState(false);
   const [picked, setCat] = useState<string | null>((S.arg?.cat as string) || null), [cur, setCur] = useState<string | null>((S.arg?.page as string) || null), [edit, setEdit] = useState(false);
-  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null);
   const reload = async () => { const w = await loadWiki(); if (w) setWiki(w); };
   const reveal = () => revealOnNarrow(detail.current, NARROW);
+  // Kategorie gewählt: Einträge aufklappen, falls zu, und dorthin springen (am Handy liegt die Liste unter der Kategorienkachel)
+  const toEntries = () => {
+    const box = entries.current?.querySelector<HTMLElement>("[data-folded]");
+    if (box?.dataset.folded === "1") box.querySelector<HTMLElement>(".fold-btn")?.click();
+    revealOnNarrow(entries.current, NARROW);
+  };
   const ready = useLoad(async () => {
     const w = await loadWiki(); if (!w) return; setWiki(w);
     // Aufruf über die Adresse (#wiki/<Seite>): die Kategorie der Seite wählen
@@ -164,7 +170,7 @@ function WikiView() {
     <Head title="Wiki" text="Gemeinsames Wissen der Gruppe. Verweise auf andere Seiten mit [[Seitentitel]]." />
     <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div class="stack" /><div ref={detail} /></> : <>
       <div class="stack"><Fold title="Kategorien" {...tile}>
-        <div class="list cat-list">{cats.map(c => <button key={c.id} type="button" aria-current={cat === c.id} onClick={() => { setCat(c.id); setCur(null); setEdit(false); setTag(null); route(null); }}>
+        <div class="list cat-list">{cats.map(c => <button key={c.id} type="button" aria-current={cat === c.id} onClick={() => { setCat(c.id); setCur(null); setEdit(false); setTag(null); route(null); toEntries(); }}>
           <span>{c.name}{c.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}</span><span class="muted mono">{pages.filter(p => p.category_id === c.id).length}</span></button>)}</div>
         {adding ? <NewCategory sort={cats.filter(c => !c.st_only).length + 1} onDone={async id => { await reload(); setCat(id); setAdding(false); }} onCancel={() => setAdding(false)} />
           : <button class="btn small" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>}
@@ -173,8 +179,8 @@ function WikiView() {
         <input type="search" id="wiki-search" placeholder="In dieser Kategorie suchen" value={q} onInput={e => setQ(e.currentTarget.value)} />
         {!page && !edit && <p class="muted expl" style="margin:0">{category?.st_only ? "Versteckte Notizen nur für dich. Spieler sehen diese Kategorie nicht." : "Seite aus der Liste auswählen oder eine neue anlegen."}</p>}
         {tags.length > 0 && <Fold title="Tags" {...tile}><div class="chips">{tags.map(t => <button key={t} type="button" class="chip" aria-pressed={!tag || tag === t} onClick={() => setTag(tag === t ? null : t)}>{"#" + t}</button>)}</div></Fold>}
-        <Fold title="Einträge" {...tile}><div>{listed.length ? <div class="list">{listed.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
-          {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div></Fold></div>
+        <div ref={entries} data-entries="1"><Fold title="Einträge" {...tile}><div>{listed.length ? <div class="list">{listed.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
+          {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div></Fold></div></div>
       <div class="notice live-hint" aria-live="polite" hidden={!stale} style="margin-bottom:12px">Das Wiki wurde von anderen geändert. Nach dem Speichern oder Abbrechen siehst du den neuen Stand.</div>
       <div ref={detail} hidden={!edit && !page}>{edit ? <PageForm key={cur || "new"} page={page} cat={cat} cats={cats} reload={reload} onCancel={() => setEdit(false)} onSaved={async (id, c) => { route(id); await reload(); setCur(id); setCat(c); setEdit(false); setStale(false); }}
           onDeleted={async () => { route(null); await reload(); setCur(null); setEdit(false); }} />
