@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.109.1 – 23.12.2026
+- **Wiki: feste Kategorie-Kopfzeile jetzt gemessen geprüft.** Keine Codeänderung am Verhalten (`overflow: clip` am Akkordeon-Kasten, nicht `hidden`, sonst wirkt `position: sticky` nicht). Neuer Test U449 hängt 60 Einträge an die offene Kategorie, scrollt am Handy und am PC und misst, dass die Kopfzeile unter der Kopfleiste stehen bleibt, beim Weiterscrollen nicht wandert und nach dem Zuklappen im Bild ist. Gegenprobe mit `overflow: hidden`: der Test wird rot.
+- Keine Migration. **Tests:** U449.
+
 ## 1.109.0 – 23.12.2026
 - **Wiki neu geordnet (Akkordeon):** Jede Kategorie ist eine Zeile; Antippen klappt ihre Einträge direkt darunter auf und die zuvor offene zu (am PC ist anfangs die erste offen, am Handy alle zu). Am Handy springt die Kategorie nach oben ins Bild. Die Kopfzeile der offenen Kategorie bleibt beim Scrollen durch lange Listen unter der Kopfleiste stehen; ein Tipp darauf klappt zu und zeigt die Kategorie wieder. Leere Kategorien sind kleiner und gedämpft. Suche (jetzt über das ganze Wiki, zeigt nur Kategorien mit Treffern), „Neue Seite“ stehen über der Liste, „Kategorien verwalten“ (Hinzufügen, Umbenennen, Löschen) ist ein Menü unter der Liste. Zwei Spalten statt drei: Liste links, Artikel rechts. Löst den Sprung aus 1.106.1 ab.
 - Keine Migration. **Tests:** U446 neu (ersetzt die Kachel-Fassung), U85, U87, U88, U89 öffnen zuerst „Kategorien verwalten“, U389 und U439 an die neue Struktur angepasst (Akkordeon statt Kacheln, zwei Spalten).

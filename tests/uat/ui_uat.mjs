@@ -2942,6 +2942,27 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
+T("U449", "Wiki", "1.109.1: Offene Kategorie bleibt beim Scrollen durch eine lange Liste unter der Kopfleiste stehen (gemessen, Handy und PC, nach der Animation)", async () => {
+  for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
+    const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
+    await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });
+    await p.waitForTimeout(500); await p.evaluate(() => { location.hash = "#wiki"; }); await p.waitForTimeout(900);
+    const open = p.locator(".wiki-acc.open > .wiki-acc-h").first();
+    if (!(await open.count())) { await p.locator(".wiki-acc-h").first().click(); await p.waitForTimeout(600); }
+    assert.ok((await p.locator(".wiki-acc.open .list button").count()) >= 60, name + ": lange Liste fehlt");
+    const bar = await p.evaluate(() => { const h = document.querySelector("header.top"), r = h ? h.getBoundingClientRect() : null; return r && r.top <= 1 && r.width >= innerWidth * .9 ? r.bottom : 0; });
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+    const y0 = await open.evaluate(e => e.getBoundingClientRect().top);
+    await p.evaluate(() => window.scrollBy(0, 900)); await p.waitForTimeout(400);
+    const y1 = await open.evaluate(e => e.getBoundingClientRect().top);
+    assert.ok(y1 >= bar - 1 && y1 <= bar + 120, name + ": Kopfzeile bleibt nicht stehen: vorher " + Math.round(y0) + ", nachher " + Math.round(y1) + ", Kopfleiste unten " + Math.round(bar));
+    await p.evaluate(() => window.scrollBy(0, 400)); await p.waitForTimeout(300);
+    const y2 = await open.evaluate(e => e.getBoundingClientRect().top); assert.ok(Math.abs(y2 - y1) <= 1, name + ": Kopfzeile wandert beim Weiterscrollen: " + y1 + " -> " + y2);
+    await open.click(); await p.waitForTimeout(500); assert.equal(await p.locator(".wiki-acc.open").count(), 0, name + ": Tipp klappt zu");
+    const top = await p.locator(".wiki-acc-h").first().evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= 0 && top < V.height - 100, name + ": Kategorie nach dem Zuklappen im Bild: " + top);
+    if (name === "PC") return p; await p.close();
+  }
+});
 // ---------- Ende Würfelprotokoll ----------
 
 // =====================================================================
