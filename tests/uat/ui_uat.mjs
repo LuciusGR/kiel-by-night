@@ -1958,7 +1958,7 @@ T("U306", "Creator", "Fremde Adresse: Entwurf eines anderen und unbekannte Id ze
 T("U307", "ST-Karte", "'Cluster-Anordnung' stellt die gespeicherte Gruppen-Anordnung wieder her: bekannte Knoten an festen Positionen, unbekannte ohne Überlappung daneben, alles gespeichert", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const L = await p.evaluate(() => window.__db.st_layouts[0].positions);
   await cyEval(p, cy => cy.nodes().forEach(n => n.position({ x: 5, y: 5 })));
-  await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
+  await openMore(p); await p.getByRole("button", { name: "Cluster-Anordnung" }).click(); await p.waitForTimeout(1800);
   const pos = await cyEval(p, cy => Object.fromEntries(cy.nodes().map(n => [n.data("label"), [Math.round(n.position("x")), Math.round(n.position("y"))]])));
   for (const l of ["Lukas", "Balthasar", "Tamsin"]) assert.deepEqual(pos[l], L[l], l + " nicht an der festen Position");
   for (const l of ["Jäger", "Hafenamt"]) assert.ok(!(pos[l][0] === 5 && pos[l][1] === 5), l + " (ohne Eintrag) bleibt unplatziert");
