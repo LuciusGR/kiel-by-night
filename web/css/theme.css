@@ -1228,3 +1228,20 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
 @media (max-width:600px){
   .brand h1{font-size:1.6rem}
 }
+/* ---------- v1.104: Skeleton (Platzhalter beim Laden) und Blatt der Karte ---------- */
+.skel{display:flex;flex-direction:column;gap:12px}
+.skel-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;grid-column:1/-1}
+.skel-item{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--line2);border-radius:var(--r)}
+.skel-bar{display:block;height:11px;border-radius:6px;background:var(--line2);opacity:.55}
+.skel-title{height:15px;width:45%}
+.skel-short{width:70%}
+@media (prefers-reduced-motion:no-preference){
+  .skel-bar{background:linear-gradient(90deg,var(--line2) 25%,var(--line) 50%,var(--line2) 75%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite}
+  @keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+  @media (max-width:900px){
+    .map-panel.sheet-open{animation:sheet-up .26s cubic-bezier(.2,.7,.2,1)}
+    @keyframes sheet-up{from{transform:translateY(40%);opacity:0}}
+    .map-panel.sheet-open>:not(.sheet-grip):not(.sheet-close){animation:sheet-fade .22s ease-out}
+    @keyframes sheet-fade{from{opacity:0}}
+  }
+}

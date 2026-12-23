@@ -4,7 +4,7 @@ import { S, authorName, deleteWithUndo, draftKey, go, personName, saveChecked, s
 import { drafts, fmtDate, guard, plainLinks, toast } from "../lib.ts";
 import { notifySession } from "../push.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Fold, Head, StBadge, Toggle, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, Skeleton, StBadge, Toggle, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
 import { RichText } from "../wikilinks.tsx";
 import { SceneBoard, resetNpcCache } from "./scenes.tsx";
 
@@ -190,7 +190,7 @@ function Sessions() {
       <button class="btn" type="button" data-to-chronicles="1" onClick={() => go("chronicles")}>Chroniken</button>
       {!S.isOptional && <button class="btn primary" type="button" onClick={newSession}>Neue Session</button>}<button class="btn" type="button" onClick={newNote}>Neue Notiz</button></Head>
     <div class="notice live-hint" aria-live="polite" hidden={!stale}>Es gibt neue Änderungen von anderen. <button class="btn small" type="button" onClick={async () => { setStale(false); await reload(); }}>Jetzt laden</button></div>
-    <div class="stack sessions-list" ref={box}>{!ready ? null : mine
+    <div class="stack sessions-list" ref={box}>{!ready ? <Skeleton rows={4} /> : mine
       ? <div class="article"><h3>Meine Notizen</h3>{own.length ? own.map(n => <Entry key={n.id} note={n} title={"Session " + n.session_number} unfolded={unfolded} onEdit={() => edit(n)} />) : <p class="muted" style="margin-top:10px">Du hast noch keine Notizen geschrieben.</p>}</div>
       : <>{!list.length && <Empty>Noch keine Sessions. Lege mit „Neue Notiz“ die erste an.</Empty>}{editing && !editing.id && !list.includes(editing.session) && form(null, editing.session)}{list.map(item)}</>}</div></>;
 }
