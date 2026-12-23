@@ -109,7 +109,7 @@ function Canvas({ start }: { start: (box: HTMLElement) => () => void }) {
   return <div class="map-canvas" ref={box} />;
 }
 
-// Detailfeld. Am Handy ist es ein Blatt am unteren Rand: am Griff nach unten wischen (oder tippen) klappt es auf einen schmalen Streifen,
+// Detailfeld. Am Handy ist es ein Blatt am unteren Rand: auf der ganzen Kopfzeile (Griff und freie Fläche neben „Schließen“) nach unten wischen (oder tippen) klappt es auf einen schmalen Streifen,
 // nach oben wischen holt es zurück. Auswahl und Hervorhebung bleiben dabei; eine neue Auswahl (anderer key) öffnet es wieder ganz.
 let ghost: { node: HTMLElement; parent: HTMLElement } | null = null;
 function Panel({ open, onClose, children }: { open: boolean; onClose: () => void; children: ComponentChildren }) {
@@ -147,11 +147,12 @@ function Panel({ open, onClose, children }: { open: boolean; onClose: () => void
   }, [min]);
   const end = () => { drag.y = null; };
   return <aside class={"map-panel no-swipe" + (open ? " sheet-open" : "") + (open && min ? " sheet-min" : "")} ref={panel}>
-    {open && <button class="sheet-grip" type="button" aria-label="Eintrag minimieren oder wieder öffnen" aria-expanded={!min}
-      onPointerDown={e => { drag.y = e.clientY; drag.moved = false; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }}
+    {open && <div class="sheet-grip"
+      onPointerDown={e => { if ((e.target as Element).closest(".sheet-close")) return; drag.y = e.clientY; drag.moved = false; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }}
       onPointerMove={e => { if (drag.y == null) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 24) { drag.moved = true; size(dy > 0); drag.y = e.clientY; } }}
-      onPointerUp={end} onPointerCancel={end} onClick={() => { if (drag.moved) { drag.moved = false; return; } size(!min); }}><span class="grip-bar" /></button>}
-    {open && <button class="btn small sheet-close" type="button" onClick={onClose}>Schließen</button>}
+      onPointerUp={end} onPointerCancel={end} onClick={e => { if ((e.target as Element).closest(".sheet-close")) return; if (drag.moved) { drag.moved = false; return; } size(!min); }}>
+      <button class="grip-btn" type="button" aria-label="Eintrag minimieren oder wieder öffnen" aria-expanded={!min}><span class="grip-bar" /></button>
+      <button class="btn small sheet-close" type="button" onClick={onClose}>Schließen</button></div>}
     {children}
   </aside>;
 }

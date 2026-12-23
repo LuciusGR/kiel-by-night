@@ -2524,14 +2524,15 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   await p.locator("#map-search").fill("a"); await p.waitForTimeout(500);
   const H = () => p.evaluate(() => document.querySelector(".map-panel").getBoundingClientRect().height);
   const grip = p.locator(".map-panel.sheet-open .sheet-grip"); assert.equal(await grip.count(), 1, "Griff fehlt");
-  const h0 = await H(); const b = await grip.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const h0 = await H(); const b = await grip.boundingBox(); const bc = await p.locator(".map-panel .sheet-close").boundingBox(); assert.ok(b.width > 300 && bc.x > b.x + b.width / 2, "1.104.2: Kopfzeile ist die ganze Breite, Schließen sitzt rechts darin");
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
   await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
-  const h1 = await H(); assert.ok(h1 < 60 && h1 < h0, "Blatt nicht minimiert " + h0 + " -> " + h1);
+  const h1 = await H(); assert.ok(h1 < 80 && h1 < h0, "Blatt nicht minimiert " + h0 + " -> " + h1);
   assert.equal(await p.locator("#map-search").inputValue(), "a", "Suche verloren");
   const b2 = await grip.boundingBox(); const y2 = b2.y + b2.height / 2;
   await p.mouse.move(x, y2); await p.mouse.down(); await p.mouse.move(x, y2 - 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
   const h2 = await H(); assert.ok(h2 > 150, "Blatt nicht wieder offen " + h2);
-  await grip.click(); await p.waitForTimeout(400); assert.ok(await H() < 60, "Tippen minimiert nicht");
+  await grip.click(); await p.waitForTimeout(400); assert.ok(await H() < 80, "Tippen minimiert nicht");
   await grip.click(); await p.waitForTimeout(400); assert.ok(await H() > 150, "Tippen öffnet nicht");
   await p.locator(".map-panel .sheet-close").click(); await p.waitForTimeout(60);
   assert.ok(await p.locator('.map-panel[aria-hidden="true"]').count() >= 1, "1.104.1: Schließen fährt das Blatt weg (Kopie steht kurz)");
