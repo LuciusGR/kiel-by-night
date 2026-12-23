@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.104.2 – 23.12.2026
+- **ST-Karte, Detailblatt am Handy:** Die ganze Kopfzeile des Blatts ist zum Hoch- und Runterwischen da (bisher nur der schmale Griff): Griff und die freie Fläche links neben „Schließen“. „Schließen“ bleibt ein normaler Knopf und steht auch im minimierten Blatt in der Kopfzeile.
+- Keine Migration. **Tests:** U388 wischt jetzt in der freien Fläche der Kopfzeile und prüft, dass „Schließen“ rechts darin sitzt.
+
 ## 1.104.1 – 23.12.2026
 - **ST-Karte, Detailblatt:** Auch das Schließen ist animiert: Am Handy und iPad hochkant fährt das Blatt nach unten weg (eine Kopie bleibt kurz stehen, ein Wechsel der Auswahl löst es nicht aus). Am PC und iPad quer, wo das Feld neben der Karte steht, blendet der Inhalt bei Öffnen, Auswahlwechsel und Schließen sanft ein statt zu springen. Bei „weniger Bewegung“ weiter keine Animation.
 - Keine Migration. **Tests:** U388 läuft jetzt mit Bewegung und prüft das Wegfahren und das Aufräumen der Kopie.
