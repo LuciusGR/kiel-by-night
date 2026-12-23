@@ -56,7 +56,7 @@ function MemberRow({ p, accounts, reload }: { p: Profile; accounts: Map<string, 
     <Field label="Rolle" style="flex:0 1 170px"><select aria-label="Rolle" disabled={self} title={self ? "Die eigene Rolle lässt sich nicht ändern" : undefined} {...f.bind("role")}><Roles /></select></Field>
     <Field label="Spielerart" style="flex:0 1 140px"><select aria-label="Spielerart" data-kind={p.id} disabled={p.role === "st"} title="Optionale Spieler sehen nur Sessions, zu denen du sie hinzufügst" {...f.bind("kind")}><Kinds /></select></Field>
     <div class="field" style="flex:0 1 150px"><label title="Testkonto: Person und alle Inhalte sind für andere Spieler unsichtbar. Du siehst alles.">Für Spieler unsichtbar</label>
-      <div style="padding:7px 0"><input type="checkbox" checked={hidden} data-hidden={p.id} style="width:auto" disabled={self} onChange={e => setHidden(e.currentTarget.checked)} /></div></div>
+      <div style="padding:7px 0"><input type="checkbox" aria-label="Für Spieler unsichtbar" checked={hidden} data-hidden={p.id} style="width:auto" disabled={self} onChange={e => setHidden(e.currentTarget.checked)} /></div></div>
     <Field label="Charakter"><div style="padding:7px 0"><div class={c ? "" : "muted"}>{c ? c.name : "keiner zugeordnet"}</div>{c && <VisibilityToggle key={c.id} c={c} />}</div></Field>
     {accounts && <AccountCell p={p} a={accounts.get(p.id)} reload={reload} />}
     <button class="btn" type="button" onClick={save}>Speichern</button></div>;
