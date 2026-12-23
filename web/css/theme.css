@@ -1248,3 +1248,5 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
     @keyframes sheet-fade{from{opacity:0}}
   }
 }
+.legend-fold .badge{margin-left:8px}
+.legend-fold .lg-row .chip{min-height:32px}
