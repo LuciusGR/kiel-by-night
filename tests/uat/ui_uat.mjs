@@ -716,7 +716,19 @@ T("U110c", "Spielerkarte", "Bearbeitung zeigt die Knöpfe; Zurück auf Ansicht s
 });
 T("U110d", "Spielerkarte", "Suche, Filter und Auswahl funktionieren auch in Ansicht", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
-  const chip = p.locator(".chips .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
+  const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
+});
+T("U445", "Karten", "1.106.0: Legende und Filter sind eine Kachel (Art, Sekte, Kategorie aus den Knoten), Antippen blendet aus, bei zu bleibt der aktive Filter sichtbar, Alle zeigen setzt zurück; am Handy anfangs zu", async () => {
+  const p = await openApp("player", "map", { wait: 1800, motion: false }); const lf = p.locator("details.legend-fold");
+  assert.equal(await p.locator(".map-tools .chips").count(), 0, "keine zweite Knopfreihe mehr");
+  assert.ok((await lf.locator(".lg-row strong").allInnerTexts()).includes("Art:"), "Zeile Art");
+  const n0 = await cyEval(p, cy => cy.nodes(".hide").length); assert.equal(n0, 0);
+  await lf.locator(".chip", { hasText: "Kindred" }).click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1, "Art ausgeblendet");
+  await lf.locator("summary").click(); assert.equal(await lf.evaluate(e => e.open), false); assert.match(await lf.locator("[data-filter-active]").innerText(), /1 ausgeblendet/, "aktiver Filter bei zu sichtbar");
+  await lf.locator("summary").click(); await lf.locator("[data-filter-reset]").click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0, "Alle zeigen"); assert.equal(await lf.locator("[data-filter-active]").count(), 0);
+  const sect = lf.locator(".lg-row", { hasText: "Sekte:" }).locator(".chip").first(); if (await sect.count()) { await sect.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1, "Sekte filtert"); }
+  await p.close();
+  const q = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 1800 }); assert.equal(await q.locator("details.legend-fold").evaluate(e => e.open), false, "am Handy anfangs zu"); return q;
 });
 T("U110e", "Spielerkarte", "Modus bleibt beim Wechsel der Ansicht nicht stehen: neu geöffnet = Ansicht", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); await nav(p, "Charaktere", 400); await nav(p, "Spielerkarte", 1800);
@@ -747,7 +759,7 @@ T("U114", "Spielerkarte", "Knoten löschen: Rückfrage, Kanten und Position vers
 });
 T("U115", "Spielerkarte", "Suche springt zum Treffer; Typ-Filter blendet Knoten aus und ein", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
-  const chip = p.locator(".chips .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); await chip.click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0); return p;
+  const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); await chip.click(); assert.equal(await cyEval(p, cy => cy.nodes(".hide").length), 0); return p;
 });
 T("U116", "Spielerkarte", "Knoten ziehen: Position wird gespeichert und bleibt nach Ansichtswechsel erhalten (Regression)", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click(); const n = await cyEval(p, cy => { const x = cy.nodes()[1]; return { id: x.id(), rx: x.renderedPosition().x, ry: x.renderedPosition().y }; });
@@ -850,8 +862,8 @@ T("U141b", "ST-Karte", "ST-Karte hat den Modus-Schalter (Änderungen gehen in de
 });
 T("U141", "ST-Karte", "Legende zeigt Symbole je Art und Farben je Sekte", async () => {
   const p = await openApp("st", "st", { wait: 2500 }); const t = await p.locator(".shape-legend").innerText();
-  assert.match(t, /Symbol[\s\S]*Kindred[\s\S]*Ghoul[\s\S]*Sterblicher/); assert.match(t, /Farbe[\s\S]*Camarilla[\s\S]*Anarch[\s\S]*Sabbat[\s\S]*ohne Sekte/);
-  assert.ok(await p.locator(".shape-legend .glyph").count() >= 10); return p;
+  assert.match(t, /Art:[\s\S]*Kindred/); assert.match(t, /Sekte:[\s\S]*Camarilla/);   // seit 1.105.0 aus den Knoten, mit Filterfunktion
+  assert.ok(await p.locator(".shape-legend .glyph").count() >= 2); return p;
 });
 
 // =====================================================================

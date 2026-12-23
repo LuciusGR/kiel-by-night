@@ -9,7 +9,7 @@ import { motionOk } from "../motion.ts";
 import { createGraph, drawnEdge } from "../map_graph.ts";
 import type { MapGraph, Placed, Positions, Selection } from "../map_graph.ts";
 import { mapPng } from "../map_image.ts";
-import { LEGEND_TYPES, SEKTEN, fontReady, glyphKey, legendName, normSect, normType, sectColor, typeName } from "../map_look.ts";
+import { SEKTEN, fontReady, glyphKey, normSect, normType, sectColor, typeName } from "../map_look.ts";
 import type { EdgeInput, NodeInput } from "../stmap_logic.ts";
 import type { Graph, MapEdge, MapNode } from "../types.ts";
 import { ConfirmButton, Fold, Toggle, useRedraw } from "../ui.tsx";
@@ -36,13 +36,24 @@ type Editing = { kind: "node"; id?: string; node?: MapNode } | { kind: "edge"; i
 const isNarrow = () => matchMedia("(max-width:600px)").matches;
 const Glyph = ({ type }: { type: string }) => <span class="glyph " aria-hidden="true" style={`-webkit-mask-image:${glyphMask(type)};mask-image:${glyphMask(type)}`} />;
 
-// Am Handy eingeklappt, damit die Karte früher beginnt. Im Vollbild liegt sie als eingeklapptes Feld über der Karte.
-function Legend({ float }: { float: boolean }) {
-  const [open] = useState(() => !float && !isNarrow());
-  return <details class={"legend-fold" + (float ? " legend-float" : "")} open={open}><summary class="muted">Legende</summary>
-    <div class="shape-legend" aria-label="Symbole und Farben">
-      <div class="lg-row"><strong>Symbol = Art:</strong>{LEGEND_TYPES.map(k => <span key={k}><Glyph type={k} />{legendName(k)}</span>)}</div>
-      <div class="lg-row"><strong>Farbe = Sekte:</strong>{[...SEKTEN, ""].map(s => <span key={s}><span class="dot" style={`background:${sectColor(s)};clip-path:${frameClip()}`} />{s || "ohne Sekte"}</span>)}</div>
+// Legende und Filter in einem: Jeder Eintrag erklärt Symbol oder Farbe und ist zugleich der Schalter, ihn aus- oder einzublenden.
+// Die Einträge entstehen aus den Knoten der Karte (nicht aus einer festen Liste); ein neuer Typ, eine neue Sekte oder Kategorie erscheint also sofort.
+// Anfangs zu, damit die Karte früher beginnt (am Handy). Im Vollbild liegt sie als eingeklapptes Feld über der Karte. Zu sieht man, wie viel ausgeblendet ist.
+interface FilterKeys { types: string[]; sects: string[]; cats: string[] }
+function filterKeys(nodes: Graph["nodes"]): FilterKeys {
+  const list = [...nodes.values()], present = new Set(list.map(n => normSect(n.sect)));
+  return { types: [...new Set(list.map(n => normType(n.type)))].sort((a, b) => a.localeCompare(b, "de")), sects: [...SEKTEN, ""].filter(k => present.has(k)), cats: [...new Set(list.flatMap(n => n.cat || []))] };
+}
+const keyList = (k: FilterKeys) => [...k.types.map(t => "t:" + t), ...k.sects.map(t => "s:" + t), ...k.cats.map(t => "c:" + t)];
+function Legend({ float, keys, hidden, onToggle, onAll }: { float: boolean; keys: FilterKeys; hidden: ReadonlySet<string>; onToggle: (key: string) => void; onAll: () => void }) {
+  const [open] = useState(() => !float && !isNarrow()), off = keyList(keys).filter(k => hidden.has(k)).length;
+  const chip = (key: string, label: ComponentChildren) => <button key={key} type="button" class="chip" aria-pressed={!hidden.has(key)} onClick={() => onToggle(key)}>{label}</button>;
+  return <details class={"legend-fold" + (float ? " legend-float" : "")} open={open}><summary class="muted">Legende und Filter{off > 0 && <span class="badge" data-filter-active="1">{off + " ausgeblendet"}</span>}</summary>
+    <div class="shape-legend" aria-label="Symbole und Farben, antippen blendet aus oder ein">
+      <div class="lg-row"><strong>Art:</strong>{keys.types.map(t => chip("t:" + t, <><Glyph type={glyphKey(t)} />{typeName(t)}</>))}</div>
+      {keys.sects.length > 0 && <div class="lg-row"><strong>Sekte:</strong>{keys.sects.map(t => chip("s:" + t, <><span class="dot" style={`background:${sectColor(t)};clip-path:${frameClip()}`} />{t || "ohne Sekte"}</>))}</div>}
+      {keys.cats.length > 0 && <div class="lg-row"><strong>Kategorie:</strong>{keys.cats.map(c => chip("c:" + c, c))}</div>}
+      {off > 0 && <div class="lg-row"><button class="btn small" type="button" data-filter-reset="1" onClick={onAll}>Alle zeigen</button></div>}
     </div></details>;
 }
 
@@ -218,7 +229,9 @@ export function MapView({ src }: { src: MapSource }) {
   const free = edit || !!src.freeLayout, lasting = useRef(full);
   useLayoutEffect(() => { if (graph) map.current?.update(graph, pos.at); }, [graph]);
   useLayoutEffect(() => { map.current?.movable(free); }, [graph, free]);
-  useLayoutEffect(() => { map.current?.hide(id => { const n = nodes.get(id); return !!n && (hidden.has("t:" + normType(n.type)) || (!!n.cat && hidden.has("c:" + n.cat))); }); }, [graph, hidden]);
+  useLayoutEffect(() => { map.current?.hide(id => { const n = nodes.get(id); return !!n && (hidden.has("t:" + normType(n.type)) || hidden.has("s:" + normSect(n.sect)) || (!!n.cat && hidden.has("c:" + n.cat))); }); }, [graph, hidden]);
+  // Fällt ein Eintrag weg oder wird umbenannt, während nach ihm gefiltert wird, verschwindet auch der Filter (sonst bliebe etwas unsichtbar ohne Schalter dafür)
+  useEffect(() => { if (!graph) return; const have = new Set(keyList(filterKeys(nodes))), keep = [...hidden].filter(k => have.has(k)); if (keep.length !== hidden.size) setHidden(new Set(keep)); }, [graph]);
   useLayoutEffect(() => { map.current?.show(sel, sel ? [] : hits); }, [graph, sel, hits]);
   useLayoutEffect(() => { map.current?.linking(!!link, link?.from ?? null); }, [graph, link]);
   useEffect(() => { const paint = () => { map.current?.restyle(); redraw(); }; themeListeners.add(paint); return () => { themeListeners.delete(paint); }; }, []);
@@ -243,8 +256,7 @@ export function MapView({ src }: { src: MapSource }) {
   const message = problem && !map.current ? problem : !graph ? "Karte wird geladen …" : !nodes.size ? "Die Karte ist leer. Oben auf „Bearbeitung“ umschalten und „Person/Ort hinzufügen“ wählen." : "";
 
   // ---------- Filter und Liste ----------
-  const list = [...nodes.values()], types = [...new Set(list.map(n => normType(n.type)))].sort((a, b) => a.localeCompare(b, "de")), cats = [...new Set(list.flatMap(n => n.cat || []))];
-  const chip = (key: string, label: ComponentChildren) => <button key={key} type="button" class="chip" aria-pressed={!hidden.has(key)} onClick={() => { const next = new Set(hidden); if (!next.delete(key)) next.add(key); setHidden(next); }}>{label}</button>;
+  const keys = filterKeys(nodes), toggle = (key: string) => { const next = new Set(hidden); if (!next.delete(key)) next.add(key); setHidden(next); };
   // Alle Knoten als Liste: Weg für Tastatur und Screenreader, die die gezeichnete Karte nicht bedienen können
   const nodeList = useMemo(() => <details class="node-list"><summary style="cursor:pointer">{"Alle Knoten als Liste (" + nodes.size + ")"}</summary>
     <div class="list" style="margin-top:8px;max-height:320px;overflow:auto">{[...nodes].sort((a, b) => String(a[1].label || "").localeCompare(String(b[1].label || ""), "de"))
@@ -273,7 +285,7 @@ export function MapView({ src }: { src: MapSource }) {
       <div class="row">{edit && <><button class="btn small" type="button" onClick={() => openForm({ kind: "edge", id, edge: e })}>Bearbeiten</button>
         <ConfirmButton label={src.deleteLabel || "Löschen"} onYes={async () => { await src.deleteEdge(id); setSel(null); await written(); }} /></>}{src.edgeExtras?.(e, nodes)}</div></Fold>;
   };
-  const legend = <Legend key={full ? "full" : "page"} float={full} />;
+  const legend = <Legend key={full ? "full" : "page"} float={full} keys={keys} hidden={hidden} onToggle={toggle} onAll={() => setHidden(new Set())} />;
 
   return <>
     <div class="row" style="margin-bottom:10px">
@@ -290,7 +302,6 @@ export function MapView({ src }: { src: MapSource }) {
         <div class="map-tools">
           <input type="search" id="map-search" placeholder="Name suchen …" aria-label="Name suchen" ref={search}
             onInput={() => { clearTimeout(typing.current); typing.current = window.setTimeout(() => live.current.applySearch(), 300); }} onKeyDown={e => { if (e.key === "Enter") applySearch(); }} />
-          <div class="chips">{types.map(t => chip("t:" + t, <><Glyph type={glyphKey(t)} />{typeName(t)}</>))}{cats.map(c => chip("c:" + c, c))}</div>
           <button class="btn small full-btn" type="button" aria-pressed={full} onClick={() => setFull(!full)}>{full ? "Vollbild beenden" : "Vollbild"}</button>
         </div>
         {message ? <div key="text" class="map-canvas"><div class="state">{message}</div></div> : <Canvas key="graph" start={start} />}
