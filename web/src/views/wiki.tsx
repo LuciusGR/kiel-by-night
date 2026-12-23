@@ -130,27 +130,26 @@ function PageForm({ page, cat, cats, onSaved, onCancel, onDeleted, reload }: { p
 }
 
 // ---------- Bereich ----------
-// Kategorien, Tags und Einträge als einklappbare Kacheln, am Handy zunächst eingeklappt
-const tile = { class: "panel wiki-tile", narrow: true };
+// Kategorien als Akkordeon: Antippen klappt die Einträge darunter auf; Suche, Neue Seite und Verwalten stehen darüber und darunter
 const route = (id: string | null, push = false) => setRoute(id ? { page: id } : null, push, "wiki");
 
 function WikiView() {
   const [wiki, setWiki] = useState<Wiki>({ cats: [], pages: [] }), [stale, setStale] = useState(false);
   const [picked, setCat] = useState<string | null>((S.arg?.cat as string) || null), [cur, setCur] = useState<string | null>((S.arg?.page as string) || null), [edit, setEdit] = useState(false);
-  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null), [openCat, setOpenCat] = useState<string | null>((S.arg?.cat as string) || null);
   const reload = async () => { const w = await loadWiki(); if (w) setWiki(w); };
   const reveal = () => revealOnNarrow(detail.current, NARROW);
-  // Kategorie gewählt: Einträge aufklappen, falls zu, und dorthin springen (am Handy liegt die Liste unter der Kategorienkachel)
-  const toEntries = () => {
-    const box = entries.current?.querySelector<HTMLElement>("[data-folded]");
-    if (box?.dataset.folded === "1") box.querySelector<HTMLElement>(".fold-btn")?.click();
-    revealOnNarrow(entries.current, NARROW);
+  // Kategorie antippen: Einträge klappen darunter auf (die offene Kategorie klappt zu), die Kategorie springt nach oben ins Bild
+  const pickCat = (id: string) => {
+    if (openCat === id && !q) { setOpenCat(null); requestAnimationFrame(() => requestAnimationFrame(() => { const h = entries.current?.querySelector<HTMLElement>(`[data-cat="${id}"]`); if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: "start", behavior: "auto" }); })); return; }   // aus dem Scrollen heraus zugeklappt: Kategorie bleibt im Bild
+    setCat(id); setOpenCat(id); setCur(null); setEdit(false); setTag(null); route(null);
+    requestAnimationFrame(() => requestAnimationFrame(() => { const h = entries.current?.querySelector(`[data-cat="${id}"]`); if (h && matchMedia("(max-width:" + NARROW + "px)").matches) h.scrollIntoView({ block: "start", behavior: "auto" }); }));
   };
   const ready = useLoad(async () => {
     const w = await loadWiki(); if (!w) return; setWiki(w);
     // Aufruf über die Adresse (#wiki/<Seite>): die Kategorie der Seite wählen
-    if (!cur) return;
-    const p = w.pages.find(x => x.id === cur); if (p) setCat(p.category_id); else { setCur(null); route(null); }
+    if (!cur) { if (!openCat && !matchMedia("(max-width:" + NARROW + "px)").matches && w.cats[0]) setOpenCat(w.cats[0].id); return; }   // breit: erste Kategorie offen, am Handy bleiben alle zu
+    const p = w.pages.find(x => x.id === cur); if (p) { setCat(p.category_id); setOpenCat(p.category_id); } else { setCur(null); route(null); }
   });
   useEffect(() => { if (ready && cur) reveal(); }, [ready]); // erst jetzt steht der Artikel im Dokument
   // Live: geänderte oder neue Seiten anderer erscheinen ohne Neuladen, außer während du selbst schreibst
@@ -161,30 +160,38 @@ function WikiView() {
   });
   const { cats, pages } = wiki, cat = cats.some(c => c.id === picked) ? picked : cats[0]?.id ?? null, category = cats.find(c => c.id === cat);
   // Auswahl einer Seite: Adresse nachführen (Zurück-Taste, Link auf die Seite) und am Handy zum Artikel scrollen
-  const open = (id: string) => { const p = pages.find(x => x.id === id); setCur(id); setEdit(false); if (p) setCat(p.category_id); route(id, true); reveal(); };
+  const open = (id: string) => { const p = pages.find(x => x.id === id); setCur(id); setEdit(false); if (p) { setCat(p.category_id); setOpenCat(p.category_id); } route(id, true); reveal(); };
 
   const inCat = pages.filter(p => p.category_id === cat), tags = [...new Set(inCat.flatMap(p => p.tags || []))].sort((a, b) => a.localeCompare(b, "de"));
-  const listed = inCat.filter(p => !q || (p.title + " " + p.body).toLowerCase().includes(q.toLowerCase())).filter(p => !tag || (p.tags || []).includes(tag)).sort((a, b) => a.title.localeCompare(b.title, "de"));
+  const match = (p: Page, c: string) => (!q || (p.title + " " + p.body).toLowerCase().includes(q.toLowerCase())) && (!tag || c !== cat || (p.tags || []).includes(tag));
+  const listOf = (c: string) => pages.filter(p => p.category_id === c && match(p, c)).sort((a, b) => a.title.localeCompare(b.title, "de"));
+  const anyHit = cats.some(c => listOf(c.id).length > 0);
   const page = pages.find(x => x.id === cur);
   return <>
     <Head title="Wiki" text="Gemeinsames Wissen der Gruppe. Verweise auf andere Seiten mit [[Seitentitel]]." />
-    <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div class="stack" /><div ref={detail} /></> : <>
-      <div class="stack"><Fold title="Kategorien" {...tile}>
-        <div class="list cat-list">{cats.map(c => <button key={c.id} type="button" aria-current={cat === c.id} onClick={() => { setCat(c.id); setCur(null); setEdit(false); setTag(null); route(null); toEntries(); }}>
-          <span>{c.name}{c.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}</span><span class="muted mono">{pages.filter(p => p.category_id === c.id).length}</span></button>)}</div>
-        {adding ? <NewCategory sort={cats.filter(c => !c.st_only).length + 1} onDone={async id => { await reload(); setCat(id); setAdding(false); }} onCancel={() => setAdding(false)} />
-          : <button class="btn small" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>}
-        {S.isST && category && <CategoryAdmin key={category.id + category.name} cat={category} used={inCat.length > 0} reload={reload} />}</Fold></div>
-      <div class="stack"><button class="btn primary" type="button" disabled={!cat} onClick={() => { setCur(null); setEdit(true); route(null); reveal(); }}>Neue Seite</button>
-        <input type="search" id="wiki-search" placeholder="In dieser Kategorie suchen" value={q} onInput={e => setQ(e.currentTarget.value)} />
-        {!page && !edit && <p class="muted expl" style="margin:0">{category?.st_only ? "Versteckte Notizen nur für dich. Spieler sehen diese Kategorie nicht." : "Seite aus der Liste auswählen oder eine neue anlegen."}</p>}
-        {tags.length > 0 && <Fold title="Tags" {...tile}><div class="chips">{tags.map(t => <button key={t} type="button" class="chip" aria-pressed={!tag || tag === t} onClick={() => setTag(tag === t ? null : t)}>{"#" + t}</button>)}</div></Fold>}
-        <div ref={entries} data-entries="1"><Fold title="Einträge" {...tile}><div>{listed.length ? <div class="list">{listed.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
-          {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div></Fold></div></div>
-      <div class="notice live-hint" aria-live="polite" hidden={!stale} style="margin-bottom:12px">Das Wiki wurde von anderen geändert. Nach dem Speichern oder Abbrechen siehst du den neuen Stand.</div>
+    <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div ref={detail} /></> : <>
+      <div class="stack wiki-nav">
+        <input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} onInput={e => setQ(e.currentTarget.value)} />
+        <button class="btn primary" type="button" disabled={!cat} onClick={() => { setCur(null); setEdit(true); route(null); reveal(); }}>Neue Seite</button>
+        <div class="cat-list wiki-acc-list" ref={entries}>{cats.map(c => {
+          const items = listOf(c.id), total = pages.filter(p => p.category_id === c.id).length, isOpen = q ? items.length > 0 : openCat === c.id;
+          if (q && !items.length) return null;
+          return <div key={c.id} class={"wiki-acc" + (isOpen ? " open" : "") + (total === 0 ? " zero" : "")} data-cat={c.id}>
+            <button type="button" class="wiki-acc-h" aria-expanded={isOpen} aria-current={cat === c.id} onClick={() => pickCat(c.id)}>
+              <span>{c.name}{c.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}</span><span class="muted mono">{q ? items.length : total}</span></button>
+            {isOpen && <div class="wiki-acc-b">
+              {c.id === cat && tags.length > 0 && <div class="chips">{tags.map(t => <button key={t} type="button" class="chip" aria-pressed={!tag || tag === t} onClick={() => setTag(tag === t ? null : t)}>{"#" + t}</button>)}</div>}
+              {items.length ? <div class="list">{items.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
+                {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div>}</div>; })}
+          {q && !anyHit && <Empty>Keine Seiten.</Empty>}</div>
+        <details class="wiki-manage"><summary class="muted">Kategorien verwalten</summary><div class="stack">
+          {adding ? <NewCategory sort={cats.filter(c => !c.st_only).length + 1} onDone={async id => { await reload(); setCat(id); setOpenCat(id); setAdding(false); }} onCancel={() => setAdding(false)} />
+            : <button class="btn small" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>}
+          {S.isST && category && <CategoryAdmin key={category.id + category.name} cat={category} used={inCat.length > 0} reload={reload} />}</div></details></div>
+      <div class="wiki-main"><div class="notice live-hint" aria-live="polite" hidden={!stale} style="margin-bottom:12px">Das Wiki wurde von anderen geändert. Nach dem Speichern oder Abbrechen siehst du den neuen Stand.</div>
       <div ref={detail} hidden={!edit && !page}>{edit ? <PageForm key={cur || "new"} page={page} cat={cat} cats={cats} reload={reload} onCancel={() => setEdit(false)} onSaved={async (id, c) => { route(id); await reload(); setCur(id); setCat(c); setEdit(false); setStale(false); }}
           onDeleted={async () => { route(null); await reload(); setCur(null); setEdit(false); }} />
         : page ? <Article key={page.id} page={page} wiki={wiki} onOpen={open} onEdit={() => setEdit(true)} reload={reload} />
-        : <Empty>{category?.st_only ? "Versteckte Notizen nur für dich. Spieler sehen diese Kategorie nicht." : "Seite aus der Liste auswählen oder eine neue anlegen."}</Empty>}</div></>}</div></>;
+        : <Empty>{category?.st_only ? "Versteckte Notizen nur für dich. Spieler sehen diese Kategorie nicht." : "Seite aus der Liste auswählen oder eine neue anlegen."}</Empty>}</div></div></>}</div></>;
 }
 registerPage("wiki", WikiView);

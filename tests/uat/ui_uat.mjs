@@ -536,7 +536,7 @@ T("U84", "Wiki", "Suche und Tag-Filter grenzen die Liste ein", async () => {
   await p.fill("#wiki-search", ""); await p.locator(".chip", { hasText: "#camarilla" }).click(); assert.ok(await p.locator(".list button", { hasText: "Prinz" }).count()); return p;
 });
 T("U85", "Wiki", "Seite bearbeiten, Kategorie wechseln, löschen (Ersteller)", async () => {
-  const p = await openApp("player", "wiki"); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
+  const p = await openApp("player", "wiki"); await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "Orte"); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
   await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.locator(".list button", { hasText: "Prinz" }).click(); await p.getByRole("button", { name: "Bearbeiten" }).click();
   await p.selectOption("#wp-cat", { label: "Orte" }); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.match(await p.locator(".cat-list .current, .cat-list [aria-current=true]").innerText(), /Orte/);
@@ -546,19 +546,19 @@ T("U86", "Wiki", "Spieler sieht keine Kategorie-Verwaltung (Umbenennen/Löschen)
   const p = await openApp("player", "wiki"); assert.equal(await p.locator("summary", { hasText: "Kategorie verwalten" }).count(), 0); return p;
 });
 T("U87", "Wiki", "ST: Kategorie umbenennen; leere löschen; belegte nicht", async () => {
-  const p = await openApp("st", "wiki"); await p.locator(".cat-list button", { hasText: "ST-Notizen" }).click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click();
+  const p = await openApp("st", "wiki"); await p.locator(".cat-list button", { hasText: "ST-Notizen" }).click(); await p.locator(".wiki-manage > summary").click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click();
   await p.fill("#cat-rename", "Geheim"); await p.getByRole("button", { name: "Umbenennen" }).click(); await waitToast(p, /Umbenannt/); assert.ok(await p.locator(".cat-list button", { hasText: "Geheim" }).count());
   await p.locator("summary", { hasText: "Kategorie verwalten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht/);
-  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click(); assert.match(await p.locator("details").innerText(), /Löschen erst, wenn die Kategorie leer ist/); return p;
+  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.locator("summary", { hasText: "Kategorie verwalten" }).click(); assert.match(await p.locator(".wiki-manage").innerText(), /Löschen erst, wenn die Kategorie leer ist/); return p;
 });
 T("U88", "Wiki", "HTML/Script in Titel, Tags, Text und Kategorie wird nicht ausgeführt", async () => {
   const p = await openApp("st", "wiki"); const x = '<img src=x onerror="window.__xss=1">';
-  await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", x); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
+  await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", x); await p.getByRole("button", { name: "Anlegen" }).click(); await waitToast(p, /Kategorie angelegt/);
   await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", x); await p.fill("#wp-tags", x); await p.fill("#wp-body", x + "[[" + x + "]]<script>window.__xss=2</script>");
   await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/); assert.equal(await p.evaluate(() => window.__xss), undefined); assert.equal(await p.locator("main img").count(), 0); return p;
 });
 T("U89", "Wiki", "Leeres Kategoriename-Feld legt nichts an", async () => {
-  const p = await openApp("player", "wiki"); const n = (await db(p, "wiki_categories")).length; await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "   "); await p.getByRole("button", { name: "Anlegen" }).click();
+  const p = await openApp("player", "wiki"); const n = (await db(p, "wiki_categories")).length; await p.locator(".wiki-manage > summary").click(); await p.getByRole("button", { name: "Kategorie hinzufügen" }).click(); await p.fill("#newcat", "   "); await p.getByRole("button", { name: "Anlegen" }).click();
   await p.waitForTimeout(300); assert.equal((await db(p, "wiki_categories")).length, n); return p;
 });
 T("U90", "Wiki", "Sehr lange Seite (200 KB) lässt sich speichern und anzeigen", async () => {
@@ -2567,14 +2567,11 @@ T("U388", "Karten", "1.73.0: Detailblatt am Handy per Wischen am Griff minimiere
   assert.equal(await p.evaluate(() => document.querySelector(".map-panel").style.overflow), "", "1.104.0: Animation lässt kein overflow:hidden zurück");
   return p;
 });
-T("U389", "Navigation", "1.74.0: Wiki mit Board am Handy: Kategorien, Tags und Einträge als Kacheln, anfangs eingeklappt, aufklappbar, Zustand bleibt", async () => {
+T("U389", "Navigation", "1.109.0: Wiki mit Board am Handy: Kategorien als Akkordeon, anfangs alle zu, Auswahl eines Eintrags lässt die Kategorie offen", async () => {
   const p = await openApp("player", "wiki", { viewport: { width: 390, height: 800 }, init: 'localStorage.setItem("kbn-board","1")' }); await p.waitForTimeout(800);
-  const t = p.locator(".wiki-tile"); assert.ok((await t.count()) >= 2, "Kacheln fehlen");
-  const kat = t.filter({ has: p.locator("h3", { hasText: /^Kategorien$/ }) });
-  assert.equal(await kat.getAttribute("data-folded"), "1", "am Handy anfangs eingeklappt"); assert.equal(await kat.locator(".cat-list").isVisible(), false);
-  await kat.locator(".fold-head").click(); await p.waitForTimeout(200); assert.equal(await kat.locator(".cat-list").isVisible(), true, "aufgeklappt");
-  await kat.locator(".cat-list button").first().click(); await p.waitForTimeout(400);
-  assert.equal(await p.locator(".wiki-tile", { has: p.locator("h3", { hasText: /^Kategorien$/ }) }).getAttribute("data-folded"), "0", "bleibt offen nach Auswahl");
+  assert.equal(await p.locator(".wiki-acc").count() >= 2, true, "Kategorien fehlen"); assert.equal(await p.locator(".wiki-acc.open").count(), 0, "am Handy anfangs alle zu");
+  await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); assert.equal(await p.locator(".wiki-acc.open").count(), 1, "aufgeklappt");
+  await p.locator(".wiki-acc.open .list button").first().click(); await p.waitForTimeout(400); assert.equal(await p.locator(".wiki-acc.open").count(), 1, "bleibt offen nach Auswahl");
   return p;
 });
 T("U391", "Navigation", "1.76.0: Board: Schilder und Pillen einzeilig, Navigationsbeschriftung mit Randabstand, Aufklapper (Bogen, Wiki) als Kasten mit Pfeilknopf rechts, Wiki-Knopf liegt nicht auf dem Rand der Liste", async () => {
@@ -2888,7 +2885,7 @@ T("U439", "Board", "1.100.1: Navigation lesbar (>= 10,2 px, nichts abgeschnitten
   await nav(d, "Wiki"); assert.ok(await d.locator(".wiki-grid.no-detail").count(), "Wiki ohne Auswahl");
   const cols = await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length); assert.equal(cols, 2, "zwei Spalten ohne gewählte Seite");
   await d.locator(".wiki-grid .list:not(.cat-list) button").first().click(); await d.waitForTimeout(300);
-  assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 3, "drei Spalten mit Seite"); await d.close();
+  assert.equal(await d.locator(".wiki-grid").evaluate(e => getComputedStyle(e).gridTemplateColumns.split(" ").length), 2, "zwei Spalten mit Seite (Liste, Artikel), seit 1.109.0 ohne eigene Spalte für Einträge"); assert.ok(await d.locator(".wiki-grid article").isVisible(), "Artikel steht rechts"); await d.close();
 });
 T("U442", "Board", "1.101.0: Handy: Coterie vor Initiative im Spielabend und vor dem Kalender in der Übersicht, Würfelfelder zu zweit", async () => {
   const V = { width: 390, height: 844 }, top = (p, sel) => p.locator(sel).first().evaluate(e => e.getBoundingClientRect().top + scrollY);
@@ -2931,20 +2928,25 @@ T("U448", "Karten", "1.108.1: Legende und Filter am Handy kompakt: offen höchst
     if (role === "player") await p.close(); else return p;
   }
 });
-T("U446", "Wiki", "1.106.1: Kategorie gewählt (Handy): Einträge klappen auf und stehen im Bild", async () => {
+T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie antippen klappt ihre Einträge auf und die andere zu, Handy: alle zu, Eintrag im Bild", async () => {
   const V = { width: 390, height: 844 };
   const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
-  const tile = p.locator("[data-entries] [data-folded]"); assert.equal(await tile.getAttribute("data-folded"), "1", "Einträge anfangs zu");
-  await p.locator("[data-fold-default] .fold-btn").first().click(); await p.waitForTimeout(500);
-  await p.locator(".cat-list button", { hasText: "Personen" }).click(); await p.waitForTimeout(700);
-  assert.equal(await tile.getAttribute("data-folded"), "0", "Einträge offen");
-  const top = await p.locator("[data-entries]").evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= 0 && top < V.height - 200, "Einträge im Bild: " + top); return p;
+  assert.equal(await p.locator(".wiki-acc.open").count(), 0, "Handy: alle zu");
+  await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator(".wiki-acc.open").count(), 1); assert.ok(await p.locator(".wiki-acc.open .list button", { hasText: "Prinz" }).isVisible(), "Eintrag sichtbar");
+  const top = await p.locator(".wiki-acc.open").evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= 0 && top < V.height - 200, "Kategorie im Bild: " + top);
+  await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(300); assert.equal(await p.locator(".wiki-acc.open").count(), 0, "zweiter Tipp klappt zu");
+  const q = await openApp("player", "wiki"); assert.equal(await q.locator(".wiki-acc.open").count(), 1, "PC: erste Kategorie offen");
+  assert.equal(await q.locator(".wiki-acc.open > .wiki-acc-h").evaluate(e => getComputedStyle(e).position), "sticky", "offene Kategorie bleibt oben stehen");
+  assert.notEqual(await q.locator(".wiki-acc.open").evaluate(e => getComputedStyle(e).overflow), "hidden", "overflow:hidden würde sticky aufheben");
+  if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
+  return q;
 });
 // ---------- Ende Würfelprotokoll ----------
 
 // ---------- Wiederkehrende Prüfungen über alle Ansichten (1.107.1, aus der erneuten UI-Prüfung) ----------
 const VIEWS_ALL = { player: ["start", "chars", "sessions", "chronicles", "map", "wiki", "docs", "private", "manual"], st: ["start", "chars", "sessions", "chronicles", "wiki", "docs", "st", "st/private", "st/group", "scenes", "play"] };
-T("U453", "Navigation", "1.108.2: Seitenleiste des Storyteller-Bereichs am PC und iPad quer: Schrift mindestens 11 px, nichts läuft über, Tipp öffnet den Bereich", async () => {
+T("U453", "Navigation", "1.109.1: Seitenleiste des Storyteller-Bereichs am PC und iPad quer: Schrift mindestens 11 px, nichts läuft über, Tipp öffnet den Bereich", async () => {
   for (const [w, h] of [[1000, 800], [1180, 820], [1440, 900]]) {
     const p = await openApp("st", "start", { viewport: { width: w, height: h }, caps: true });
     const r = await p.locator("#st-subnav button:visible").evaluateAll(b => b.map(x => ({ t: x.textContent, title: x.title, fs: parseFloat(getComputedStyle(x).fontSize), cut: x.scrollWidth > x.clientWidth + 1 })));
@@ -2953,7 +2955,7 @@ T("U453", "Navigation", "1.108.2: Seitenleiste des Storyteller-Bereichs am PC un
     await stTab(p, "Gruppe").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash), "#st/group", w + " px"); await p.close();
   }
 });
-T("U454", "Barrierefreiheit", "1.108.2: Jedes Feld, jeder Knopf und jeder Aufklapper hat in allen Ansichten einen Namen (Spieler und Storyteller, Handy)", async () => {
+T("U454", "Barrierefreiheit", "1.109.1: Jedes Feld, jeder Knopf und jeder Aufklapper hat in allen Ansichten einen Namen (Spieler und Storyteller, Handy)", async () => {
   let last;
   for (const role of ["player", "st"]) {
     const p = await openApp(role, "start", { viewport: { width: 390, height: 800 }, touch: true });
@@ -2968,7 +2970,7 @@ T("U454", "Barrierefreiheit", "1.108.2: Jedes Feld, jeder Knopf und jeder Aufkla
   }
   return last;
 });
-T("U455", "Board", "1.108.2: Aufklapper (details) und Kacheln: mehrfaches schnelles Auf und Zu endet im verlangten Zustand, der Inhalt ist danach sichtbar (alle Ansichten, beide Rollen, Handy und PC)", async () => {
+T("U455", "Board", "1.109.1: Aufklapper (details) und Kacheln: mehrfaches schnelles Auf und Zu endet im verlangten Zustand, der Inhalt ist danach sichtbar (alle Ansichten, beide Rollen, Handy und PC)", async () => {
   let last;
   for (const [role, vp] of [["player", { width: 390, height: 800 }], ["st", { width: 390, height: 800 }], ["st", { width: 1440, height: 900 }], ["player", { width: 1440, height: 900 }]]) {
     const p = await openApp(role, "start", { viewport: vp, scheme: "dark", motion: true, touch: vp.width < 600 });
@@ -3006,7 +3008,7 @@ T("U455", "Board", "1.108.2: Aufklapper (details) und Kacheln: mehrfaches schnel
   }
   return last;
 });
-T("U456", "Board", "1.108.2: Kein seitliches Scrollen an iPad hoch und quer und am PC, hell und dunkel, in allen Ansichten (Spieler und Storyteller)", async () => {
+T("U456", "Board", "1.109.1: Kein seitliches Scrollen an iPad hoch und quer und am PC, hell und dunkel, in allen Ansichten (Spieler und Storyteller)", async () => {
   let last;
   for (const role of ["player", "st"]) for (const [w, h] of [[820, 1100], [1180, 820], [1440, 900]]) for (const scheme of ["light", "dark"]) {
     const p = await openApp(role, "start", { viewport: { width: w, height: h }, scheme });
@@ -3019,7 +3021,7 @@ T("U456", "Board", "1.108.2: Kein seitliches Scrollen an iPad hoch und quer und 
   }
   return last;
 });
-T("U457", "Storyteller", "1.108.2: Gruppe: Kontrollkästchen „Für Spieler unsichtbar“ hat einen zugänglichen Namen", async () => {
+T("U457", "Storyteller", "1.109.1: Gruppe: Kontrollkästchen „Für Spieler unsichtbar“ hat einen zugänglichen Namen", async () => {
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });

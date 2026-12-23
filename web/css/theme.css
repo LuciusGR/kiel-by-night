@@ -427,14 +427,27 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .conn{display:flex;flex-direction:column;gap:6px;font-size:.92rem}
 .conn .c{border-left:2px solid var(--line2);padding-left:8px}
 /* Wiki */
-.wiki-grid{display:grid;grid-template-columns:clamp(200px,13vw,300px) clamp(290px,26vw,520px) minmax(0,1fr);gap:18px;align-items:start}
+.wiki-grid{display:grid;grid-template-columns:clamp(260px,24vw,360px) minmax(0,1fr);gap:18px;align-items:start}
 @media (min-width:1001px){
-  .wiki-grid.no-detail{grid-template-columns:clamp(200px,13vw,300px) minmax(290px,640px)}
+  .wiki-grid.no-detail{grid-template-columns:clamp(260px,24vw,360px) minmax(290px,640px)}
 }
 @media (max-width:1000px){
   .wiki-grid{grid-template-columns:minmax(0,1fr)}
 }
 .cat-list button{display:flex;justify-content:space-between}
+/* 1.107.0: Wiki als Akkordeon: Kategorie ist eine Zeile, die Einträge klappen darunter auf; leere Kategorien sind gedämpft */
+.wiki-nav{gap:12px}
+.wiki-acc{scroll-margin-top:calc(var(--top-h,110px) + 6px);border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:clip;margin-bottom:10px}
+.wiki-acc.open{border-color:var(--sea)}
+.wiki-acc-h{width:100%;align-items:center;padding:14px 16px;background:none;border:0;border-radius:0;color:var(--ink);font-family:var(--f-display);font-size:1.3rem;font-weight:500;text-align:left;cursor:pointer;min-height:48px}
+.wiki-acc.open>.wiki-acc-h{background:color-mix(in srgb,var(--sea) 10%,var(--surface))}
+/* offene Kategorie bleibt beim Scrollen durch ihre Einträge unter der festen Kopfleiste stehen (overflow:clip statt hidden, sonst wirkt sticky nicht) */
+.wiki-acc.open>.wiki-acc-h{position:sticky;top:var(--top-h,110px);z-index:2;box-shadow:0 1px 0 var(--line);background:color-mix(in srgb,var(--sea) 10%,var(--raised))}
+.wiki-acc.zero>.wiki-acc-h{font-size:1.05rem;opacity:.6}
+.wiki-acc-b{border-top:1px solid var(--line);padding:6px 8px 10px;display:grid;gap:8px}
+.wiki-acc-b .list button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:14px}
+.wiki-acc-b .list button:last-child{border-bottom:0}
+.wiki-manage{border:0;padding:0}
 .article{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;min-width:0;box-shadow:inset 0 3px 0 var(--sea)}
 .article .body{max-width:68ch;margin-top:14px}
 @media (min-width:1001px){
