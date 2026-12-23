@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { S, authorName, deleteWithUndo, draftKey, saveChecked, sb, setRoute } from "../core.ts";
 import { ask, fmtDate, fmtDateTime, guard, revealOnNarrow, splitTags, toast } from "../lib.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Fold, Head, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, Skeleton, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
 import { backlinksOf, headingsOf } from "../wiki_logic.ts";
 import { Formatted, WikiLink, forgetWikiTitles } from "../wikilinks.tsx";
 import { DocLinks } from "./doclinks.tsx";
@@ -162,7 +162,7 @@ function WikiView() {
   const page = pages.find(x => x.id === cur);
   return <>
     <Head title="Wiki" text="Gemeinsames Wissen der Gruppe. Verweise auf andere Seiten mit [[Seitentitel]]." />
-    <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack" /><div class="stack" /><div ref={detail} /></> : <>
+    <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div class="stack" /><div ref={detail} /></> : <>
       <div class="stack"><Fold title="Kategorien" {...tile}>
         <div class="list cat-list">{cats.map(c => <button key={c.id} type="button" aria-current={cat === c.id} onClick={() => { setCat(c.id); setCur(null); setEdit(false); setTag(null); route(null); }}>
           <span>{c.name}{c.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}</span><span class="muted mono">{pages.filter(p => p.category_id === c.id).length}</span></button>)}</div>

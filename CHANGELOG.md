@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.104.0 – 23.12.2026
+- **ST-Karte, Detailblatt am Handy:** Das Blatt fährt beim Öffnen von unten ein, und Minimieren oder Wiederöffnen am Griff fährt die Höhe weich statt zu springen (Inhalt blendet ein). Bei „weniger Bewegung“ bleibt alles wie vorher.
+- **Skeleton:** Sessions, Dokumente, Wiki-Kategorien und Charakterliste zeigen beim Laden graue Platzhalter in der Form des Inhalts (`Skeleton` in `ui.tsx`, Schimmer nur ohne „weniger Bewegung“) statt einer leeren Fläche.
+- Keine Migration. **Tests:** U388 wartet die Animation ab und prüft, dass kein `overflow:hidden` stehen bleibt.
+
 ## 1.103.0 – 22.12.2026
 - **Dokumente: Upload-Formular anfangs zugeklappt** („Neues Dokument“, wie die Kacheln, der Zustand wird gemerkt). Entwürfe und Dokumente stehen damit direkt unter der Seitenüberschrift. Gezählt am Handy: „Freigeben“ ohne Scrollen im Bild (vorher 367 px, nach 1.102.0 noch 267 px). Hochladen braucht einmal einen Tipp mehr (Formular öffnen), danach bleibt es offen.
 - Keine Migration. **Tests:** U444 neu; die übrigen Fälle starten mit offenem Formular (`openApp`, Option `upload` lässt den Standard stehen).

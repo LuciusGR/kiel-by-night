@@ -46,6 +46,11 @@ type DivProps = JSX.IntrinsicElements["div"];
 export function Field({ label, id, children, ...rest }: Omit<DivProps, "label" | "id"> & { label: ComponentChildren; id?: string }) {
   return <div class="field" {...rest}><label for={id}>{label}</label>{children}</div>;
 }
+// Platzhalter beim Laden: graue Zeilen oder Kacheln in der Form des späteren Inhalts, damit nichts springt. Für Screenreader nur „lädt“.
+export function Skeleton({ rows = 3, tiles = false }: { rows?: number; tiles?: boolean }) {
+  return <div class={"skel" + (tiles ? " skel-tiles" : "")} data-skeleton="1" role="status" aria-busy="true" aria-label="Wird geladen">
+    {Array.from({ length: rows }, (_, i) => <div key={i} class="skel-item" aria-hidden="true"><span class="skel-bar skel-title" /><span class="skel-bar" /><span class="skel-bar skel-short" /></div>)}</div>;
+}
 export const Empty = ({ children }: { children: ComponentChildren }) => <div class="empty">{children}</div>;
 export const StBadge = ({ children, ...rest }: JSX.IntrinsicElements["span"]) => <span class="badge st" {...rest}>{children}</span>;
 

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { MIME, download, mapTables, stamp, toCsv, toXlsx } from "../export.ts";
 import { STYLES, STYLE_IDS, frameClip, getStyleId, glyphMask, setStyleId } from "../glyphs.ts";
 import { onHide, themeListeners, toast } from "../lib.ts";
+import { motionOk } from "../motion.ts";
 import { createGraph, drawnEdge } from "../map_graph.ts";
 import type { MapGraph, Placed, Positions, Selection } from "../map_graph.ts";
 import { mapPng } from "../map_image.ts";
@@ -112,7 +113,21 @@ function Canvas({ start }: { start: (box: HTMLElement) => () => void }) {
 // nach oben wischen holt es zurück. Auswahl und Hervorhebung bleiben dabei; eine neue Auswahl (anderer key) öffnet es wieder ganz.
 function Panel({ open, onClose, children }: { open: boolean; onClose: () => void; children: ComponentChildren }) {
   const panel = useRef<HTMLElement>(null), drag = useRef<{ y: number | null; moved: boolean }>({ y: null, moved: false }).current, [min, setMin] = useState(false);
-  const size = (small: boolean) => { setMin(small); if (!small && panel.current) panel.current.scrollTop = 0; };
+  const from = useRef<number | null>(null);
+  const size = (small: boolean) => {
+    if (small === min) return;
+    from.current = panel.current ? panel.current.offsetHeight : null;     // Höhe vor dem Wechsel, damit das Blatt von dort zur neuen Höhe fährt
+    setMin(small); if (!small && panel.current) panel.current.scrollTop = 0;
+  };
+  useLayoutEffect(() => {
+    const el = panel.current, h0 = from.current; from.current = null;
+    if (!el || h0 == null || !motionOk() || !matchMedia("(max-width:900px)").matches) return;
+    const h1 = el.offsetHeight; if (Math.abs(h1 - h0) < 2) return;
+    el.style.overflow = "hidden";
+    const a = el.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
+    if (!min) [...el.children].filter(k => !k.classList.contains("sheet-grip")).forEach(k => (k as HTMLElement).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }));
+    const done = () => { el.style.overflow = ""; }; a.onfinish = done; a.oncancel = done;
+  }, [min]);
   const end = () => { drag.y = null; };
   return <aside class={"map-panel no-swipe" + (open ? " sheet-open" : "") + (open && min ? " sheet-min" : "")} ref={panel}>
     {open && <button class="sheet-grip" type="button" aria-label="Eintrag minimieren oder wieder öffnen" aria-expanded={!min}

@@ -7,7 +7,7 @@ import type { Json } from "../db.types.ts";
 import { guard, toast } from "../lib.ts";
 import { normSheet } from "../sheet.ts";
 import { addHistory } from "../sheet_history.ts";
-import { Empty, Field, Fold, Head, StBadge, registerPage, useFields, useLoad, useRedraw } from "../ui.tsx";
+import { Empty, Field, Fold, Head, Skeleton, StBadge, registerPage, useFields, useLoad, useRedraw } from "../ui.tsx";
 import { deleteDraft, newDraft } from "./creator.tsx";
 import { PcCard } from "./pccard.tsx";
 import { SheetPage } from "./sheet.tsx";
@@ -17,7 +17,7 @@ registerPage("chars", () => S.arg?.id ? <SheetPage id={String(S.arg.id)} /> : <C
 
 function CharacterList() {
   const ready = useLoad(loadChars), redraw = useRedraw(), [form, setForm] = useState<"xp" | "new" | null>(null), [busy, setBusy] = useState(false);
-  if (!ready) return null;
+  if (!ready) return <Skeleton rows={3} tiles />;
   const create = async () => { setBusy(true); try { go("create", { id: await newDraft() }); } catch (_) { setBusy(false); } };
   const close = () => setForm(null);
   const mine = S.pending.filter(c => c.owner_id === S.user.id), review = S.isST ? S.pending.filter(c => c.status === "submitted" && c.owner_id !== S.user.id) : [];
