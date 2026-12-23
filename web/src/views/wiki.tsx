@@ -136,7 +136,7 @@ const route = (id: string | null, push = false) => setRoute(id ? { page: id } : 
 function WikiView() {
   const [wiki, setWiki] = useState<Wiki>({ cats: [], pages: [] }), [stale, setStale] = useState(false);
   const [picked, setCat] = useState<string | null>((S.arg?.cat as string) || null), [cur, setCur] = useState<string | null>((S.arg?.page as string) || null), [edit, setEdit] = useState(false);
-  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null), [openCat, setOpenCat] = useState<string | null>((S.arg?.cat as string) || null);
+  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), [openCat, setOpenCat] = useState<string | null>((S.arg?.cat as string) || null);
   const reload = async () => { const w = await loadWiki(); if (w) setWiki(w); };
   const reveal = () => revealOnNarrow(detail.current, NARROW);
   // Kategorie antippen: Einträge klappen darunter auf (die offene Kategorie klappt zu), die Kategorie springt nach oben ins Bild
@@ -151,6 +151,12 @@ function WikiView() {
     if (!cur) { if (!openCat && !matchMedia("(max-width:" + NARROW + "px)").matches && w.cats[0]) setOpenCat(w.cats[0].id); return; }   // breit: erste Kategorie offen, am Handy bleiben alle zu
     const p = w.pages.find(x => x.id === cur); if (p) { setCat(p.category_id); setOpenCat(p.category_id); } else { setCur(null); route(null); }
   });
+  // Höhe der festen Suchleiste: die Kopfzeile der offenen Kategorie steht direkt darunter (CSS-Variable --wiki-sh)
+  useEffect(() => {
+    const el = bar.current, nav = el?.parentElement; if (!el || !nav) return;
+    const set = () => nav.style.setProperty("--wiki-sh", el.offsetHeight + "px"); set();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null; ro?.observe(el); return () => ro?.disconnect();
+  }, [ready]);
   useEffect(() => { if (ready && cur) reveal(); }, [ready]); // erst jetzt steht der Artikel im Dokument
   // Live: geänderte oder neue Seiten anderer erscheinen ohne Neuladen, außer während du selbst schreibst
   useTables("kbn-wiki", ["wiki_pages"], async () => {
@@ -171,7 +177,7 @@ function WikiView() {
     <Head title="Wiki" text="Gemeinsames Wissen der Gruppe. Verweise auf andere Seiten mit [[Seitentitel]]." />
     <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div ref={detail} /></> : <>
       <div class="stack wiki-nav">
-        <input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} onInput={e => setQ(e.currentTarget.value)} />
+        <div class="wiki-search" ref={bar}><input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} onInput={e => setQ(e.currentTarget.value)} /></div>
         <button class="btn primary" type="button" disabled={!cat} onClick={() => { setCur(null); setEdit(true); route(null); reveal(); }}>Neue Seite</button>
         <div class="cat-list wiki-acc-list" ref={entries}>{cats.map(c => {
           const items = listOf(c.id), total = pages.filter(p => p.category_id === c.id).length, isOpen = q ? items.length > 0 : openCat === c.id;
@@ -180,7 +186,8 @@ function WikiView() {
             <button type="button" class="wiki-acc-h" aria-expanded={isOpen} aria-current={cat === c.id} onClick={() => pickCat(c.id)}>
               <span>{c.name}{c.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}</span><span class="muted mono">{q ? items.length : total}</span></button>
             {isOpen && <div class="wiki-acc-b">
-              {c.id === cat && tags.length > 0 && <div class="chips">{tags.map(t => <button key={t} type="button" class="chip" aria-pressed={!tag || tag === t} onClick={() => setTag(tag === t ? null : t)}>{"#" + t}</button>)}</div>}
+              {c.id === cat && tags.length > 0 && <details class="wiki-tags"><summary class="muted">{"Tags" + (tag ? " · #" + tag : "")}{tag && <button type="button" class="linkbtn" onClick={e => { e.preventDefault(); setTag(null); }}>Alle zeigen</button>}</summary>
+                <div class="chips">{tags.map(t => <button key={t} type="button" class="chip" aria-pressed={!tag || tag === t} onClick={() => setTag(tag === t ? null : t)}>{"#" + t}</button>)}</div></details>}
               {items.length ? <div class="list">{items.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
                 {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div>}</div>; })}
           {q && !anyHit && <Empty>Keine Seiten.</Empty>}</div>
