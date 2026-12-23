@@ -361,7 +361,7 @@ Wichtig: Die Spalten `role` und `player_kind` sind per Spalten-GRANT änderbar. 
 |---|---|
 | `web/src/config.ts` | `SUPABASE_URL` und `SUPABASE_ANON_KEY` (öffentlicher Publishable-Key, darf im Repo stehen) |
 | Supabase → Edge Functions → Secrets | `ALLOWED_ORIGIN`, `EXPORT_TOKEN` (Brain-Workflows), `BRAIN_DISPATCH_TOKEN` (Abgleich anstoßen), `IMPORT_TOKEN`, `MIGRATE_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`. `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` stellt Supabase automatisch bereit. Optional: `BRAIN_REPO`, `BRAIN_REF` |
-| GitHub → Settings → Secrets and variables → Actions | `SUPABASE_URL`, `SUPABASE_ANON_KEY` (für den Keepalive) |
+| GitHub → Settings → Secrets and variables → Actions | `SUPABASE_URL`, `SUPABASE_ANON_KEY` (für den Keepalive), `MIGRATE_TOKEN`; für Staging (9a): `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_DB_URL`, `STAGING_SERVICE_KEY`, `STAGING_TEST_PASSWORD` |
 | GitHub → Settings → Pages | Source: GitHub Actions |
 
 Niemals den `service_role`- oder `secret`-Schlüssel ins Repo oder in den Browser schreiben.
@@ -442,6 +442,20 @@ Edge Function `supabase/functions/wiki-export/index.ts`. `GET` mit Header `x-exp
 - **Einrichten (einmalig, macht der Nutzer):** (1) `node tools/vapid-keys.mjs` ausführen. (2) Supabase → Edge Functions → Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, optional `VAPID_SUBJECT` (`mailto:` oder `https:`; Standard ist die Repo-Adresse). (3) Function `push` deployen (JWT-Prüfung aus, steht in `supabase/config.toml`). (4) Migration läuft beim Merge über `migrate.yml`.
 - **Tests:** R542 bis R557 (Rechte), F90 bis F98 (Function, `web-push` als Attrappe), U382 (Browser, Service Worker im Test blockiert und per Attrappe ersetzt), `tests/push_sw_test.mjs` (Service Worker in Node).
 
+### 9a. Staging und Test (seit 1.105.0)
+
+| Umgebung | Wofür | Wo | Daten |
+|---|---|---|---|
+| **Produktion** | die echte Website | `<Adresse>/` aus `main` | echt |
+| **Staging** | Änderungen im Browser (auch am Handy) ausprobieren, bevor sie nach `main` gehen | `<Adresse>/staging/` aus Zweig `staging` oder einem beliebigen Zweig | nur erfundene Testdaten, eigene Supabase-Datenbank |
+| **Test** | automatische Prüfungen | Jobs „Tests“ und „Echte Datenbank“ (`tests.yml`, Abschnitt 10), lokale Supabase nur während des Laufs | erfunden, nie Netz zur Produktion |
+
+- **Einmalig einzurichten (nur der Betreiber kann das):** (1) Zweites, kostenloses Supabase-Projekt anlegen (Free-Plan erlaubt zwei aktive Projekte je Organisation; Staging nie auf einen kostenpflichtigen Plan oder Zusatz stellen). (2) Repo-Secrets setzen: `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` (öffentlicher Schlüssel), `STAGING_DB_URL` (Postgres-Verbindung, Session-Pooler), `STAGING_SERVICE_KEY`, `STAGING_TEST_PASSWORD` (mindestens 12 Zeichen). (3) Actions → „Staging-Datenbank“ → Run workflow. (4) Zweig `staging` anlegen (`git branch staging main && git push origin staging`) und Actions → „Deploy Pages“ → Run workflow.
+- **Arbeitsablauf:** Änderung in einem Zweig machen, dann „Deploy Pages“ von Hand mit `staging_ref` = Zweigname starten, auf `<Adresse>/staging/` mit den Testkonten (`staging-st@kbn.invalid`, `staging-spieler1@kbn.invalid`, `staging-spieler2@kbn.invalid`) prüfen, danach PR nach `main`. Jeder Lauf von `pages.yml` baut Staging neu aus `staging` (oder dem angegebenen Zweig); ein Merge nach `main` setzt es also auf den Zweig `staging` zurück.
+- **Sperren:** `tools/staging-prepare.mjs` erlaubt nur `https://<ref>.supabase.co` ungleich der Produktion und nur öffentliche Schlüssel; Staging-Quelltext wird ohne Secrets gebaut; `staging-db.yml` läuft nur aus `main` und bricht bei der Produktionskennung ab. Staging hat kein Brain-Repo, keine Push-VAPID-Schlüssel und keine Brain-Tokens: Functions (`brain-apply`, `st-karte-sync`, `push` …) sind dort nicht bereitgestellt, die Oberfläche dafür funktioniert in Staging nicht. Die Seite ist wie die Produktion `noindex`, trägt „STAGING“ im Titel und ein festes Band.
+- **Grenzen:** Das Staging-Projekt wird bei 7 Tagen ohne Aktivität pausiert (Free-Plan); ein pausiertes Projekt startet das Dashboard (*Restore project*). Den Keepalive-Workflow gibt es dafür bewusst nicht. Die Seite liegt unter derselben Domain wie die Produktion; Cookies und lokaler Speicher sind getrennt nach Supabase-Projekt, der Service Worker nach Pfad.
+- Tests: `tests/staging_test.mjs`.
+
 ## 10. Tests
 
 | Test | Aufruf | Prüft |
@@ -479,6 +493,7 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 
 ## 13. Änderungen an dieser Doku
 
+- **23.12.2026 (Version 1.105.0):** Abschnitt 9a „Staging und Test“, Secrets in Abschnitt 8, Workflows `pages.yml` (Staging-Teil) und `staging-db.yml`, `tools/staging-prepare.mjs`, Test `staging_test.mjs`.
 - **22.12.2026 (Version 1.99.0):** Automatische Vollsicherung der Datenbank: Function `backup-export` (Abschnitt 9, ohne Passwort-Hashes), Workflow im Brain-Repo, Tests F110 bis F113.
 - **22.12.2026 (Version 1.98.2):** Anmeldeseite überarbeitet: Name „Kiel by Night“ über der Kachel, keine leere Seitenleiste mehr, Theme und Schrift in der Kachel statt abgeschnitten in der Leiste, Passwortfeld im Stil der anderen Felder (`input[type=password]` und weitere Typen in `theme.css`), Kachel nicht mehr einklappbar. Tests U436 und U437 prüfen die abgemeldete Ansicht an Handy, iPad und PC, hell und dunkel.
 - **22.12.2026 (Version 1.96.2):** Prüfung der ganzen Oberfläche mit langen erfundenen Texten (Handy, iPad, Desktop, hell/dunkel, ST und Spieler) und mit Impeccable. Lange Titel, Schilder und Wörter ohne Leerzeichen verbreitern keine Seite mehr (Regeln am Ende von `board.css`), Umschalter brechen am Handy um, die Handy-Navigation kürzt keine Beschriftung mehr. Test U435.
