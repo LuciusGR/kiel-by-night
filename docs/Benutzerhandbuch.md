@@ -187,7 +187,7 @@ Gemeinsames Wissen der Gruppe in **Kategorien** mit **Seiten**.
 - **Verlinkt von (seit 1.32.0):** Unter jeder Seite stehen die Seiten, die auf sie verweisen. Ein Klick öffnet sie.
 - **Inhalt (seit 1.32.0):** Hat eine Seite mindestens drei Zwischenüberschriften (Zeilen mit `# `, `## ` oder `### `), steht über dem Text eine Gliederung. Ein Klick springt zur Überschrift.
 - **Suche** und **Tags** grenzen die Liste der Kategorie ein.
-- **Kategorie hinzufügen:** alle dürfen neue Kategorien anlegen. Umbenennen und Löschen darf nur der ST (leere Kategorien).
+- **Kategorie hinzufügen:** über „⋯“ oben rechts neben der Suche. Alle dürfen neue Kategorien anlegen. Umbenennen und Löschen („Kategorie verwalten“, ebenfalls unter „⋯“) darf nur der ST (leere Kategorien).
 - Seiten bearbeiten darf jeder, **löschen** nur der Ersteller und der ST.
 - **Verlauf:** Unter dem Artikel steht „Verlauf (n)“ mit den früheren Ständen der Seite (Datum und wer ihn geschrieben hatte). „Ansehen“ zeigt den alten Text, „Wiederherstellen“ macht ihn wieder zum aktuellen. Dabei geht nichts verloren, der bisherige Stand wandert selbst in den Verlauf. Je Seite bleiben die letzten 30 Stände.
 - **Regelseiten (seit 1.29.0, thematisch geordnet seit 1.29.1):** Die Kategorien **Disziplinen** (Übersicht mit Clans, jede Disziplin mit den Kräften aus allen Büchern, Rituale, Zeremonien, Alchemie) und **Regeln** (XP-Vergabe und neue Vorteile, Haven, Backgrounds, Merits und Flaws, Hecata) enthalten V5-Regeln aus den offiziellen Büchern, jeweils mit Quelle und Seitenzahl am Ende der Seite. Status: Entwurf, noch nicht am Buch gegengeprüft.
@@ -215,9 +215,9 @@ Du siehst und darfst **alles**: alle Bögen, Notizen (auch private und fremde Se
 - **Fremde Session-Notizen:** Jeder Abschnitt hat für dich den Knopf „Bearbeiten“ (ändern oder löschen). Ein Hinweis nennt, wessen Abschnitt du bearbeitest.
 - **Charaktere prüfen und freischalten:** Eingereichte Charaktere stehen in der Liste oben unter „Zur Prüfung“ (die Übersicht weist unter „Offene Punkte“ darauf hin). Im Bogen zeigt ein Kasten die Regelprüfung des Creators. **Freischalten** nimmt den Charakter in die Liste auf, **Zurück an den Spieler** verlangt eine Rückmeldung. Fremde Entwürfe siehst du nicht, erst nach dem Einreichen.
 - **Ein- und Ausblenden:** Seit 1.47.0 steht „In der Liste sichtbar“ nicht mehr auf den Karten, sondern bei Storyteller, Gruppe, neben dem Charakter jeder Person. Ausgeblendet sieht ihn nur sein Besitzer und du, mit der Markierung „ausgeblendet“. Ein Charakter ohne zugeordnete Person steht in keiner Liste und ist seit 1.48.0 auch für Spieler gesperrt (nur du siehst ihn); du findest ihn bei Storyteller, Gruppe, im Abschnitt „Charaktere zuordnen“ (seit 1.49.0 dort für jeden Charakter ein Auswahlfeld für den Spieler, auch „Ohne Spieler“).
-- **Leeren Charakter anlegen:** der frühere „Neuer Charakter“ (Name, Clan, Spieler), erscheint sofort freigegeben, zum Beispiel für Nichtspielercharaktere.
+- **Leeren Charakter anlegen** (nur ST, hinter „⋯“ oben rechts im Bereich Charaktere): der frühere „Neuer Charakter“ (Name, Clan, Spieler), erscheint sofort freigegeben, zum Beispiel für Nichtspielercharaktere.
 - **Charaktere:** Im Bereich Charaktere legst du mit „Leeren Charakter anlegen“ einen Bogen an (Name, Clan, Spieler). Im Bogen steht unten „Verwaltung (nur Storyteller)“: Spieler zuordnen oder den Charakter löschen (mit Rückfrage).
-- **XP vergeben:** Im Bereich Charaktere „XP vergeben“: Betrag und Grund eintragen, Charaktere anhaken, „Vergeben“. Der Betrag kommt zu „XP gesamt“, der Grund steht im XP-Verlauf des Bogens.
+- **XP vergeben:** Im Bereich Charaktere unter „⋯“ oben rechts „XP vergeben“: Betrag und Grund eintragen, Charaktere anhaken, „Vergeben“. Der Betrag kommt zu „XP gesamt“, der Grund steht im XP-Verlauf des Bogens.
 - **Zusammenfassung fehlt:** In der Liste der Sessions trägt eine gespielte Session ohne Zusammenfassung dieses Schild (nur du siehst es).
 - **Gruppe, private Notizen:** siehe Storyteller-Bereich.
 

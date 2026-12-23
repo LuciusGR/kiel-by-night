@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { S, authorName, deleteWithUndo, draftKey, saveChecked, sb, setRoute } from "../core.ts";
 import { ask, fmtDate, fmtDateTime, guard, revealOnNarrow, splitTags, toast } from "../lib.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Fold, Head, Skeleton, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, MoreMenu, Skeleton, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
 import { backlinksOf, headingsOf } from "../wiki_logic.ts";
 import { Formatted, WikiLink, forgetWikiTitles } from "../wikilinks.tsx";
 import { DocLinks } from "./doclinks.tsx";
@@ -39,13 +39,13 @@ function NewCategory({ sort, onDone, onCancel }: { sort: number; onDone: (id: st
   return <div class="row"><input type="text" id="newcat" placeholder="Neue Kategorie" value={name} onInput={e => setName(e.currentTarget.value)} />
     <button class="btn small primary" type="button" onClick={create}>Anlegen</button><button class="btn small" type="button" onClick={onCancel}>Abbrechen</button></div>;
 }
-function CategoryAdmin({ cat, used, reload }: { cat: Category; used: boolean; reload: () => Promise<void> }) {
+function CategoryAdmin({ cat, used, reload, onClose }: { cat: Category; used: boolean; reload: () => Promise<void>; onClose: () => void }) {
   const [name, setName] = useState(cat.name);
-  return <details class="panel"><summary class="muted" style="cursor:pointer">Kategorie verwalten</summary><div class="stack" style="margin-top:8px">
+  return <div class="panel" data-cat-admin="1"><div class="stack"><div class="row"><strong class="muted">Kategorie verwalten</strong><button class="btn small" type="button" style="margin-left:auto" onClick={onClose}>Schließen</button></div>
     <Field label="Name" id="cat-rename"><input type="text" id="cat-rename" value={name} onInput={e => setName(e.currentTarget.value)} /></Field>
     <div class="row"><button class="btn small" type="button" onClick={async () => { await guard(sb.from("wiki_categories").update({ name: name.trim() || cat.name }).eq("id", cat.id), "Umbenannt."); await reload(); }}>Umbenennen</button>
       {used ? <span class="muted" style="font-size:.84rem">Löschen erst, wenn die Kategorie leer ist.</span>
-        : <ConfirmButton label="Löschen" onYes={async () => { await guard(sb.from("wiki_categories").delete().eq("id", cat.id), "Gelöscht."); await reload(); }} />}</div></div></details>;
+        : <ConfirmButton label="Löschen" onYes={async () => { await guard(sb.from("wiki_categories").delete().eq("id", cat.id), "Gelöscht."); await reload(); }} />}</div></div></div>;
 }
 
 // ---------- Artikel ----------
@@ -136,7 +136,7 @@ const route = (id: string | null, push = false) => setRoute(id ? { page: id } : 
 function WikiView() {
   const [wiki, setWiki] = useState<Wiki>({ cats: [], pages: [] }), [stale, setStale] = useState(false);
   const [picked, setCat] = useState<string | null>((S.arg?.cat as string) || null), [cur, setCur] = useState<string | null>((S.arg?.page as string) || null), [edit, setEdit] = useState(false);
-  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), [openCat, setOpenCat] = useState<string | null>((S.arg?.cat as string) || null);
+  const [q, setQ] = useState(""), [tag, setTag] = useState<string | null>(null), [adding, setAdding] = useState(false), [admin, setAdmin] = useState(false), detail = useRef<HTMLDivElement>(null), entries = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), [openCat, setOpenCat] = useState<string | null>((S.arg?.cat as string) || null);
   const reload = async () => { const w = await loadWiki(); if (w) setWiki(w); };
   const reveal = () => revealOnNarrow(detail.current, NARROW);
   // Kategorie antippen: Einträge klappen darunter auf (die offene Kategorie klappt zu), die Kategorie springt nach oben ins Bild
@@ -177,7 +177,8 @@ function WikiView() {
     <Head title="Wiki" text="Gemeinsames Wissen der Gruppe. Verweise auf andere Seiten mit [[Seitentitel]]." />
     <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div ref={detail} /></> : <>
       <div class="stack wiki-nav">
-        <div class="wiki-search" ref={bar}><input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} onInput={e => setQ(e.currentTarget.value)} /></div>
+        <div class="wiki-search" ref={bar} style="display:flex;gap:8px;align-items:center"><input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} style="flex:1;min-width:0" onInput={e => setQ(e.currentTarget.value)} />
+          <MoreMenu title="Wiki"><button class="btn" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>{S.isST && category && <button class="btn" type="button" onClick={() => setAdmin(true)}>Kategorie verwalten</button>}</MoreMenu></div>
         <button class="btn primary" type="button" disabled={!cat} onClick={() => { setCur(null); setEdit(true); route(null); reveal(); }}>Neue Seite</button>
         <div class="cat-list wiki-acc-list" ref={entries}>{cats.map(c => {
           const items = listOf(c.id), total = pages.filter(p => p.category_id === c.id).length, isOpen = q ? items.length > 0 : openCat === c.id;
@@ -191,10 +192,9 @@ function WikiView() {
               {items.length ? <div class="list">{items.map(p => <button key={p.id} type="button" aria-current={cur === p.id} onClick={() => open(p.id)}><span>{p.title}</span>
                 {S.isST && p.st_only && <StBadge style="margin-left:6px">versteckt</StBadge>}{S.isST && !p.kanonisch && <StBadge style="margin-left:6px">nicht kanonisch</StBadge>}</button>)}</div> : <Empty>Keine Seiten.</Empty>}</div>}</div>; })}
           {q && !anyHit && <Empty>Keine Seiten.</Empty>}</div>
-        <details class="wiki-manage"><summary class="muted">Kategorien verwalten</summary><div class="stack">
-          {adding ? <NewCategory sort={cats.filter(c => !c.st_only).length + 1} onDone={async id => { await reload(); setCat(id); setOpenCat(id); setAdding(false); }} onCancel={() => setAdding(false)} />
-            : <button class="btn small" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>}
-          {S.isST && category && <CategoryAdmin key={category.id + category.name} cat={category} used={inCat.length > 0} reload={reload} />}</div></details></div>
+        {(adding || (admin && S.isST && category)) && <div class="wiki-manage stack">
+          {adding && <NewCategory sort={cats.filter(c => !c.st_only).length + 1} onDone={async id => { await reload(); setCat(id); setOpenCat(id); setAdding(false); }} onCancel={() => setAdding(false)} />}
+          {admin && S.isST && category && <CategoryAdmin key={category.id + category.name} cat={category} used={inCat.length > 0} reload={reload} onClose={() => setAdmin(false)} />}</div>}</div>
       <div class="wiki-main"><div class="notice live-hint" aria-live="polite" hidden={!stale} style="margin-bottom:12px">Das Wiki wurde von anderen geändert. Nach dem Speichern oder Abbrechen siehst du den neuen Stand.</div>
       <div ref={detail} hidden={!edit && !page}>{edit ? <PageForm key={cur || "new"} page={page} cat={cat} cats={cats} reload={reload} onCancel={() => setEdit(false)} onSaved={async (id, c) => { route(id); await reload(); setCur(id); setCat(c); setEdit(false); setStale(false); }}
           onDeleted={async () => { route(null); await reload(); setCur(null); setEdit(false); }} />
