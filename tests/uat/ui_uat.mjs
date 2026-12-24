@@ -2932,7 +2932,7 @@ T("U459", "Karte", "1.110.3: Verbindung per Antippen: Während das vorausgefüll
   assert.match(await p.locator(".row .muted").last().innerText(), /Ausgangsknoten/, "Modus läuft nach Speichern weiter");
   await link.click(); assert.equal(await link.getAttribute("aria-pressed"), "false", "Knopf beendet den Modus"); return p;
 });
-T("U460", "Karte", "1.111.0: „⋯“-Menü der Karten: PC kleines Menü am Knopf, Handy Blatt von unten; Esc, Tipp daneben und Wischen am Griff schließen; Aktion schließt, Auswahlfeld nicht; Pfeiltasten; Beschriftung für Screenreader", async () => {
+T("U460", "Karte", "1.114.0: „⋯“-Menü der Karten als schwebendes Popover am Knopf (PC und Handy gleich, nicht gedimmt, stark gerundet, Symbol links); Esc und Tipp daneben schließen; Aktion schließt, Auswahlfeld nicht; Pfeiltasten; Beschriftung für Screenreader", async () => {
   let p = await openApp("player", "map", { wait: 1800, motion: true }); const btn = p.locator(".more-menu .more-btn");
   assert.equal(await btn.getAttribute("aria-label"), "Werkzeuge"); assert.equal(await btn.getAttribute("aria-expanded"), "false"); assert.equal(await p.locator(".more-pop").count(), 0, "zu: nichts im Dokument");
   const box = await btn.boundingBox(); assert.ok(box.x > 700, "oben rechts: " + box.x);
@@ -2944,11 +2944,13 @@ T("U460", "Karte", "1.111.0: „⋯“-Menü der Karten: PC kleines Menü am Kno
   await btn.click(); await p.waitForTimeout(300); await p.locator(".more-pop").getByRole("button", { name: "Bild (.png)" }).click().catch(() => {}); await p.waitForTimeout(400); assert.equal(await p.locator(".more-pop").count(), 0, "Aktion schließt");
   await p.close();
   p = await openApp("player", "map", { viewport: { width: 390, height: 800 }, wait: 1800, motion: true, touch: true }); await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450);
-  const r = await p.locator(".more-pop").evaluate(e => { const b = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, bottom: Math.round(b.bottom), w: Math.round(b.width), vh: innerHeight }; });
-  assert.deepEqual([r.pos, r.bottom, r.w], ["fixed", r.vh, 390], "Handy: Blatt am unteren Rand über die ganze Breite"); assert.equal(await p.locator(".more-backdrop").count(), 1);
-  const g = await p.locator(".more-grip").boundingBox(), x = g.x + g.width / 2, y = g.y + g.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 80, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500);
-  assert.equal(await p.locator(".more-pop").count(), 0, "Wischen nach unten am Griff schließt");
-  await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450); await p.mouse.click(195, 60); await p.waitForTimeout(500); assert.equal(await p.locator(".more-pop").count(), 0, "Tipp auf den Hintergrund schließt"); return p;
+  const r = await p.locator(".more-pop").evaluate(e => { const b = e.getBoundingClientRect(), k = document.querySelector(".more-btn").getBoundingClientRect(); return { pos: getComputedStyle(e).position, w: Math.round(b.width), gap: Math.round(b.top - k.bottom), right: Math.round(b.right), kr: Math.round(k.right), rad: parseFloat(getComputedStyle(e).borderTopLeftRadius), vh: innerHeight, bottom: Math.round(b.bottom) }; });
+  assert.equal(r.pos, "absolute", "Handy: Popover am Knopf, kein Blatt"); assert.ok(r.w >= 230 && r.w <= 320, "Breite " + r.w); assert.ok(r.gap >= 0 && r.gap <= 16, "direkt am Knopf: " + r.gap); assert.ok(Math.abs(r.right - r.kr) <= 2, "rechtsbündig zum Knopf"); assert.ok(r.rad >= 20, "stark gerundet: " + r.rad); assert.ok(r.bottom < r.vh - 100, "nicht am unteren Rand");
+  assert.equal(await p.locator(".more-grip, .more-title").count(), 0, "kein Griff und keine Überschrift mehr");
+  assert.equal(await p.locator(".more-backdrop").evaluate(e => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "Inhalt dahinter bleibt ungedimmt");
+  assert.ok(await p.locator(".more-pop .more-item svg[aria-hidden]").count() >= 2, "Zeilen mit Symbol links");
+  await p.mouse.click(40, 700); await p.waitForTimeout(500); assert.equal(await p.locator(".more-pop").count(), 0, "Tipp daneben schließt");
+  await p.locator(".more-menu .more-btn").click(); await p.waitForTimeout(450); await p.keyboard.press("Escape"); await p.waitForTimeout(500); assert.equal(await p.locator(".more-pop").count(), 0, "Esc schließt"); return p;
 });
 T("U461", "Bedienung", "1.112.0: Nebenaktionen hinter „⋯“: Charaktere (ST: XP, leerer Charakter), Chronik (ST), Wiki (Kategorie hinzufügen für alle, verwalten nur ST); Hauptaktionen bleiben sichtbar; Spieler sehen kein ⋯ bei Charakteren", async () => {
   const st = await openApp("st", "chars"); assert.equal(await st.getByRole("button", { name: "Charakter erstellen" }).isVisible(), true, "Hauptaktion sichtbar");

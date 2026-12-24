@@ -4,7 +4,7 @@ import { useState } from "preact/hooks";
 import { S, go, sb } from "../core.ts";
 import { fmtDate, guard, store, toast } from "../lib.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Fold, Head, MoreMenu, StBadge, Toggle, registerPage, useLoad } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, MoreItem, MoreMenu, StBadge, Toggle, registerPage, useLoad } from "../ui.tsx";
 
 type Chronicle = Row<"chronicles">;
 type Chapter = Row<"chapters">;
@@ -111,7 +111,7 @@ function Detail({ id, data, refresh: reload }: { id: string; data: Data; refresh
   const groups = dir(chapters).map(k => ({ k, sessions: dir(mine.filter(s => s.info?.chapter_id === k.id)) })), loose = dir(mine.filter(s => !chapters.some(k => k.id === s.info?.chapter_id)));
   const unassigned = data.sessions.filter(s => !s.info?.chronicle_id), gaps = mine.filter(s => !s.title || !s.info?.summary).length;
   return <><p><button class="linkbtn" type="button" onClick={() => go("chronicles")}>← Alle Chroniken</button>{" · "}<button class="linkbtn" type="button" onClick={() => go("sessions")}>Sessions</button></p>
-    <Head title={c.title} text={c.description}>{S.isST && <MoreMenu title="Chronik"><button class="btn" type="button" onClick={() => setEditing(!editing)}>Chronik bearbeiten</button><button class="btn" type="button" onClick={() => setManaging(!managing)}>Kapitel verwalten</button></MoreMenu>}</Head>
+    <Head title={c.title} text={c.description}>{S.isST && <MoreMenu><MoreItem icon="edit" onClick={() => setEditing(!editing)}>Chronik bearbeiten</MoreItem><MoreItem icon="list" onClick={() => setManaging(!managing)}>Kapitel verwalten</MoreItem></MoreMenu>}</Head>
     <div class="stack">
       <div class="row" style="align-items:center"><StatusBadge status={c.status} /><span class="muted">{[count(mine.length, "Session", "Sessions"), chapters.length + " Kapitel", c.started_on ? "seit " + fmtDate(c.started_on) : ""].join(" · ")}</span>
         <Toggle label="Reihenfolge der Zeitleiste" style="margin-left:auto" options={[["desc", "Neueste zuerst"], ["asc", "Von Anfang an"]]} value={order} onPick={v => { store("kbn-timeline", v === "asc" ? v : null); setOrder(v); }} /></div>

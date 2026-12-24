@@ -12,7 +12,7 @@ import { mapPng } from "../map_image.ts";
 import { SEKTEN, fontReady, glyphKey, normSect, normType, sectColor, typeName } from "../map_look.ts";
 import type { EdgeInput, NodeInput } from "../stmap_logic.ts";
 import type { Graph, MapEdge, MapNode } from "../types.ts";
-import { ConfirmButton, Fold, MoreMenu, Toggle, useRedraw } from "../ui.tsx";
+import { ConfirmButton, Fold, MoreIcon, MoreItem, MoreMenu, MoreSep, Toggle, useRedraw } from "../ui.tsx";
 import { EdgeForm, NodeForm } from "./mapforms.tsx";
 
 export interface NodeFieldDef { key: string; label: string; options?: string[]; get: (n: { raw?: unknown }) => string }
@@ -69,8 +69,8 @@ function ExportMenu({ graph, name, image, flat = false }: { graph: Graph | null;
     if (menu.current) menu.current.open = false;
   };
   const buttons = ([["Bild (.png)", "png"], ["Excel (.xlsx)", "xlsx"], ["Knoten (.csv)", "nodes"], ["Verbindungen (.csv)", "edges"]] as const)
-    .map(([label, kind]) => <button key={kind} class="btn small" type="button" onClick={() => save(kind)}>{label}</button>);
-  if (flat) return <div class="more-group" role="group" aria-label="Herunterladen"><span class="eyebrow">Herunterladen</span><div class="more-list">{buttons}</div></div>;
+    .map(([label, kind]) => flat ? <MoreItem key={kind} icon="download" onClick={() => save(kind)}>{label}</MoreItem> : <button key={kind} class="btn small" type="button" onClick={() => save(kind)}>{label}</button>);
+  if (flat) return <div class="more-group" role="group" aria-label="Herunterladen"><MoreSep /><span class="more-label">Herunterladen</span>{buttons}</div>;
   return <details class="export-menu" ref={menu}><summary class="btn" aria-label="Karte herunterladen">Herunterladen</summary>
     <div class="row" style="margin-top:6px">{buttons}</div></details>;
 }
@@ -266,9 +266,9 @@ export function MapView({ src }: { src: MapSource }) {
     toast("„" + p.label + "“ angewendet" + (rest ? " (" + rest + " Knoten ohne Eintrag neben ihre Nachbarn gesetzt)." : "."));
   };
   const layoutTools = <>
-    {free && <button class="btn" type="button" onClick={() => map.current?.relayout(true)}>Neu anordnen</button>}
-    {free && src.presetLayouts?.map(p => <button key={p.label} class="btn" type="button" title={p.title} onClick={() => preset(p)}>{p.label}</button>)}
-    <label class="symstyle">{"Symbolstil "}<select id="map-symstyle" aria-label="Symbolstil" value={symbols} onChange={e => chooseSymbols(e.currentTarget.value)}>{STYLE_IDS.map(id => <option key={id} value={id}>{STYLES[id].name}</option>)}</select></label>
+    {free && <MoreItem icon="layout" onClick={() => map.current?.relayout(true)}>Neu anordnen</MoreItem>}
+    {free && src.presetLayouts?.map(p => <MoreItem key={p.label} icon="layout" title={p.title} onClick={() => preset(p)}>{p.label}</MoreItem>)}
+    <label class="more-item more-field"><MoreIcon name="palette" /><span>{"Symbolstil "}</span><select id="map-symstyle" aria-label="Symbolstil" value={symbols} onChange={e => chooseSymbols(e.currentTarget.value)}>{STYLE_IDS.map(id => <option key={id} value={id}>{STYLES[id].name}</option>)}</select></label>
     <ExportMenu flat graph={graph} name={src.exportName} image={() => map.current && mapPng(map.current.cy)} />
   </>;
   const status = link?.paused ? "Verbindung per Antippen ruht, bis das Formular geschlossen ist." : link ? (link.from ? "Von: " + nodeLabel(link.from) + ". Jetzt den Zielknoten antippen (denselben Knoten nochmal antippen bricht ab)." : "Verbindung per Antippen: erst den Ausgangsknoten, dann den Zielknoten antippen.")
@@ -314,7 +314,7 @@ export function MapView({ src }: { src: MapSource }) {
       {edit && <button class="btn" type="button" onClick={() => toggleForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })} title="Formular öffnen: Von und Nach aus Listen wählen">Verbindung per Formular</button>}
       {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={toggleLink} title="Zwei Knoten auf der Karte nacheinander antippen">Verbindung per Antippen</button>}
       <span class="muted" data-map-status="1" style="font-size:.86rem">{status}</span>
-      <MoreMenu label="Werkzeuge" title="Werkzeuge">{layoutTools}</MoreMenu>
+      <MoreMenu label="Werkzeuge">{layoutTools}</MoreMenu>
     </div>
     {!full && legend}
     <div class={"map-grid" + (full ? " map-full" : "")}>

@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.115.0 – 24.12.2026
+- **„⋯“-Menüs als Popover:** Das Menü hinter „⋯“ (Karten, Charaktere, Chronik, Wiki) ist am Handy und am PC gleich ein schwebendes, stark gerundetes Popover direkt am Knopf, wie das „+“-Menü der Claude-App: Zeilen mit Symbol links, Trennlinie vor „Herunterladen“, Inhalt dahinter bleibt sichtbar. Das Bottom Sheet am Handy samt Griff und Überschrift entfällt. Öffnen und Schließen bleiben animiert (Skalieren und Einblenden vom Knopf aus).
+- Neue Bausteine `MoreItem`, `MoreSep`, `MoreIcon` in `ui.tsx`; Regel in `DESIGN.md` und Handbuch angepasst. Keine Migration. **Tests:** U460 neu geschrieben (Popover am Knopf, kein Dimmen, Rundung, Symbole, Esc und Tipp daneben).
+
 ## 1.114.1 – 24.12.2026
 - **Wiki: die festsitzende Kopfzeile der offenen Kategorie behält die runde Form und den Rahmen.** Beim Scrollen hatte sie gerade Ecken und keine Linie oben, und am oberen Rand schien ein Eintrag durch. Jetzt trägt die Kopfzeile selbst die obere Rundung, die Linie oben und an den Seiten und überlappt die feste Suche um 1 px, sodass nichts durchscheint.
 - Keine Migration. **Tests:** U449 prüft Rundung, Linie und mit `elementFromPoint`, dass am oberen Rand und in den Ecken nur Kopfzeile und Suche liegen (vorher rot).

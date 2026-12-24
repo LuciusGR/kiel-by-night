@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { S, authorName, deleteWithUndo, draftKey, saveChecked, sb, setRoute } from "../core.ts";
 import { ask, fmtDate, fmtDateTime, guard, revealOnNarrow, splitTags, toast } from "../lib.ts";
 import type { Row } from "../types.ts";
-import { ConfirmButton, Empty, Field, Fold, Head, MoreMenu, Skeleton, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
+import { ConfirmButton, Empty, Field, Fold, Head, MoreItem, MoreMenu, Skeleton, StBadge, registerPage, useDraft, useLoad, useTables } from "../ui.tsx";
 import { backlinksOf, headingsOf } from "../wiki_logic.ts";
 import { Formatted, WikiLink, forgetWikiTitles } from "../wikilinks.tsx";
 import { DocLinks } from "./doclinks.tsx";
@@ -178,7 +178,7 @@ function WikiView() {
     <div class={"wiki-grid" + (ready && !edit && !page ? " no-detail" : "")}>{!ready ? <><div class="stack"><Skeleton rows={4} /></div><div ref={detail} /></> : <>
       <div class="stack wiki-nav">
         <div class="wiki-search" ref={bar} style="display:flex;gap:8px;align-items:center"><input type="search" id="wiki-search" placeholder="Im Wiki suchen" value={q} style="flex:1;min-width:0" onInput={e => setQ(e.currentTarget.value)} />
-          <MoreMenu title="Wiki"><button class="btn" type="button" onClick={() => setAdding(true)}>Kategorie hinzufügen</button>{S.isST && category && <button class="btn" type="button" onClick={() => setAdmin(true)}>Kategorie verwalten</button>}</MoreMenu></div>
+          <MoreMenu><MoreItem icon="folder" onClick={() => setAdding(true)}>Kategorie hinzufügen</MoreItem>{S.isST && category && <MoreItem icon="gear" onClick={() => setAdmin(true)}>Kategorie verwalten</MoreItem>}</MoreMenu></div>
         <button class="btn primary" type="button" disabled={!cat} onClick={() => { setCur(null); setEdit(true); route(null); reveal(); }}>Neue Seite</button>
         <div class="cat-list wiki-acc-list" ref={entries}>{cats.map(c => {
           const items = listOf(c.id), total = pages.filter(p => p.category_id === c.id).length, isOpen = q ? items.length > 0 : openCat === c.id;

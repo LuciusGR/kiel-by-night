@@ -1293,36 +1293,24 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
   @keyframes pager-in-r{from{transform:translateX(28px);opacity:0}}
   @keyframes pager-in-l{from{transform:translateX(-28px);opacity:0}}
 }
-/* ---------- v1.111: „⋯“-Menü (MoreMenu in ui.tsx): Blatt von unten am Handy, kleines Menü am PC ---------- */
+/* ---------- v1.114: „⋯“-Menü (MoreMenu in ui.tsx): schwebendes Popover am Knopf, am Handy wie am PC ---------- */
 .more-menu{position:relative;display:inline-flex;margin-left:auto;align-self:flex-start}
 .more-btn{min-width:44px;padding-block:0;font-size:1.35rem;line-height:1;letter-spacing:0}
-.more-backdrop,.more-grip{display:none}
-.more-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:230px;max-width:min(92vw,360px);padding:10px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.more-body{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-.more-body>.btn,.more-body .more-list>.btn{justify-content:flex-start;text-align:left}
-.more-body .more-group{display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--line2)}
-.more-body label.symstyle{display:flex;flex-direction:column;gap:4px;align-items:stretch}
-@media (max-width:900px){
-  .more-backdrop{display:block;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5)}
-  .more-pop{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:61;max-width:none;max-height:72vh;overflow:auto;border-radius:18px 18px 0 0;border-width:2px 0 0;padding:0 14px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 32px rgba(0,0,0,.3)}
-  .more-grip{display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0;z-index:1;margin:0 -14px 8px;padding:10px 14px 8px;background:var(--surface);touch-action:none;cursor:grab}
-  .more-grip .grip-bar{width:44px;height:5px;border-radius:3px;background:var(--line2)}
-  .more-title{font-family:var(--f-label);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-  .more-body>.btn,.more-body .more-list>.btn{min-height:44px}
-}
+.more-backdrop{display:none}
+@media (max-width:900px){.more-backdrop{display:block;position:fixed;inset:0;z-index:60;background:transparent}}
+.more-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:61;min-width:244px;max-width:min(92vw,320px);max-height:min(76vh,560px);overflow:auto;padding:8px;background:var(--raised,var(--surface));border:1px solid var(--line2);border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.5);transform-origin:top right}
+.more-body{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.more-body .more-group{display:flex;flex-direction:column;gap:2px}
+.more-item{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:18px;background:transparent;color:var(--ink);font:inherit;font-family:var(--f-label);font-size:.92rem;font-weight:600;letter-spacing:.02em;text-transform:none;text-align:left;cursor:pointer}
+.more-item:hover,.more-item:focus-visible{background:var(--surface)}
+.more-item .more-ico{flex:none;color:var(--muted)}
+.more-item:hover .more-ico,.more-item:focus-visible .more-ico{color:var(--brass)}
+.more-field select{flex:1;min-width:0;margin-left:auto;max-width:9.5rem}
+.more-sep{height:1px;margin:6px 10px;border:0;background:var(--line2)}
+.more-label{padding:2px 14px 4px;font-family:var(--f-label);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){
-  .more-pop{animation:more-pop-in .16s ease-out}
+  .more-pop{animation:more-pop-in .16s cubic-bezier(.2,.7,.2,1)}
   .more-pop[data-leaving]{animation:more-pop-out .17s ease-in forwards}
-  .more-backdrop{animation:more-fade-in .2s ease-out}
-  .more-backdrop[data-leaving]{animation:more-fade-out .17s ease-in forwards}
-  @keyframes more-pop-in{from{opacity:0;transform:translateY(-4px)}}
-  @keyframes more-pop-out{to{opacity:0;transform:translateY(-4px)}}
-  @keyframes more-fade-in{from{opacity:0}}
-  @keyframes more-fade-out{to{opacity:0}}
-  @media (max-width:900px){
-    .more-pop{animation:more-sheet-in .26s cubic-bezier(.2,.7,.2,1)}
-    .more-pop[data-leaving]{animation:more-sheet-out .17s ease-in forwards}
-    @keyframes more-sheet-in{from{transform:translateY(100%)}}
-    @keyframes more-sheet-out{to{transform:translateY(100%)}}
-  }
+  @keyframes more-pop-in{from{opacity:0;transform:scale(.92)}}
+  @keyframes more-pop-out{to{opacity:0;transform:scale(.92)}}
 }

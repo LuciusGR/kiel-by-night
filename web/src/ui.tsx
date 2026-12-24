@@ -40,11 +40,28 @@ export function useTables(name: string, tables: TableName[], onChange: () => unk
 
 // ---------- „⋯“-Menü ----------
 // Regel (DESIGN.md, „Neben- und Verwaltungsaktionen“): Selten gebrauchte Aktionen einer Ansicht oder Kachel liegen hinter „⋯“ oben rechts.
-// Am Handy (bis 900 px) öffnet es ein Blatt von unten (wie das Detailblatt der Karte): zu per Wischen nach unten am Griff, Tipp daneben, Esc oder Wahl einer Aktion.
-// Am PC ist es ein kleines Menü am Knopf. Ein Tipp auf eine Schaltfläche im Menü führt aus und schließt; Auswahlfelder und Elemente mit data-keep-open lassen es offen.
-export function MoreMenu({ label = "Weitere Aktionen", title, children, class: cls = "" }: { label?: string; title?: string; children: ComponentChildren; class?: string }) {
+// Am Handy und am PC gleich: ein schwebendes, stark gerundetes Popover direkt am Knopf (wie das „+“-Menü der Claude-App), der Inhalt dahinter bleibt sichtbar.
+// Zu per Esc, Tipp daneben oder Wahl einer Aktion. Auswahlfelder und Elemente mit data-keep-open lassen es offen.
+const ICONS: Record<string, string> = {
+  layout: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  palette: "M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.5-1.2.2-2.3 1.5-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5zM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01",
+  download: "M12 4v11m0 0l-4-4m4 4l4-4M5 19h14",
+  star: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0M19 8v6m-3-3h6",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6m-3-3h6",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z",
+};
+export const MoreIcon = ({ name }: { name: string }) => <svg class="more-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={ICONS[name] || ICONS.list} /></svg>;
+// Zeile im Popover: Symbol links, Text rechts. Der Text ist der einzige Inhalt für Screenreader.
+export function MoreItem({ icon, children, ...rest }: { icon: string; children: ComponentChildren } & Omit<JSX.IntrinsicElements["button"], "icon">) {
+  return <button class="more-item" type="button" {...rest}><MoreIcon name={icon} /><span>{children}</span></button>;
+}
+export const MoreSep = () => <hr class="more-sep" />;
+export function MoreMenu({ label = "Weitere Aktionen", children, class: cls = "" }: { label?: string; title?: string; children: ComponentChildren; class?: string }) {
   const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), drag = useRef<number | null>(null), wrap = useRef<HTMLSpanElement>(null);
+  const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), wrap = useRef<HTMLSpanElement>(null);
   const close = (focus = true) => {
     if (!open || leaving) return;
     const done = () => { setOpen(false); setLeaving(false); if (focus) btn.current?.focus(); };
@@ -70,9 +87,6 @@ export function MoreMenu({ label = "Weitere Aktionen", title, children, class: c
       <div class="more-backdrop no-swipe" data-leaving={leaving ? "1" : undefined} onClick={() => close()} />
       <div class="more-pop no-swipe" role="group" aria-label={label} ref={pop} data-leaving={leaving ? "1" : undefined}
         onClick={e => { const t = (e.target as Element).closest("button, a"); if (t && !t.hasAttribute("data-keep-open")) close(); }}>
-        <div class="more-grip" onPointerDown={e => { drag.current = e.clientY; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} }}
-          onPointerMove={e => { if (drag.current != null && e.clientY - drag.current > 40) { drag.current = null; close(); } }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-          <span class="grip-bar" /><strong class="more-title">{title || label}</strong></div>
         <div class="more-body">{children}</div></div></>}
   </span>;
 }
