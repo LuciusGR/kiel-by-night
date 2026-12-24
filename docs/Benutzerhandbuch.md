@@ -14,7 +14,7 @@ Adresse: https://luciusgr.github.io/kiel-by-night/
 4. „Für dieses Konto gibt es kein Profil“: Der ST muss das Profil noch anlegen.
 
 In der Kopfzeile stehen oben rechts deine Rolle und dein Name sowie drei Knöpfe:
-- **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown) für den Farbmodus: **Auto**, **Hell** oder **Dunkel**. Im Feld steht die aktuelle Wahl. Das Aussehen ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
+- **Theme:** ein Auswahlfeld in der Kopfzeile (Dropdown) für den Farbmodus: **Auto**, **Hell**, **Dunkel** oder **Rave**. Im Feld steht die aktuelle Wahl. Das Aussehen ist an die Regelbücher von Vampire: Die Maskerade angelehnt: helles Papier, Karmesinrot, Titel in Didone-Schrift, gesperrte Versalien für Beschriftungen und Garamond im Text. „Auto“ folgt der Einstellung deines Geräts. „Rave“ ist die Club-Optik: schwarze Halle mit roten Leuchtröhren im Hintergrund, Titel in Versalien. Das ändert nur das Aussehen, nicht die Inhalte. Die Wahl bleibt in diesem Browser gespeichert und gilt schon auf der Anmeldeseite.
 - **Schrift (seit 1.32.0):** daneben ein zweites Auswahlfeld mit „Normal“, „Groß“ und „Sehr groß“. Es vergrößert die ganze Seite und gilt in diesem Browser, auch nach dem Neuladen. Am Handy steht es im „Menü“.
 - **Passwort:** ändert dein Passwort (mindestens 8 Zeichen, zweimal eingeben).
 - **Abmelden.**

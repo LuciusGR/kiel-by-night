@@ -1,0 +1,58 @@
+/* Theme „Rave“ (seit 1.116.0): zusätzliche, wählbare Optik. Dunkle Halle, rote Leuchtröhren, Nebel, Archivo und Inter.
+   Alles hängt an html[data-theme="rave"] (Auswahl im Konto-Menü, gespeichert in kbn-theme). Ohne die Wahl ändert diese Datei nichts. */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:800;font-display:swap;src:url("../fonts/Archivo-800-latin.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("../fonts/Inter-var-latin.woff2") format("woff2")}
+:root[data-theme="rave"]{
+  --paper: #050102;
+  --surface: #0b0304;
+  --raised: #150609;
+  --ink: #ffe6dc;
+  --muted: #cfa49a;
+  --line: #4a1512;
+  --line2: #8a3128;
+  --sea: #ff4a36;
+  --sea-soft: #2a0a09;
+  --blood: #ff9080;
+  --blood-soft: #2e0e0c;
+  --brass: #ffc2a8;
+  --moss: #88ab92;
+  --mortal: #6fcf8e;
+  --plum: #ad91c8;
+  --teal: #5cc2c2;
+  --rust: #e08a55;
+  --slate: #93a5e0;
+  --olive: #bdbd5e;
+  --grey: #7d7476;
+  --band: #030001;
+  --band-ink: #ffe6dc;
+  --band-muted: #bf978d;
+  --ok: #6fbf8a;
+  --warn: #e0a94a;
+  --bad: #ff7a85;
+  --f-display: "Archivo","Arial Black",system-ui,sans-serif;
+  --f-body: "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-label: "Inter",system-ui,-apple-system,sans-serif;
+  color-scheme: dark;
+  --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 132' fill='none' stroke-width='1.2'%3E%3Cpath d='M60 4 112 94H8Z' stroke='%23ffe6dc' stroke-opacity='.3'/%3E%3Cpath d='M22 40h76L60 108Z' stroke='%23ff4a36' stroke-opacity='.6'/%3E%3Cpath d='M34 84h52L60 128Z' stroke='%23ff4a36' stroke-opacity='.4'/%3E%3Cpath d='M0 66h120' stroke='%23ffe6dc' stroke-opacity='.2'/%3E%3C/svg%3E");
+}
+/* Röhren-Halle als feste Hintergrundebene hinter allem; Inhalt liegt immer auf dunklen Flächen */
+html[data-theme="rave"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("rave-tubes.svg") center top/cover no-repeat;opacity:.55;
+  -webkit-mask-image:linear-gradient(#000 35%,transparent 90%);mask-image:linear-gradient(#000 35%,transparent 90%);
+  animation:rave-flicker 5s infinite}
+@keyframes rave-flicker{0%,100%{opacity:.55}47%{opacity:.42}50%{opacity:.55}72%{opacity:.48}}
+html[data-theme="rave"] h1,html[data-theme="rave"] h2{text-transform:uppercase;letter-spacing:.02em;font-weight:800}
+html[data-theme="rave"] h3{font-weight:800}
+html[data-theme="rave"] h1{text-shadow:0 0 22px color-mix(in srgb,var(--sea) 70%,transparent)}
+html[data-theme="rave"] body{font-size:1rem;line-height:1.55;font-variant-numeric:normal}
+/* Kacheln und Kästen: dunkles Glas, rote Leuchtkante oben */
+html[data-theme="rave"] .tile,html[data-theme="rave"] .panel,html[data-theme="rave"] .article,html[data-theme="rave"] .login{
+  box-shadow:inset 0 2px 0 var(--sea),0 -10px 28px -14px color-mix(in srgb,var(--sea) 55%,transparent)}
+html[data-theme="rave"] header.top{border-color:var(--line)}
+html[data-theme="rave"] .btn.primary{box-shadow:0 0 20px color-mix(in srgb,var(--sea) 60%,transparent)}
+html[data-theme="rave"] .btn.primary,html[data-theme="rave"] .toggle button[aria-pressed="true"]{color:#1a0303}
+@media (prefers-reduced-motion:reduce){html[data-theme="rave"] body::after{animation:none}}
+/* Archivo gibt es nur gerade: keine künstliche Kursive bei Namen und Titeln; aktive Reiter in kräftigem Rot */
+html[data-theme="rave"] :is(.brand h1,.pc h3,.login-brand,.login h2,.head p){font-style:normal}
+@media (max-width:899.98px){html[data-theme="rave"] nav.tabs button[aria-current="page"],html[data-theme="rave"] header.top nav.tabs .nav-mehr.active{background:#c8281b;color:#fff}}
+html[data-theme="rave"] nav.tabs button[aria-current="page"]{background:#c8281b;color:#fff}

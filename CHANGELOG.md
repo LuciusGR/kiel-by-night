@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.116.0 – 24.12.2026
+- **Neues Theme „Rave“:** Im Konto-Menü bei „Theme“ gibt es neben Auto, Hell und Dunkel die Wahl **Rave**: dunkle Halle mit roten Leuchtröhren und Nebel hinter der Seite (leichtes Flackern, aus bei „reduzierte Bewegung“), Titel in Archivo (Versalien), Text in Inter, Kacheln als dunkles Glas mit roter Leuchtkante oben, rote Knöpfe mit Leuchten. Das jetzige Aussehen bleibt Standard; „Auto“ stellt zurück. Gespeichert wird je Browser in `kbn-theme` („rave“).
+- Neue Dateien `web/css/rave.css`, `web/css/rave-tubes.svg` (selbst gezeichnet), Schriften `Archivo-800-latin.woff2` und `Inter-var-latin.woff2` (OFL, lokal). Das Inline-Skript im `<head>` kennt „rave“, deshalb neuer CSP-Hash in `index.html`. Keine Migration.
+- **Tests:** U463 neu (Auswahl, Farben, Schriften, Hintergrundebene, Neuladen, Zurückstellen); U250c prüft den Textkontrast (4,5:1) im Rave-Theme. Primäre Knöpfe tragen dort dunkle Schrift auf Rot.
+
 ## 1.115.0 – 24.12.2026
 - **„⋯“-Menüs als Popover:** Das Menü hinter „⋯“ (Karten, Charaktere, Chronik, Wiki) ist am Handy und am PC gleich ein schwebendes, stark gerundetes Popover direkt am Knopf, wie das „+“-Menü der Claude-App: Zeilen mit Symbol links, Trennlinie vor „Herunterladen“, Inhalt dahinter bleibt sichtbar. Das Bottom Sheet am Handy samt Griff und Überschrift entfällt. Öffnen und Schließen bleiben animiert (Skalieren und Einblenden vom Knopf aus).
 - Neue Bausteine `MoreItem`, `MoreSep`, `MoreIcon` in `ui.tsx`; Regel in `DESIGN.md` und Handbuch angepasst. Keine Migration. **Tests:** U460 neu geschrieben (Popover am Knopf, kein Dimmen, Rundung, Symbole, Esc und Tipp daneben).
