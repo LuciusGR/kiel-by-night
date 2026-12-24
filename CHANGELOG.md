@@ -3,9 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.112.1 – 24.12.2026
+## 1.113.1 – 24.12.2026
 - **Wiki: Abstand zwischen fester Suche und Kopfzeile der Kategorie.** Beim Scrollen blieb nur etwa 8 px, der Fokusrahmen der Suche klebte an der Kopfzeile. Die Suchleiste hat jetzt rundum Polster (Platz für den Fokusrahmen), und der Abstand zur Kopfzeile beim Scrollen entspricht dem Abstand zum Knopf „Neue Seite“ in Ruhe (12 px).
 - Keine Migration. **Tests:** U449 misst beide Abstände (vorher 8 gegen 12 px: rot).
+
+## 1.113.0 – 24.12.2026
+- **Karten: „Verbindung von hier“ im Detailblatt eines Eintrags** (ST-Karte und Spielerkarte, auch in der Ansicht). Ein Tipp schaltet bei Bedarf auf Bearbeitung, nimmt den geöffneten Eintrag als Ausgangsknoten, schließt das Blatt (die Karte ist frei) und startet „Verbindung per Antippen“: Die Statuszeile zeigt „Von: …“, ein Tipp auf das Ziel öffnet das Formular mit Von und Nach, danach läuft der Modus für die nächste Verbindung weiter. Steht im Formular schon Text, fragt die Karte vorher nach.
+- Keine Migration. **Tests:** U462 neu (beide Karten, Verbindung angelegt, Modus läuft weiter).
 
 ## 1.112.0 – 23.12.2026
 - **Nebenaktionen hinter „⋯“ oben rechts** (Regel in `DESIGN.md`, Baustein `MoreMenu` seit 1.111.0), jetzt auch an diesen Stellen: **Charaktere** (ST: „XP vergeben“, „Leeren Charakter anlegen“; „Charakter erstellen“ bleibt sichtbar), **Chronik** (ST: „Chronik bearbeiten“, „Kapitel verwalten“), **Wiki** (neben der Suche: „Kategorie hinzufügen“ für alle, „Kategorie verwalten“ für den ST; die Schublade „Kategorien verwalten“ entfällt, die Formulare erscheinen unter der Liste und „Kategorie verwalten“ hat einen Schließen-Knopf).

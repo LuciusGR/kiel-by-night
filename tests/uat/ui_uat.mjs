@@ -2958,6 +2958,20 @@ T("U461", "Bedienung", "1.112.0: Nebenaktionen hinter „⋯“: Charaktere (ST:
   const w = await openApp("player", "wiki"); await openMore(w); assert.deepEqual(await w.locator(".more-pop .more-body button").allInnerTexts(), ["Kategorie hinzufügen"]); await w.close();
   const sw = await openApp("st", "wiki"); await openMore(sw); assert.deepEqual(await sw.locator(".more-pop .more-body button").allInnerTexts(), ["Kategorie hinzufügen", "Kategorie verwalten"]); return sw;
 });
+T("U462", "Karte", "1.113.0: „Verbindung von hier“ im Detailblatt: schaltet auf Bearbeitung, nimmt den Eintrag als Ausgangsknoten, Blatt geht zu, ein Tipp aufs Ziel öffnet das Formular mit Von und Nach, danach läuft der Modus weiter", async () => {
+  for (const [role, view] of [["player", "map"], ["st", "st"]]) {
+    const p = await openApp(role, view, { wait: 2200 }); const names = await cyEval(p, cy => cy.nodes().slice(0, 2).map(n => n.data("label"))); const before = await cyEval(p, cy => cy.edges().length);
+    await tapNode(p, names[0]); await p.waitForTimeout(400); assert.equal(await p.getByRole("button", { name: "Bearbeitung", exact: true }).getAttribute("aria-pressed"), "false", role + ": Ansicht");
+    await p.locator("[data-connect-from]").first().click(); await p.waitForTimeout(400);
+    assert.equal(await p.getByRole("button", { name: "Bearbeitung", exact: true }).getAttribute("aria-pressed"), "true", role + ": auf Bearbeitung geschaltet");
+    assert.equal(await p.getByRole("button", { name: "Verbindung per Antippen", exact: true }).getAttribute("aria-pressed"), "true", role + ": Modus läuft"); assert.equal(await p.locator("[data-connect-from]").count(), 0, "Blatt zu");
+    assert.match(await p.locator("[data-map-status]").innerText(), new RegExp("Von: " + names[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), role + ": Ausgangsknoten steht in der Statuszeile");
+    await tapNode(p, names[1]); await p.waitForTimeout(300); assert.equal(await p.locator("#ef-from option:checked").innerText(), names[0]); assert.equal(await p.locator("#ef-to option:checked").innerText(), names[1]);
+    await p.fill("#ef-label", "kennt"); await mp(p).getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(700); assert.equal(await cyEval(p, cy => cy.edges().length), before + 1, role + ": Verbindung angelegt");
+    assert.match(await p.locator("[data-map-status]").innerText(), /Ausgangsknoten/, role + ": Modus läuft weiter"); await p.close();
+  }
+  return null;
+});
 T("U458", "Karte", "1.110.2: Formular und Verbindungsmodus schließen sich aus; zweiter Tipp auf Hinzufügen schließt; schon eingetippter Text wird nicht ohne Rückfrage verworfen", async () => {
   const p = await openApp("player", "map", { wait: 1800 }); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   const add = p.getByRole("button", { name: "Verbindung per Formular", exact: true }), link = p.getByRole("button", { name: "Verbindung per Antippen", exact: true });
@@ -2992,7 +3006,7 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
-T("U449", "Wiki", "1.112.1: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
+T("U449", "Wiki", "1.113.1: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
   for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
     const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
     await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });

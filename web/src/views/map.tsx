@@ -205,6 +205,11 @@ export function MapView({ src }: { src: MapSource }) {
     if (editing && !(await discardOk())) return;
     if (same) setEditing(null); else openForm(form);
   };
+  // „Verbindung von hier“ im Detailblatt: schaltet bei Bedarf auf Bearbeitung, nimmt den geöffneten Eintrag als Ausgangsknoten und gibt die Karte frei (Blatt zu), damit man nur noch das Ziel antippt
+  const connectFrom = async (id: string) => {
+    if (editing && !(await discardOk())) return;
+    setEditing(null); setMode("edit"); setLink({ from: id }); setSel(null); setQuery("");
+  };
   const toggleLink = async () => {
     if (link) { setLink(null); return; }
     if (editing && !(await discardOk())) return;
@@ -279,7 +284,7 @@ export function MapView({ src }: { src: MapSource }) {
 
   // ---------- Detailfeld ----------
   const body = (id: string, n: MapNode, titled: boolean) => <NodeBody src={src} id={id} n={n} graph={graph!} titled={titled} edit={edit}
-    onOpen={other => { setSel({ kind: "node", id: other }); setQuery(""); }} onEdit={() => openForm({ kind: "node", id, node: n })} onDelete={async () => { await src.deleteNode(id); setSel(null); await written(); }} />;
+    onOpen={other => { setSel({ kind: "node", id: other }); setQuery(""); }} onEdit={() => openForm({ kind: "node", id, node: n })} onConnect={() => connectFrom(id)} onDelete={async () => { await src.deleteNode(id); setSel(null); await written(); }} />;
   const details = () => {
     const f = editing?.form;
     if (f?.kind === "node") return <NodeForm key={editing!.key} dirty={dirty} src={src} graph={graph || { nodes, edges }} id={f.id} node={f.node} close={() => setEditing(null)}
@@ -308,7 +313,7 @@ export function MapView({ src }: { src: MapSource }) {
       {edit && <button class="btn primary" type="button" onClick={() => toggleForm({ kind: "node" })}>Person/Ort hinzufügen</button>}
       {edit && <button class="btn" type="button" onClick={() => toggleForm({ kind: "edge", edge: { from: sel?.kind === "node" ? sel.id : "" } })} title="Formular öffnen: Von und Nach aus Listen wählen">Verbindung per Formular</button>}
       {edit && <button class={"btn" + (link ? " primary" : "")} type="button" aria-pressed={!!link} onClick={toggleLink} title="Zwei Knoten auf der Karte nacheinander antippen">Verbindung per Antippen</button>}
-      <span class="muted" style="font-size:.86rem">{status}</span>
+      <span class="muted" data-map-status="1" style="font-size:.86rem">{status}</span>
       <MoreMenu label="Werkzeuge" title="Werkzeuge">{layoutTools}</MoreMenu>
     </div>
     {!full && legend}
@@ -328,8 +333,8 @@ export function MapView({ src }: { src: MapSource }) {
 }
 
 // Inhalt eines Knotens: für die Einzelansicht (mit Titel) und für die Trefferliste (Titel steht in der Kopfzeile des Eintrags)
-interface NodeBodyProps { src: MapSource; id: string; n: MapNode; graph: Graph; titled: boolean; edit: boolean; onOpen: (id: string) => void; onEdit: () => void; onDelete: () => Promise<void> }
-function NodeBody({ src, id, n, graph, titled, edit, onOpen, onEdit, onDelete }: NodeBodyProps) {
+interface NodeBodyProps { src: MapSource; id: string; n: MapNode; graph: Graph; titled: boolean; edit: boolean; onOpen: (id: string) => void; onEdit: () => void; onDelete: () => Promise<void>; onConnect: () => void }
+function NodeBody({ src, id, n, graph, titled, edit, onOpen, onEdit, onDelete, onConnect }: NodeBodyProps) {
   const conn = [...graph.edges.entries()].filter(([, e]) => e.from === id || e.to === id), rows = [...src.metaRows(n), ...(n.tags?.length ? [["Tags", n.tags.join(", ")]] : [])];
   const kind = <span class="eyebrow">{typeName(n.type)}</span>;
   return <>
@@ -342,7 +347,8 @@ function NodeBody({ src, id, n, graph, titled, edit, onOpen, onEdit, onDelete }:
         <button class="linkbtn" type="button" onClick={() => onOpen(other)}>{graph.nodes.get(other)?.label ?? "?"}</button>
         {e.label && <div class="muted">{e.label}</div>}{e.description && <div class="pre muted" style="font-size:.88rem;margin-top:2px">{e.description}</div>}</div>;
     })}</div></div>}
-    <div class="row">{edit && (!src.canEditNode || src.canEditNode(n)) && <button class="btn small" type="button" onClick={onEdit}>Bearbeiten</button>}
+    <div class="row"><button class="btn small" type="button" data-connect-from="1" title="Diesen Eintrag als Ausgangspunkt nehmen, dann das Ziel auf der Karte antippen" onClick={onConnect}>Verbindung von hier</button>
+      {edit && (!src.canEditNode || src.canEditNode(n)) && <button class="btn small" type="button" onClick={onEdit}>Bearbeiten</button>}
       {edit && (!src.canDeleteNode || src.canDeleteNode(n) ? <ConfirmButton label={src.deleteLabel || "Löschen"} onYes={onDelete} /> : <span class="muted" style="font-size:.86rem" data-nodelete="1">{src.noDeleteText}</span>)}
       {src.nodeExtras?.(n, id, edit)}</div>
   </>;
