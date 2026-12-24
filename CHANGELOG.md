@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.116.1 – 24.12.2026
+- **Wiki: Kachel oben nicht mehr abgeschnitten (alle Themes).** Ursache: Die feste Suche hatte einen deckend schwarzen Grund, der im Rave-Theme als Kasten vor den Röhren stand und mit seiner Unterkante Rahmen und Rundung der Kategorie-Kachel verdeckte (die Kopfzeile lag unter der Suchleiste). Jetzt ist der Grund der Suche halbdeckend und weichgezeichnet mit runden Ecken, und die Kopfzeile der Kategorie liegt darüber, sodass Rundung und obere Linie immer zu sehen sind.
+- Keine Migration. **Tests:** U449 läuft in Hell, Dunkel und Rave, am Handy und am PC.
+
 ## 1.116.0 – 24.12.2026
 - **Neues Theme „Rave“:** Im Konto-Menü bei „Theme“ gibt es neben Auto, Hell und Dunkel die Wahl **Rave**: dunkle Halle mit roten Leuchtröhren und Nebel hinter der Seite (leichtes Flackern, aus bei „reduzierte Bewegung“), Titel in Archivo (Versalien), Text in Inter, Kacheln als dunkles Glas mit roter Leuchtkante oben, rote Knöpfe mit Leuchten. Das jetzige Aussehen bleibt Standard; „Auto“ stellt zurück. Gespeichert wird je Browser in `kbn-theme` („rave“).
 - Neue Dateien `web/css/rave.css`, `web/css/rave-tubes.svg` (selbst gezeichnet), Schriften `Archivo-800-latin.woff2` und `Inter-var-latin.woff2` (OFL, lokal). Das Inline-Skript im `<head>` kennt „rave“, deshalb neuer CSP-Hash in `index.html`. Keine Migration.

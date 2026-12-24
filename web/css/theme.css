@@ -439,7 +439,8 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .wiki-nav{gap:12px}
 /* Suche bleibt beim Scrollen unter der Kopfleiste stehen, die offene Kategorie darunter (Höhe als --wiki-sh gemessen) */
 /* Polster rundum lässt dem Fokusrahmen Platz; Abstand zur Kopfzeile darunter = Abstand zum Knopf darunter im Ruhezustand (--b-gap-Lücke 12 px) */
-.wiki-search{position:sticky;top:var(--top-h,110px);z-index:3;background:var(--paper);padding:6px 5px 12px;margin:-6px -5px -12px}
+/* 1.116.1: halbdeckender, weichgezeichneter Grund statt einer schwarzen Fläche (im Rave-Theme stand sie als Kasten vor dem Hintergrund); die Kopfzeile der Kategorie liegt darüber (z-index), damit ihre Rundung und Linie oben nie überdeckt werden */
+.wiki-search{position:sticky;top:var(--top-h,110px);z-index:3;background:color-mix(in srgb,var(--paper) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:14px;padding:6px 5px 12px;margin:-6px -5px -12px}
 .wiki-tags{border:0;padding:0}
 .wiki-tags>summary{font-size:.8rem;font-family:var(--f-label);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}
 .wiki-tags>summary .linkbtn{margin-left:auto;text-transform:none;letter-spacing:0}
@@ -452,7 +453,7 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 .wiki-acc.open>.wiki-acc-h{background:color-mix(in srgb,var(--sea) 10%,var(--surface))}
 /* offene Kategorie bleibt beim Scrollen durch ihre Einträge unter der festen Kopfleiste stehen (overflow:clip statt hidden, sonst wirkt sticky nicht) */
 /* 1.114.1: Beim Festsitzen behält die Kopfzeile die runde Form und den Rahmen der Kachel (eigene obere Rundung, Linie oben und an den Seiten als Schatten) und überlappt die Suchleiste um 1 px, damit zwischen beiden kein Eintrag durchscheint */
-.wiki-acc.open>.wiki-acc-h{position:sticky;top:calc(var(--top-h,110px) + var(--wiki-sh,0px) - 1px);z-index:2;border-radius:13px 13px 0 0;box-shadow:0 -1px 0 var(--sea),1px 0 0 var(--sea),-1px 0 0 var(--sea),0 1px 0 var(--line);background:color-mix(in srgb,var(--sea) 10%,var(--raised))}
+.wiki-acc.open>.wiki-acc-h{position:sticky;top:calc(var(--top-h,110px) + var(--wiki-sh,0px) - 1px);z-index:4;border-radius:13px 13px 0 0;box-shadow:0 -1px 0 var(--sea),1px 0 0 var(--sea),-1px 0 0 var(--sea),0 1px 0 var(--line);background:color-mix(in srgb,var(--sea) 10%,var(--raised))}
 .wiki-acc.zero>.wiki-acc-h{font-size:1.05rem;opacity:.6}
 .wiki-acc-b{border-top:1px solid var(--line);padding:6px 8px 10px;display:grid;gap:8px}
 .wiki-acc-b .list button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:14px}
