@@ -1,6 +1,6 @@
 # Kiel by Night · Technische Dokumentation
 
-Stand: 22.12.2026 · gilt für Website-Version 1.100.0 (siehe `CHANGELOG.md`)
+Stand: 24.12.2026 · gilt für Website-Version 1.114.0 (siehe `CHANGELOG.md`)
 
 Dieses Dokument ist ein **lebendes Dokument**. Es wird bei jeder Änderung an Funktionen, Rechten, Datenbank, Edge Function oder Betrieb mitgepflegt. Jede Änderung steht unten in der Änderungsliste. Die Bedienung beschreibt das [Benutzerhandbuch](Benutzerhandbuch.md).
 
@@ -240,7 +240,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `documents` | Metadaten zu Dateien im Bucket, `draft` |
 | `document_links` | `document_id` (Cascade), `scope` (`player`, `st`, `wiki`), `node_key`, `label`, `created_by`. Eindeutig je (`document_id`, `scope`, `node_key`) |
 | `player_map_nodes` | `label` (eindeutig ohne Groß/Klein), `type`, `tags`, `description`, `is_pc`, `character_id` |
-| `wiki_page_versions` | frühere Stände einer Wiki-Seite (seit 1.15.0): `page_id` (Cascade), `title`, `body`, `tags`, `saved_at`, `saved_by`. Schreibt nur der Trigger `wiki_pages_keep_version` (bei Änderung von Titel, Text oder Tags, höchstens 30 je Seite) |
+| `wiki_page_versions` | frühere Stände einer Wiki-Seite (seit 1.15.0): `page_id` (Cascade), `title`, `body`, `tags`, `saved_at`, `saved_by`, `st_only` (Stand war beim Speichern nur für den ST, seit 1.114.0). Schreibt nur der Trigger `wiki_pages_keep_version` (bei Änderung von Titel, Text oder Tags, höchstens 30 je Seite) |
 | `player_map_edges` | `from_node`, `to_node`, `label`, `direction` (directed, mutual, undirected), `description` |
 | `map_positions` | `scope`, `node_key`, `x`, `y` |
 | `chronicles` | `title`, `description`, `status` (`draft`, `running`, `done`), `started_on`, `sort` |
@@ -299,6 +299,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261112120000_guards_history_v1_15.sql` | Policy `pmn_delete` (Spielercharakter-Knoten löscht nur der ST) und Trigger `player_map_nodes_guard_pc` (`is_pc` ändert nur der ST); Tabelle `wiki_page_versions` mit Policy `wiki_page_versions_select` und Trigger `wiki_pages_keep_version`; Realtime zusätzlich für `session_notes`, `sessions`, `session_info`, `wiki_pages`, `characters`. Jetzt 68 Policies |
 | `20261222190000_st_layouts_v1_95.sql` | Tabelle `st_layouts` (1 Policy, nur ST; `anon` ohne Rechte; nicht in Realtime), `restore_backup` um die Tabelle erweitert. Ohne Daten |
 | `20261222210000_client_errors_v1_100.sql` | Tabelle `client_errors` (3 Policies, Trigger `client_errors_limit`), siehe Abschnitt „Browserfehler erfassen“ |
+| `20261224050000_rechte_v1_114.sql` | Spalte `wiki_page_versions.st_only` (Standard `true`, setzt der Trigger `wiki_pages_keep_version`) samt Policy; `wiki_pages_guard_visibility` nimmt `kanonisch` zurück, wenn ein Spieler Titel oder Text ändert; `player_map_nodes_guard_pc` auch beim Anlegen; `client_errors_limit` setzt `created_at`; `push_subscribe` nur für bekannte Push-Dienste. Keine Daten gelöscht, Anzahl der Policies gleich |
 
 Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) oder `npx supabase db push`. Der SQL-Editor führt ein Skript als eine Transaktion aus. **Achtung bei neuen Tabellen:** Supabase vergibt auf neue Tabellen in `public` automatisch alle Rechte an `anon` und `authenticated` (Default Privileges). Jede Migration mit neuen Tabellen muss sie wieder entziehen und gezielt vergeben. `tests/mock_supabase.sql` bildet die Default Privileges nach, so fängt der Rechte-Test (R191, R192) einen vergessenen Entzug ab.
 
@@ -314,7 +315,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `session_notes` | Mitglieder | eigene; ST alle (auch im Namen anderer anlegen) |
 | `private_notes` | Besitzer und ST | Besitzer; ST alle |
 | `wiki_categories` | Mitglieder (`st_only` nur ST) | Mitglieder legen an (nicht `st_only`); umbenennen und löschen nur ST |
-| `wiki_pages` | je Kategorie sichtbar; mit `st_only` nur ST | in sichtbaren Kategorien anlegen und ändern; `st_only` setzen und ändern nur ST (Trigger `wiki_pages_guard_visibility`); löschen Ersteller und ST |
+| `wiki_pages` | je Kategorie sichtbar; mit `st_only` nur ST | in sichtbaren Kategorien anlegen und ändern; `st_only` setzen und ändern nur ST (Trigger `wiki_pages_guard_visibility`); löschen Ersteller und ST. Ändert ein Spieler Titel oder Text, fällt `kanonisch` auf `false` (seit 1.114.0) |
 | `documents` | Mitglieder (Entwürfe nur ST) | anlegen Mitglieder (Entwurf nur ST); Titel und Beschreibung ändern Uploader (nur eigene, veröffentlichte) und ST; Entwurf/Freigabe ST; löschen Uploader und ST. Das Spalten-GRANT erlaubt UPDATE nur auf `title`, `description`, `draft` |
 | `document_links` | `player`: Mitglieder, `st`: ST, `wiki`: Mitglieder, soweit sie die Wiki-Seite lesen dürfen (jeweils nur zu sichtbaren Dokumenten) | anlegen: `created_by` = eigene ID, `player` Mitglieder, `st` ST; löschen: `player` Mitglieder, `st` ST. Kein UPDATE |
 | `dice_rolls` | alle Mitglieder | anlegen: nur eigene (`user_id` = Konto), `character_id` nur eigener Charakter oder ST; Trigger rechnet das Ergebnis nach; ändern: niemand; löschen: ST |
@@ -322,8 +323,8 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `session_attendees` | ST; Spieler nur Zeilen sichtbarer Sessions | anlegen und löschen: ST |
 | `sessions`, `session_notes`, `session_info` (seit 1.55.0) | Basic-Spieler und ST alle; **optionale Spieler nur vergangene Sessions (Spieldatum bis heute, Berlin) und geplante mit Eintrag in `session_attendees`** (`session_visible()`); optionale Spieler legen keine Session an | Schreibrechte wie bisher, zusätzlich auf sichtbare Sessions beschränkt |
 | `session_rsvps` | wie Sessions (sichtbare Sessions) | eigene Antwort anlegen, ändern, löschen; der ST löscht zusätzlich fremde |
-| `player_map_*` | Mitglieder | Mitglieder; Knoten mit `is_pc` löscht nur der ST, `is_pc` ändert nur der ST (seit Migration `20261112120000`) |
-| `wiki_page_versions` | wer die Seite sieht | niemand direkt (nur der Trigger) |
+| `player_map_*` | Mitglieder | Mitglieder; Knoten mit `is_pc` löscht nur der ST, `is_pc` ändert nur der ST (seit Migration `20261112120000`), seit 1.114.0 auch beim Anlegen |
+| `wiki_page_versions` | wer die Seite sieht; Stände mit `st_only` nur ST (seit 1.114.0) | niemand direkt (nur der Trigger) |
 | `map_positions` | `player`: Mitglieder, `st`: ST | wie Lesen |
 | `chronicles` | Mitglieder (Entwürfe nur ST) | ST |
 | `chapters` | Mitglieder, soweit die Chronik sichtbar ist | ST |

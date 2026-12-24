@@ -1,4 +1,4 @@
-// Kiel by Night · spielerkarte-restore v1.1
+// Kiel by Night · spielerkarte-restore v1.2 (v1.2: Richtungen wie in der Datenbank)
 // Stellt die Spielerkarte aus der Kopie im Brain (wiki/beziehungen/spielerkarte-daten.json, Format kbn-spielerkarte/2) wieder her.
 // Aufruf mit Token statt Anmeldung (Secret EXPORT_TOKEN, wie spielerkarte-export). Schreibt nur player_map_nodes, player_map_edges
 // und map_positions (scope player). Ohne "apply": true passiert nichts, die Antwort zeigt nur, was geschehen würde.
@@ -19,7 +19,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const EXPORT_TOKEN = Deno.env.get("EXPORT_TOKEN") ?? "";
 const MIN_TOKEN = 32, MAX_BYTES = 17_000_000, MAX_NODES = 1000, MAX_EDGES = 5000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DIRS = ["mutual", "forward", "none"];
+const DIRS = ["directed", "mutual", "undirected"]; // wie die Prüfung auf player_map_edges.direction
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

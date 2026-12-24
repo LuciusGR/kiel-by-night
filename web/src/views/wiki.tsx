@@ -68,7 +68,7 @@ type Version = Row<"wiki_page_versions">;
 function VersionRow({ v, pages, onOpen, onRestore }: { v: Version; pages: Page[]; onOpen: OpenPage; onRestore: () => void }) {
   const [shown, setShown] = useState(false);
   return <div class="hit" data-version={v.id}><div class="row" style="align-items:center">
-    <span style="flex:1 1 200px">{"Stand vom " + fmtDateTime(v.saved_at) + (v.saved_by ? " · " + authorName(v.saved_by) : "")}</span>
+    <span style="flex:1 1 200px">{"Stand vom " + fmtDateTime(v.saved_at) + (v.saved_by ? " · " + authorName(v.saved_by) : "")}{S.isST && v.st_only && <StBadge style="margin-left:6px">nur für dich</StBadge>}</span>
     <button class="btn small" type="button" onClick={() => setShown(!shown)}>{shown ? "Schließen" : "Ansehen"}</button><button class="btn small" type="button" onClick={onRestore}>Wiederherstellen</button></div>
     <div class="panel" hidden={!shown}><strong>{v.title}</strong><Body text={v.body} pages={pages} onOpen={onOpen} /></div></div>;
 }

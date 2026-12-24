@@ -611,15 +611,15 @@ begin
   perform pg_temp.q('R621', 'Suche: Spielerkarte zeigt dem Spieler keine ST-Figuren der Gruppe ST-Karte', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest') where grp = 'ST-Karte'$x$, 'n=0');
 
   -- Push (1.68.0)
-  perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
-  perform pg_temp.q('R543', 'Optional: meldet ein zweites Gerät an', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep2-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R543', 'Optional: meldet ein zweites Gerät an', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep2-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
   perform pg_temp.q('R544', 'Basic: sieht nur das eigene Gerät', p1, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=1');
-  perform pg_temp.q('R545', 'Optional: übernimmt das Gerät von Spieler 1 (gleicher Endpunkt)', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
+  perform pg_temp.q('R545', 'Optional: übernimmt das Gerät von Spieler 1 (gleicher Endpunkt)', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
   perform pg_temp.q('R546', 'Basic: hat nach der Übernahme kein Gerät mehr', p1, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=0');
   perform pg_temp.q('R547', 'Optional: sieht beide eigenen Geräte', p2, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=2');
-  perform pg_temp.q('R548', 'Optional: legt kein Gerät direkt an (nur über push_subscribe)', p2, 'authenticated', $x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (auth.uid(), 'https://push.example/direkt-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, 'err');
-  perform pg_temp.q('R549', 'Anonym: meldet kein Gerät an', null, 'anon', $x$select count(*) from (select public.push_subscribe('https://push.example/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
-  perform pg_temp.q('R550', 'Konto ohne Profil: meldet kein Gerät an', nop, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
+  perform pg_temp.q('R548', 'Optional: legt kein Gerät direkt an (nur über push_subscribe)', p2, 'authenticated', $x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (auth.uid(), 'https://updates.push.services.mozilla.com/direkt-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, 'err');
+  perform pg_temp.q('R549', 'Anonym: meldet kein Gerät an', null, 'anon', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
+  perform pg_temp.q('R550', 'Konto ohne Profil: meldet kein Gerät an', nop, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep3-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err');
   perform pg_temp.q('R551', 'ST: sieht Geräte anderer nicht', st, 'authenticated', $x$select count(*) from public.push_subscriptions$x$, 'n=0');
   perform pg_temp.q('R552', 'Spieler: ruft push_recipients nicht auf', p1, 'authenticated', $x$select count(*) from public.push_recipients(9501, null)$x$, 'err');
   perform pg_temp.q('R553', 'service_role darf push_recipients ausführen', null, 'postgres', $x$select has_function_privilege('service_role', 'public.push_recipients(int,uuid)', 'EXECUTE')::int$x$, 'n=1');
@@ -700,7 +700,7 @@ begin
   perform pg_temp.q('R712', 'Verborgener Spieler 2: sieht die eigenen Würfe weiter', p2, 'authenticated', format($x$select count(*) from public.dice_rolls where user_id = %L$x$, p2), 'n=1');
   perform pg_temp.q('R713', 'Spieler: verbirgt niemanden', p1, 'authenticated', format($x$update public.profiles set hidden = true where id = %L$x$, p1), 'err');
   perform pg_temp.q('R714', 'Verborgener Spieler: macht sich nicht sichtbar', p2, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'err');
-  perform pg_temp.q('R718', 'Vorbereitung Push: Gerät von Spieler 1 (Basic)', null, 'postgres', format($x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (%L, 'https://push.example/ep9-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, p1), 'rows=1');
+  perform pg_temp.q('R718', 'Vorbereitung Push: Gerät von Spieler 1 (Basic)', null, 'postgres', format($x$insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (%L, 'https://updates.push.services.mozilla.com/ep9-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth')$x$, p1), 'rows=1');
   perform pg_temp.q('R719', 'Push: Meldung eines sichtbaren Absenders erreicht Spieler 1', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, null) r where r.user_id = %L$x$, p1), 'n=1');
   perform pg_temp.q('R715', 'Push: Meldung des verborgenen Spielers geht nur an den ST', null, 'postgres', format($x$select count(*) from public.push_recipients(9501, %L) r join public.profiles p on p.id = r.user_id where p.role <> 'st'$x$, p2), 'n=0');
   perform pg_temp.q('R716', 'ST: macht Spieler 2 wieder sichtbar', st, 'authenticated', format($x$update public.profiles set hidden = false where id = %L$x$, p2), 'rows=1');
@@ -720,6 +720,31 @@ begin
   perform pg_temp.q('R878', 'Höchstens 60 Meldungen je Person und Stunde', p2, 'authenticated', $x$insert into public.client_errors(kind, message) select 'error', 'UAT Flut ' || g from generate_series(1, 70) g$x$, 'rows=60');
   perform pg_temp.q('R879', 'Spieler: löscht keine Meldung', p1, 'authenticated', $x$delete from public.client_errors$x$, 'rows=0|err');
   perform pg_temp.q('R880', 'ST: löscht Meldungen', st, 'authenticated', $x$delete from public.client_errors where message like 'UAT Flut%'$x$, 'rows=60');
+
+  -- v1.114: Verlauf versteckter Stände, Kanon-Kennzeichen, is_pc beim Anlegen, Zeitstempel der Browserfehler, Push-Dienste. Alle Texte sind erfunden.
+  perform pg_temp.q('R881', 'ST: legt eine versteckte Seite an', st, 'authenticated', format($x$insert into public.wiki_pages(category_id, title, body, st_only) values (%L, 'UAT Stand', 'UAT nur ST', true)$x$, catpub), 'rows=1');
+  perform pg_temp.q('R882', 'ST: ändert Text und gibt frei', st, 'authenticated', $x$update public.wiki_pages set body = 'UAT offen', st_only = false where title = 'UAT Stand'$x$, 'rows=1');
+  perform pg_temp.q('R883', 'Spieler: sieht die Seite', p1, 'authenticated', $x$select count(*) from public.wiki_pages where title = 'UAT Stand'$x$, 'n=1');
+  perform pg_temp.q('R884', 'Spieler: sieht den versteckt gespeicherten Stand nicht', p1, 'authenticated', $x$select count(*) from public.wiki_page_versions where title = 'UAT Stand'$x$, 'n=0');
+  perform pg_temp.q('R885', 'ST: sieht ihn', st, 'authenticated', $x$select count(*) from public.wiki_page_versions where body = 'UAT nur ST'$x$, 'n=1');
+  perform pg_temp.q('R886', 'ST: ändert die offene Seite', st, 'authenticated', $x$update public.wiki_pages set body = 'UAT offen 2' where title = 'UAT Stand'$x$, 'rows=1');
+  perform pg_temp.q('R887', 'Spieler: sieht den offen gespeicherten Stand', p1, 'authenticated', $x$select count(*) from public.wiki_page_versions where title = 'UAT Stand' and body = 'UAT offen'$x$, 'n=1');
+  insert into public.wiki_pages(category_id, title, body, created_by, updated_by) values (catst, 'UAT Umzug', 'UAT nur ST', st, st);
+  perform pg_temp.q('R888', 'ST: verschiebt eine Seite aus einer ST-Kategorie und ändert sie', st, 'authenticated', format($x$update public.wiki_pages set category_id = %L, body = 'UAT verschoben' where title = 'UAT Umzug'$x$, catpub), 'rows=1');
+  perform pg_temp.q('R889', 'Spieler: sieht den Stand aus der ST-Kategorie nicht', p1, 'authenticated', $x$select count(*) from public.wiki_page_versions where title = 'UAT Umzug'$x$, 'n=0');
+  perform pg_temp.q('R890', 'ST: bestätigt die Seite', st, 'authenticated', $x$update public.wiki_pages set kanonisch = true where title = 'UAT Stand'$x$, 'rows=1');
+  perform pg_temp.q('R891', 'ST: eigene Änderung lässt die Bestätigung stehen', st, 'authenticated', $x$update public.wiki_pages set body = 'UAT offen 3' where title = 'UAT Stand'$x$, 'rows=1');
+  perform pg_temp.q('R892', 'Seite ist bestätigt', st, 'authenticated', $x$select count(*) from public.wiki_pages where title = 'UAT Stand' and kanonisch$x$, 'n=1');
+  perform pg_temp.q('R893', 'Spieler: ändert den Text', p1, 'authenticated', $x$update public.wiki_pages set body = 'UAT Spieler' where title = 'UAT Stand'$x$, 'rows=1');
+  perform pg_temp.q('R894', 'Seite ist danach unbestätigt', st, 'authenticated', $x$select count(*) from public.wiki_pages where title = 'UAT Stand' and not kanonisch$x$, 'n=1');
+  perform pg_temp.q('R895', 'Spieler: legt keinen Knoten als Spielercharakter an', p1, 'authenticated', $x$insert into public.player_map_nodes(label, is_pc) values ('UAT PC neu', true)$x$, 'err:42501');
+  perform pg_temp.q('R896', 'Spieler: legt weiter normale Knoten an', p1, 'authenticated', $x$insert into public.player_map_nodes(label) values ('UAT normal neu')$x$, 'rows=1');
+  perform pg_temp.q('R897', 'ST: legt einen Spielercharakter-Knoten an', st, 'authenticated', $x$insert into public.player_map_nodes(label, is_pc) values ('UAT PC neu', true)$x$, 'rows=1');
+  perform pg_temp.q('R898', 'Browserfehler: Zeitpunkt kommt von der Datenbank', p2, 'authenticated', $x$insert into public.client_errors(kind, message, created_at) values ('error', 'UAT Zeit', now() - interval '3 days')$x$, 'rows=1');
+  perform pg_temp.q('R899', 'Browserfehler: gespeichert mit der jetzigen Zeit', st, 'authenticated', $x$select count(*) from public.client_errors where message = 'UAT Zeit' and created_at > now() - interval '1 minute'$x$, 'n=1');
+  perform pg_temp.q('R900', 'Push: unbekannter Dienst wird abgelehnt', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://push.example/ep4-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err:22023');
+  perform pg_temp.q('R901', 'Push: bekannter Dienst nur als echter Rechnername', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://fcm.googleapis.com@push.example/ep5-aaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'err:22023');
+  perform pg_temp.q('R902', 'Push: Chrome, Edge und Safari gehen', p1, 'authenticated', $x$select count(*) from (values ('https://fcm.googleapis.com/fcm/send/aaaaaaaaaaaa'), ('https://wns2-par02p.notify.windows.com/w/?token=aaaa'), ('https://web.push.apple.com/aaaaaaaaaaaa')) u(e), lateral (select public.push_subscribe(u.e, 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=3');
 
   select format('UAT total=%s pass=%s fail=%s | %s', count(*), count(*) filter (where pass), count(*) filter (where not pass),
     string_agg(tid || '=' || got || case when pass then '' else '!FAIL(erwartet ' || expect || ')' end, '; ' order by (regexp_replace(tid, '\D', '', 'g'))::int))
