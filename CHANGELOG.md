@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.114.0 – 24.12.2026
+- **Wiki-Verlauf:** Jeder frühere Stand merkt sich, ob er beim Speichern nur für den ST bestimmt war. Spieler sehen nur Stände, die auch damals für sie sichtbar waren; der ST sieht alle, solche Stände tragen das Schild „nur für dich“. Vorhandene Stände, die nicht von einem Spieler stammen, sieht vorsichtshalber nur der ST. Es wird nichts gelöscht.
+- **Wiki, kanonisch:** Ändert ein Spieler Titel oder Text einer bestätigten Seite, gilt sie wieder als „nicht kanonisch“, bis der ST sie erneut bestätigt.
+- **Spielerkarte:** Das Kennzeichen Spielercharakter setzt auch beim Anlegen nur der ST. Die Function `spielerkarte-restore` (1.2) nimmt alle drei Richtungen der Website an (gerichtet, wechselseitig, ungerichtet).
+- **Browserfehler:** Den Zeitpunkt setzt die Datenbank. **Push:** Angemeldet werden nur Geräte bekannter Push-Dienste (Google, Microsoft, Mozilla, Apple).
+- Migration `20261224050000_rechte_v1_114.sql`. **Tests:** R881 bis R902, F99 neu.
+
 ## 1.113.1 – 24.12.2026
 - **Wiki: Abstand zwischen fester Suche und Kopfzeile der Kategorie.** Beim Scrollen blieb nur etwa 8 px, der Fokusrahmen der Suche klebte an der Kopfzeile. Die Suchleiste hat jetzt rundum Polster (Platz für den Fokusrahmen), und der Abstand zur Kopfzeile beim Scrollen entspricht dem Abstand zum Knopf „Neue Seite“ in Ruhe (12 px).
 - Keine Migration. **Tests:** U449 misst beide Abstände (vorher 8 gegen 12 px: rot).

@@ -154,6 +154,11 @@ await scenario("F55", "spielerkarte-restore", "Falsches Format, doppelte Namen, 
   for (const data of bads) { const r = await call({ method: "POST", headers: { "x-export-token": TOKEN }, body: JSON.stringify({ data, apply: true }) }); assert.equal(r.status, 400); }
   assert.equal(writes.length, 0);
 });
+await scenario("F99", "spielerkarte-restore", "Alle Richtungen der Website (gerichtet, wechselseitig, ungerichtet) werden angenommen und unverändert geschrieben", {}, async ({ call, writes }) => {
+  const dirs = ["directed", "mutual", "undirected"], edges = dirs.map((direction, i) => ({ ...FILE.edges[0], id: E1.slice(0, -1) + i, direction }));
+  const r = await call(rst(TOKEN, { apply: true, data: { ...FILE, edges } })); assert.equal(r.status, 200);
+  assert.deepEqual(writes.find(w => w.table === "player_map_edges").body.map(e => e.direction), dirs);
+});
 await scenario("F56", "spielerkarte-restore", "Schreibfehler: 500 mit Schritt, Antwort ohne Token", { failTable: "player_map_edges" }, async ({ call }) => { const r = await call(rst(TOKEN, { apply: true })); const tx = await r.text(); assert.equal(r.status, 500); assert.match(tx, /Kanten schreiben/); assert.ok(!tx.includes(TOKEN)); });
 
 const DOCS = { documents: [{ id: D1, title: "Bild", description: "", storage_path: "u/bild.jpg", file_name: "bild.jpg", content_type: "image/jpeg", size_bytes: 3, draft: false, uploader_id: U1, created_at: "2026-12-01T10:00:00Z", file_b64: "AQID" }], document_links: [{ id: L1, document_id: D1, node_key: N1, label: "Balthasar", created_by: U1, created_at: "2026-12-01T10:00:00Z" }] };

@@ -1041,6 +1041,7 @@ export type Database = {
           page_id: string;
           saved_at: string;
           saved_by: string | null;
+          st_only: boolean;
           tags: string[];
           title: string;
         };
@@ -1050,6 +1051,7 @@ export type Database = {
           page_id: string;
           saved_at?: string;
           saved_by?: string | null;
+          st_only?: boolean;
           tags?: string[];
           title: string;
         };
@@ -1059,6 +1061,7 @@ export type Database = {
           page_id?: string;
           saved_at?: string;
           saved_by?: string | null;
+          st_only?: boolean;
           tags?: string[];
           title?: string;
         };
