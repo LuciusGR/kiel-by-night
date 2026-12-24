@@ -206,10 +206,10 @@ T("U06", "Navigation", "Kopfzeile zeigt Rolle und Namen", async () => {
   const a = await openApp("st"); await acct(a); assert.match(await a.locator("#who").innerText(), /Storyteller · Roland/); await a.close();
   const b = await openApp("player"); await acct(b); assert.match(await b.locator("#who").innerText(), /Spieler · Anna/); return b;
 });
-T("U07", "Navigation", "Theme-Dropdown bietet Auto, Hell und Dunkel, setzt jeden Modus direkt, zeigt ihn an und merkt sich die Wahl", async () => {
+T("U07", "Navigation", "Theme-Dropdown bietet Auto, Hell, Dunkel und Rave, setzt jeden Modus direkt, zeigt ihn an und merkt sich die Wahl", async () => {
   const p = await openApp("st", "start", {}); await acct(p); const sel = p.locator("#theme-select"); const cur = () => sel.locator("option:checked").textContent();
   const st = () => p.evaluate(() => [document.documentElement.dataset.theme || "auto", localStorage.getItem("kbn-theme")]);
-  assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Auto", "Hell", "Dunkel"]);
+  assert.equal(await sel.evaluate(e => e.tagName), "SELECT"); assert.deepEqual(await sel.locator("option").allTextContents(), ["Auto", "Hell", "Dunkel", "Rave"]);
   assert.equal(await cur(), "Auto"); assert.deepEqual(await st(), ["auto", null]);
   const steps = [["Dunkel", ["dark", "dark"]], ["Hell", ["light", "light"]], ["Auto", ["auto", null]], ["Dunkel", ["dark", "dark"]]];
   for (const [label, state] of steps) { await sel.selectOption({ label }); assert.equal(await cur(), label); assert.deepEqual(await st(), state, label); }
@@ -1208,6 +1208,22 @@ T("U248b", "Stil Rulebook", "Der Stil gilt auch bei gesperrtem Browser-Speicher 
   const p = await openApp("st", "", { loggedOut: true, init: "Object.defineProperty(window, 'localStorage', { get() { throw new Error('gesperrt'); } })" });
   assert.match(await fontOf(p, "body"), /EB Garamond/); assert.equal(await p.locator("#theme-select option:checked", { hasText: /^Auto$/ }).count(), 1); return p;
 });
+T("U463", "Stil Rave", "1.116.0: Theme „Rave“ ist wählbar, ändert Farben, Schriften (Archivo, Inter lokal) und legt die Röhren-Halle hinter die Seite; bleibt nach dem Neuladen; Auto stellt zurück; Standard bleibt unverändert", async () => {
+  const p = await openApp("player", "start", { scheme: "light", caps: true }); await acct(p); const sel = p.locator("#theme-select");
+  assert.deepEqual(await sel.locator("option").allTextContents(), ["Auto", "Hell", "Dunkel", "Rave"]);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.body, "::after").backgroundImage), "none", "ohne Wahl keine Hintergrundebene");
+  await sel.selectOption({ label: "Rave" }); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), "rave"); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-theme")), "rave");
+  assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(5, 1, 2)");
+  assert.match(await fontOf(p, "main h2"), /Archivo/); assert.match(await fontOf(p, "body"), /Inter/);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("main h2")).textTransform), "uppercase");
+  const bg = await p.evaluate(() => getComputedStyle(document.body, "::after").backgroundImage); assert.match(bg, /rave-tubes/, "Röhren-Halle liegt hinter der Seite");
+  const ok = await p.evaluate(async b => (await fetch(b.match(/url\("?([^")]+)"?\)/)[1])).ok, bg); assert.ok(ok, "Röhren-Datei erreichbar");
+  assert.equal(await p.evaluate(() => getComputedStyle(document.body, "::after").pointerEvents), "none", "Hintergrund fängt keine Tipps ab");
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "kein seitliches Scrollen");
+  await p.reload(); await p.waitForTimeout(800); await acct(p); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), "rave", "Rave bleibt nach dem Neuladen"); assert.equal(await sel.locator("option:checked").textContent(), "Rave");
+  await sel.selectOption({ label: "Auto" }); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), undefined); assert.equal(await p.evaluate(() => getComputedStyle(document.body, "::after").backgroundImage), "none"); return p;
+});
 T("U249", "Stil Rulebook", "Stil und Hell/Dunkel sind unabhängig: Rulebook gibt es hell und dunkel (Papier hell, nahezu schwarz im Dunkelmodus), vor der Anmeldung ist der Theme-Knopf schon da", async () => {
   const lo = await openApp("st", "", { loggedOut: true }); assert.equal(await lo.locator("#theme-select").count(), 1, "Theme-Auswahl auch auf der Anmeldeseite"); await lo.close();
   const bgOf = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -1217,8 +1233,9 @@ T("U249", "Stil Rulebook", "Stil und Hell/Dunkel sind unabhängig: Rulebook gibt
   await d.evaluate(() => { document.documentElement.dataset.theme = "light"; }); assert.equal(await bgOf(d), "rgb(235, 231, 223)", "erzwungen hell trotz dunklem System");
   await l.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); assert.equal(await bgOf(l), "rgb(8, 8, 10)", "erzwungen dunkel trotz hellem System"); return d;
 });
-for (const scheme of ["light", "dark"]) T("U250" + (scheme === "light" ? "a" : "b"), "Stil Rulebook", `Textkontrast (WCAG AA 4,5:1) im Rulebook-Stil, ${scheme === "light" ? "hell" : "dunkel"}`, async () => {
-  const p = await openApp("st", "start", { scheme }); const rows = [];
+for (const scheme of ["light", "dark", "rave"]) T("U250" + { light: "a", dark: "b", rave: "c" }[scheme], "Stil Rulebook", `Textkontrast (WCAG AA 4,5:1) im Rulebook-Stil, ${{ light: "hell", dark: "dunkel", rave: "Rave" }[scheme]}`, async () => {
+  const p = await openApp("st", "start", { scheme: scheme === "rave" ? "dark" : scheme }); const rows = [];
+  if (scheme === "rave") await p.evaluate(() => { document.documentElement.dataset.theme = "rave"; });
   for (const v of ["start", "wiki", "sessions", "docs", "manual"]) {
     await p.evaluate(v => { location.hash = "#" + v; }, v); await p.waitForTimeout(600);
     const r = await p.evaluate(() => {
@@ -2505,7 +2522,7 @@ T("U384", "Navigation", "1.82.0 / 1.85.0: Board-Ansicht ist die einzige Ansicht 
   await shot(p, "board-spieler-desktop");
   await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator(".board-grid").count(), "bleibt nach Bereichswechsel");
   await acct(p); assert.equal(await p.locator("#who-items [data-legacy-toggle], #who-items [data-board-toggle]").count(), 0, "keine Schalter für Altansichten mehr");
-  assert.deepEqual(await p.locator("#theme-select option").allTextContents(), ["Auto", "Hell", "Dunkel"], "nur noch der Farbmodus ist wählbar"); await p.close();
+  assert.deepEqual(await p.locator("#theme-select option").allTextContents(), ["Auto", "Hell", "Dunkel", "Rave"], "nur noch der Farbmodus ist wählbar"); await p.close();
   // Wer früher „Klassisch“ oder die Legacy-Ansicht gespeichert hat, landet ohne Fehler auf der Standardansicht, die Reste werden aus dem Browser geräumt
   const old = await openApp("player", "start", { viewport: { width: 1440, height: 1000 }, init: 'localStorage.setItem("kbn-legacy","1"); localStorage.setItem("kbn-style","classic"); localStorage.setItem("kbn-board","1")' });
   assert.ok(await old.locator(".board-grid").count(), "Board trotz gespeicherter Altansicht"); assert.match(await fontOf(old, "main h2"), /Bodoni Moda/, "Standard-Schrift");

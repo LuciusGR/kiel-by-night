@@ -78,7 +78,7 @@ function TopSearch() {
 }
 
 // ---------- Darstellung ----------
-// Ein Dropdown wählt den Farbmodus: Auto (folgt dem Gerät), Hell oder Dunkel. Gespeichert wird kbn-theme ("light"/"dark", sonst Auto);
+// Ein Dropdown wählt den Farbmodus: Auto (folgt dem Gerät), Hell, Dunkel oder Rave (seit 1.116.0, Leuchtröhren-Optik). Gespeichert wird kbn-theme ("light"/"dark"/"rave", sonst Auto);
 // Schriftgröße (seit 1.32.0): Normal, Groß, Sehr groß, gespeichert in kbn-fs. Das <head>-Skript in index.html setzt beides vor dem ersten Rendern.
 function RootPicker({ attr, storeKey, id, text, label, title, options }: { attr: "theme" | "fs"; storeKey: string; id: string; text: string; label: string; title: string; options: [string, string][] }) {
   const root = document.documentElement.dataset, [value, setValue] = useState(root[attr] || options[0]![0]);
@@ -86,7 +86,7 @@ function RootPicker({ attr, storeKey, id, text, label, title, options }: { attr:
   return <label class="hbtn theme-pick">{text + " "}<select id={id} aria-label={label} title={title} value={value} onChange={e => pick(e.currentTarget.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
 }
 export const Pickers = () => <>
-  <RootPicker attr="theme" storeKey="kbn-theme" id="theme-select" text="Theme" label="Darstellung: Farbmodus" title="Farbmodus wählen: Auto, Hell oder Dunkel" options={[["auto", "Auto"], ["light", "Hell"], ["dark", "Dunkel"]]} />
+  <RootPicker attr="theme" storeKey="kbn-theme" id="theme-select" text="Theme" label="Darstellung: Farbmodus" title="Farbmodus wählen: Auto, Hell, Dunkel oder Rave" options={[["auto", "Auto"], ["light", "Hell"], ["dark", "Dunkel"], ["rave", "Rave"]]} />
   <RootPicker attr="fs" storeKey="kbn-fs" id="fs-select" text="Schrift" label="Schriftgröße" title="Schriftgröße der Seite" options={[["", "Normal"], ["l", "Groß"], ["xl", "Sehr groß"]]} /></>;
 
 // ---------- Konto ----------

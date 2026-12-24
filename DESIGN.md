@@ -1,6 +1,6 @@
 # DESIGN.md · Kiel by Night Website
 
-Stand: 23.12.2026 · Version 1.2.0 · gilt für Website 1.85.x (seit 1.85.0 gibt es nur noch diesen einen Stil, die Altansichten „Klassisch“ und „Legacy“ sind entfernt). Quelle der Werte: `web/css/theme.css` (Farben, Schrift, Bausteine) und `web/css/board.css` (Raster, Seitenleiste). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
+Stand: 24.12.2026 · Version 1.3.0 · gilt für Website 1.85.x (seit 1.85.0 gibt es nur noch diesen einen Stil, die Altansichten „Klassisch“ und „Legacy“ sind entfernt). Quelle der Werte: `web/css/theme.css` (Farben, Schrift, Bausteine) und `web/css/board.css` (Raster, Seitenleiste). Bei Abweichung gewinnt der Code; diese Datei beschreibt den Ist-Zustand und wird bei Stiländerungen mitgepflegt.
 
 ## Charakter
 Die Website soll sich wie ein V5-Regelbuch anfühlen: dunkles Papier, Karmesinrot, Messing, Didone-Titel, gesperrte Versalien als Beschriftung, dünne Linien statt schwerer Kästen. Der Stil ist Absicht, kein Zufall. Ein Design-Prüfer soll ihn nicht „glätten“.
@@ -53,3 +53,6 @@ Zielgerät iPad (Safari, Hoch und Quer) und Handy; Fingerziele bei `pointer: coa
 
 ## Prüfung
 Detektor: `npx impeccable detect web/` (Quelltext) und `npx impeccable detect http://localhost:PORT` (gerenderte Seite). Ausnahmen in `.impeccable/config.json`. Ablauf und Workflow: `docs/Technische_Doku.md`, Abschnitt „Design-Prüfung mit Impeccable“.
+
+## Theme „Rave“ (seit 1.116.0, wählbar, nicht Standard)
+Zusätzliche Optik, gewählt im Konto-Menü bei „Theme“ (`html[data-theme="rave"]`, Datei `web/css/rave.css`). Dunkle Halle mit roten Leuchtröhren: Grund #050102, Akzent #ff4a36, Messing ersetzt durch Lachs #ffc2a8, Titel Archivo 800 in Versalien, Text Inter. Die Röhren (`rave-tubes.svg`) liegen als feste, maskierte Ebene hinter der Seite und flackern leicht (aus bei `prefers-reduced-motion`); Inhalt steht immer auf dunklen Flächen. Kacheln mit roter Leuchtkante oben statt Akzentstreifen, primäre Knöpfe mit dunkler Schrift auf Rot (Kontrast). Bewusst: Versalien-Titel und Leuchten sind Absicht. Der Standard (Rulebook) bleibt unverändert.
