@@ -3025,9 +3025,12 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
-T("U449", "Wiki", "1.114.1: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
-  for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
-    const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
+T("U449", "Wiki", "1.116.1: Suche und offene (Hell, Dunkel, Rave) Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
+  let last;
+  for (const th of ["light", "dark", "rave"]) for (const [name0, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
+    const name = name0 + "/" + th;
+    const p = await openApp("player", "wiki", { viewport: V, wait: 800, scheme: th === "light" ? "light" : "dark", init: 'localStorage.setItem("kbn-theme", "' + th + '")' });
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.theme || ""), th === "light" ? "light" : th, name + ": Theme gesetzt");
     await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });
     await p.waitForTimeout(500); await p.evaluate(() => { location.hash = "#wiki"; }); await p.waitForTimeout(900);
     const open = p.locator(".wiki-acc.open > .wiki-acc-h").first();
@@ -3041,8 +3044,8 @@ T("U449", "Wiki", "1.114.1: Suche und offene Kategorie bleiben beim Scrollen dur
     const y1 = await open.evaluate(e => e.getBoundingClientRect().top);
     const sr = await p.locator(".wiki-search").evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
     assert.ok(sr.top >= bar - 1 && sr.top <= bar + 6, name + ": Suche bleibt nicht stehen: " + Math.round(sr.top) + ", Kopfleiste unten " + Math.round(bar));
-    const shape = await p.evaluate(() => { const h = document.querySelector(".wiki-acc.open > .wiki-acc-h"), r = h.getBoundingClientRect(), x = r.left + r.width / 2, at = y => document.elementFromPoint(x, y), cs = getComputedStyle(h); return { rad: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow, onTop: !!at(r.top + 3)?.closest(".wiki-acc-h"), above: !!at(r.top - 2)?.closest(".wiki-search"), left: !!document.elementFromPoint(r.left + 20, r.top + 4)?.closest(".wiki-acc-h") }; });
-    assert.ok(shape.rad >= 10, name + ": feste Kopfzeile verliert die runde Form: " + shape.rad); assert.match(shape.shadow, /\) 0px -1px 0px|-1px 0px 0px 0px/, name + ": Linie oben fehlt: " + shape.shadow);
+    const shape = await p.evaluate(() => { const h = document.querySelector(".wiki-acc.open > .wiki-acc-h"), r = h.getBoundingClientRect(), x = r.left + r.width / 2, at = y => document.elementFromPoint(x, y), cs = getComputedStyle(h); return { rad: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow, onTop: !!at(r.top + 1)?.closest(".wiki-acc-h"), above: !!at(r.top - 2)?.closest(".wiki-search"), left: !!document.elementFromPoint(r.left + 20, r.top + 4)?.closest(".wiki-acc-h") }; });
+    assert.ok(shape.rad >= 10, name + ": feste Kopfzeile verliert die runde Form: " + shape.rad); assert.match(shape.shadow, /inset/, name + ": Linie oben fehlt: " + shape.shadow);
     assert.ok(shape.onTop && shape.above && shape.left, name + ": am oberen Rand scheint etwas durch " + JSON.stringify(shape));
     const gap1 = await p.evaluate(() => document.querySelector(".wiki-acc.open > .wiki-acc-h").getBoundingClientRect().top - document.querySelector("#wiki-search").getBoundingClientRect().bottom);
     assert.ok(gap1 >= 10 && Math.abs(gap1 - gap0) <= 3, name + ": Abstand Suche zur Kopfzeile beim Scrollen " + Math.round(gap1) + " px, in Ruhe " + Math.round(gap0) + " px");
@@ -3050,11 +3053,16 @@ T("U449", "Wiki", "1.114.1: Suche und offene Kategorie bleiben beim Scrollen dur
     assert.ok(y1 >= bar - 1 && y1 <= bar + 120, name + ": Kopfzeile bleibt nicht stehen: vorher " + Math.round(y0) + ", nachher " + Math.round(y1) + ", Kopfleiste unten " + Math.round(bar));
     await p.evaluate(() => window.scrollBy(0, 400)); await p.waitForTimeout(300);
     const y2 = await open.evaluate(e => e.getBoundingClientRect().top); assert.ok(Math.abs(y2 - y1) <= 1, name + ": Kopfzeile wandert beim Weiterscrollen: " + y1 + " -> " + y2);
+    await p.locator(".wiki-search .more-btn").click(); await p.waitForTimeout(400);
+    const pop = await p.evaluate(() => { const m = document.querySelector(".wiki-search .more-pop"); if (!m) return null; const r = m.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 24); return { top: r.top, hit: !!e?.closest(".more-pop") }; });
+    assert.ok(pop && pop.hit, name + ": das ⋯-Menü liegt unter der festen Kopfzeile " + JSON.stringify(pop));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200); if (await p.locator(".wiki-search .more-pop").count()) await p.mouse.click(5, V.height - 5);
     const tg = p.locator(".wiki-acc.open .wiki-tags"); if (await tg.count()) assert.equal(await tg.evaluate(e => e.open), false, name + ": Tags anfangs zu");
     await open.click(); await p.waitForTimeout(500); assert.equal(await p.locator(".wiki-acc.open").count(), 0, name + ": Tipp klappt zu");
     const top = await p.locator(".wiki-acc-h").first().evaluate(e => e.getBoundingClientRect().top); assert.ok(top >= bar && top < V.height - 100, name + ": Kategorie nach dem Zuklappen im Bild und nicht unter der Suche: " + top);
-    if (name === "PC") return p; await p.close();
+    if (last) await last.close(); last = p;
   }
+  return last;
 });
 // ---------- Ende Würfelprotokoll ----------
 

@@ -154,7 +154,7 @@ function WikiView() {
   // Höhe der festen Suchleiste: die Kopfzeile der offenen Kategorie steht direkt darunter (CSS-Variable --wiki-sh)
   useEffect(() => {
     const el = bar.current, nav = el?.parentElement; if (!el || !nav) return;
-    const set = () => nav.style.setProperty("--wiki-sh", el.offsetHeight + "px"); set();
+    const set = () => nav.style.setProperty("--wiki-sh", Math.floor(el.getBoundingClientRect().height) + "px"); set();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null; ro?.observe(el); return () => ro?.disconnect();
   }, [ready]);
   useEffect(() => { if (ready && cur) reveal(); }, [ready]); // erst jetzt steht der Artikel im Dokument
