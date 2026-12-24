@@ -438,7 +438,8 @@ textarea{resize:vertical;min-height:120px;line-height:1.5}
 /* 1.107.0: Wiki als Akkordeon: Kategorie ist eine Zeile, die Einträge klappen darunter auf; leere Kategorien sind gedämpft */
 .wiki-nav{gap:12px}
 /* Suche bleibt beim Scrollen unter der Kopfleiste stehen, die offene Kategorie darunter (Höhe als --wiki-sh gemessen) */
-.wiki-search{position:sticky;top:var(--top-h,110px);z-index:3;background:var(--paper);padding:4px 0 8px;margin:-4px 0 -8px}
+/* Polster rundum lässt dem Fokusrahmen Platz; Abstand zur Kopfzeile darunter = Abstand zum Knopf darunter im Ruhezustand (--b-gap-Lücke 12 px) */
+.wiki-search{position:sticky;top:var(--top-h,110px);z-index:3;background:var(--paper);padding:6px 5px 12px;margin:-6px -5px -12px}
 .wiki-tags{border:0;padding:0}
 .wiki-tags>summary{font-size:.8rem;font-family:var(--f-label);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:32px}
 .wiki-tags>summary .linkbtn{margin-left:auto;text-transform:none;letter-spacing:0}
