@@ -2992,7 +2992,7 @@ T("U446", "Wiki", "1.109.0: Akkordeon (Kopfzeile bleibt oben stehen): Kategorie 
   if (process.env.WIKI_SHOT) { await q.screenshot({ path: process.env.WIKI_SHOT + "-pc.png" }); await p.locator(".wiki-acc-h", { hasText: "Personen" }).click(); await p.waitForTimeout(400); await p.screenshot({ path: process.env.WIKI_SHOT + "-phone.png" }); }
   return q;
 });
-T("U449", "Wiki", "1.110.0: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
+T("U449", "Wiki", "1.112.1: Suche und offene Kategorie bleiben beim Scrollen durch eine lange Liste unter der Kopfleiste stehen, Tags eingeklappt (gemessen, Handy und PC, nach der Animation)", async () => {
   for (const [name, V] of [["Handy", { width: 390, height: 844 }], ["PC", { width: 1280, height: 800 }]]) {
     const p = await openApp("player", "wiki", { viewport: V, wait: 800 });
     await p.evaluate(() => { const c = window.__db.wiki_categories[0]; for (let i = 0; i < 60; i++) window.__db.wiki_pages.push({ id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"), category_id: c.id, title: "Langer Eintrag " + String(i).padStart(2, "0"), body: "x", tags: [], st_only: false, kanonisch: true, created_by: null, updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }); location.hash = "#start"; });
@@ -3002,11 +3002,14 @@ T("U449", "Wiki", "1.110.0: Suche und offene Kategorie bleiben beim Scrollen dur
     assert.ok((await p.locator(".wiki-acc.open .list button").count()) >= 60, name + ": lange Liste fehlt");
     const bar = await p.evaluate(() => { const h = document.querySelector("header.top"), r = h ? h.getBoundingClientRect() : null; return r && r.top <= 1 && r.width >= innerWidth * .9 ? r.bottom : 0; });
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+    const gap0 = await p.evaluate(() => { const i = document.querySelector("#wiki-search").getBoundingClientRect(), b = [...document.querySelectorAll(".wiki-nav > .btn")][0].getBoundingClientRect(); return b.top - i.bottom; });
     const y0 = await open.evaluate(e => e.getBoundingClientRect().top);
     await p.evaluate(() => window.scrollBy(0, 900)); await p.waitForTimeout(400);
     const y1 = await open.evaluate(e => e.getBoundingClientRect().top);
     const sr = await p.locator(".wiki-search").evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
     assert.ok(sr.top >= bar - 1 && sr.top <= bar + 6, name + ": Suche bleibt nicht stehen: " + Math.round(sr.top) + ", Kopfleiste unten " + Math.round(bar));
+    const gap1 = await p.evaluate(() => document.querySelector(".wiki-acc.open > .wiki-acc-h").getBoundingClientRect().top - document.querySelector("#wiki-search").getBoundingClientRect().bottom);
+    assert.ok(gap1 >= 10 && Math.abs(gap1 - gap0) <= 3, name + ": Abstand Suche zur Kopfzeile beim Scrollen " + Math.round(gap1) + " px, in Ruhe " + Math.round(gap0) + " px");
     assert.ok(y1 >= sr.bottom - 2 && y1 <= sr.bottom + 6, name + ": Kopfzeile liegt nicht direkt unter der Suche: " + Math.round(y1) + " gegen " + Math.round(sr.bottom));
     assert.ok(y1 >= bar - 1 && y1 <= bar + 120, name + ": Kopfzeile bleibt nicht stehen: vorher " + Math.round(y0) + ", nachher " + Math.round(y1) + ", Kopfleiste unten " + Math.round(bar));
     await p.evaluate(() => window.scrollBy(0, 400)); await p.waitForTimeout(300);
