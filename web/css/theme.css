@@ -1282,18 +1282,29 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
 .legend-fold .lg-row .chip .glyph{width:11px;height:11px;flex:none}
 .legend-fold .lg-row .chip .dot{width:10px;height:10px;flex:none}
 .legend-fold .lg-row .chip .chip-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* ---------- v1.107: Sessions blättern ---------- */
-.pager-strip{display:flex;align-items:center;gap:8px;position:sticky;top:calc(var(--top-h,110px) + 4px);z-index:2;padding:6px;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r);user-select:none}
-.pager-strip .pager-pick{flex:1 1 auto;min-width:0}
-.pager-strip select{width:100%;min-height:40px}
-.pager-strip .btn{flex:none;min-width:44px;font-size:1.3rem;line-height:1}
-.pager-pos{flex:none;font-size:.78rem}
-@media (prefers-reduced-motion:no-preference){
-  .pager-body[data-dir="1"]{animation:pager-in-r .22s cubic-bezier(.2,.7,.2,1)}
-  .pager-body[data-dir="-1"]{animation:pager-in-l .22s cubic-bezier(.2,.7,.2,1)}
-  @keyframes pager-in-r{from{transform:translateX(28px);opacity:0}}
-  @keyframes pager-in-l{from{transform:translateX(-28px);opacity:0}}
-}
+/* ---------- v1.117: Sessions als Karussell (carousel.tsx, views/sessions.tsx) ---------- */
+.car{position:relative;z-index:0;isolation:isolate;height:392px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.car.drag{cursor:grabbing}
+.car-card{position:absolute;left:50%;top:6px;width:min(78%,440px);margin-left:calc(min(78%,440px) / -2);height:372px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;
+  background:var(--raised);border:1px solid var(--line2);border-radius:22px;will-change:transform;backface-visibility:hidden;overflow:hidden}
+.car-card[data-on]{border-color:var(--blood);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.car-no{font-family:var(--f-label);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--blood)}
+.car-title{font-family:var(--f-display);font-size:1.35rem;line-height:1.15;overflow-wrap:anywhere}
+.car-date{font-size:.86rem}
+.car-sum{margin:0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.car-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.car-open{align-self:stretch;min-height:46px;justify-content:center}
+.car-head{display:flex;justify-content:space-between;gap:10px;padding:0 4px 6px}
+.car-nav{display:flex;align-items:center;gap:10px;margin-top:4px}
+.car-nav .btn{flex:none;width:46px;height:46px;min-width:46px;padding:0;border-radius:50%;font-size:1.3rem;line-height:1;justify-content:center}
+.car-range{flex:1;min-width:0;height:46px;margin:0;accent-color:var(--blood);background:transparent;touch-action:pan-y}
+.car-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.car-pick{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;white-space:nowrap}
+.car-pick select{min-height:40px;max-width:60vw}
+.ses-bar{display:flex;align-items:center;gap:8px;position:sticky;top:calc(var(--top-h,110px) + 4px);z-index:2;padding:6px;margin-bottom:10px;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r)}
+.ses-bar-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses-bar .btn{flex:none;min-height:40px}
+.ses-bar .btn[aria-label]{min-width:44px;font-size:1.3rem;line-height:1}
 /* ---------- v1.114: „⋯“-Menü (MoreMenu in ui.tsx): schwebendes Popover am Knopf, am Handy wie am PC ---------- */
 .more-menu{position:relative;display:inline-flex;margin-left:auto;align-self:flex-start}
 .more-btn{min-width:44px;padding-block:0;font-size:1.35rem;line-height:1;letter-spacing:0}
