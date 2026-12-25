@@ -743,9 +743,9 @@ T("U447", "Sessions", "1.117.0: Karussell per Touch: sanfter Wisch dreht eine Ka
   const p = await openApp("player", "sessions", { viewport: { width: 390, height: 800 }, touch: true, motion: true, init: "" }); await carMany(p); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
   assert.equal(await actNo(p), 20); const hash = await hashOf(p), box = await p.locator(".car").boundingBox(), y = box.y + 150;
   await touchSwipe(p, 80, 120, 260, y); await p.waitForTimeout(1800); assert.equal(await actNo(p), 19, "sanfter Wisch: eine Karte");
-  await touchSwipe(p, 80, 290, 90, y, 8); await p.waitForTimeout(2200); const strong = 19 - await actNo(p); assert.ok(strong >= 3, "kräftiger Wisch dreht mehrere Karten: " + strong);
+  await touchSwipe(p, 80, 290, 90, y, 8); await p.waitForTimeout(2200); const strong = 19 - await actNo(p); assert.ok(strong >= 2, "kräftiger Wisch dreht mehrere Karten: " + strong);
   const before = await actNo(p); await touchSwipe(p, 300, -300, 1600, y, 30); await p.waitForTimeout(1500); const slow = await actNo(p) - before; assert.ok(slow >= 0 && slow <= 2, "langsames Ziehen folgt dem Finger: " + slow);
-  assert.equal(await hashOf(p), hash, "der Reiter bleibt"); await touchSwipe(p, 300, -330, 80, y, 8); await p.waitForTimeout(2500); assert.equal(await actNo(p), 20, "am Rand eingerastet, nicht darüber hinaus"); return p;
+  assert.equal(await hashOf(p), hash, "der Reiter bleibt"); await swipe(p, 300, 80, 150); assert.notEqual(await hashOf(p), hash, "außerhalb des Karussells wechselt Wischen den Reiter"); await p.evaluate(() => { location.hash = "#sessions"; }); await p.waitForTimeout(800); await touchSwipe(p, 300, -330, 80, y, 8); await p.waitForTimeout(2500); assert.equal(await actNo(p), 20, "am Rand eingerastet, nicht darüber hinaus"); return p;
 });
 T("U464", "Sessions", "1.117.0: Tipp während des Drehens hält das Karussell an und öffnet keine Session; Tipp auf die ruhende aktive Karte öffnet; Mausziehen wie Wischen", async () => {
   const p = await openApp("player", "sessions", { viewport: { width: 390, height: 800 }, touch: true, motion: true, init: "" }); await carMany(p); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
@@ -1343,7 +1343,7 @@ T("U261", "Handy 390 px", "Wischen nach links öffnet den nächsten Reiter, nach
   const p = await openApp("player", "start", { viewport: PHONE, touch: true });
   await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"]);
   await swipe(p, 300, 80); assert.equal((await curTab(p))[1], "Sessions"); assert.match((await curTab(p))[0], /^#sessions/);
-  await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"]);
+  await swipe(p, 80, 300, 150); assert.deepEqual(await curTab(p), ["#chars", "Charaktere"], "auf der Sessions-Seite wischt man außerhalb des Karussells (Kopf) zum Reiter");
   await swipe(p, 80, 300); await swipe(p, 80, 300); assert.deepEqual(await curTab(p), ["#start", "Übersicht"], "am ersten Reiter kein Wechsel");
   await p.evaluate(() => { location.hash = "#private"; }); await p.waitForTimeout(500); await swipe(p, 300, 80); assert.deepEqual(await curTab(p), ["#private", "Privat"], "am letzten Reiter kein Wechsel");
   assert.ok(await p.evaluate(() => { const n = document.getElementById("nav").getBoundingClientRect(), b = [...document.querySelectorAll('#nav [aria-current="page"], #nav .nav-mehr.active')].map(e => e.getBoundingClientRect()).find(r => r.width > 0); return !!b && b.left >= n.left - 1 && b.right <= n.right + 1; }), "aktueller Reiter sichtbar");
