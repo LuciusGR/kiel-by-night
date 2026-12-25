@@ -118,7 +118,7 @@ async function openApp(role, hash = "start", o = {}) {
   return page;
 }
 const nav = async (page, label, wait = 500) => {
-  if (label === "Chroniken") { await nav(page, "Sessions", 300); await page.locator("[data-to-chronicles]").click(); await page.waitForTimeout(wait); return; } // seit 1.69.0 über die Sessions
+  if (label === "Chroniken") { await nav(page, "Sessions", 300); await sesOpen(page); await page.locator("[data-to-chronicles]").click(); await page.waitForTimeout(wait); return; } // seit 1.69.0 über die Sessions
   if (label === "Anleitung") { await acct(page); await page.locator("#who-items [data-manual]").click(); await page.waitForTimeout(wait); return; } // seit 1.69.0 im Konto-Menü
   const re = new RegExp("^" + label + "$"), b = page.locator("#nav button", { hasText: re }).first();
   if (await b.isVisible()) await b.click();
@@ -130,6 +130,12 @@ const stTab = (page, label) => page.locator(`#st-subnav button[title="${label}"]
 const db = (page, t) => page.evaluate(t => JSON.parse(JSON.stringify(window.__db[t])), t);
 const toast = page => page.locator(".toast").allInnerTexts();
 const waitToast = async (page, re, ms = 3000) => { const t0 = Date.now(); for (;;) { const all = (await toast(page)).join(" | "); if (re.test(all)) return all; if (Date.now() - t0 > ms) throw new Error("Toast nicht gefunden: " + re + " (war: " + all + ")"); await page.waitForTimeout(100); } };
+// Sessions sind ein Karussell: eine Session öffnet man mit einem Tipp auf „Öffnen“ der mittleren Karte (n: vorher in der Auswahl wählen)
+const sesOpen = async (p, n) => {
+  if (await p.locator(".ses-bar").count()) return;
+  if (n != null) await p.selectOption(".car-pick select", String(n));
+  await p.locator(".car-card[data-on] .car-open").click(); await p.locator(".ses-bar").waitFor(); await p.waitForTimeout(120);
+};
 const openLegend = async page => { const d = page.locator("details.legend-fold"); if (!(await d.evaluate(e => e.open))) { await d.locator("summary").click(); await page.waitForTimeout(350); } };
 const openMore = async page => { const b = page.locator(".more-menu .more-btn").first(); if ((await b.getAttribute("aria-expanded")) !== "true") { await b.click(); await page.waitForTimeout(350); } };   // „⋯“-Menü (MoreMenu), z. B. Werkzeuge der Karten
 const cyEval = (page, fn, arg) => page.evaluate(([f, a]) => { const cy = document.querySelector(".map-canvas")._cyreg.cy; const r = (new Function("cy", "a", "return (" + f + ")(cy,a)"))(cy, a); return r && typeof r === "object" && typeof r.cy === "function" ? null : r; /* Cytoscape-Sammlungen (z. B. von emit) nicht zurückgeben: Playwright würde das ganze Diagramm serialisieren, das dauerte Sekunden bis endlos (U231) */ }, [fn.toString(), arg]);
@@ -372,7 +378,7 @@ T("U40", "Charaktere", "Name ändern: Speichern und Liste zeigt neuen Namen", as
 });
 T("U41", "Charaktere", "Schnelles Verlassen des Bogens speichert die letzte Änderung noch (Flush beim Wechsel)", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  await p.locator('button[aria-label="Hunger 5"]').click(); await nav(p, "Sessions", 300); await p.waitForTimeout(600);
+  await p.locator('button[aria-label="Hunger 5"]').click(); await nav(p, "Sessions", 300); await sesOpen(p); await p.waitForTimeout(600);
   assert.equal((await db(p, "characters"))[1].sheet.hunger, 5); return p;
 });
 T("U42", "Charaktere", "Text in Bogen-Feldern erscheint als Text (kein HTML)", async () => {
@@ -391,72 +397,76 @@ T("U43", "Charaktere", "Bogen eines gelöschten/unbekannten Eintrags zeigt Hinwe
 // D · Sessions
 // =====================================================================
 T("U50", "Sessions", "Session 1 mit Titel, Datum und Notiz der Spielerin wird angezeigt", async () => {
-  const p = await openApp("player", "sessions"); assert.match(await p.locator(".sessions-list").innerText(), /Session 1 · Auftakt/);
+  const p = await openApp("player", "sessions/1"); assert.match(await p.locator(".sessions-list").innerText(), /Session 1 · Auftakt/);
   assert.match(await p.locator(".entry").innerText(), /Wir trafen Prinz\./); assert.equal(await p.locator(".entry .wlink").innerText(), "Prinz", "Verweis ist ein Link ins Wiki"); assert.match(await p.locator(".entry .by").innerText(), /Feller/); return p;
 });
 T("U51", "Sessions", "Neue Notiz anlegen (Session 2) erscheint in der Liste", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click(); assert.equal(await p.inputValue("#note-session"), "1");
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Neue Notiz" }).click(); assert.equal(await p.inputValue("#note-session"), "1");
   await p.fill("#note-session", "2"); await p.fill("#note-body", "Zweite Nacht"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./);
   assert.match(await p.locator(".sessions-list").innerText(), /Session 2/); assert.match(await p.locator(".article").innerText(), /Zweite Nacht/); return p;
 });
 T("U52", "Sessions", "Ungültige Session-Nummer wird abgewiesen", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click();
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Neue Notiz" }).click();
   for (const v of ["0", "-1", "1.5", ""]) { await p.fill("#note-session", v); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Session-Nummer/); await p.waitForTimeout(150); }
   assert.equal((await db(p, "session_notes")).length, 1); return p;
 });
 T("U53", "Sessions", "Spieler: fremde Notizen ohne Bearbeiten-Knopf, eigene mit; Storyteller: Knopf an jeder Notiz", async () => {
-  const a = await openApp("st", "sessions"); assert.equal(await a.locator(".entry button", { hasText: "Bearbeiten" }).count(), 1, "ST bearbeitet die Notiz der Spielerin"); await a.close();
+  const a = await openApp("st", "sessions/1"); assert.equal(await a.locator(".entry button", { hasText: "Bearbeiten" }).count(), 1, "ST bearbeitet die Notiz der Spielerin"); await a.close();
   const b = await openApp("player", "start"); await b.evaluate(() => window.__db.session_notes.push({ id: "st-note", session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "Notiz des ST", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }));
-  await nav(b, "Sessions"); assert.equal(await b.locator(".entry").count(), 2); assert.equal(await b.locator(".entry button", { hasText: "Bearbeiten" }).count(), 1); return b;
+  await nav(b, "Sessions"); await sesOpen(b); assert.equal(await b.locator(".entry").count(), 2); assert.equal(await b.locator(".entry button", { hasText: "Bearbeiten" }).count(), 1); return b;
 });
 T("U54", "Sessions", "'Nur meine' zeigt nur eigene Notizen, 'Alle' kehrt zurück", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Nur meine" }).click();
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Nur meine" }).click();
   assert.ok(await p.locator("h3", { hasText: "Meine Notizen" }).count()); assert.equal(await p.locator(".entry").count(), 1);
   await p.getByRole("button", { name: "Alle", exact: true }).click(); assert.ok(await p.locator("h2", { hasText: "Session 1" }).count()); return p;
 });
 T("U55", "Sessions", "Titel und Spieldatum der Session speichern", async () => {
-  const p = await openApp("player", "sessions"); await p.locator("details[data-meta] summary").click(); await p.fill("#sess-title", "Neuer Titel"); await p.fill("#sess-date", "2026-10-05");
+  const p = await openApp("player", "sessions/1"); await p.locator("details[data-meta] summary").click(); await p.fill("#sess-title", "Neuer Titel"); await p.fill("#sess-date", "2026-10-05");
   await p.locator("details[data-meta]").getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   assert.match(await p.locator(".sessions-list").innerText(), /Session 1 · Neuer Titel/); assert.match(await p.locator("details[data-meta] summary").innerText(), /05\.10\.2026/); return p;
 });
 T("U56", "Sessions", "Eigene Notiz bearbeiten und löschen (mit Rückfrage)", async () => {
-  const p = await openApp("player", "sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Geändert"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
+  const p = await openApp("player", "sessions/1"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Geändert"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   assert.match(await p.locator(".entry").innerText(), /Geändert/);
   await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click(); assert.ok(await p.getByText("Wirklich?").count());
   await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht\./); assert.equal((await db(p, "session_notes")).length, 0); return p;
 });
 T("U57", "Sessions", "Löschen abbrechen lässt die Notiz stehen", async () => {
-  const p = await openApp("player", "sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click();
+  const p = await openApp("player", "sessions/1"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.getByRole("button", { name: "Löschen", exact: true }).click();
   assert.equal(await p.locator("dialog[data-ask][open]").count(), 1, "Popup erscheint"); await p.locator("dialog[data-ask]").getByRole("button", { name: "Abbrechen" }).click(); assert.equal((await db(p, "session_notes")).length, 1); return p;
 });
 T("U58", "Sessions", "Notiztext mit HTML/Script wird nur als Text dargestellt", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click(); const x = '<img src=x onerror="window.__xss=1"><b>fett</b><script>window.__xss=2</script>';
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Neue Notiz" }).click(); const x = '<img src=x onerror="window.__xss=1"><b>fett</b><script>window.__xss=2</script>';
   await p.fill("#note-body", x); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /angelegt/);
   assert.equal(await p.evaluate(() => window.__xss), undefined); assert.equal(await p.locator(".article b").count(), 0); assert.match(await p.locator(".article").innerText(), /<b>fett<\/b>/); return p;
 });
 T("U59", "Sessions", "Bearbeiten-Abbrechen verwirft Änderungen", async () => {
-  const p = await openApp("player", "sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Verworfen"); await p.getByRole("button", { name: "Abbrechen" }).click();
+  const p = await openApp("player", "sessions/1"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Verworfen"); await p.getByRole("button", { name: "Abbrechen" }).click();
   assert.equal((await db(p, "session_notes"))[0].body, "Wir trafen [[Prinz]]."); return p;
 });
 const manySessions = "(() => { const db = window.__db; for (const n of [2, 3, 4, 5]) { db.sessions.push({ number: n, title: 'Nacht ' + n, play_date: null }); db.session_notes.push({ id: crypto.randomUUID(), session_number: n, author_id: '11111111-1111-1111-1111-111111111111', body: 'Notiz zu ' + n, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); } })()";
-const openItems = p => p.locator("details.session-item[open]");
-T("U61", "Sessions", "Sessions sind aufklappbar in der Liste: neueste offen, andere zu, höchstens eine offen, Zuklappen lässt alle zu", async () => {
+const cardsOf = p => p.locator(".car-card");
+T("U61", "Sessions", "1.117.0: Sessions als Karussell: eine Karte je Session von alt nach neu, die neueste ist aktiv, Inhalt baut nur die geöffnete Session auf, Zurück führt zum Karussell", async () => {
   const p = await openApp("player", "sessions", { init: "" }); await p.evaluate(manySessions); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 700);
-  assert.equal(await p.locator("details.session-item").count(), 5); assert.equal(await openItems(p).count(), 1); assert.equal(await p.locator("details.session-item").first().evaluate(e => e.open), true, "neueste Session ist offen");
-  assert.equal(await p.locator("details.session-item .article").count(), 1, "nur die offene Session baut ihren Inhalt auf");
-  await p.locator('details[data-session="2"] > summary').click(); await p.waitForTimeout(300);
-  assert.equal(await openItems(p).count(), 1); assert.equal(await p.locator('details[data-session="2"]').evaluate(e => e.open), true); assert.match(await p.locator(".article").innerText(), /Notiz zu 2/);
-  await p.locator('details[data-session="2"] > summary').click(); await p.waitForTimeout(300); assert.equal(await openItems(p).count(), 0); assert.equal(await p.locator(".article").count(), 0); return p;
+  assert.equal(await cardsOf(p).count(), 5); assert.equal(await p.locator(".car-card[data-on]").count(), 1, "genau eine aktive Karte"); assert.match(await p.locator(".car-card[data-on]").innerText(), /Session 5\b/, "neueste ist aktiv");
+  assert.equal(await p.locator(".session-item").count(), 0, "im Karussell kein Inhalt"); assert.equal(await p.locator("details.session-item").count(), 0, "keine Liste mehr");
+  assert.equal(await p.locator("[data-pager-next]").isDisabled(), true, "neueste: Weiter aus"); assert.equal(await p.locator(".toggle button", { hasText: "Blättern" }).count(), 0, "kein Umschalter Liste/Blättern");
+  await sesOpen(p); assert.equal(await p.locator(".session-item .article").count(), 1, "nur die offene Session baut ihren Inhalt auf"); assert.match(await p.locator(".article").innerText(), /Notiz zu 5/);
+  assert.equal(await hashOf(p), "#sessions/5"); await p.locator("[data-ses-back]").click(); await p.waitForTimeout(300); assert.equal(await p.locator(".session-item").count(), 0); assert.equal(await hashOf(p), "#sessions"); return p;
 });
-T("U62", "Sessions", "Die Liste bleibt kurz: aufgeklappter Inhalt steht in der Zeile der Session, nicht am Seitenende", async () => {
+T("U62", "Sessions", "1.117.0: Karussell: Pfeile, Zeitleiste, „Neueste“ und „Springe zu“ wechseln die aktive Karte; in der geöffneten Session wechseln die Pfeile der Leiste", async () => {
   const p = await openApp("player", "sessions", { init: "" }); await p.evaluate(manySessions); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 700);
-  await p.locator('details[data-session="2"] > summary').click(); await p.waitForTimeout(300);
-  const order = await p.evaluate(() => [...document.querySelectorAll("details.session-item")].map(d => d.dataset.session + ":" + !!d.querySelector(".article")));
-  assert.deepEqual(order, ["5:false", "4:false", "3:false", "2:true", "1:false"], "Inhalt steckt in der Zeile der Session 2"); return p;
+  const act = () => p.locator(".car-card[data-on]").innerText().then(t => Number(/Session (\d+)/.exec(t)[1]));
+  await p.locator("[data-pager-prev]").click(); await p.waitForTimeout(200); assert.equal(await act(), 4, "Pfeil zurück");
+  await p.locator(".car-range").fill("2"); await p.waitForTimeout(200); assert.equal(await act(), 2, "Zeitleiste");
+  await p.locator("[data-car-newest]").click(); await p.waitForTimeout(200); assert.equal(await act(), 5, "Neueste");
+  await p.selectOption(".car-pick select", "3"); await p.waitForTimeout(200); assert.equal(await act(), 3, "Springe zu");
+  await p.locator(".car-card[data-on]").click(); await p.locator("[data-ses-bar]").waitFor(); assert.equal(await p.locator(".session-item").getAttribute("data-session"), "3", "Tipp auf die aktive Karte öffnet");
+  await p.locator("[data-ses-bar] [data-pager-next]").click(); await p.waitForTimeout(300); assert.equal(await p.locator(".session-item").getAttribute("data-session"), "4"); assert.equal(await hashOf(p), "#sessions/4"); return p;
 });
 T("U60", "Sessions", "Mehrere Notizen: eigener Abschnitt steht zuerst", async () => {
-  const p = await openApp("player", "sessions"); await p.evaluate(() => window.__db.session_notes.push({ id: crypto.randomUUID(), session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "ST-Notiz", created_at: "2020-01-01T00:00:00Z", updated_at: "2020-01-01T00:00:00Z" }));
-  await nav(p, "Charaktere", 300); await nav(p, "Sessions", 500); const first = await p.locator(".entry").first().innerText(); assert.match(first, /Wir trafen/); return p;
+  const p = await openApp("player", "sessions/1"); await p.evaluate(() => window.__db.session_notes.push({ id: crypto.randomUUID(), session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "ST-Notiz", created_at: "2020-01-01T00:00:00Z", updated_at: "2020-01-01T00:00:00Z" }));
+  await nav(p, "Charaktere", 300); await nav(p, "Sessions", 500); await sesOpen(p); const first = await p.locator(".entry").first().innerText(); assert.match(first, /Wir trafen/); return p;
 });
 
 // =====================================================================
@@ -720,18 +730,49 @@ T("U110d", "Spielerkarte", "Suche, Filter und Auswahl funktionieren auch in Ansi
   const p = await openApp("player", "map", { wait: 1800 }); await p.fill("#map-search", "prinz"); await p.waitForTimeout(500); assert.equal(await p.locator(".map-panel details").count(), 1); assert.equal(await p.locator(".map-panel details[open]").count(), 1, "ein Treffer = aufgeklappt"); assert.ok(await p.locator(".map-panel summary", { hasText: "Prinz Balthasar" }).count());
   await openLegend(p); const chip = p.locator(".legend-fold .chip", { hasText: "Kindred" }); await chip.click(); assert.ok(await cyEval(p, cy => cy.nodes(".hide").length) >= 1); return p;
 });
-T("U447", "Sessions", "1.107.0: Sessions blättern: Umschalter Liste/Blättern, eine Session je Ansicht, Pfeile und Auswahl wechseln, Wischen auf dem Streifen wechselt (nicht den Reiter), Wahl bleibt", async () => {
-  const p = await openApp("st", "sessions", { viewport: { width: 390, height: 800 }, touch: true }); await p.getByRole("button", { name: "Neue Session", exact: true }).click(); await p.waitForTimeout(900);
-  assert.equal(await p.locator("[data-pager]").count(), 0, "Liste ist Standard");
-  await p.locator(".toggle button", { hasText: "Blättern" }).click(); await p.waitForTimeout(500);
-  assert.equal(await p.locator("[data-pager]").count(), 1, "Streifen"); assert.equal(await p.locator("details.session-item").count(), 0, "keine Liste");
-  const cur = () => p.locator(".pager-body").getAttribute("data-session"); const n1 = Number(await cur()); assert.ok(n1 >= 2, "neueste Session zuerst");
-  assert.equal(await p.locator("[data-pager-next]").isDisabled(), true, "neueste: Weiter aus");
-  await p.locator("[data-pager-prev]").click(); await p.waitForTimeout(400); assert.equal(Number(await cur()), n1 - 1, "Pfeil zurück");
-  const b = await p.locator("[data-pager]").boundingBox(), y = b.y + 6; const hash = await p.evaluate(() => location.hash.split("/")[0]);
-  await p.mouse.move(b.x + b.width - 120, y); await p.mouse.down(); await p.mouse.move(b.x + 60, y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400);
-  assert.equal(Number(await cur()), n1, "Wischen nach links = neuere Session"); assert.equal(await p.evaluate(() => location.hash.split("/")[0]), hash, "Reiter bleibt");
-  await p.evaluate(() => { location.hash = "#docs"; }); await p.waitForTimeout(600); await p.evaluate(() => { location.hash = "#sessions"; }); await p.waitForTimeout(900); assert.equal(await p.locator("[data-pager]").count(), 1, "Wahl bleibt nach Bereichswechsel"); return p;
+// Echte Touch-Wische über das Chrome-Protokoll (Geschwindigkeit zählt): sanft = eine Karte, kräftig = mehrere, Tipp während des Drehens hält an
+const touchSwipe = async (p, x0, dx, ms, y = 300, steps = 10) => {
+  const c = await p.context().newCDPSession(p); const pt = x => [{ x, y, id: 0 }];
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(x0) });
+  for (let i = 1; i <= steps; i++) { await p.waitForTimeout(ms / steps); await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(x0 + dx * i / steps) }); }
+  await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); return c;
+};
+const actNo = p => p.locator(".car-card[data-on]").innerText().then(t => Number(/Session (\d+)/.exec(t)[1]));
+const carMany = (p, n = 20) => p.evaluate(n => { const db = window.__db; for (let k = 2; k <= n; k++) { db.sessions.push({ number: k, title: "Nacht " + k, play_date: null }); db.session_notes.push({ id: crypto.randomUUID(), session_number: k, author_id: "11111111-1111-1111-1111-111111111111", body: "Notiz zu " + k, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); } }, n);
+T("U447", "Sessions", "1.117.0: Karussell per Touch: sanfter Wisch dreht eine Karte, kräftiger mehrere (Schwung), langsames Ziehen folgt dem Finger, der Reiter bleibt, am Rand zäh", async () => {
+  const p = await openApp("player", "sessions", { viewport: { width: 390, height: 800 }, touch: true, motion: true, init: "" }); await carMany(p); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
+  assert.equal(await actNo(p), 20); const hash = await hashOf(p), box = await p.locator(".car").boundingBox(), y = box.y + 150;
+  await touchSwipe(p, 80, 120, 260, y); await p.waitForTimeout(1800); assert.equal(await actNo(p), 19, "sanfter Wisch: eine Karte");
+  await touchSwipe(p, 80, 290, 90, y, 8); await p.waitForTimeout(2200); const strong = 19 - await actNo(p); assert.ok(strong >= 3, "kräftiger Wisch dreht mehrere Karten: " + strong);
+  const before = await actNo(p); await touchSwipe(p, 300, -300, 1600, y, 30); await p.waitForTimeout(1500); const slow = await actNo(p) - before; assert.ok(slow >= 0 && slow <= 2, "langsames Ziehen folgt dem Finger: " + slow);
+  assert.equal(await hashOf(p), hash, "der Reiter bleibt"); await touchSwipe(p, 300, -330, 80, y, 8); await p.waitForTimeout(2500); assert.equal(await actNo(p), 20, "am Rand eingerastet, nicht darüber hinaus"); return p;
+});
+T("U464", "Sessions", "1.117.0: Tipp während des Drehens hält das Karussell an und öffnet keine Session; Tipp auf die ruhende aktive Karte öffnet; Mausziehen wie Wischen", async () => {
+  const p = await openApp("player", "sessions", { viewport: { width: 390, height: 800 }, touch: true, motion: true, init: "" }); await carMany(p); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
+  const box = await p.locator(".car").boundingBox(), y = box.y + 150, c = await touchSwipe(p, 80, 290, 80, y, 8); await p.waitForTimeout(250);
+  await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 195, y, id: 0 }] }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(1800);
+  assert.equal(await p.locator("[data-ses-bar]").count(), 0, "Tipp zum Anhalten öffnet nichts"); const n = await actNo(p); await p.waitForTimeout(600); assert.equal(await actNo(p), n, "steht auf einer Karte");
+  await p.mouse.click(195, y); await p.locator("[data-ses-bar]").waitFor(); assert.equal(await p.locator(".session-item").getAttribute("data-session"), String(n), "Tipp auf die ruhende Karte öffnet"); return p;
+});
+T("U466", "Sessions", "1.117.0: Karussell in Hell, Dunkel und Rave, am Handy und am PC: Karte hebt sich vom Grund ab, Titel lesbar, Knöpfe ragen nicht heraus", async () => {
+  const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  for (const th of ["light", "dark", "rave"]) for (const [w, h] of [[390, 800], [1280, 900]]) {
+    const p = await openApp("player", "sessions", { viewport: { width: w, height: h }, init: 'localStorage.setItem("kbn-theme","' + th + '")' }); await carMany(p, 6); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
+    const r = await p.evaluate(() => { const c = document.querySelector(".car-card[data-on]"), t = c.querySelector(".car-title"), o = c.querySelector(".car-open"), cb = c.getBoundingClientRect(), ob = o.getBoundingClientRect(), cs = getComputedStyle(c);
+      return { bg: cs.backgroundColor, border: cs.borderTopColor, ink: getComputedStyle(t).color, theme: document.documentElement.dataset.theme || "", page: getComputedStyle(document.body).backgroundColor, inside: ob.left >= cb.left && ob.right <= cb.right && ob.bottom <= cb.bottom }; });
+    assert.ok(r.inside, th + " " + w + ": Knopf ragt aus der Karte"); assert.ok(ratio(r.ink, r.bg) >= 4.5, th + " " + w + ": Titel zu blass " + ratio(r.ink, r.bg).toFixed(1)); assert.notEqual(r.bg, "rgba(0, 0, 0, 0)", "Karte hat einen Grund");
+    await p.close();
+  }
+  return await openApp("player");
+});
+T("U465", "Sessions", "1.117.0: Karussell am PC: Maus ziehen und Pfeiltasten drehen, Tipp auf eine Nachbarkarte holt sie in die Mitte, Karten bleiben im Fenster", async () => {
+  const p = await openApp("player", "sessions", { viewport: { width: 1280, height: 900 }, init: "" }); await carMany(p, 8); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
+  const box = await p.locator(".car").boundingBox(), y = box.y + 150, cx = box.x + box.width / 2; assert.equal(await actNo(p), 8);
+  await p.mouse.move(cx + 100, y); await p.mouse.down(); await p.mouse.move(cx + 420, y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(400); assert.ok(await actNo(p) < 8, "Mausziehen dreht");
+  const a = await actNo(p); await p.locator(".car").focus(); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); assert.equal(await actNo(p), a + 1, "Pfeiltaste");
+  const r = await p.evaluate(() => { const c = document.querySelector(".car").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, inside: [...document.querySelectorAll(".car-card")].filter(e => e.style.display !== "none").every(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }), cw: Math.round(document.querySelector(".car-card[data-on]").getBoundingClientRect().width) }; });
+  assert.ok(r.over <= 1, "kein seitliches Überlaufen"); assert.ok(r.inside); assert.ok(r.cw <= 440 && r.cw >= 300, "Kartenbreite " + r.cw); return p;
 });
 T("U445", "Karten", "1.106.0: Legende und Filter sind eine Kachel (Art, Sekte, Kategorie aus den Knoten), Antippen blendet aus, bei zu bleibt der aktive Filter sichtbar, Alle zeigen setzt zurück; am Handy anfangs zu", async () => {
   const p = await openApp("player", "map", { wait: 1800, motion: false }); const lf = p.locator("details.legend-fold"); assert.equal(await lf.evaluate(e => e.open), false, "auch am PC anfangs zu"); await openLegend(p);
@@ -895,7 +936,7 @@ const importFile = async (p, obj, name = "szenen.json") => {
   await p.getByRole("button", { name: "Szenen importieren", exact: true }).first().click();
   await p.setInputFiles("#sc-file", { name, mimeType: "application/json", buffer: Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj)) }); await p.waitForTimeout(600);
 };
-const stSession = async () => openApp("st", "sessions", { wait: 1000 });
+const stSession = async () => openApp("st", "sessions/1", { wait: 1000 });
 const scn = p => db(p, "scenes");
 T("U200", "Chroniken", "Spieler sieht die laufende Chronik mit Sessions, aktuellem Kapitel und ohne Verwaltungsknöpfe", async () => {
   const p = await openApp("player", "chronicles"); const t = await p.locator("section[data-chronicle]").innerText();
@@ -929,7 +970,7 @@ T("U204", "Chroniken", "ST: nicht zugeordnete Session wird der Chronik zugeordne
   assert.equal(await p.locator("[data-unassigned]").count(), 0); assert.ok(await p.locator('[data-session="2"]').count()); return p;
 });
 T("U205", "Sessions", "Zusammenfassung ist für Spieler sichtbar; Bearbeiten-Formular und Szenenkarten nur für den ST", async () => {
-  const a = await openApp("player", "sessions"); assert.match(await a.locator("[data-info=summary]").innerText(), /Die Gruppe trifft den Prinzen\./); assert.match(await a.locator("[data-info=where]").innerText(), /Kiel by Night · Kapitel 1 Auftakt/);
+  const a = await openApp("player", "sessions/1"); assert.match(await a.locator("[data-info=summary]").innerText(), /Die Gruppe trifft den Prinzen\./); assert.match(await a.locator("[data-info=where]").innerText(), /Kiel by Night · Kapitel 1 Auftakt/);
   assert.equal(await a.locator("[data-info=edit]").count(), 0); assert.equal(await a.locator("#si-summary").count(), 0); assert.equal(await a.getByText("Szenenkarten").count(), 0); await a.close();
   const b = await stSession(); assert.equal(await b.locator("[data-info=edit]").count(), 1); assert.ok(await b.getByText("Szenenkarten").count()); return b;
 });
@@ -995,13 +1036,13 @@ T("U217", "Szenenkarten", "Szenenblock und Chroniken zeigen nie den Text 'null' 
   await nav(p, "Chroniken", 600); assert.doesNotMatch(await p.locator("main").innerText(), /null/); await p.locator(".linkbtn", { hasText: "Kiel by Night" }).click(); await p.waitForTimeout(300); assert.doesNotMatch(await p.locator("main").innerText(), /null/); return p;
 });
 T("U163", "Handy 390 px", "Session aufgeklappt mit Szenenkarte: Status-Knöpfe und Inhalt passen in die Breite, kein horizontales Scrollen", async () => {
-  const p = await openApp("st", "sessions", { viewport: { width: 390, height: 800 }, wait: 1000 }); await importFile(p, SAMPLE); await p.getByRole("button", { name: "3 Szenen importieren" }).click(); await waitToast(p, /3 Szenen importiert/); await p.waitForTimeout(500);
+  const p = await openApp("st", "sessions/1", { viewport: { width: 390, height: 800 }, wait: 1000 }); await importFile(p, SAMPLE); await p.getByRole("button", { name: "3 Szenen importieren" }).click(); await waitToast(p, /3 Szenen importiert/); await p.waitForTimeout(500);
   await p.locator("[data-scene]").first().locator(":scope > summary").click(); await p.waitForTimeout(300);
   const r = await p.evaluate(() => { const w = innerWidth; const bad = [...document.querySelectorAll(".toggle.wrap button, [data-scene] .btn, .session-item")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > w + 1 || b.left < -1); }).map(e => e.textContent.trim().slice(0, 20)); return { bad, scroll: document.documentElement.scrollWidth <= w }; });
   assert.deepEqual(r.bad, []); assert.equal(r.scroll, true); return p;
 });
 T("U163b", "Handy 390 px", "Zugeklappte Szenenkarten mit langem Ort: Ort bricht um, nichts ragt aus der Karte, kein horizontales Scrollen (auch wenn die Handy-Abfrage nicht greift, 700 px)", async () => {
-  const p = await openApp("st", "sessions", { viewport: { width: 700, height: 800 }, wait: 1000 });
+  const p = await openApp("st", "sessions/1", { viewport: { width: 700, height: 800 }, wait: 1000 });
   const lang = "Wechselnd: Lagerhalle, Werkstatt, Kontor, Frau Beispiel (Ort nach ihrer Wahl), Kai, Nachbarschaft, Gemeindesaal, Dachboden";
   await importFile(p, { format: "kbn-scenes/1", chronik: "Kiel by Night", session: 1, szenen: [{ titel: "Szene 2: Die Probe", ort: lang }, { titel: "Auftakt: Das erste Paket", ort: lang }] });
   await p.getByRole("button", { name: "2 Szenen importieren" }).click(); await waitToast(p, /2 Szenen importiert/); await p.waitForTimeout(500);
@@ -1030,7 +1071,7 @@ T("U222", "Szenen-Tab", "Szene aus dem Vorrat einer Session zuordnen: sie verlä
   assert.equal((await scn(p)).find(x => x.title === "Verfolgung am Hafen").session_number, 1); assert.equal(await p.locator("[data-scene]").count(), 1, "Vorrat zeigt nur noch die andere Szene");
   if (!(await card("Gespräch im Elysium").evaluate(e => e.open))) await card("Gespräch im Elysium").locator(":scope > summary").click(); await card("Gespräch im Elysium").getByLabel("Session zuordnen").selectOption("new"); await card("Gespräch im Elysium").getByRole("button", { name: "Zuordnen" }).click(); await waitToast(p, /Session 2 zugeordnet/); await p.waitForTimeout(400);
   assert.equal((await scn(p)).find(x => x.title === "Gespräch im Elysium").session_number, 2); assert.match(await p.locator("section[aria-labelledby=scenes-h]").innerText(), /Der Vorrat ist leer/);
-  await nav(p, "Sessions", 800); if (!(await p.locator('details[data-session="1"]').evaluate(e => e.open))) await p.locator('details[data-session="1"] > summary').click(); await p.waitForTimeout(600); assert.ok(await p.locator("[data-scene]", { hasText: "Verfolgung am Hafen" }).count(), "Szene steht in Session 1"); return p;
+  await nav(p, "Sessions", 800); await sesOpen(p, 1); await p.waitForTimeout(600); assert.ok(await p.locator("[data-scene]", { hasText: "Verfolgung am Hafen" }).count(), "Szene steht in Session 1"); return p;
 });
 T("U223", "Szenen-Tab", "Szene aus einer Session zurück in den Vorrat legen und zwischen Sessions verschieben; Position wird hinten angehängt", async () => {
   const p = await stSession(); await importFile(p, SAMPLE); await p.getByRole("button", { name: "3 Szenen importieren" }).click(); await waitToast(p, /3 Szenen importiert/); await p.waitForTimeout(500);
@@ -1057,7 +1098,7 @@ T("U225", "Szenen-Tab", "ST-Karte: NPC aus einer Vorrat-Szene zeigt 'Vorrat' unt
   await b.click(); await p.waitForTimeout(700); assert.match(await p.locator("main h2").first().innerText(), /Szenen/); return p;
 });
 T("U216", "Szenenkarten", "Spieler: kein Szenenblock und keine Import-Knöpfe", async () => {
-  const p = await openApp("player", "sessions"); assert.equal(await p.getByText("Szenenkarten").count(), 0); assert.equal(await p.getByRole("button", { name: "Szenen importieren" }).count(), 0); return p;
+  const p = await openApp("player", "sessions/1"); assert.equal(await p.getByText("Szenenkarten").count(), 0); assert.equal(await p.getByRole("button", { name: "Szenen importieren" }).count(), 0); return p;
 });
 
 // =====================================================================
@@ -1327,14 +1368,14 @@ T("U263", "Navigation", "Zurück- und Vor-Taste wechseln zwischen den Bereichen;
   await nav(p, "Wiki"); await p.locator(".wiki-grid .list button", { hasText: "Prinz" }).click(); await p.waitForTimeout(300); const wh = await hashOf(p); assert.match(wh, /^#wiki\/[0-9a-f-]{36}$/);
   await nav(p, "Übersicht"); await p.evaluate(h => { location.hash = h; }, wh); await p.waitForTimeout(500); assert.equal(await p.locator("article h2").innerText(), "Prinz", "Adresse öffnet die Wiki-Seite");
   assert.equal(await p.title(), "Wiki · Kiel by Night");
-  const q = await openApp("player", "sessions/1"); const open = () => q.evaluate(() => [location.hash, document.querySelector("details.session-item[open]")?.dataset.session]);
+  const q = await openApp("player", "sessions/1"); const open = () => q.evaluate(() => [location.hash, document.querySelector(".session-item")?.dataset.session]);
   assert.deepEqual(await open(), ["#sessions/1", "1"]); await q.reload(); await q.waitForTimeout(800); assert.deepEqual(await open(), ["#sessions/1", "1"]); await q.close();
   const r = await openApp("player", "chars/00000000-0000-4000-8000-000000000000"); assert.match(await r.locator("main").innerText(), /Dieser Bogen existiert nicht/); await r.getByRole("button", { name: "← Alle Charaktere" }).click(); await r.waitForTimeout(300); assert.equal(await hashOf(r), "#chars"); await r.close(); return p;
 });
 T("U264", "Sessions", "Ungespeicherter Notiztext bleibt als Entwurf erhalten (Wechsel des Bereichs, Neuladen), Hinweis und 'Entwurf verwerfen'; nach Speichern oder Abbrechen ist der Entwurf weg", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Weiteren Abschnitt schreiben" }).click(); await p.fill("#note-body", "Entwurfstext");
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Weiteren Abschnitt schreiben" }).click(); await p.fill("#note-body", "Entwurfstext");
   await nav(p, "Wiki"); await waitToast(p, /als Entwurf gesichert/); assert.equal((await db(p, "session_notes")).length, 1, "nichts gespeichert");
-  await nav(p, "Sessions"); assert.equal(await p.locator("details.session-item [data-draft]:not([hidden])").count(), 1, "Schild Entwurf an der Session");
+  await nav(p, "Sessions"); assert.equal(await p.locator(".car-card [data-draft]:not([hidden])").count(), 1, "Schild Entwurf an der Karte"); await sesOpen(p);
   await p.getByRole("button", { name: "Entwurf fortsetzen" }).click(); assert.equal(await p.inputValue("#note-body"), "Entwurfstext"); assert.match(await p.locator(".draft-notice").innerText(), /Entwurf vom .* wiederhergestellt/);
   await p.reload(); await p.waitForTimeout(800); await p.getByRole("button", { name: "Entwurf fortsetzen" }).click(); assert.equal(await p.inputValue("#note-body"), "Entwurfstext", "übersteht Neuladen");
   await p.getByRole("button", { name: "Entwurf verwerfen" }).click(); assert.equal(await p.inputValue("#note-body"), ""); assert.equal(await p.locator(".draft-notice").count(), 0); assert.equal(await draftKeys(p), 0);
@@ -1352,7 +1393,7 @@ T("U265", "Wiki", "Entwürfe im Wiki und in privaten Notizen: Text einer neuen S
 });
 T("U266", "Sessions", "Verweise [[Titel]] in Session-Notizen führen ins Wiki, fehlende Seiten sind markiert, 'Letzte Änderungen' zeigt keine Klammern", async () => {
   const p = await openApp("player", "start"); assert.ok(!/\[\[/.test(await p.locator(".feed").innerText()), "keine Klammern in der Übersicht"); assert.match(await p.locator(".feed").innerText(), /Wir trafen Prinz\./);
-  await nav(p, "Sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click(); await p.fill("#note-body", "Siehe [[Nirgendwo]] und [[prinz]]."); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
+  await nav(p, "Sessions"); await sesOpen(p); await p.getByRole("button", { name: "Neue Notiz" }).click(); await p.fill("#note-body", "Siehe [[Nirgendwo]] und [[prinz]]."); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
   assert.equal(await p.locator(".entry .wlink.missing").innerText(), "Nirgendwo"); assert.equal(await p.locator(".entry button.wlink").count(), 2, "Groß- und Kleinschreibung egal");
   await p.locator(".entry button.wlink").first().click(); await p.waitForTimeout(400); assert.match(await hashOf(p), /^#wiki\//); assert.equal(await p.locator("article h2").innerText(), "Prinz"); return p;
 });
@@ -1371,7 +1412,7 @@ T("U267", "Suche", "Suche findet über alle Bereiche, gruppiert und mit Hervorhe
   assert.deepEqual(await s.locator("[data-group]").evaluateAll(e => e.map(x => x.dataset.group)), ["Szenen"]); await s.locator(".hit .linkbtn").click(); await s.waitForTimeout(400); assert.equal(await hashOf(s), "#scenes"); await s.close(); return p;
 });
 T("U268", "Storyteller", "ST bearbeitet und löscht eine fremde Session-Notiz, der Abschnitt bleibt beim Autor", async () => {
-  const p = await openApp("st", "sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); assert.match(await p.locator(".session-item .notice").first().innerText(), /als Storyteller den Abschnitt von .*Feller/);
+  const p = await openApp("st", "sessions/1"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); assert.match(await p.locator(".session-item .notice").first().innerText(), /als Storyteller den Abschnitt von .*Feller/);
   await p.fill("#note-body", "Vom ST korrigiert"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert\./);
   let n = await db(p, "session_notes"); assert.equal(n[0].body, "Vom ST korrigiert"); assert.equal(n[0].author_id, "22222222-2222-2222-2222-222222222222");
   await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.locator(".session-item .confirm button", { hasText: /^Löschen$/ }).first().click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht\./);
@@ -1505,7 +1546,7 @@ T("U432", "Charaktere", "1.92.0: Scheitert das Speichern des Bogens, bleibt die 
   await p.fill("#f-concept", "Ohne Netz"); await p.locator('button[aria-label="Dexterity: 3 Punkte"]').click(); await p.waitForTimeout(1300);
   assert.equal(await p.locator(".save-state").innerText(), "Nicht gespeichert"); assert.notEqual((await db(p, "characters"))[0].sheet.concept, "Ohne Netz");
   await p.evaluate(() => { window.__FAIL = []; });
-  await nav(p, "Sessions"); const sheet = (await db(p, "characters"))[0].sheet;
+  await nav(p, "Sessions"); await sesOpen(p); const sheet = (await db(p, "characters"))[0].sheet;
   assert.equal(sheet.concept, "Ohne Netz", "beim Verlassen nachgeholt"); assert.deepEqual(sheet.history.map(e => e.ch), [["Dexterity 1 → 3"]], "genau ein Protokolleintrag"); return p;
 });
 T("U277", "Charaktere", "Gleichzeitiges Bearbeiten: Bogen speichert nicht über eine fremde Änderung (Hinweis, Überschreiben möglich); Notiz fragt vor dem Überschreiben nach", async () => {
@@ -1513,14 +1554,14 @@ T("U277", "Charaktere", "Gleichzeitiges Bearbeiten: Bogen speichert nicht über 
   await p.evaluate(() => { const c = window.__db.characters[0]; c.sheet = { ...c.sheet, hunger: 4 }; c.updated_at = new Date(Date.now() + 9000).toISOString(); });
   await p.fill("#f-concept", "Mein Konzept"); await p.waitForTimeout(1300); assert.equal(await p.locator("[data-conflict]").count(), 1); assert.equal(await p.locator(".save-state").innerText(), "Nicht gespeichert"); assert.equal((await db(p, "characters"))[0].sheet.hunger, 4, "fremde Änderung steht noch");
   await p.getByRole("button", { name: "Mit meinem Stand überschreiben" }).click(); await p.waitForTimeout(400); assert.equal(await p.locator("[data-conflict]").count(), 0); assert.equal((await db(p, "characters"))[0].sheet.concept, "Mein Konzept");
-  await nav(p, "Sessions"); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Meine Fassung");
+  await nav(p, "Sessions"); await sesOpen(p); await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Meine Fassung");
   await p.evaluate(() => { const n = window.__db.session_notes[0]; n.body = "Fassung des ST"; n.updated_at = new Date(Date.now() + 9000).toISOString(); });
   await p.getByRole("button", { name: "Speichern" }).click(); await p.waitForTimeout(300); assert.equal(await p.locator("dialog[data-ask][open]").count(), 1); await p.getByRole("button", { name: "Abbrechen" }).last().click();
   assert.equal((await db(p, "session_notes"))[0].body, "Fassung des ST"); assert.equal(await p.inputValue("#note-body"), "Meine Fassung", "Text bleibt im Editor");
   await p.getByRole("button", { name: "Speichern" }).click(); await p.getByRole("button", { name: "Mit meinem Text überschreiben" }).click(); await waitToast(p, /Gespeichert\./); assert.equal((await db(p, "session_notes"))[0].body, "Meine Fassung"); return p;
 });
 T("U278", "Sessions", "Rückgängig nach dem Löschen: Notiz, private Notiz und Wiki-Seite kommen unverändert zurück", async () => {
-  const p = await openApp("player", "sessions"); const note = (await db(p, "session_notes"))[0];
+  const p = await openApp("player", "sessions/1"); const note = (await db(p, "session_notes"))[0];
   await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.locator(".session-item .confirm button").first().click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await waitToast(p, /Gelöscht\./);
   assert.equal((await db(p, "session_notes")).length, 0); await p.locator(".toast-btn").click(); await waitToast(p, /Wiederhergestellt\./); const back = (await db(p, "session_notes"))[0]; assert.equal(back.id, note.id); assert.equal(back.body, note.body); assert.equal(await p.locator(".entry").count(), 1);
   await nav(p, "Privat"); await p.locator(".split .list button", { hasText: "Verdacht" }).click(); await p.getByRole("button", { name: "Bearbeiten" }).click(); await p.locator(".split .confirm button").click(); await p.getByRole("button", { name: "Ja, löschen" }).click(); await p.waitForTimeout(200);
@@ -1529,14 +1570,14 @@ T("U278", "Sessions", "Rückgängig nach dem Löschen: Notiz, private Notiz und 
   assert.equal((await db(p, "wiki_pages")).length, 0); await p.locator(".toast-btn").last().click(); await p.waitForTimeout(500); assert.equal((await db(p, "wiki_pages"))[0].title, "Prinz"); assert.equal(await p.locator(".wiki-grid .list button", { hasText: "Prinz" }).count(), 1); return p;
 });
 T("U279", "Sessions", "Formatierung: fett, kursiv, Zwischenüberschrift und Aufzählung werden gesetzt, Zeilen bleiben, HTML bleibt Text", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click(); await p.fill("#note-body", "# Der Abend\n- erster **wichtiger** Punkt\n- zweiter *leiser* Punkt mit [[Prinz]]\nnormale Zeile\n<b>kein HTML</b> <img src=x onerror=alert(1)>\n2 * 3 * 4 bleibt"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Neue Notiz" }).click(); await p.fill("#note-body", "# Der Abend\n- erster **wichtiger** Punkt\n- zweiter *leiser* Punkt mit [[Prinz]]\nnormale Zeile\n<b>kein HTML</b> <img src=x onerror=alert(1)>\n2 * 3 * 4 bleibt"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
   const e = p.locator(".entry", { hasText: "kein HTML" }); assert.equal(await e.locator(".fmt-h").innerText(), "Der Abend"); assert.equal(await e.locator(".fmt-li").count(), 2); assert.equal(await e.locator("strong").last().innerText(), "wichtiger"); assert.equal(await e.locator("em").innerText(), "leiser"); assert.equal(await e.locator("button.wlink").innerText(), "Prinz");
   const txt = await e.innerText(); assert.ok(!txt.includes("**") && !txt.includes("# Der")); assert.ok(txt.includes("<b>kein HTML</b>"), "HTML erscheint als Text"); assert.ok(txt.includes("2 * 3 * 4 bleibt"), "Rechenzeichen bleiben"); assert.equal(await e.locator("b, img").count(), 0);
   await nav(p, "Wiki"); await p.getByRole("button", { name: "Neue Seite" }).click(); await p.fill("#wp-title", "Formate"); await p.fill("#wp-body", "## Abschnitt\n- **Punkt** siehe [[Prinz]]"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Seite angelegt\./);
   assert.equal(await p.locator("article .fmt-h2").innerText(), "Abschnitt"); assert.equal(await p.locator("article .fmt-li strong").innerText(), "Punkt"); assert.equal(await p.locator("article button.wlink").innerText(), "Prinz"); return p;
 });
 T("U329", "Sessions", "Formatierung: Rückstrich hebt die Wirkung auf (\\* bleibt Sternchen, \\# am Zeilenanfang bleibt Raute, \\- keine Aufzählung, \\[[ kein Verweis, \\\\ ein Rückstrich); normale Formatierung daneben wirkt weiter", async () => {
-  const p = await openApp("player", "sessions"); await p.getByRole("button", { name: "Neue Notiz" }).click();
+  const p = await openApp("player", "sessions/1"); await p.getByRole("button", { name: "Neue Notiz" }).click();
   await p.fill("#note-body", "Wert \\*nicht kursiv\\* und *kursiv*\n\\# keine Überschrift\n\\- kein Punkt\nkein \\[[Prinz]] Link\nPfad C:\\\\Kiel"); await p.getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Notiz angelegt\./); await p.waitForTimeout(300);
   const e = p.locator(".entry", { hasText: "kein Punkt" }); const txt = await e.innerText();
   assert.ok(txt.includes("Wert *nicht kursiv* und kursiv"), txt); assert.ok(txt.includes("# keine Überschrift")); assert.ok(txt.includes("- kein Punkt")); assert.ok(txt.includes("kein [[Prinz]] Link")); assert.ok(txt.includes("Pfad C:\\Kiel"));
@@ -1757,7 +1798,7 @@ T("U286", "Wiki", "Verlauf: früherer Stand lässt sich ansehen und wiederherste
 });
 T("U288", "Sessions", "Live: Notiz eines anderen erscheint ohne Neuladen; ist ein Editor offen, kommt nur ein Hinweis und der eigene Text bleibt; im Wiki ebenso", async () => {
   const add = () => { window.__db.session_notes.push({ id: "live1", session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "Nachtrag des ST", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); window.__rt.forEach(f => f()); };
-  const p = await openApp("player", "sessions"); assert.equal(await p.locator(".entry").count(), 1); await p.evaluate(add); await p.waitForTimeout(900); assert.equal(await p.locator(".entry").count(), 2); assert.match(await p.locator(".sessions-list").innerText(), /Nachtrag des ST/);
+  const p = await openApp("player", "sessions/1"); assert.equal(await p.locator(".entry").count(), 1); await p.evaluate(add); await p.waitForTimeout(900); assert.equal(await p.locator(".entry").count(), 2); assert.match(await p.locator(".sessions-list").innerText(), /Nachtrag des ST/);
   await p.locator(".entry button", { hasText: "Bearbeiten" }).click(); await p.fill("#note-body", "Ich tippe gerade"); await p.evaluate(() => { window.__db.session_notes.push({ id: "live2", session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "Zweiter Nachtrag", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); window.__rt.forEach(f => f()); }); await p.waitForTimeout(900);
   assert.equal(await p.locator(".live-hint").isVisible(), true); assert.equal(await p.inputValue("#note-body"), "Ich tippe gerade"); assert.ok(!(await p.locator(".sessions-list").innerText()).includes("Zweiter Nachtrag"));
   await p.locator(".live-hint button").click(); await p.waitForTimeout(400); assert.match(await p.locator(".sessions-list").innerText(), /Zweiter Nachtrag/); assert.equal(await p.locator(".live-hint").isVisible(), false);
@@ -1771,14 +1812,14 @@ T("U289", "Storyteller", "Sicherung lädt alle Tabellen als JSON; Zeitleiste lä
   await p.evaluate(() => { window.__db.sessions.push({ number: 2, title: "Zwei", play_date: "2026-10-08" }); window.__db.session_info.push({ session_number: 2, chronicle_id: window.__db.chronicles[0].id, chapter_id: window.__db.chapters[0].id, ingame_date: "", summary: "" }); });
   await nav(p, "Chroniken"); await p.getByRole("button", { name: "Zeitleiste öffnen" }).click(); await p.waitForTimeout(500); const order = () => p.locator("[data-chapter] [data-session]").evaluateAll(e => e.map(x => x.dataset.session));
   assert.deepEqual(await order(), ["2", "1"]); await p.getByRole("button", { name: "Von Anfang an" }).click(); assert.deepEqual(await order(), ["1", "2"]); assert.equal(await p.evaluate(() => localStorage.getItem("kbn-timeline")), "asc");
-  await nav(p, "Sessions"); assert.deepEqual(await p.locator("details.session-item").evaluateAll(e => e.map(x => [x.dataset.session, !!x.querySelector("[data-nosummary]")])), [["2", true], ["1", false]]);
+  await nav(p, "Sessions"); assert.deepEqual(await p.locator(".car-card").evaluateAll(e => e.map(x => !!x.querySelector("[data-nosummary]"))), [false, true], "Karten von alt nach neu");
   const q = await openApp("player", "start"); await q.evaluate(() => window.__db.sessions.push({ number: 2, title: "Zwei", play_date: "2026-10-08" })); await nav(q, "Sessions"); assert.equal(await q.locator("[data-nosummary]").count(), 0); await q.close(); return p;
 });
 T("U290", "Szenenkarten", "Reihenfolge per Ziehen am Griff; Entwurf einer Szene sichert auch die NPC-Zeilen", async () => {
-  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await nav(p, "Sessions"); await p.waitForTimeout(400); assert.equal(await p.locator(".grip").count(), 2);
+  const p = await openApp("st", "start"); await p.evaluate(pushScenes); await nav(p, "Sessions"); await sesOpen(p); await p.waitForTimeout(400); assert.equal(await p.locator(".grip").count(), 2);
   await p.locator('details[data-scene="sc2"] .grip').dragTo(p.locator('details[data-scene="sc1"] summary')); await p.waitForTimeout(700); assert.deepEqual((await scn(p)).sort((a, b) => a.position - b.position).map(x => x.id), ["sc2", "sc1"]);
   await p.getByRole("button", { name: "Neue Szene" }).click(); await p.fill("#sc-title", "Entwurfsszene"); await p.getByRole("button", { name: "NPC hinzufügen" }).click(); await p.locator('input[aria-label="NPC-Name"]').fill("Tamsin"); await p.locator('input[aria-label="Motivation"]').fill("will fliehen");
-  await nav(p, "Wiki"); await waitToast(p, /als Entwurf gesichert/); await nav(p, "Sessions"); await p.getByRole("button", { name: "Neue Szene" }).click(); await p.waitForTimeout(300);
+  await nav(p, "Wiki"); await waitToast(p, /als Entwurf gesichert/); await nav(p, "Sessions"); await sesOpen(p); await p.getByRole("button", { name: "Neue Szene" }).click(); await p.waitForTimeout(300);
   assert.equal(await p.inputValue("#sc-title"), "Entwurfsszene"); assert.equal(await p.locator('input[aria-label="NPC-Name"]').inputValue(), "Tamsin"); assert.equal(await p.locator('input[aria-label="Motivation"]').inputValue(), "will fliehen"); assert.equal(await p.locator(".draft-notice").count(), 1);
   await p.locator(".session-item .panel.stack").getByRole("button", { name: "Abbrechen" }).click(); assert.equal(await draftKeys(p), 0); return p;
 });
@@ -1788,7 +1829,7 @@ T("U290", "Szenenkarten", "Reihenfolge per Ziehen am Griff; Entwurf einer Szene 
 // =====================================================================
 T("U291", "Sessions", "Abschnitte einer Session sind anfangs zugeklappt und zeigen Autor, Datum und den Textanfang; aufklappen zeigt Text und 'Bearbeiten'; der Zustand übersteht das Speichern", async () => {
   const p = await openApp("player", "start", { entries: true }); await p.evaluate(() => window.__db.session_notes.push({ id: "st-note", session_number: 1, author_id: "11111111-1111-1111-1111-111111111111", body: "# Rückblick\nDer Prinz schweigt.", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }));
-  await nav(p, "Sessions"); const own = p.locator("details.entry").first(), other = p.locator('details.entry[data-note="st-note"]');
+  await nav(p, "Sessions"); await sesOpen(p); const own = p.locator("details.entry").first(), other = p.locator('details.entry[data-note="st-note"]');
   assert.deepEqual(await p.locator("details.entry").evaluateAll(e => e.map(x => x.open)), [false, false], "beide zu"); assert.match(await own.locator("summary").innerText(), /Feller[\s\S]*Anna · \d\d\.\d\d\.\d{4}[\s\S]*Wir trafen Prinz\./); assert.equal(await own.locator(".entry-body").isVisible(), false);
   assert.match(await other.locator(".entry-preview").innerText(), /^Rückblick$/, "Vorschau ohne Formatzeichen"); assert.equal(await p.getByRole("button", { name: "Bearbeiten" }).isVisible(), false);
   await own.locator("summary").click(); assert.equal(await own.locator(".entry-body").isVisible(), true); assert.equal(await own.locator(".entry-preview").isVisible(), false); assert.equal(await other.evaluate(d => d.open), false, "der andere Abschnitt bleibt zu");
@@ -1797,14 +1838,13 @@ T("U291", "Sessions", "Abschnitte einer Session sind anfangs zugeklappt und zeig
   await p.locator("details.entry").first().locator("summary").click(); assert.equal(await p.locator("details.entry").first().evaluate(d => d.open), false); assert.equal(await other.getByRole("button", { name: "Bearbeiten" }).count(), 0, "fremder Abschnitt ohne Bearbeiten");
   await p.getByRole("button", { name: "Nur meine" }).click(); assert.equal(await p.locator("details.entry").count(), 1); assert.equal(await p.locator("details.entry").evaluate(d => d.open), false); assert.match(await p.locator("details.entry summary").innerText(), /Session 1/); return p;
 });
-T("U292", "Handy 390 px", "Session öffnen springt an ihren Anfang, auch wenn die Session darüber dabei zuklappt", async () => {
+T("U292", "Handy 390 px", "Session wechseln springt an ihren Anfang: auch aus der Mitte einer langen Session führt der Pfeil in der Leiste zum Anfang der nächsten", async () => {
   const p = await openApp("player", "start", { viewport: PHONE, entries: true });
   await p.evaluate(() => { const long = "Zeile\n".repeat(120); for (let n = 2; n <= 6; n++) { window.__db.sessions.push({ number: n, title: "Abend " + n, play_date: "2026-10-0" + n }); window.__db.session_notes.push({ id: "n" + n, session_number: n, author_id: "22222222-2222-2222-2222-222222222222", body: long, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); } });
-  await nav(p, "Sessions"); await p.locator('details.session-item[data-session="6"] details.entry summary').click(); await p.waitForTimeout(200); // oberste Session ist offen und jetzt lang
-  await p.locator('details.session-item[data-session="3"] > summary').scrollIntoViewIfNeeded(); await p.locator('details.session-item[data-session="3"] > summary').click(); await p.waitForTimeout(600);
-  const r = await p.evaluate(() => { const d = document.querySelector('details.session-item[data-session="3"]'), top = document.querySelector("header.top").getBoundingClientRect().bottom, b = d.getBoundingClientRect(); return { gap: Math.round(b.top - top), open: d.open, others: document.querySelectorAll("details.session-item[open]").length }; });
-  assert.equal(r.open, true); assert.equal(r.others, 1); assert.ok(r.gap >= 0 && r.gap <= 30, "Anfang der Session steht direkt unter der Kopfzeile, Abstand " + r.gap);
-  assert.equal(await p.locator('details.session-item[data-session="3"] > summary').isVisible(), true); assert.equal(await hashOf(p), "#sessions/3"); return p;
+  await nav(p, "Sessions"); await sesOpen(p); await p.locator("details.entry summary").first().click(); await p.waitForTimeout(200); await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(300);
+  await p.locator('[data-ses-bar] [data-pager-prev]').click(); await p.waitForTimeout(700);
+  const r = await p.evaluate(() => { const si = document.querySelector(".session-item"), b = si.getBoundingClientRect(); return { top: Math.round(b.top), vh: innerHeight, n: si.dataset.session }; });
+  assert.equal(r.n, "5"); assert.ok(r.top >= 0 && r.top < r.vh / 2, "Anfang der Session ist im oberen Teil des Fensters, Abstand " + r.top); assert.equal(await hashOf(p), "#sessions/5"); return p;
 });
 T("U293", "ST-Karte", "Symbolstil umschaltbar (Holzschnitt, Sigil, Spritzer, Würfel): Knotenbild, Legende und Auswahl wechseln, die Wahl bleibt nach dem Neuladen", async () => {
   const p = await openApp("st", "st", { wait: 2500 });
@@ -2292,11 +2332,11 @@ T("U354", "Storyteller", "Spielerart: Basic oder Optional je Mitglied (Gruppe); 
   await p.locator('[data-kind="' + BEA + '"]').selectOption("optional"); await p.locator('[data-profile="' + BEA + '"]').getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.equal((await db(p, "profiles")).find(x => x.id === BEA).player_kind, "optional");
   await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/2", "Bea ohne Hinzufügen nicht gezählt");
-  await nav(p, "Sessions"); await p.waitForTimeout(600); const cb = p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]'); assert.equal(await p.locator('[data-attendee="' + P1ID + '"]').count(), 0, "nur optionale Spieler stehen zur Wahl");
+  await nav(p, "Sessions"); await sesOpen(p); await p.waitForTimeout(600); const cb = p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]'); assert.equal(await p.locator('[data-attendee="' + P1ID + '"]').count(), 0, "nur optionale Spieler stehen zur Wahl");
   await cb.check(); await waitToast(p, /Bea hinzugefügt/); assert.deepEqual((await db(p, "session_attendees")).map(a => a.session_number + ":" + a.user_id), ["2:" + BEA]);
   await nav(p, "Übersicht"); await p.waitForTimeout(500); assert.equal(await p.locator('[data-rsvp="2"] [data-rsvp-count]').getAttribute("data-rsvp-count"), "0/0/0/3", "mit Hinzufügen gezählt");
-  await nav(p, "Sessions"); await p.waitForTimeout(600); await p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]').uncheck(); await waitToast(p, /Bea herausgenommen/); assert.equal((await db(p, "session_attendees")).length, 0);
-  const q = await openApp("player", "sessions"); await q.waitForTimeout(500); assert.equal(await q.locator("[data-attendees]").count(), 0, "Spieler sehen die Auswahl nicht"); return p;
+  await nav(p, "Sessions"); await sesOpen(p); await p.waitForTimeout(600); await p.locator('[data-attendees="2"] [data-attendee="' + BEA + '"]').uncheck(); await waitToast(p, /Bea herausgenommen/); assert.equal((await db(p, "session_attendees")).length, 0);
+  const q = await openApp("player", "sessions/1"); await q.waitForTimeout(500); assert.equal(await q.locator("[data-attendees]").count(), 0, "Spieler sehen die Auswahl nicht"); return p;
 });
 T("U370", "Charaktere", "Schnellleiste: „heilen“ nimmt oberflächlichen, „schwer heilen“ schweren Schaden weg; ohne passenden Schaden sind die Knöpfe gesperrt", async () => {
   const p = await openApp("player", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(400);
@@ -2464,7 +2504,7 @@ T("U381", "Spielabend", "Regelkarte 1.67.0: lädt erst beim Suchen, findet nach 
 });
 const FAKE_SW = `Object.defineProperty(navigator, "serviceWorker", { value: { register: async () => ({ pushManager: { getSubscription: async () => null } }), addEventListener() {} } }); Object.defineProperty(Notification, "permission", { get: () => "default" });`;
 T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweist darauf; Service Worker wird geladen; Menü bietet Benachrichtigungen an; ST sieht beim Session-Datum das Push-Häkchen, Spieler nicht", async () => {
-  const p = await openApp("st", "sessions", { wait: 1000, init: FAKE_SW });
+  const p = await openApp("st", "sessions/1", { wait: 1000, init: FAKE_SW });
   const man = await p.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); const r = await fetch(l.href); return { href: l.getAttribute("href"), j: await r.json(), theme: document.querySelector('meta[name="theme-color"]').content, apple: !!document.querySelector('link[rel="apple-touch-icon"]') }; });
   assert.equal(man.href, "./manifest.webmanifest"); assert.equal(man.j.display, "standalone"); assert.equal(man.j.name, "Kiel by Night"); assert.ok(man.j.icons.some(i => i.sizes === "192x192") && man.j.icons.some(i => i.sizes === "512x512") && man.j.icons.some(i => i.purpose === "maskable"), "Symbole 192, 512, maskable"); assert.ok(man.apple);
   for (const i of man.j.icons) assert.ok(fs.existsSync(path.join(SITE, i.src)), "Datei " + i.src); assert.ok(fs.existsSync(path.join(SITE, "icons/apple-touch-icon.png")));
@@ -2477,7 +2517,7 @@ T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweis
   await p.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = () => { throw new Error("verweigert"); }; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); }); await p.waitForTimeout(300);
   await p.locator(".who-toggle").click().catch(() => {}); await p.locator('[data-app="install"]').click(); await p.waitForTimeout(300); assert.match(await p.locator(".toast").last().innerText(), /nicht geöffnet.*Browser-Menü/s, "Fehler beim Dialog wird gemeldet"); assert.deepEqual(p.errors, []);
   await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
-  const q = await openApp("player", "sessions", { wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
+  const q = await openApp("player", "sessions/1", { wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: alle Würfel haben denselben einen Rand; normal dunkel, Hunger rot, leere Hunger-Würfel abgedunkelt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (c) => { const e = document.createElement("span"); e.className = "die " + c; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("normal hit"); h("normal"); h("hunger"); h("hunger hit"); h("hunger one"); });
@@ -2500,7 +2540,7 @@ T("U345", "Würfelprotokoll", "Zu Messy Critical, Bestial Failure, Erfolg und Ro
 T("U383", "Navigation", "1.69.0: Chroniken nur über die Sessions erreichbar (Reiter Sessions bleibt markiert, Rückweg vorhanden), Anleitung im Konto-Menü statt in der Leiste, Handy-Mehr ohne beide", async () => {
   const p = await openApp("player", "start");
   assert.equal(await p.locator("#nav button", { hasText: /^(Chroniken|Anleitung)$/ }).count(), 0, "kein eigener Reiter");
-  await nav(p, "Sessions", 400); await p.locator("[data-to-chronicles]").click(); await p.waitForTimeout(500);
+  await nav(p, "Sessions", 400); await sesOpen(p); await p.locator("[data-to-chronicles]").click(); await p.waitForTimeout(500);
   assert.equal(await p.evaluate(() => location.hash.startsWith("#chronicles")), true); assert.equal((await curTab(p))[1], "Sessions", "Sessions bleibt markiert");
   assert.match(await p.locator("main h2").first().innerText(), /Chroniken/);
   await p.locator("[data-to-sessions]").click(); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => location.hash.startsWith("#sessions")), true);
@@ -2520,7 +2560,7 @@ T("U384", "Navigation", "1.82.0 / 1.85.0: Board-Ansicht ist die einzige Ansicht 
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("header.top")).position), "fixed", "Seitenleiste am Desktop");
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('#nav button[data-v="start"]'), "::before").content), '""', "Reiter mit Symbol");
   await shot(p, "board-spieler-desktop");
-  await nav(p, "Sessions"); await nav(p, "Übersicht"); assert.ok(await p.locator(".board-grid").count(), "bleibt nach Bereichswechsel");
+  await nav(p, "Sessions"); await sesOpen(p); await nav(p, "Übersicht"); assert.ok(await p.locator(".board-grid").count(), "bleibt nach Bereichswechsel");
   await acct(p); assert.equal(await p.locator("#who-items [data-legacy-toggle], #who-items [data-board-toggle]").count(), 0, "keine Schalter für Altansichten mehr");
   assert.deepEqual(await p.locator("#theme-select option").allTextContents(), ["Auto", "Hell", "Dunkel", "Rave"], "nur noch der Farbmodus ist wählbar"); await p.close();
   // Wer früher „Klassisch“ oder die Legacy-Ansicht gespeichert hat, landet ohne Fehler auf der Standardansicht, die Reste werden aus dem Browser geräumt
@@ -2638,16 +2678,15 @@ T("U392", "Navigation", "1.76.0: Board am Desktop: Storyteller-Bereiche stehen d
   const r = await openApp("st", "st", { viewport: PHONE }); assert.equal(await r.locator("#st-subnav").isVisible(), false, "am Handy unsichtbar"); assert.ok(await r.locator("main .st-tabs").isVisible(), "am Handy: Reiterzeile im Bereich");
   await p.close(); await q.close(); return r;
 });
-T("U393", "Sessions", "1.77.2: Sessions-Liste mit festen, bündigen Spalten (Datum, Status, Notizen gleiche Lage in jeder Zeile), mit und ohne Board; Kopfknöpfe laufen nicht aus dem Fenster", async () => {
-  const check = async (init) => {
-    const p = await openApp("st", "sessions", { viewport: { width: 1280, height: 900 }, scheme: "dark", init }); await p.waitForTimeout(900);
-    const r = await p.evaluate(() => { const first = document.querySelector(".session-item"); if (first) { const c = first.cloneNode(true); c.querySelector(".ses-date").textContent = "1.1.2026 · mit Zusammenfassung"; c.querySelector(".ses-status").replaceChildren(); first.after(c); } const rows = [...document.querySelectorAll(".session-item>summary.ses-row")]; const x = sel => [...new Set(rows.map(s => Math.round(s.querySelector(sel).getBoundingClientRect().left)))]; const cr = [...new Set(rows.map(s => Math.round(s.querySelector(".ses-count").getBoundingClientRect().right)))];
-      return { n: rows.length, date: x(".ses-date"), status: x(".ses-status"), cr, over: document.documentElement.scrollWidth - innerWidth, btnRight: Math.max(...[...document.querySelectorAll("main .head .btn")].map(b => b.getBoundingClientRect().right)), vw: innerWidth }; });
-    assert.ok(r.n >= 2, "Zeilen fehlen"); assert.equal(r.date.length, 1, "Datumsspalte nicht bündig " + r.date); assert.equal(r.status.length, 1, "Statusspalte nicht bündig " + r.status); assert.equal(r.cr.length, 1, "Notizspalte nicht bündig " + r.cr);
-    assert.ok(r.over <= 1, "Seite läuft seitlich über " + r.over); assert.ok(r.btnRight <= r.vw, "Kopfknöpfe laufen aus dem Fenster");
+T("U393", "Sessions", "1.117.0: Karussell-Karten: alle gleich groß, Karten und Kopfknöpfe laufen nicht aus dem Fenster, am PC wie am Handy", async () => {
+  for (const [w, h] of [[1280, 900], [390, 800]]) {
+    const p = await openApp("st", "sessions", { viewport: { width: w, height: h }, scheme: "dark", init: "" }); await carMany(p, 4); await nav(p, "Charaktere", 300); await nav(p, "Sessions", 900);
+    const r = await p.evaluate(() => { const cs = [...document.querySelectorAll(".car-card")].filter(e => e.style.display !== "none"), sizes = [...new Set(cs.map(e => e.offsetWidth + "x" + e.offsetHeight))];
+      return { n: cs.length, sizes, over: document.documentElement.scrollWidth - innerWidth, btnRight: Math.max(...[...document.querySelectorAll("main .head .btn")].map(b => b.getBoundingClientRect().right)), vw: innerWidth, clip: [...document.querySelectorAll(".car-card")].some(e => e.scrollHeight > e.clientHeight + 1) }; });
+    assert.ok(r.n >= 3, "Karten fehlen"); assert.equal(r.sizes.length, 1, "Karten verschieden groß " + r.sizes); assert.ok(r.over <= 1, "Seite läuft seitlich über " + r.over); assert.ok(r.btnRight <= r.vw, "Kopfknöpfe laufen aus dem Fenster"); assert.equal(r.clip, false, "Inhalt der Karte abgeschnitten");
     await p.close();
-  };
-  await check('localStorage.setItem("kbn-board","1")'); return await openApp("player");
+  }
+  return await openApp("player");
 });
 T("U394", "Navigation", "1.77.2: Board: Legende der Beziehungskarte im Kasten, kein leerer Hinweis-Kasten neben der Karte, Ziffern der Übersicht in Fließschrift statt Monospace, Aufklapper-Kopfzeilen ohne Mittelstellung", async () => {
   const init = 'localStorage.setItem("kbn-board","1")';
@@ -2832,7 +2871,7 @@ T("U436", "Board", "1.98.0: Kacheln klappen mit Bewegung auf und zu, Zustand sof
   await p.close();
 });
 T("U437", "Board", "1.98.1: Aufklapper (details) öffnen und schließen mit Bewegung, ohne Bewegung sofort", async () => {
-  const p = await openApp("player", "sessions", { motion: true }); const d = p.locator("details[data-meta]"); await d.waitFor();
+  const p = await openApp("player", "sessions/1", { motion: true }); const d = p.locator("details[data-meta]"); await d.waitFor();
   const st = () => d.evaluate(el => ({ open: el.open, anims: el.getAnimations().length, ov: el.style.overflow }));
   await d.locator("summary").click(); let r = await st(); assert.ok(r.open && r.anims > 0 && r.ov === "hidden", "Öffnen sofort offen und animiert: " + JSON.stringify(r));
   await p.waitForTimeout(450); r = await st(); assert.deepEqual([r.open, r.anims, r.ov], [true, 0, ""], "nach dem Öffnen aufgeräumt");
@@ -2916,7 +2955,7 @@ T("U442", "Board", "1.101.0: Handy: Coterie vor Initiative im Spielabend und vor
 });
 T("U443", "Board", "1.102.0: Notizformular im Bild und aktiv, Szenenformular mit stehenden Knöpfen, Wurf anfordern im Spielabend, ST-Entwürfe vor den Dokumenten, eine Überschrift je Session", async () => {
   const V = { width: 390, height: 844 }, inView = (p, sel) => p.locator(sel).first().evaluate(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
-  let p = await openApp("player", "sessions", { viewport: V }); assert.equal(await p.locator(".article h2").count(), 1); assert.equal(await p.locator(".article .eyebrow", { hasText: /^Session$/ }).count(), 0, "keine zweite Überschrift");
+  let p = await openApp("player", "sessions/1", { viewport: V }); assert.equal(await p.locator(".article h2").count(), 1); assert.equal(await p.locator(".article .eyebrow", { hasText: /^Session$/ }).count(), 0, "keine zweite Überschrift");
   await p.getByRole("button", { name: "Neue Notiz", exact: true }).click(); await p.waitForTimeout(400);
   assert.ok(await inView(p, "#note-body"), "Textfeld im Bild"); assert.equal(await p.evaluate(() => document.activeElement?.id), "note-body", "Textfeld aktiv"); assert.ok(await inView(p, ".form-actions button"), "Speichern im Bild"); await p.close();
   p = await openApp("st", "scenes", { viewport: V }); await p.getByRole("button", { name: "Neue Szene", exact: true }).click(); await p.waitForTimeout(400);
