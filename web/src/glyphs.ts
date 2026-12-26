@@ -2,6 +2,7 @@
 // Vier umschaltbare Stile: Holzschnitt, Sigil, Spritzer, Würfel. Jeder Stil hat einen eigenen Umriss und einen eigenen Satz Symbole
 // für dieselben Arten. Der ganze Knoten ist ein SVG-Bild (Umriss, Rand, Symbol, Bruchlinie, Rahmen), weil Cytoscape 3.33
 // bei `shape: polygon` mit `border-width` einen Fehler wirft (hasMiterBounds).
+// Rand 3 um das 40×40-Raster: Die Miter-Spitzen des Rands (Würfel, Sigil) und der vergrößerte Rahmen ragen über 0…40 hinaus und wurden abgeschnitten.
 // Symbole: Pfade im 24×24-Raster, `§` steht für die Farbe, die der Aufrufer einsetzt.
 import { store } from "./lib.ts";
 import { SKULL } from "./dice_anim.ts";
@@ -126,7 +127,7 @@ export function nodeFaceUri(o: NodeFace, styleId = current): string {
   const st = STYLES[styleId], [bx, by, bs] = st.box, k = o.pc ? .92 : 1;
   const g = (st.g[o.type] || st.g.sonst).replace(/§/g, o.ink) + (o.dead ? crackSvg(o.fill) : "");
   const frame = (sc: number, extra: string) => `<g transform="translate(20 20) scale(${sc}) translate(-20 -20)"><polygon points="${P(st.pts)}" ${extra} stroke-linejoin="miter" stroke-miterlimit="8"/></g>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 46 46" width="46" height="46">`
     + (o.sel ? frame(1.1, `fill="none" stroke="${o.sea}" stroke-width="3"`) : "")
     + (o.pc ? frame(1.1, `fill="none" stroke="${o.inkTheme}" stroke-width="1.5"`) : "")
     + frame(k, `fill="${o.fill}" fill-opacity="${o.dead ? .6 : 1}" stroke="${o.edge}" stroke-width="2.6"${o.dead ? ' stroke-dasharray="4 2.2"' : ""}`)
