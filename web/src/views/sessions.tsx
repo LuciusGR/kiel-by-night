@@ -63,17 +63,18 @@ function Entry({ note: n, title, unfolded, onEdit }: { note: Note; title?: strin
 
 // ---------- Angaben zur Session ----------
 function MetaForm({ num, meta, fresh, reload }: { num: number; meta: Session | undefined; fresh: boolean; reload: () => Promise<void> }) {
-  const [title, setTitle] = useState(meta?.title || ""), [date, setDate] = useState(meta?.play_date || ""), [notify, setNotify] = useState(true);
+  const [title, setTitle] = useState(meta?.title || ""), [date, setDate] = useState(meta?.play_date || ""), [onOv, setOnOv] = useState(!!meta?.on_overview), [notify, setNotify] = useState(true);
   const save = async () => {
     const changed = date && date !== (meta?.play_date || null);
-    await guard(sb.from("sessions").upsert({ number: num, title: title.trim(), play_date: date || null, updated_by: S.user.id }), "Gespeichert.");
+    await guard(sb.from("sessions").upsert({ number: num, title: title.trim(), play_date: date || null, updated_by: S.user.id, ...(S.isST ? { on_overview: onOv } : {}) }), "Gespeichert.");
     // Meldung nur, wenn der ST ein neues oder geändertes Datum setzt und das Häkchen gesetzt lässt
     if (S.isST && notify && changed) { const r = await notifySession(num); toast(r?.sent ? "Push an " + r.sent + " Gerät(e) gesendet." : r?.error ? "Push nicht gesendet: " + r.error : "Kein Gerät hat Push angemeldet."); }
     await reload();
   };
-  return <details data-meta="1" open={fresh}><summary class="muted" style="cursor:pointer">{[meta?.play_date ? fmtDate(meta.play_date) : "Datum offen", meta?.title || "ohne Titel"].join(" · ") + " — Titel und Datum ändern"}</summary>
+  return <details data-meta="1" open={fresh}><summary class="muted" style="cursor:pointer">{[meta?.play_date ? fmtDate(meta.play_date) : "Datum offen", meta?.title || "ohne Titel", meta?.on_overview ? "auf der Übersicht" : ""].filter(Boolean).join(" · ") + " — Titel und Datum ändern"}</summary>
     <div class="row" style="margin-top:8px"><Field label="Titel" id="sess-title"><input type="text" id="sess-title" placeholder="Titel der Session" value={title} onInput={e => setTitle(e.currentTarget.value)} /></Field>
       <Field label="Spieldatum" id="sess-date" style="flex:0 1 170px"><input type="date" id="sess-date" value={date} onInput={e => setDate(e.currentTarget.value)} /></Field>
+      {S.isST && <label class="muted" style="align-self:end"><input type="checkbox" id="sess-ov" checked={onOv} onChange={e => setOnOv(e.currentTarget.checked)} /> Auf der Übersicht anzeigen</label>}
       {S.isST && <label class="muted" style="align-self:end"><input type="checkbox" id="sess-push" checked={notify} onChange={e => setNotify(e.currentTarget.checked)} /> Spieler per Push informieren</label>}
       <button class="btn" type="button" onClick={save}>Speichern</button></div></details>;
 }

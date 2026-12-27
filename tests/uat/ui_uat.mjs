@@ -3243,7 +3243,7 @@ T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler uns
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });
-T("U471", "Würfeln", "1.122.0: Schwebende Würfel: Knopf auf jeder Seite, Würfelfeld bleibt beim Seitenwechsel offen, kein Knopf am eigenen Bogen und für den ST", async () => {
+T("U473", "Würfeln", "1.123.0: Schwebende Würfel: Knopf auf jeder Seite, Würfelfeld bleibt beim Seitenwechsel offen, kein Knopf am eigenen Bogen und für den ST", async () => {
   const p = await openApp("player", "sessions"); const fab = p.locator(".dice-fab");
   await fab.waitFor(); assert.equal(await p.locator(".dice-float-pop").count(), 0, "zu: kein Feld");
   await fab.click(); await p.locator(".dice-float-pop [data-dice-pool]").waitFor();
@@ -3256,6 +3256,28 @@ T("U471", "Würfeln", "1.122.0: Schwebende Würfel: Knopf auf jeder Seite, Würf
   assert.equal(await p.locator(".dice-fab").count(), 0, "eigener Bogen: kein Knopf");
   const q = await openApp("st", "sessions"); await q.waitForTimeout(600); assert.equal(await q.locator(".dice-fab").count(), 0, "ST: kein Knopf"); return q;
 });
+T("U471", "Übersicht", "1.122.0: Der ST wählt Sessions für die Übersicht; ohne Auswahl der früheste Termin; Spieler können die Auswahl nicht setzen", async () => {
+  const d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const p = await openApp("player", "start");
+  await p.evaluate(([a, b]) => { window.__db.sessions.push({ number: 2, title: "Früh", play_date: a }, { number: 3, title: "Spät", play_date: b, on_overview: true }); }, [d(3), d(10)]); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["3"], "nur die gewählte Session");
+  await p.evaluate(() => { window.__db.sessions.find(x => x.number === 2).on_overview = true; }); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["2", "3"], "mehrere gewählt, nach Datum");
+  await p.evaluate(() => { for (const x of window.__db.sessions) x.on_overview = false; }); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["2"], "ohne Auswahl der früheste Termin");
+  assert.equal(await p.locator("#sess-ov").count(), 0);
+  const s = await openApp("st", "sessions/2"); await s.evaluate(a => window.__db.sessions.push({ number: 2, title: "Früh", play_date: a }), d(3)); await nav(s, "Wiki"); await nav(s, "Sessions"); await s.goto(s.url().split("#")[0] + "#sessions/2"); await s.waitForTimeout(300);
+  await s.locator("details[data-meta] summary").click(); await s.locator("#sess-ov").check(); await s.locator("details[data-meta] button.btn").click(); await s.waitForTimeout(400);
+  assert.equal(await s.evaluate(() => window.__db.sessions.find(x => x.number === 2).on_overview), true, "ST speichert die Auswahl"); await s.close(); return p;
+});
+T("U472", "Übersicht", "1.122.0: Kalender wechselt die Monate vor und zurück und springt zum heutigen Monat", async () => {
+  const p = await openApp("player", "start"); const cal = p.locator("[data-calendar]"), start = await cal.getAttribute("data-calendar");
+  await p.locator("[data-cal-next]").click(); const next = await cal.getAttribute("data-calendar"); assert.notEqual(next, start); assert.ok(next > start);
+  assert.ok(await p.locator("[data-calendar] .cal-d").count() >= 28); assert.equal(await p.locator("[data-calendar] .cal-d.today").count(), 0, "heute nur im laufenden Monat");
+  await p.locator("[data-cal-prev]").click(); await p.locator("[data-cal-prev]").click(); assert.ok(await cal.getAttribute("data-calendar") < start);
+  await p.locator("[data-cal-today]").click(); assert.equal(await cal.getAttribute("data-calendar"), start); assert.equal(await p.locator("[data-cal-today]").count(), 0);
+});
+
 // =====================================================================
 // Ausführen
 // =====================================================================
