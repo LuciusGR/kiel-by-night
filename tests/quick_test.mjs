@@ -1,9 +1,15 @@
 // Schnellleiste am Bogen (web/src/quick_logic.ts). Aufruf: node tests/quick_test.mjs
 import assert from "node:assert/strict";
-import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts } from "../web/src/quick_logic.ts";
+import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts, resilienceBonus } from "../web/src/quick_logic.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
+T("Health: Resilience addiert die Fortitude-Punkte (V5), ohne die Kraft nicht", () => {
+  assert.equal(resilienceBonus({ disc: [{ name: "Fortitude", lvl: 3, powers: "Resilience, Toughness" }] }), 3);
+  assert.equal(resilienceBonus({ disc: [{ name: "Fortitude", lvl: 2, powers: "Unswayable Mind" }] }), 0);
+  assert.equal(resilienceBonus({ disc: [{ name: "Potence", lvl: 2, powers: "Resilience" }] }), 0);
+  assert.equal(resilienceBonus({}), 0);
+});
 T("Oberflächlicher Schaden füllt das nächste leere Kästchen", () => {
   assert.deepEqual(damage([], 5, "sup").track, [1, 0, 0, 0, 0]);
   assert.deepEqual(damage([1, 0, 0], 3, "sup").track, [1, 1, 0]);

@@ -118,10 +118,10 @@ function ClanAge(p: StepProps) {
 function Attributes({ cr, set, block }: StepProps) {
   const pick = (a: string, n: number) => { const v = Math.max(1, n), bad = checkAttrChange(cr.attr, a, v); if (bad) block(bad); else set(() => { cr.attr[a] = v; }); };
   return <>
-    <Rule>Wähle ein Attribut mit 4 Punkten, drei mit 3, vier mit 2 und eines mit 1. Health = Stamina + 3, Willpower = Composure + Resolve.</Rule>
+    <Rule>Wähle ein Attribut mit 4 Punkten, drei mit 3, vier mit 2 und eines mit 1. Health = Stamina + 3 (plus Fortitude-Punkte mit Resilience), Willpower = Composure + Resolve.</Rule>
     <Counter dist={ATTR_DIST} values={Object.values(cr.attr)} />
     <div class="grid3">{ATTR.map(([g, l]) => <div key={g}><h4>{g}</h4>{l.map(a => <div key={a} class="trait"><span class="name">{a}<span class="muted">{" · " + GER_ATTR[a]}</span></span><Dots value={cr.attr[a]} max={4} editable label={a} onPick={v => pick(a, v)} /></div>)}</div>)}</div>
-    <p class="mono muted">{"Health " + (cr.attr.Stamina + 3) + " · Willpower " + (cr.attr.Composure + cr.attr.Resolve)}</p>
+    <p class="mono muted">{"Health " + (cr.attr.Stamina + 3) + " (ohne Resilience) · Willpower " + (cr.attr.Composure + cr.attr.Resolve)}</p>
   </>;
 }
 
