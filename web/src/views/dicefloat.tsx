@@ -44,7 +44,7 @@ export function DiceFloat() {
     {open && <div class="dice-float-pop" role="dialog" aria-label="Würfeln" ref={pop} data-leaving={leaving ? "1" : undefined}>
       <div class="dice-float-head"><strong>Würfeln</strong>{S.isST && <select aria-label="Würfeln für Charakter" value={c.id} onChange={e => { stPick = e.currentTarget.value; setPick(stPick); }}>{S.chars.map(x => <option key={x.id} value={x.id}>{x.name || "Charakter"}</option>)}</select>}<button class="btn small" type="button" aria-label="Würfelfeld schließen" onClick={() => close()}>Schließen</button></div>
       <FloatBody key={c.id} c={c} /></div>}
-    <button ref={btn} class="dice-fab" type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Würfeln" title="Würfeln, ohne die Seite zu verlassen" onClick={() => open ? close() : setOpen(true)}>
+    <button ref={btn} class="dice-fab" type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Würfelfeld öffnen" title="Würfeln, ohne die Seite zu verlassen" onClick={() => open ? close() : setOpen(true)}>
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21 8v8l-9 5.5L3 16V8z" /><path d="M12 2.5V12M3 8l9 4 9-4M12 12v9.5" /></svg></button></div>;
 }
 
