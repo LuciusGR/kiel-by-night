@@ -8,6 +8,8 @@ T("Health: Resilience addiert die Fortitude-Punkte (V5), ohne die Kraft nicht", 
   assert.equal(resilienceBonus({ disc: [{ name: "Fortitude", lvl: 3, powers: "Resilience, Toughness" }] }), 3);
   assert.equal(resilienceBonus({ disc: [{ name: "Fortitude", lvl: 2, powers: "Unswayable Mind" }] }), 0);
   assert.equal(resilienceBonus({ disc: [{ name: "Potence", lvl: 2, powers: "Resilience" }] }), 0);
+  assert.equal(resilienceBonus({ disc: [{ name: "Fortitude ", lvl: 1, powers: "Resilience" }] }), 1, "Leerzeichen und Schreibweise egal");
+  assert.equal(resilienceBonus({ disc: [{ name: " fortitude", lvl: 2, powers: "RESILIENCE" }] }), 2);
   assert.equal(resilienceBonus({}), 0);
 });
 T("Oberflächlicher Schaden füllt das nächste leere Kästchen", () => {
