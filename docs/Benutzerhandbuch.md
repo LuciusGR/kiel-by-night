@@ -42,7 +42,7 @@ Die **Lupe** oben in der Kopfzeile (immer sichtbar, auch am Handy; antippen klap
 ## 2b. App und Benachrichtigungen (seit 1.68.0)
 
 - **App installieren:** Am Handy und in Chrome oder Edge am Computer bietet das Menü „App installieren“ an; erscheint der Dialog nicht, zeigt der Knopf den Weg über das Browser-Menü (⋮, „App installieren“). Am iPhone: in Safari Teilen, dann „Zum Home-Bildschirm“. Danach öffnet sich die Seite wie eine App ohne Browserleiste.
-- **Benachrichtigungen:** Im Menü „Benachrichtigungen: aus“ antippen und erlauben. Das gilt nur für dieses Gerät. „Benachrichtigungen: an“ schaltet sie wieder ab. Am iPhone geht das erst, nachdem die Seite zum Home-Bildschirm hinzugefügt wurde. Wurde die Erlaubnis im Browser abgelehnt, muss sie dort in den Seiteneinstellungen wieder erlaubt werden. Beim Abmelden wird das Gerät abgemeldet.
+- **Benachrichtigungen:** Im Menü „Benachrichtigungen: aus“ antippen und erlauben. Das gilt nur für dieses Gerät. „Benachrichtigungen: an“ schaltet sie wieder ab. Am iPhone geht das erst, nachdem die Seite zum Home-Bildschirm hinzugefügt wurde. Wurde die Erlaubnis im Browser abgelehnt, muss sie dort in den Seiteneinstellungen wieder erlaubt werden. Auf der Übersicht erinnert ein Hinweis mit Knopf „Benachrichtigungen einschalten“ daran, solange das Gerät keine Meldungen bekommt. Abmelden lässt das Gerät angemeldet; die nächste Anmeldung ordnet es dem dann angemeldeten Konto zu.
 - **Wann kommt eine Meldung:** Wenn der Storyteller bei einer Session ein neues oder geändertes Spieldatum speichert und „Spieler per Push informieren“ angehakt lässt. Ihr seht die Meldung nur, wenn ihr die Session sehen dürft (optionale Spieler nur, wenn der ST sie hinzugefügt hat). Tippen führt zu den Sessions.
 
 ## 3. Übersicht
@@ -408,3 +408,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **27.12.2026 (Version 1.121.1):** Der Blood-Surge-Bonus nach dem Rouse Check folgt der Blood Potency im Bogen (Grundregelwerk S. 216: BP 1-2 +1, 3-4 +2, 5-6 +3, 7-8 +4, 9-10 +5, BP 0 keiner).
 - **27.12.2026 (Version 1.121.0):** Nach einem Rouse Check steigt der Pool im Würfelbereich um +1 (Blood Surge) für den nächsten Wurf. „Bonus weglassen“ nimmt ihn weg, wenn der Rouse Check einem anderen Zweck diente.
 - **27.12.2026 (Version 1.120.0):** Charakterbogen: Neues Feld „Frenzy und Remorse“ mit Würfen für Frenzy-Widerstand (Willenskraft + Humanity ÷ 3) und Remorse (freie Humanity-Kästchen). Die Folgen von Remorse trägst du erst per Tipp ein und kannst sie zurücknehmen.
+- **27.12.2026 (Version 1.121.2):** Abschnitt 2b: Hinweis auf der Übersicht, Gerät bleibt beim Abmelden angemeldet.

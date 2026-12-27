@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 import { S, authorName, go, loadChars, personName, sb } from "../core.ts";
 import type { Character } from "../core.ts";
 import { download } from "../export.ts";
+import { enablePush, pushNeedsInstall, pushState } from "../push.ts";
 import { sessionIcs } from "../ics.ts";
 import { errMsg, fmtDate, fmtDateTime, fmtShort, plainLinks, store, toast } from "../lib.ts";
 import { normSheet } from "../sheet.ts";
@@ -165,6 +166,21 @@ function Feed({ items, fresh, failed }: { items: FeedItem[]; fresh: number; fail
 const Tile = ({ k, title, name, wide, children }: { k: string; title: ComponentChildren; name?: string; wide?: boolean; children?: ComponentChildren }) =>
   <Fold as="section" class={"tile t-" + k + (wide ? " wide" : "")} tile={k} title={title} name={name} headClass="tile-title"><div class="tile-body">{children}</div></Fold>;
 
+// Hinweis auf Benachrichtigungen (seit 1.121.2): steht oben auf der Übersicht, solange dieses Gerät keine Meldungen bekommt
+function PushBanner() {
+  const [st, setSt] = useState<Awaited<ReturnType<typeof pushState>> | null>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { void pushState().then(setSt); }, []);
+  if (!st || st === "on" || st === "unsupported" && !pushNeedsInstall()) return null;
+  const on = async () => { setBusy(true); try { await enablePush(); toast("Benachrichtigungen an."); } catch (e) { toast(errMsg(e), true); } setSt(await pushState()); setBusy(false); };
+  const ios = pushNeedsInstall();
+  return <div class="notice" data-app="push-banner" style="margin:0 0 14px">
+    <strong>Meldungen zu neuen Sessions aufs Handy?</strong>{" "}
+    {ios ? "Am iPhone zuerst die Seite im Safari-Menü (Teilen) mit „Zum Home-Bildschirm“ hinzufügen, die App von dort öffnen und hier einschalten."
+      : st === "denied" ? "Benachrichtigungen sind für diese Seite im Browser blockiert. Erlaube sie in den Website-Einstellungen des Browsers (Schloss neben der Adresse) und lade die Seite neu."
+      : <>Ein Tipp, dann kommt eine Nachricht, wenn der Storyteller eine Session ansetzt.{" "}<button class="btn primary" type="button" data-app="push-on-banner" disabled={busy} onClick={on}>Benachrichtigungen einschalten</button></>}
+  </div>;
+}
+
 interface OverviewData { sessions: Session[]; info: Info[]; notes: Note[]; scenes: SceneInfo[]; feed: FeedItem[]; failed: boolean }
 function Overview() {
   const [data, setData] = useState<OverviewData | null>(null), [chars, setChars] = useState<Character[] | null>(null);
@@ -190,6 +206,7 @@ function Overview() {
   const fresh = data ? data.feed.filter(isNew).length : 0, recap = data && recapOf(data.sessions, data.info, S.chars);
   return <>
     <Head title="Übersicht" text="Die Coterie auf einen Blick, darunter alles, was sich zuletzt geändert hat." />
+    <PushBanner />
     <div class={"board-grid" + (data && !hasNext(data.sessions) ? " no-term" : "")}>
       <Tile k="hero" title="Nächste Session">{data && <NextSession sessions={data.sessions} />}</Tile>
       <Tile k="cal" title="Kalender">{data && <Calendar sessions={data.sessions} />}</Tile>
