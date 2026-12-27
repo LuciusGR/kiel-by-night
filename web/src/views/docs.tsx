@@ -2,7 +2,7 @@
 // Alle laden hoch, Spieler löschen nur eigene Dateien. ST-Entwürfe sind für Spieler unsichtbar (RLS + Storage-Policy).
 import { useEffect, useRef, useState } from "preact/hooks";
 import { S, authorName, go, sb } from "../core.ts";
-import { NO_FOLDER, docMatches, parseTags } from "../doc_filter.ts";
+import { NO_FOLDER, applyTag, docMatches, folderSuggestions, parseTags, tagSuggestions } from "../doc_filter.ts";
 import { errMsg, fmtDate, guard, toast } from "../lib.ts";
 import { pdfJs } from "../pdf.ts";
 import { BUCKET, FILE_TYPES, MAX_BYTES, typeOf, uploadDocument } from "../storage.ts";
@@ -40,8 +40,24 @@ async function rotated(file: File, deg: number): Promise<File> {
   const blob = await new Promise<Blob | null>(res => cv.toBlob(res, file.type, 0.92));
   return blob ? new File([blob], file.name, { type: file.type }) : file;
 }
+// Feld mit Vervollständigung: beim Tippen erscheinen vorhandene Tags (Wort nach dem letzten Komma) oder, mit single, vorhandene Ordner (ganzes Feld).
+function TagInput({ id, value, all, onChange, placeholder, single, maxlength }: { id: string; value: string; all: string[]; onChange: (v: string) => void; placeholder?: string; single?: boolean; maxlength?: number }) {
+  const [open, setOpen] = useState(false), [hi, setHi] = useState(-1), list = open ? (single ? folderSuggestions(value, all) : tagSuggestions(value, all)) : [];
+  const pick = (t: string) => { onChange(single ? t : applyTag(value, t)); setHi(-1); setOpen(!single); };
+  const key = (e: KeyboardEvent) => {
+    if (!list.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setHi((hi + 1) % list.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setHi((hi - 1 + list.length) % list.length); }
+    else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); pick(list[hi]); }
+    else if (e.key === "Escape") setOpen(false);
+  };
+  return <div class="tag-input"><input type="text" id={id} placeholder={placeholder} autocomplete="off" maxlength={maxlength} role="combobox" aria-expanded={list.length > 0} aria-controls={id + "-list"} value={value}
+    onInput={e => { onChange(e.currentTarget.value); setOpen(true); setHi(-1); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={key} />
+    {list.length > 0 && <ul class="tag-suggest" id={id + "-list"} role="listbox" data-tag-suggest="1">{list.map((t, i) =>
+      <li key={t} role="option" aria-selected={i === hi} class={i === hi ? "on" : ""} data-tag-option={t} data-tag-kind={single ? "folder" : "tag"} onPointerDown={e => { e.preventDefault(); pick(t); }}>{(single ? "" : "#") + t}</li>)}</ul>}</div>;
+}
 const NEW = { title: "", description: "", folder: "", tags: "", draft: false };
-function Upload({ folders, onDone }: { folders: string[]; onDone: () => Promise<void> }) {
+function Upload({ folders, allTags, onDone }: { folders: string[]; allTags: string[]; onDone: () => Promise<void> }) {
   const input = useRef<HTMLInputElement>(null), [f, setF] = useState(NEW), [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null), [deg, setDeg] = useState(0);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -65,9 +81,8 @@ function Upload({ folders, onDone }: { folders: string[]; onDone: () => Promise<
     <div class="row"><Field label="Datei (PDF, Bild, Text · max. 20 MB)" id="up-file"><input type="file" id="up-file" ref={input} accept={Object.values(FILE_TYPES).join(",")} onChange={pick} /></Field>
       <Field label="Titel" id="up-title"><input type="text" id="up-title" placeholder="Titel" {...text("title")} /></Field>
       <Field label="Beschreibung" id="up-desc"><input type="text" id="up-desc" placeholder="Kurzbeschreibung (optional)" {...text("description")} /></Field></div>
-    <div class="row"><Field label="Ordner (optional)" id="up-folder"><input type="text" id="up-folder" placeholder="z. B. Handouts" list="doc-folders" maxlength={60} {...text("folder")} />
-      <datalist id="doc-folders">{folders.map(x => <option key={x} value={x} />)}</datalist></Field>
-      <Field label="Tags (optional)" id="up-tags"><input type="text" id="up-tags" placeholder="Tags, mit Komma getrennt" {...text("tags")} /></Field></div>
+    <div class="row"><Field label="Ordner (optional)" id="up-folder"><TagInput id="up-folder" placeholder="z. B. Handouts" single maxlength={60} all={folders} value={f.folder} onChange={v => setF({ ...f, folder: v })} /></Field>
+      <Field label="Tags (optional)" id="up-tags"><TagInput id="up-tags" placeholder="Tags, mit Komma getrennt" all={allTags} value={f.tags} onChange={v => setF({ ...f, tags: v })} /></Field></div>
     <div class="row" hidden={!preview} style="align-items:center"><div class="up-preview-wrap"><img alt="Vorschau" class="up-preview" data-up-preview="1" src={preview || undefined} style={{ transform: deg ? "rotate(" + deg + "deg)" : "" }} /></div>
       <button class="btn small" type="button" data-rotate="1" onClick={() => setDeg((deg + 90) % 360)}>{deg ? "Drehen ↻ (" + deg + "°)" : "Drehen ↻"}</button></div>
     <div class="row" style="align-items:center"><button class="btn primary" type="button" disabled={busy} onClick={upload}>{busy ? "Lädt hoch …" : "Hochladen"}</button>
@@ -120,7 +135,7 @@ async function openDoc(x: Doc) {
   if (w) { w.opener = null; w.location.href = data.signedUrl; } else location.href = data.signedUrl;
 }
 // Titel und Beschreibung nachträglich ändern (Uploader und ST; die Datei selbst bleibt unverändert)
-function EditDoc({ doc, onSaved, onCancel }: { doc: Doc; onSaved: () => Promise<void>; onCancel: () => void }) {
+function EditDoc({ doc, allTags, folders, onSaved, onCancel }: { doc: Doc; allTags: string[]; folders: string[]; onSaved: () => Promise<void>; onCancel: () => void }) {
   const [f, setF] = useState({ title: doc.title, description: doc.description || "", folder: doc.folder || "", tags: (doc.tags || []).join(", ") });
   const text = (k: keyof typeof f) => ({ value: f[k], onInput: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => setF({ ...f, [k]: e.currentTarget.value }) });
   const save = async () => {
@@ -131,8 +146,8 @@ function EditDoc({ doc, onSaved, onCancel }: { doc: Doc; onSaved: () => Promise<
   return <div class="doc"><div class="meta stack">
     <Field label="Titel" id="doc-title"><input type="text" id="doc-title" {...text("title")} /></Field>
     <Field label="Beschreibung" id="doc-desc"><textarea id="doc-desc" style="min-height:70px" {...text("description")} /></Field>
-    <Field label="Ordner" id="doc-folder"><input type="text" id="doc-folder" list="doc-folders" maxlength={60} {...text("folder")} /></Field>
-    <Field label="Tags (mit Komma getrennt)" id="doc-tags"><input type="text" id="doc-tags" {...text("tags")} /></Field>
+    <Field label="Ordner" id="doc-folder"><TagInput id="doc-folder" single maxlength={60} all={folders} value={f.folder} onChange={v => setF({ ...f, folder: v })} /></Field>
+    <Field label="Tags (mit Komma getrennt)" id="doc-tags"><TagInput id="doc-tags" all={allTags} value={f.tags} onChange={v => setF({ ...f, tags: v })} /></Field>
     <div class="actions"><button class="btn small primary" type="button" onClick={save}>Speichern</button><button class="btn small" type="button" onClick={onCancel}>Abbrechen</button></div></div></div>;
 }
 // Karten-Elemente und Wiki-Seiten, mit denen das Dokument verknüpft ist: Klick springt dorthin
@@ -182,12 +197,12 @@ function Docs() {
   const folders = [...new Set(visible.map(x => x.folder).filter(Boolean))].sort(byName), tags = [...new Map(visible.flatMap(x => x.tags || []).map(t => [t.toLowerCase(), t])).values()].sort(byName);
   // Nicht mehr vorhandene Ordner und Tags fallen aus dem Filter
   const active: Filter = { folder: flt.folder === NO_FOLDER || folders.includes(flt.folder) ? flt.folder : "", tags: flt.tags.filter(t => tags.some(y => same(y, t))) };
-  const cards = (list: Doc[]) => data && list.map(x => editing === x.id ? <EditDoc key={x.id} doc={x} onSaved={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />
+  const cards = (list: Doc[]) => data && list.map(x => editing === x.id ? <EditDoc key={x.id} doc={x} allTags={tags} folders={folders} onSaved={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />
     : <DocCard key={x.id} doc={x} data={data} flt={active} onFilter={setFlt} onEdit={() => setEditing(x.id)} reload={reload} />);
   const hits = docs.filter(x => docMatches(x, active)), shared = hits.filter(x => !x.draft), drafts = hits.filter(x => x.draft);
   return <>
     <Head title="Dokumente" text="Handouts, Karten, Bilder und Recherchen. Alle laden hoch, gelöscht wird nur, was man selbst hochgeladen hat." />
-    <Upload folders={folders} onDone={reload} />
+    <Upload folders={folders} allTags={tags} onDone={reload} />
     <FilterBar docs={visible} folders={folders} tags={tags} flt={active} onFilter={setFlt} />
     {ready && S.isST && drafts.length > 0 && <div data-drafts="1"><h3 style="margin:0 0 12px">ST-Entwürfe <StBadge>versteckt</StBadge></h3><div class="docs">{cards(drafts)}</div></div>}
     <div class="docs" ref={grid} style={ready && S.isST && drafts.length ? "margin-top:28px" : undefined}>{!ready ? <Skeleton rows={6} tiles /> : (shared.length ? cards(shared) : <Empty>{active.folder || active.tags.length ? "Keine Dokumente mit diesem Filter." : "Noch keine Dokumente."}</Empty>)}</div>

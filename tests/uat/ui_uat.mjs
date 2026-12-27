@@ -2353,6 +2353,25 @@ T("U371", "Dokumente", "PDF-Vorschau: Die Karte zeigt die erste Seite der PDF-Da
   const c = p.locator('.doc[data-doc]:has-text("Ein PDF") canvas[data-pdf-preview]'); assert.equal(await c.count(), 1, "Leinwand da");
   const dark = await c.evaluate(cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; }); assert.ok(dark > 50, "Text gerendert: " + dark); return p;
 });
+T("U467", "Dokumente", "1.118.0: Tags beim Tippen vervollständigen: vorhandene Tags erscheinen, bereits eingetragene nicht, Tipp (Handy) und Pfeiltasten mit Enter übernehmen den Tag samt Komma", async () => {
+  const p = await openApp("player", "docs", { wait: 300, viewport: { width: 390, height: 844 } });
+  await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });
+  await p.goto("https://kbn.test/#chars"); await p.goto("https://kbn.test/#docs"); await p.waitForTimeout(500);
+  await p.locator('.doc:has-text("Brief") button:has-text("Bearbeiten")').click();
+  const opts = () => p.locator("[data-tag-suggest] [data-tag-option]").allTextContents();
+  await p.fill("#doc-tags", "N"); assert.deepEqual(await opts(), ["#Nord"], "Wortanfang");
+  await p.fill("#doc-tags", "Nord, K"); assert.deepEqual(await opts(), ["#Kiel"], "nur das Fragment nach dem Komma, Nord ist schon eingetragen");
+  await p.locator('[data-tag-option="Kiel"]').tap().catch(() => p.locator('[data-tag-option="Kiel"]').click()); await p.waitForTimeout(100);
+  assert.equal(await p.inputValue("#doc-tags"), "Nord, Kiel, ", "Tag übernommen, Komma angehängt");
+  await p.fill("#doc-tags", "i"); await p.press("#doc-tags", "ArrowDown"); await p.press("#doc-tags", "Enter");
+  assert.match(await p.inputValue("#doc-tags"), /^Kiel, $/, "Pfeiltaste und Enter");
+  await p.fill("#doc-tags", "zzz"); assert.equal(await p.locator("[data-tag-suggest]").count(), 0, "kein Treffer, keine Liste");
+  await p.fill("#doc-tags", "Ni"); await p.waitForTimeout(100);
+  const r = await p.evaluate(() => { const u = document.querySelector("[data-tag-suggest]"); return u && { w: u.getBoundingClientRect().right <= innerWidth }; }); assert.ok(!r || r.w, "Liste im Bild");
+  await p.fill("#doc-folder", "ka"); assert.deepEqual(await p.locator('[data-tag-option][data-tag-kind="folder"]').allTextContents(), ["Karten"], "Ordner-Vorschlag");
+  await p.locator('[data-tag-option="Karten"]').click(); assert.equal(await p.inputValue("#doc-folder"), "Karten", "Ordner übernommen"); assert.equal(await p.locator("[data-tag-suggest]").count(), 0, "Liste zu");
+  return p;
+});
 T("U378", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und Tags filtern (mehrere Tags gelten zusammen), am Dokument nachträglich ändern, Filter zurücksetzen", async () => {
   const p = await openApp("player", "docs", { wait: 300 });
   await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });
