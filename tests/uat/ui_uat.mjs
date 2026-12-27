@@ -3243,6 +3243,21 @@ T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler uns
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });
+T("U471", "Übersicht", "1.122.0: Der ST wählt Sessions für die Übersicht; ohne Auswahl der früheste Termin; Spieler können die Auswahl nicht setzen", async () => {
+  const d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const p = await openApp("player", "start");
+  await p.evaluate(([a, b]) => { window.__db.sessions.push({ number: 2, title: "Früh", play_date: a }, { number: 3, title: "Spät", play_date: b, on_overview: true }); }, [d(3), d(10)]); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["3"], "nur die gewählte Session");
+  await p.evaluate(() => { window.__db.sessions.find(x => x.number === 2).on_overview = true; }); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["2", "3"], "mehrere gewählt, nach Datum");
+  await p.evaluate(() => { for (const x of window.__db.sessions) x.on_overview = false; }); await nav(p, "Wiki"); await nav(p, "Übersicht");
+  assert.deepEqual(await p.locator(".next-session [data-next]").evaluateAll(e => e.map(x => x.dataset.next)), ["2"], "ohne Auswahl der früheste Termin");
+  assert.equal(await p.locator("#sess-ov").count(), 0);
+  const s = await openApp("st", "sessions/2"); await s.evaluate(a => window.__db.sessions.push({ number: 2, title: "Früh", play_date: a }), d(3)); await nav(s, "Wiki"); await nav(s, "Sessions"); await s.goto(s.url().split("#")[0] + "#sessions/2"); await s.waitForTimeout(300);
+  await s.locator("details[data-meta] summary").click(); await s.locator("#sess-ov").check(); await s.locator("details[data-meta] button.btn").click(); await s.waitForTimeout(400);
+  assert.equal(await s.evaluate(() => window.__db.sessions.find(x => x.number === 2).on_overview), true, "ST speichert die Auswahl"); await s.close(); return p;
+});
+
 // =====================================================================
 // Ausführen
 // =====================================================================

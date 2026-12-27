@@ -409,3 +409,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **27.12.2026 (Version 1.121.0):** Nach einem Rouse Check steigt der Pool im Würfelbereich um +1 (Blood Surge) für den nächsten Wurf. „Bonus weglassen“ nimmt ihn weg, wenn der Rouse Check einem anderen Zweck diente.
 - **27.12.2026 (Version 1.120.0):** Charakterbogen: Neues Feld „Frenzy und Remorse“ mit Würfen für Frenzy-Widerstand (Willenskraft + Humanity ÷ 3) und Remorse (freie Humanity-Kästchen). Die Folgen von Remorse trägst du erst per Tipp ein und kannst sie zurücknehmen.
 - **27.12.2026 (Version 1.121.2):** Abschnitt 2b: Hinweis auf der Übersicht, Gerät bleibt beim Abmelden angemeldet.
+- **27.12.2026 (Version 1.122.0):** Storyteller: In einer Session wählst du mit „Auf der Übersicht anzeigen“, welche Sessions für alle unter „Nächste Session“ stehen. Ohne Auswahl bleibt es beim frühesten Termin ab heute.
