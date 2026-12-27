@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.118.0 – 27.12.2026
+- **Dokumente: Vorschläge beim Tippen für Tags und Ordner.** In „Neues Dokument“ und beim Bearbeiten erscheinen unter dem Feld die vorhandenen Tags, die zum Wort nach dem letzten Komma passen (Wortanfang zuerst, bereits eingetragene nicht). Ein Tipp oder Pfeiltasten und Enter übernehmen den Tag samt Komma, sodass gleich der nächste folgt. Beim Feld „Ordner“ gilt dasselbe für die vorhandenen Ordner (ersetzt die Browser-Liste, die am Handy fehlte). Logik in `doc_filter.ts` (`tagSuggestions`, `applyTag`, `folderSuggestions`), Komponente `TagInput` in `views/docs.tsx`.
+- Keine Migration. **Tests:** U467 neu (Handy, Tipp und Tastatur), `doc_filter_test.mjs` um 5 Fälle erweitert.
+
 ## 1.117.1 – 26.12.2026
 - **Knotenbild der Karte: Spitzen oben und unten nicht mehr abgeschnitten.** Ursache: Das SVG der Knoten (`web/src/glyphs.ts`) war genau 40×40 groß, aber die spitzen Ecken der Umrisse „Würfel“ und „Sigil“ ragen mit der Miter-Spitze des Rands (und beim Auswahl- und Spielerrahmen mit Faktor 1,1) darüber hinaus. Jetzt hat die Fläche 3 Einheiten Rand (`viewBox="-3 -3 46 46"`); das Symbol wird dadurch rund 8 % kleiner dargestellt.
 - Keine Migration. Tests: keine Browser-Fälle angepasst, Darstellung vorher/nachher im Browser verglichen.
