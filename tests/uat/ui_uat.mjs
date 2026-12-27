@@ -2571,6 +2571,11 @@ T("U382", "App und Push", "1.68.0: Manifest und Symbole vorhanden, Seite verweis
   await p.locator("details[data-meta] > summary").first().click(); assert.equal(await p.locator("#sess-push").isChecked(), true, "Häkchen Standard an");
   const q = await openApp("player", "sessions/1", { wait: 1000 }); await q.locator("details[data-meta] > summary").first().click().catch(() => {}); assert.equal(await q.locator("#sess-push").count(), 0, "Spieler sieht das Häkchen nicht"); await q.close(); return p;
 });
+T("U470", "App und Push", "1.121.2: Spieler sehen oben auf der Übersicht den Hinweis mit Knopf „Benachrichtigungen einschalten“, solange das Gerät kein Abo hat", async () => {
+  const p = await openApp("player", "start", { wait: 1000, init: FAKE_SW });
+  assert.equal(await p.locator('[data-app="push-banner"]').count(), 1, "Hinweis sichtbar");
+  assert.equal(await p.locator('[data-app="push-on-banner"]').count(), 1, "Knopf vorhanden"); assert.deepEqual(p.errors, [], "kein JS-Fehler"); return p;
+});
 T("U344", "Würfelprotokoll", "Darstellung der Würfel: alle Würfel haben denselben einen Rand; normal dunkel, Hunger rot, leere Hunger-Würfel abgedunkelt", async () => {
   const p = await openApp("st", "dice"); await p.evaluate(() => { const h = (c) => { const e = document.createElement("span"); e.className = "die " + c; e.setAttribute("data-t", c); document.body.append(e); return e; }; h("normal hit"); h("normal"); h("hunger"); h("hunger hit"); h("hunger one"); });
   const css = async c => p.locator('[data-t="' + c + '"]').evaluate(e => { const s = getComputedStyle(e); return { b: s.borderTopColor, w: s.borderTopWidth, st: s.borderTopStyle, bg: s.backgroundColor, o: s.opacity }; });

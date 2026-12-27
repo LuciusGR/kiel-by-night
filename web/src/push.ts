@@ -62,6 +62,19 @@ export async function enablePush() {
   if (error) throw new Error(error.message);
 }
 
+// Meldet das Gerät nach der Anmeldung still (neu) an, wenn der Browser Benachrichtigungen schon erlaubt hat (seit 1.121.2).
+// Dadurch gehört das Gerät nach Abmelden und Anmelden wieder dem richtigen Konto, und ein vom Browser verworfenes Abo wird erneuert.
+export async function syncPush(): Promise<void> {
+  try {
+    if (!pushSupported() || Notification.permission !== "granted" || pushNeedsInstall()) return;
+    const reg = await registerSW(); if (!reg) return;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const { key } = await callPush({ action: "key" }); if (!key) return; sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) }); }
+    const j = sub.toJSON();
+    await sb.rpc("push_subscribe", { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? "", p_auth: j.keys?.auth ?? "", p_ua: navigator.userAgent });
+  } catch (_) { /* still: Push ist nie Voraussetzung für die Anmeldung */ }
+}
+
 export async function disablePush() {
   const reg = await registerSW(); const sub = reg && await reg.pushManager.getSubscription();
   if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); }

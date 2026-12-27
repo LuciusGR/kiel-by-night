@@ -126,7 +126,8 @@ function PasswordForm({ close }: { close: () => void }) {
     <div class="row"><button class="btn primary" type="button" onClick={save}>Speichern</button><button class="btn" type="button" onClick={close}>Abbrechen</button></div></form>;
 }
 async function signOut() {
-  try { if (pushSupported()) await disablePush(); } catch (_) { /* Abmelden hat Vorrang */ }
+  // Das Gerät bleibt beim Abmelden angemeldet (bis 1.121.1 wurde es hier gelöscht, dann kamen nach dem nächsten Abmelden keine Meldungen mehr).
+  // Die nächste Anmeldung weist es über syncPush dem dann angemeldeten Konto zu.
   await sb.auth.signOut(); location.hash = ""; location.reload();
 }
 // Am Desktop stehen die Konto-Knöpfe nebeneinander in der Kopfzeile, am Handy hinter dem Knopf "Menü" (spart Höhe)
