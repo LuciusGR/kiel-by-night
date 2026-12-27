@@ -42,7 +42,7 @@ export function ChecksPanel({ s, c, actions }: { s: Sheet; c: Character; actions
   };
   const undo = () => { const l = actions?.back(); if (l) { setMsg("Zurückgenommen: " + l + "."); setResult(r => r && r.type === "remorse" ? { ...r, applied: false } : r); } };
   const canUndo = actions?.last?.label === "Remorse";
-  return <details class="panel stack no-print dice-panel" data-sec="Frenzy und Remorse" data-checks="1" open={open} onToggle={e => { keptOpen = e.currentTarget.open; setOpen(keptOpen); }}>
+  return <details class="panel stack no-print checks-panel" data-sec="Frenzy und Remorse" data-checks="1" open={open} onToggle={e => { keptOpen = e.currentTarget.open; setOpen(keptOpen); }}>
     <summary class="eyebrow" style="cursor:pointer">Frenzy und Remorse</summary>
     <div class="stack" data-check="frenzy">
       <h4 style="margin:0">Frenzy widerstehen</h4>
