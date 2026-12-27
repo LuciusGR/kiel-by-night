@@ -7,6 +7,10 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 - **Charakterbogen: Stains auch in der „Ansicht“ antippbar, Knöpfe „Stain +“ und „Stain −“ entfernt.** Ein Tipp auf ein leeres Humanity-Kästchen setzt die Stains bis dorthin, nochmal tippen nimmt einen zurück. Das geht für alle, die den Bogen ändern dürfen, ohne in „Bearbeitung“ zu wechseln (Stains ändern sich im Spiel laufend, kosten keine XP). Humanity und Hunger bleiben in der „Ansicht“ gesperrt.
 - Keine Migration. Test U36 angepasst und um die Ansicht erweitert.
 
+## 1.118.4 – 27.12.2026
+- **Health mit Resilience: Disziplinname tolerant.** Steht bei Fortitude ein Leerzeichen am Ende oder eine andere Schreibweise, wurde der Bonus nicht erkannt (`resilienceBonus` in `quick_logic.ts`). Der Vergleich ignoriert jetzt Leerzeichen und Groß-/Kleinschreibung. Weitere exakte Namensvergleiche: nur im Schöpfer (Namen aus festen Listen), dort unkritisch.
+- Keine Migration. Test: `quick_test.mjs` um zwei Fälle erweitert.
+
 ## 1.118.3 – 27.12.2026
 - **Browserfehler behoben (Karte):** Beim Verlassen der Karte, während eine Anordnung oder Zoom-Animation lief, meldete Cytoscape „emit … undefined“. Beim Abbau werden nun laufende Anordnung und Animationen angehalten, danach greifen verspätete Aufrufe (Anordnung fertig, Neu-Einpassen) nicht mehr in die zerstörte Karte (`map_graph.ts`).
 - **Würfelfeld am Handy:** Selects und Zahlenfelder sind gleich hoch und oben ausgerichtet, sodass „Disziplin“ und „Modifikator“ auf einer Linie stehen. Hinweise (Toasts) fangen keine Tipps mehr ab und verdecken so keine Knöpfe darunter; Hinweise mit Aktionsknopf bleiben bedienbar.
