@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.118.2 – 27.12.2026
+- **Charakterbogen: Stains eintragbar, Punkte nicht mehr oval.** Ein Tipp auf ein leeres Humanity-Kästchen setzt die Stains bis dorthin (von rechts), nochmal tippen nimmt eins zurück; „Stain +“ und die Humanity-Änderung begrenzen Stains auf die leeren Kästchen (Humanity + Stains ≤ 10). Die Punkte und Kästchen schrumpfen in engen Zeilen nicht mehr (`flex:none`, quadratisch), dadurch keine Ovale mehr.
+- Keine Migration.
+
 ## 1.118.1 – 27.12.2026
 - **Health nach V5: Stamina + 3 + Fortitude mit Resilience.** Hat der Bogen die Disziplin Fortitude und steht „Resilience“ bei deren Kräften, addiert sich der Fortitude-Wert zu den Health-Kästchen (Bogen, Statusleiste, Schnellleiste, Spielabend-Karte; Logik `resilienceBonus` in `quick_logic.ts`, Quelle Brain `wiki/disziplinen/fortitude.md`). Bereits eingetragener Schaden bleibt, die Reihe wird nur länger oder kürzer. Hilfetexte angepasst.
 - Keine Migration. Test: `quick_test.mjs` um einen Fall erweitert.
