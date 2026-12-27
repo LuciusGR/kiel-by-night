@@ -338,14 +338,18 @@ T("U35", "Charaktere", "Willpower = Composure + Resolve", async () => {
 });
 T("U36", "Charaktere", "Stains: Stain + zählt hoch, Humanity-Kästchen wechseln auf Stain", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
-  await p.getByRole("button", { name: "Stain +" }).click(); await p.getByRole("button", { name: "Stain +" }).click();
+  await p.getByRole("button", { name: "Stain 1", exact: true }).click(); await p.getByRole("button", { name: "Stain 2", exact: true }).click();
   assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count());
   assert.equal(await p.locator('button.hum[aria-label^="Humanity"]').count(), 7); assert.equal(await p.locator('button.stain[aria-label^="Stain"]').count(), 2);
   await p.getByRole("button", { name: "Stain 3", exact: true }).click(); assert.ok(await p.locator('h4[data-stains="3"]').count(), "Tipp auf leeres Kästchen setzt Stains bis dorthin");
   await p.getByRole("button", { name: "Stain 3", exact: true }).click(); assert.ok(await p.locator('h4[data-stains="2"]').count(), "zweiter Tipp nimmt eins zurück");
   const bb = await p.locator('.boxes button.hum').first().boundingBox(); assert.ok(Math.abs(bb.width - bb.height) < 0.5, "Kästchen quadratisch");
-  await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click();
-  assert.ok(await p.locator('h4[data-stains="0"]').count(), "Stains nicht unter 0"); return p;
+  await p.getByRole("button", { name: "Stain 2", exact: true }).click(); await p.getByRole("button", { name: "Stain 1", exact: true }).click();
+  assert.ok(await p.locator('h4[data-stains="0"]').count(), "Stains nicht unter 0");
+  await p.getByRole("button", { name: "Ansicht", exact: true }).click();
+  await p.getByRole("button", { name: "Stain 1", exact: true }).click(); assert.ok(await p.locator('h4[data-stains="1"]').count(), "Stains auch in der Ansicht antippbar");
+  assert.ok(await p.locator('button.hum[aria-label="Humanity 7"]').isDisabled(), "Humanity in der Ansicht gesperrt");
+  assert.equal(await p.getByRole("button", { name: "Stain +" }).count(), 0, "Knöpfe Stain +/− entfernt"); return p;
 });
 T("U37", "Charaktere", "Health-Kästchen wechseln leer → oberflächlich → schwer → leer", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();

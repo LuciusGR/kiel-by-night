@@ -145,7 +145,7 @@ function SheetEditor({ c }: { c: Character }) {
     <div class="sheet-slot" style="margin:0 0 18px">{(S.isST || c.owner_id === S.user.id) && <DicePanel s={sheet} c={c} actions={editable ? quick.dice : null} />}</div>
     <RollLogPanel />
     <div class="sheet-slot">{editable && <Block name="Schnellleiste"><QuickBar s={sheet} c={c} actions={quick} /></Block>}</div>
-    <div><SheetForm data={data} s={sheet} ed={ed} save={change} set={set} xp={xp} pickPortrait={pickPortrait} /></div>
+    <div><SheetForm data={data} s={sheet} ed={ed} editable={editable} save={change} set={set} xp={xp} pickPortrait={pickPortrait} /></div>
     {S.isST && <CharAdmin c={c} />}
   </>;
 }

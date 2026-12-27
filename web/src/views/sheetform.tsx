@@ -15,6 +15,8 @@ import { Dots, Track } from "./sheetparts.tsx";
 export interface XpActions { on: boolean; book: () => boolean; discard: () => void; setFree: (on: boolean) => void }
 export interface SheetFormProps {
   data: { name: string; clan: string }; s: Sheet; ed: boolean;
+  editable: boolean;                       // Bogen darf geändert werden (auch in der Ansicht): nur Stains laufen im Spiel laufend
+
   save: () => void;                        // Eingabe übernommen: speichern und neu zeichnen
   set: (change: () => void) => void;       // Wert ändern, mit XP-Prüfung
   xp: XpActions; pickPortrait: () => void;
@@ -107,15 +109,14 @@ function StatusStrip({ s }: { s: Sheet }) {
 }
 
 const steps = (n: number) => Array.from({ length: n }, (_, i) => i);
-function Condition({ s, ed, save, set, resonance }: SheetFormProps & { resonance: ComponentChildren }) {
+function Condition({ s, ed, editable, save, set, resonance }: SheetFormProps & { resonance: ComponentChildren }) {
   const hmax = (s.attr.Stamina || 0) + 3 + resilienceBonus(s), wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   return <Block name="Zustand"><div class="panel"><div class="grid3 zs-groups">
     <div class="stack zs-group"><h4 data-max={hmax}>Health</h4><Track track={s.health} len={hmax} editable={ed} label="Health" onChange={a => set(() => { s.health = a; })} />
       <h4 data-max={wmax}>Willpower</h4><Track track={s.wp} len={wmax} editable={ed} label="Willpower" onChange={a => set(() => { s.wp = a; })} />
       <p class="muted expl" style="font-size:.82rem">Klick: leer → oberflächlich → schwer. Health = Stamina + 3 (+ Fortitude-Punkte, wenn „Resilience“ bei den Kräften steht), Willpower = Composure + Resolve.</p></div>
     <div class="stack zs-group"><h4 data-humanity={s.humanity} data-stains={s.stains}>Humanity · Stains</h4>
-      <span class="boxes">{steps(10).map(i => <button key={i} type="button" class={i < s.humanity ? "hum" : i >= 10 - s.stains ? "stain" : ""} aria-label={i < s.humanity ? "Humanity " + (i + 1) : "Stain " + (10 - i)} disabled={!ed} onClick={() => set(() => { if (i < s.humanity) { s.humanity = s.humanity === i + 1 ? i : i + 1; s.stains = Math.min(s.stains, 10 - s.humanity); } else { const n = 10 - i; s.stains = s.stains === n ? n - 1 : n; } })} />)}</span>
-      <div class="row"><button class="btn small" type="button" disabled={!ed} onClick={() => set(() => { s.stains = Math.max(0, s.stains - 1); })}>Stain −</button><button class="btn small" type="button" disabled={!ed} onClick={() => set(() => { s.stains = Math.min(10 - s.humanity, s.stains + 1); })}>Stain +</button></div>
+      <span class="boxes">{steps(10).map(i => <button key={i} type="button" class={i < s.humanity ? "hum" : i >= 10 - s.stains ? "stain" : ""} aria-label={i < s.humanity ? "Humanity " + (i + 1) : "Stain " + (10 - i)} disabled={i < s.humanity ? !ed : !editable} onClick={() => { if (i < s.humanity) set(() => { s.humanity = s.humanity === i + 1 ? i : i + 1; s.stains = Math.min(s.stains, 10 - s.humanity); }); else { const n = 10 - i; s.stains = s.stains === n ? n - 1 : n; save(); } }} />)}</span>
       <h4>Hunger</h4><span class="boxes">{steps(5).map(i => <button key={i} type="button" class={i < s.hunger ? "hunger" : ""} aria-label={"Hunger " + (i + 1)} disabled={!ed} onClick={() => set(() => { s.hunger = s.hunger === i + 1 ? i : i + 1; })} />)}</span></div>
     <div class="stack zs-group"><div class="row"><NumField label="Blood Potency" id="n-bp" value={s.bp} min={0} max={10} disabled={!ed} onPick={n => { s.bp = n; save(); }} /></div>{resonance}</div>
   </div></div></Block>;
