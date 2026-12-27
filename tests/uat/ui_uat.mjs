@@ -2379,6 +2379,13 @@ T("U467", "Dokumente", "1.118.0: Tags beim Tippen vervollständigen: vorhandene 
   await p.locator('[data-tag-option="Karten"]').click(); assert.equal(await p.inputValue("#doc-folder"), "Karten", "Ordner übernommen"); assert.equal(await p.locator("[data-tag-suggest]").count(), 0, "Liste zu");
   return p;
 });
+T("U468", "Charaktere", "1.118.3: Würfelfeld am Handy: Disziplin und Modifikator stehen auf einer Linie (Beschriftung und Feld), Hinweise fangen keine Tipps ab", async () => {
+  const p = await openApp("player", "chars", { viewport: { width: 390, height: 800 }, touch: true }); await nav(p, "Charaktere"); await p.locator(".pc").first().click(); await p.waitForTimeout(400);
+  const m = await p.evaluate(() => { const t = s => document.querySelector(s).getBoundingClientRect(); return { l1: t('label[for="dice-disc"]').top, l2: t('label[for="dice-mod"]').top, f1: t("#dice-disc").top, f2: t("#dice-mod").top, h1: t("#dice-disc").height, h2: t("#dice-mod").height }; });
+  assert.ok(Math.abs(m.l1 - m.l2) < 1.5 && Math.abs(m.f1 - m.f2) < 1.5 && Math.abs(m.h1 - m.h2) < 1.5, "Disziplin und Modifikator auf einer Linie: " + JSON.stringify(m));
+  await p.evaluate(() => { const d = document.createElement("div"); d.className = "toast"; d.id = "t-probe"; d.textContent = "Probe"; document.body.append(d); });
+  assert.equal(await p.locator("#t-probe").evaluate(e => getComputedStyle(e).pointerEvents), "none"); return p;
+});
 T("U378", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und Tags filtern (mehrere Tags gelten zusammen), am Dokument nachträglich ändern, Filter zurücksetzen", async () => {
   const p = await openApp("player", "docs", { wait: 300 });
   await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });

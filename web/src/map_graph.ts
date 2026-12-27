@@ -34,9 +34,13 @@ export function createGraph(container: HTMLElement, first: Graph, positions: Pos
     cy.nodes().forEach(n => { if (!positions[n.id()]) { n.position({ x: c.x1 + Math.random() * (c.x2 - c.x1), y: c.y1 + Math.random() * (c.y2 - c.y1) }); out.push(at(n)); } });
     return out;
   }
+  let running: { stop(): unknown } | null = null;   // laufende Anordnung: beim Abbau anhalten, sonst feuert sie in die zerstörte Karte
   function relayout(animate: boolean) {
+    if (cy.destroyed()) return;
+    running?.stop();
     const l = cy.layout({ name: "cose", animate: animate && !matchMedia("(prefers-reduced-motion: reduce)").matches, randomize: true, nodeRepulsion: () => 9000, idealEdgeLength: () => 95, gravity: .6, numIter: 1200, fit: true, padding: 30 });
-    l.one("layoutstop", () => { capZoom(); onMoved(all()); });
+    running = l;
+    l.one("layoutstop", () => { if (running === l) running = null; if (cy.destroyed()) return; capZoom(); onMoved(all()); });
     l.run();
   }
   // Feste Anordnung nach Anzeigenamen. Knoten ohne Eintrag (neu oder umbenannt) kommen in freie Nähe ihrer platzierten Nachbarn,
@@ -109,8 +113,8 @@ export function createGraph(container: HTMLElement, first: Graph, positions: Pos
 
   return {
     cy, update, relayout, applyPreset, show, focus, focusHits,
-    destroy: () => cy.destroy(),
-    refit: () => { cy.resize(); fit(); },
+    destroy: () => { if (cy.destroyed()) return; running?.stop(); running = null; cy.stop(true, false); cy.destroy(); },
+    refit: () => { if (cy.destroyed()) return; cy.resize(); fit(); },
     restyle: () => { cy.style(cyStyle()); },
     movable: (on: boolean) => { cy.autoungrabify(!on); },
     // Filter: ausgeblendete Knoten
