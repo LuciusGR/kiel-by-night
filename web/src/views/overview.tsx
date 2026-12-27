@@ -27,21 +27,30 @@ function inDays(date: string) {
 const sessionName = (s: Session) => "Session " + s.number + (s.title ? " · " + s.title : "");
 const openSession = (n: number) => go("sessions", { session: n });
 
-const nextOf = (sessions: Session[]) => sessions.filter(s => s.play_date && s.play_date >= today()).sort((a, b) => a.play_date!.localeCompare(b.play_date!))[0];
-const hasNext = (sessions: Session[]) => !!nextOf(sessions);
-// Nächster Termin: die früheste Session mit Spieldatum ab heute
-function NextSession({ sessions }: { sessions: Session[] }) {
-  const next = nextOf(sessions);
-  if (!next) return <div class="panel next-session" data-next="none"><span class="eyebrow">Nächste Session</span>
-    <p class="muted">{S.isST ? "Kein Termin eingetragen. Lege im Bereich Sessions eine neue Session an und trage das Spieldatum ein, dann steht er hier für alle." : "Noch kein Termin eingetragen."}</p></div>;
-  const date = next.play_date!, wd = WEEKDAY[new Date(date + "T12:00:00").getDay()];
+// Gewählte Sessions (Storyteller, Feld on_overview) mit Datum ab heute oder ohne Datum; ohne Auswahl die früheste Session ab heute
+const byDate = (a: Session, b: Session) => (a.play_date || "9999").localeCompare(b.play_date || "9999") || a.number - b.number;
+const nextOf = (sessions: Session[]) => {
+  const picked = sessions.filter(s => s.on_overview && (!s.play_date || s.play_date >= today())).sort(byDate);
+  if (picked.length) return picked;
+  const first = sessions.filter(s => s.play_date && s.play_date >= today()).sort(byDate)[0];
+  return first ? [first] : [];
+};
+const hasNext = (sessions: Session[]) => nextOf(sessions).length > 0;
+function NextEntry({ next }: { next: Session }) {
+  const date = next.play_date, wd = date ? WEEKDAY[new Date(date + "T12:00:00").getDay()] : "";
   const calendar = () => { const ics = sessionIcs(next, location.href.split("#")[0] + "#sessions/" + next.number); if (ics) download("kiel-by-night-session-" + next.number + ".ics", ics, "text/calendar;charset=utf-8"); };
-  return <div class="panel next-session" data-next={String(next.number)}><span class="eyebrow">Nächste Session</span>
+  return <div class="stack" data-next={String(next.number)}>
     <div class="row" style="align-items:baseline;gap:6px 14px">
-      <h3>{wd + ", " + fmtDate(date)}</h3><span class="badge">{inDays(date)}</span>
+      {date ? <><h3>{wd + ", " + fmtDate(date)}</h3><span class="badge">{inDays(date)}</span></> : <h3>Datum offen</h3>}
       <button class="linkbtn" type="button" onClick={() => openSession(next.number)}>{sessionName(next)}</button>
-      <button class="btn small" type="button" data-ics="1" onClick={calendar}>In den Kalender</button></div>
+      {date && <button class="btn small" type="button" data-ics="1" onClick={calendar}>In den Kalender</button>}</div>
     <Rsvp session={next.number} /></div>;
+}
+function NextSession({ sessions }: { sessions: Session[] }) {
+  const list = nextOf(sessions);
+  if (!list.length) return <div class="panel next-session" data-next="none"><span class="eyebrow">Nächste Session</span>
+    <p class="muted">{S.isST ? "Kein Termin eingetragen. Lege im Bereich Sessions eine neue Session an und trage das Spieldatum ein, dann steht er hier für alle. Mit „Auf der Übersicht anzeigen“ wählst du selbst, welche Sessions hier stehen." : "Noch kein Termin eingetragen."}</p></div>;
+  return <div class="panel next-session stack"><span class="eyebrow">{list.length > 1 ? "Nächste Sessions" : "Nächste Session"}</span>{list.map(n => <NextEntry key={n.number} next={n} />)}</div>;
 }
 
 // Zu- und Absagen (seit 1.32.0, Tabelle session_rsvps): eigene Antwort mit Anmerkung, darunter alle Antworten und wer noch offen ist.
@@ -130,22 +139,28 @@ function Todo({ sessions, info, scenes }: { sessions: Session[]; info: Info[]; s
       : <p class="muted">Nichts offen. Alle gespielten Sessions haben Titel, Datum, Chronik und Zusammenfassung.</p>}</div>;
 }
 
-// Monatskalender: Spieltage des laufenden Monats, ein Klick öffnet die Session
+// Monatskalender: Spieltage des gewählten Monats (Pfeile wechseln, Start ist der laufende Monat), ein Klick öffnet die Session
 const MONTH = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 function Calendar({ sessions }: { sessions: Session[] }) {
-  const now = today(), [y, mo] = now.split("-").map(Number), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const now = today(), [view, setView] = useState(now.slice(0, 7));
+  const [y, mo] = view.split("-").map(Number), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Montag zuerst
-  const byDay = new Map(sessions.filter(s => s.play_date && s.play_date.startsWith(now.slice(0, 7))).map(s => [+s.play_date!.slice(8, 10), s]));
+  const shift = (n: number) => { const d = new Date(Date.UTC(y, mo - 1 + n, 1)); setView(d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0")); };
+  const byDay = new Map(sessions.filter(s => s.play_date && s.play_date.startsWith(view)).map(s => [+s.play_date!.slice(8, 10), s]));
   const Day = ({ d }: { d: number }) => {
-    const iso = now.slice(0, 8) + String(d).padStart(2, "0"), s = byDay.get(d);
+    const iso = view + "-" + String(d).padStart(2, "0"), s = byDay.get(d);
     const cls = "cal-d" + (iso === now ? " today" : "") + (s ? (iso >= now ? " sess" : " played") : "") + (iso < now ? " past" : "");
     return s ? <button type="button" class={cls} data-cal-session={String(s.number)} title={sessionName(s)} aria-label={d + ". " + MONTH[mo - 1] + ": Session " + s.number} onClick={() => openSession(s.number)}>{d}</button> : <span class={cls}>{d}</span>;
   };
-  return <div class="stack" style="gap:10px" data-calendar={now.slice(0, 7)}>
-    <div class="cal-month">{MONTH[mo - 1] + " " + y}</div>
+  return <div class="stack" style="gap:10px" data-calendar={view}>
+    <div class="row" style="align-items:center;justify-content:space-between;gap:6px">
+      <button class="btn small" type="button" data-cal-prev="1" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>
+      <div class="cal-month" aria-live="polite">{MONTH[mo - 1] + " " + y}</div>
+      <button class="btn small" type="button" data-cal-next="1" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button></div>
     <div class="cal-grid">{["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(w => <span class="cal-wd" aria-hidden="true">{w}</span>)}
       {Array.from({ length: lead }, () => <span />)}{Array.from({ length: days }, (_, i) => <Day d={i + 1} />)}</div>
-    <div class="muted cal-legend"><span class="cal-key sess" />{" Session "}<span class="cal-key today" />{" heute "}<span class="cal-key played" />{" gespielt"}</div></div>;
+    <div class="muted cal-legend"><span class="cal-key sess" />{" Session "}<span class="cal-key today" />{" heute "}<span class="cal-key played" />{" gespielt"}
+      {view !== now.slice(0, 7) && <button class="linkbtn" type="button" data-cal-today="1" onClick={() => setView(now.slice(0, 7))}>Zum heutigen Monat</button>}</div></div>;
 }
 
 // Letzte Änderungen, neu seit dem letzten Besuch hervorgehoben (app.tsx setzt S.lastVisit je Konto in diesem Browser)

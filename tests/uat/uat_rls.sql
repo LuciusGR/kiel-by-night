@@ -610,6 +610,14 @@ begin
   perform pg_temp.q('R620', 'Suche: Spieler findet Knoten der Spielerkarte', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest Knoten') where grp = 'Spielerkarte'$x$, 'n=1');
   perform pg_temp.q('R621', 'Suche: Spielerkarte zeigt dem Spieler keine ST-Figuren der Gruppe ST-Karte', p1, 'authenticated', $x$select count(*) from public.search_all('Suchtest') where grp = 'ST-Karte'$x$, 'n=0');
 
+  -- Session für die Übersicht (1.122.0): nur der ST setzt die Auswahl
+  insert into public.sessions(number, title) values (9601, 'Übersichtstest');
+  perform pg_temp.q('R622', 'Spieler: ändert Titel, die Auswahl bleibt aus', p1, 'authenticated', $x$update public.sessions set title = 'Übersichtstest', on_overview = true where number = 9601 returning 1$x$, 'rows=1');
+  perform pg_temp.q('R623', 'Spieler konnte die Session nicht auf die Übersicht setzen', null, 'postgres', $x$select count(*) from public.sessions where number = 9601 and on_overview$x$, 'n=0');
+  perform pg_temp.q('R624', 'ST: setzt Session auf die Übersicht', st, 'authenticated', $x$update public.sessions set on_overview = true where number = 9601 returning 1$x$, 'rows=1');
+  perform pg_temp.q('R625', 'Spieler: kann die Auswahl des ST nicht zurücknehmen', p1, 'authenticated', $x$update public.sessions set on_overview = false where number = 9601 returning 1$x$, 'rows=1');
+  perform pg_temp.q('R626', 'Auswahl des ST blieb bestehen', null, 'postgres', $x$select count(*) from public.sessions where number = 9601 and on_overview$x$, 'n=1');
+
   -- Push (1.68.0)
   perform pg_temp.q('R542', 'Basic: meldet ein Gerät für Push an', p1, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep1-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');
   perform pg_temp.q('R543', 'Optional: meldet ein zweites Gerät an', p2, 'authenticated', $x$select count(*) from (select public.push_subscribe('https://updates.push.services.mozilla.com/ep2-aaaaaaaaaaaaaaaa', 'P256dhP256dhP256dhP256dh', 'AuthAuthAuth', 'UAT')) s$x$, 'n=1');

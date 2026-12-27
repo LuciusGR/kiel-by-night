@@ -759,6 +759,7 @@ export type Database = {
       sessions: {
         Row: {
           number: number;
+          on_overview: boolean;
           play_date: string | null;
           title: string;
           updated_at: string;
@@ -766,6 +767,7 @@ export type Database = {
         };
         Insert: {
           number: number;
+          on_overview?: boolean;
           play_date?: string | null;
           title?: string;
           updated_at?: string;
@@ -773,6 +775,7 @@ export type Database = {
         };
         Update: {
           number?: number;
+          on_overview?: boolean;
           play_date?: string | null;
           title?: string;
           updated_at?: string;

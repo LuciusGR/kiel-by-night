@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.122.0 – 27.12.2026
+- **Session für die Übersicht auswählbar.** Der Storyteller setzt im Kopf einer Session (Titel und Datum ändern) das Häkchen „Auf der Übersicht anzeigen“. Gewählte Sessions stehen für alle Konten unter „Nächste Session(s)“, nach Datum sortiert, auch ohne Datum („Datum offen“); vergangene fallen heraus. Ohne Auswahl gilt wie bisher der früheste Termin ab heute.
+- **Kalender mit Monatswechsel.** In der Übersicht blättern ‹ und › durch die Monate, „Zum heutigen Monat“ springt zurück. Gespielte und geplante Sessions erscheinen im jeweiligen Monat. Test U472.
+- **Migration** `20261227220000_session_uebersicht_v1_122`: Spalte `sessions.on_overview` (Standard falsch) und Trigger, der die Auswahl für Nicht-Storyteller verwirft. **Tests:** U471, R622 bis R626.
+
 ## 1.121.2 – 27.12.2026
 - **Push für Spieler repariert.** Befund: In der Datenbank hatte kein Spieler ein Gerät angemeldet. Zwei Ursachen: (1) Der Knopf „Benachrichtigungen“ lag nur im Konto-Menü, Spieler fanden ihn nicht. Jetzt steht oben auf der Übersicht ein Hinweis mit Knopf „Benachrichtigungen einschalten“ (iPhone: Anleitung zum Hinzufügen zum Home-Bildschirm, bei im Browser blockierten Meldungen: Anleitung zum Freigeben). (2) „Abmelden“ löschte das Gerät, danach kamen keine Meldungen mehr. Das Gerät bleibt jetzt angemeldet; nach jeder Anmeldung ordnet `syncPush` es dem angemeldeten Konto zu und erneuert ein vom Browser verworfenes Abo, sofern die Erlaubnis noch gilt.
 - Keine Migration, Function unverändert.
@@ -101,7 +106,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 ## 1.110.2 – 23.12.2026
 - **Karten (Bearbeitung): Formular und Verbindungsmodus schließen sich aus.** Öffnet man ein Formular, endet der Verbindungsmodus; startet man ihn, schließt sich das Formular. Ein zweiter Tipp auf „Person/Ort hinzufügen“ oder „Verbindung per Formular“ schließt das Formular wieder. Steht schon Text im Formular, fragt die Karte vorher („Eingabe verwerfen?“ mit „Verwerfen“ oder „Weiter bearbeiten“). Nach dem Anlegen einer Verbindung per Antippen läuft der Modus nicht mehr weiter, er muss neu gestartet werden.
 - **Neue Namen:** „Verbindung hinzufügen“ heißt „Verbindung per Formular“, „Verbinden“ heißt „Verbindung per Antippen“ (mit Tooltip, Statuszeile und Handbuch angepasst).
-- Keine Migration. **Tests:** U458 neu; die vorhandenen Karten-Tests mit den neuen Namen.
+- Keine Migration. **Tests:** U471 neu; die vorhandenen Karten-Tests mit den neuen Namen.
 
 ## 1.110.1 – 23.12.2026
 - **Korrektur: Aufklapper (`details`) blieb nach schnellem Auf und Zu mit `overflow:hidden` stehen.** Die Bewegung beendete eine noch laufende Bewegung über `finish()`, dessen Ereignis erst später kommt; der nächste Lauf merkte sich dadurch `overflow:hidden` als „Ausgangszustand“ und stellte es nach dem Ende wieder her. Folge: abgeschnittene Schatten und Fokusringe, am Handy bei Sessions, Chroniken und Dokumenten. `motion.ts` beendet die laufende Bewegung jetzt sofort und räumt auf.
