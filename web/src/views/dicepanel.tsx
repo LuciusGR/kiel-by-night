@@ -18,7 +18,7 @@ const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
 const SMALL = "flex:0 1 90px", INPUT = "max-width:90px";
 
 let keptOpen = true;   // Würfelbereich ein- oder ausgeklappt (bleibt beim Wechsel des Bogens erhalten)
-export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: DiceActions | null }) {
+export function DicePanel({ s, c, actions, floating = false }: { s: Sheet; c: Character; actions: DiceActions | null; floating?: boolean }) {
   const f = useFields({ attr: attrs[0], second: "", disc: "", mod: "0", diff: "", req: "" }), v = f.values;
   const [, setTick] = useState(0), [reqs, setReqs] = useState<RollRequest[]>([]), [result, setResult] = useState<Result | null>(null), [open, setOpen] = useState(keptOpen);
   useEffect(() => { loadRuleLinks(); openRequests(c.id).then(setReqs, () => {}); }, []);
@@ -43,8 +43,7 @@ export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: 
     if (r && !r.blocked && actions?.surge) setResult(x => x && x.type === "rouse" ? { ...x, tail: x.tail + " · nächster Wurf +" + actions.surge + " Würfel (Blood Surge)" } : x);
   };
   const attrOptions = (prefix = "") => attrs.map(n => <option key={n} value={prefix + n}>{n + " (" + (s.attr[n] || 0) + ")"}</option>);
-  return <details class="panel stack no-print dice-panel" data-sec="Würfeln" open={open} onToggle={e => { keptOpen = e.currentTarget.open; setOpen(keptOpen); }}>
-    <summary class="eyebrow" style="cursor:pointer">Würfeln</summary>
+  const body = <>
     <div class="row">
       <Field label="Attribut" id="dice-attr"><select id="dice-attr" aria-label="Attribut" {...f.bind("attr")}>{attrOptions()}</select></Field>
       <Field label="Fertigkeit" id="dice-skill"><select id="dice-skill" aria-label="Fertigkeit" {...f.bind("second")}><option value="">— ohne —</option>
@@ -63,6 +62,10 @@ export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: 
       {result?.type === "pool" && <PoolResult r={result} canSpend={!!actions} onReroll={() => reroll(result.roll)} />}
       {result?.type === "rouse" && <><DiceRow roll={{ normal: [], hunger: [result.die] }} /><Verdict tail={result.tail}>{result.die >= 6 ? "Hunger bleibt" : "Hunger steigt"}</Verdict><RuleLink result={{ kind: "rouse" }} /></>}
     </div>
+  </>;
+  if (floating) return <div class="dice-panel stack no-print" data-sec="Würfeln">{body}</div>;
+  return <details class="panel stack no-print dice-panel" data-sec="Würfeln" open={open} onToggle={e => { keptOpen = e.currentTarget.open; setOpen(keptOpen); }}>
+    <summary class="eyebrow" style="cursor:pointer">Würfeln</summary>{body}
   </details>;
 }
 

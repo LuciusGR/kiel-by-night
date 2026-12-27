@@ -10,6 +10,7 @@ import { errMsg, store, toast } from "./lib.ts";
 import { motionOk } from "./motion.ts";
 import { canInstall, disablePush, enablePush, install, installHelpText, isStandalone, pushNeedsInstall, pushState, pushSupported } from "./push.ts";
 import { Field } from "./ui.tsx";
+import { DiceFloat } from "./views/dicefloat.tsx";
 import { ST_VIEWS, StSubnav } from "./views/sttabs.tsx";
 
 const NAV: [string, string][] = [["start", "Übersicht"], ["chars", "Charaktere"], ["sessions", "Sessions"], ["map", "Spielerkarte"], ["wiki", "Wiki"], ["docs", "Dokumente"], ["dice", "Würfel"]];
@@ -25,6 +26,8 @@ function paint() {
   } else sheet.hidden = true;
   render(<Header />, document.querySelector("header.top")!);
   render(S.user ? <MoreSheet /> : null, sheet);
+  let fl = document.getElementById("dice-float-root"); if (!fl) { fl = document.createElement("div"); fl.id = "dice-float-root"; document.body.append(fl); }
+  render(S.user ? <DiceFloat /> : null, fl);   // schwebende Würfel (1.122.0)
 }
 const closeMenus = () => { if (menuOpen || moreOpen) { menuOpen = moreOpen = false; paint(); } };
 // Nach Bereichswechsel, Anmelden und Abmelden: Menüs zu, Leisten neu
