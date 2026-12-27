@@ -3243,6 +3243,19 @@ T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler uns
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });
+T("U471", "Würfeln", "1.122.0: Schwebende Würfel: Knopf auf jeder Seite, Würfelfeld bleibt beim Seitenwechsel offen, kein Knopf am eigenen Bogen und für den ST", async () => {
+  const p = await openApp("player", "sessions"); const fab = p.locator(".dice-fab");
+  await fab.waitFor(); assert.equal(await p.locator(".dice-float-pop").count(), 0, "zu: kein Feld");
+  await fab.click(); await p.locator(".dice-float-pop [data-dice-pool]").waitFor();
+  await p.locator(".dice-float-pop .btn.primary", { hasText: "Würfeln" }).click(); await p.locator(".dice-float-pop [data-dice-verdict]").waitFor();
+  await p.evaluate(() => { location.hash = "#wiki"; }); await p.waitForTimeout(500);
+  assert.equal(await p.locator(".dice-float-pop [data-dice-verdict]").count(), 1, "bleibt mit Ergebnis offen");
+  const box = await p.locator(".dice-float-pop").boundingBox(), vp = p.viewportSize(); assert.ok(box.x >= 0 && box.x + box.width <= vp.width + 1, "Feld im Bild");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400); assert.equal(await p.locator(".dice-float-pop").count(), 0, "Esc schließt");
+  await p.evaluate(() => { location.hash = "#chars"; }); await p.waitForTimeout(500); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
+  assert.equal(await p.locator(".dice-fab").count(), 0, "eigener Bogen: kein Knopf");
+  const q = await openApp("st", "sessions"); await q.waitForTimeout(600); assert.equal(await q.locator(".dice-fab").count(), 0, "ST: kein Knopf"); return q;
+});
 // =====================================================================
 // Ausführen
 // =====================================================================

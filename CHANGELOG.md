@@ -3,6 +3,11 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.122.0 – 27.12.2026
+- **Schwebende Würfel.** Spieler mit eigenem Charakter sehen auf jeder Seite unten rechts einen runden Würfelknopf. Er öffnet das Würfelfeld (Attribut, Fertigkeit, Disziplin, Modifikator, Schwierigkeit, Rouse Check, Willenskraft-Neuwurf) als Popover über dem Inhalt: Man würfelt z. B. in der geöffneten Session, ohne die Seite zu verlassen. Das Feld bleibt beim Seitenwechsel offen, Esc oder „Schließen“ schließt es. Rouse und Willenskraft-Neuwurf tragen wie im Bogen Hunger und Willpower ein.
+  - Kein Knopf am eigenen Charakterbogen (dort gibt es den Würfelbereich schon) und für den ST (hat den Reiter „Würfel“).
+- Keine Migration. **Tests:** `ui_uat.mjs` U471.
+
 ## 1.121.2 – 27.12.2026
 - **Push für Spieler repariert.** Befund: In der Datenbank hatte kein Spieler ein Gerät angemeldet. Zwei Ursachen: (1) Der Knopf „Benachrichtigungen“ lag nur im Konto-Menü, Spieler fanden ihn nicht. Jetzt steht oben auf der Übersicht ein Hinweis mit Knopf „Benachrichtigungen einschalten“ (iPhone: Anleitung zum Hinzufügen zum Home-Bildschirm, bei im Browser blockierten Meldungen: Anleitung zum Freigeben). (2) „Abmelden“ löschte das Gerät, danach kamen keine Meldungen mehr. Das Gerät bleibt jetzt angemeldet; nach jeder Anmeldung ordnet `syncPush` es dem angemeldeten Konto zu und erneuert ein vom Browser verworfenes Abo, sofern die Erlaubnis noch gilt.
 - Keine Migration, Function unverändert.
