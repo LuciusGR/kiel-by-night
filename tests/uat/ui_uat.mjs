@@ -3257,6 +3257,13 @@ T("U471", "Übersicht", "1.122.0: Der ST wählt Sessions für die Übersicht; oh
   await s.locator("details[data-meta] summary").click(); await s.locator("#sess-ov").check(); await s.locator("details[data-meta] button.btn").click(); await s.waitForTimeout(400);
   assert.equal(await s.evaluate(() => window.__db.sessions.find(x => x.number === 2).on_overview), true, "ST speichert die Auswahl"); await s.close(); return p;
 });
+T("U472", "Übersicht", "1.122.0: Kalender wechselt die Monate vor und zurück und springt zum heutigen Monat", async () => {
+  const p = await openApp("player", "start"); const cal = p.locator("[data-calendar]"), start = await cal.getAttribute("data-calendar");
+  await p.locator("[data-cal-next]").click(); const next = await cal.getAttribute("data-calendar"); assert.notEqual(next, start); assert.ok(next > start);
+  assert.ok(await p.locator("[data-calendar] .cal-d").count() >= 28); assert.equal(await p.locator("[data-calendar] .cal-d.today").count(), 0, "heute nur im laufenden Monat");
+  await p.locator("[data-cal-prev]").click(); await p.locator("[data-cal-prev]").click(); assert.ok(await cal.getAttribute("data-calendar") < start);
+  await p.locator("[data-cal-today]").click(); assert.equal(await cal.getAttribute("data-calendar"), start); assert.equal(await p.locator("[data-cal-today]").count(), 0);
+});
 
 // =====================================================================
 // Ausführen

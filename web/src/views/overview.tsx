@@ -139,22 +139,28 @@ function Todo({ sessions, info, scenes }: { sessions: Session[]; info: Info[]; s
       : <p class="muted">Nichts offen. Alle gespielten Sessions haben Titel, Datum, Chronik und Zusammenfassung.</p>}</div>;
 }
 
-// Monatskalender: Spieltage des laufenden Monats, ein Klick öffnet die Session
+// Monatskalender: Spieltage des gewählten Monats (Pfeile wechseln, Start ist der laufende Monat), ein Klick öffnet die Session
 const MONTH = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 function Calendar({ sessions }: { sessions: Session[] }) {
-  const now = today(), [y, mo] = now.split("-").map(Number), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const now = today(), [view, setView] = useState(now.slice(0, 7));
+  const [y, mo] = view.split("-").map(Number), days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Montag zuerst
-  const byDay = new Map(sessions.filter(s => s.play_date && s.play_date.startsWith(now.slice(0, 7))).map(s => [+s.play_date!.slice(8, 10), s]));
+  const shift = (n: number) => { const d = new Date(Date.UTC(y, mo - 1 + n, 1)); setView(d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0")); };
+  const byDay = new Map(sessions.filter(s => s.play_date && s.play_date.startsWith(view)).map(s => [+s.play_date!.slice(8, 10), s]));
   const Day = ({ d }: { d: number }) => {
-    const iso = now.slice(0, 8) + String(d).padStart(2, "0"), s = byDay.get(d);
+    const iso = view + "-" + String(d).padStart(2, "0"), s = byDay.get(d);
     const cls = "cal-d" + (iso === now ? " today" : "") + (s ? (iso >= now ? " sess" : " played") : "") + (iso < now ? " past" : "");
     return s ? <button type="button" class={cls} data-cal-session={String(s.number)} title={sessionName(s)} aria-label={d + ". " + MONTH[mo - 1] + ": Session " + s.number} onClick={() => openSession(s.number)}>{d}</button> : <span class={cls}>{d}</span>;
   };
-  return <div class="stack" style="gap:10px" data-calendar={now.slice(0, 7)}>
-    <div class="cal-month">{MONTH[mo - 1] + " " + y}</div>
+  return <div class="stack" style="gap:10px" data-calendar={view}>
+    <div class="row" style="align-items:center;justify-content:space-between;gap:6px">
+      <button class="btn small" type="button" data-cal-prev="1" aria-label="Vorheriger Monat" onClick={() => shift(-1)}>‹</button>
+      <div class="cal-month" aria-live="polite">{MONTH[mo - 1] + " " + y}</div>
+      <button class="btn small" type="button" data-cal-next="1" aria-label="Nächster Monat" onClick={() => shift(1)}>›</button></div>
     <div class="cal-grid">{["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(w => <span class="cal-wd" aria-hidden="true">{w}</span>)}
       {Array.from({ length: lead }, () => <span />)}{Array.from({ length: days }, (_, i) => <Day d={i + 1} />)}</div>
-    <div class="muted cal-legend"><span class="cal-key sess" />{" Session "}<span class="cal-key today" />{" heute "}<span class="cal-key played" />{" gespielt"}</div></div>;
+    <div class="muted cal-legend"><span class="cal-key sess" />{" Session "}<span class="cal-key today" />{" heute "}<span class="cal-key played" />{" gespielt"}
+      {view !== now.slice(0, 7) && <button class="linkbtn" type="button" data-cal-today="1" onClick={() => setView(now.slice(0, 7))}>Zum heutigen Monat</button>}</div></div>;
 }
 
 // Letzte Änderungen, neu seit dem letzten Besuch hervorgehoben (app.tsx setzt S.lastVisit je Konto in diesem Browser)

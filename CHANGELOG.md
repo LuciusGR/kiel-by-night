@@ -5,6 +5,7 @@ Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`)
 
 ## 1.122.0 – 27.12.2026
 - **Session für die Übersicht auswählbar.** Der Storyteller setzt im Kopf einer Session (Titel und Datum ändern) das Häkchen „Auf der Übersicht anzeigen“. Gewählte Sessions stehen für alle Konten unter „Nächste Session(s)“, nach Datum sortiert, auch ohne Datum („Datum offen“); vergangene fallen heraus. Ohne Auswahl gilt wie bisher der früheste Termin ab heute.
+- **Kalender mit Monatswechsel.** In der Übersicht blättern ‹ und › durch die Monate, „Zum heutigen Monat“ springt zurück. Gespielte und geplante Sessions erscheinen im jeweiligen Monat. Test U472.
 - **Migration** `20261227220000_session_uebersicht_v1_122`: Spalte `sessions.on_overview` (Standard falsch) und Trigger, der die Auswahl für Nicht-Storyteller verwirft. **Tests:** U471, R622 bis R626.
 
 ## 1.121.2 – 27.12.2026
