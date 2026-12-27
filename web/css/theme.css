@@ -1347,4 +1347,5 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
   @keyframes dice-pop-in{from{opacity:0;transform:scale(.92) translateY(8px)}}
   @keyframes dice-pop-out{to{opacity:0;transform:scale(.92) translateY(8px)}}
 }
+@media (max-width:600px){.dice-float{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}   /* über der unteren Reiterleiste, sonst verdeckt der Knopf „Mehr“ */
 @media print{.dice-float{display:none}}
