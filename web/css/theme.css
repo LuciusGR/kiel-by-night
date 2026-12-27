@@ -777,7 +777,8 @@ mark{background:var(--sea-soft);color:inherit;padding:0 2px;border-radius:2px}
 .fmt-li{display:block;padding-left:1.2em;text-indent:-1.2em}
 .fmt-li::before{content:"•";display:inline-block;width:1.2em;text-indent:0;color:var(--muted)}
 .fmt-hint{font-size:.8rem}
-.toast.has-action{display:flex;align-items:center;gap:14px}
+.toast{pointer-events:none}   /* ein Hinweis soll keine Knöpfe darunter blockieren (1.118.2) */
+.toast.has-action{display:flex;align-items:center;gap:14px;pointer-events:auto}
 .toast-btn{background:none;border:1px solid currentColor;color:inherit;border-radius:var(--r);padding:4px 10px;cursor:pointer;font:inherit;min-height:32px}
 /* ---------- v1.15: Karte (Einblendung am Handy, Knotenliste, Bildvorschau) ---------- */
 .map-panel .sheet-close,.map-panel .sheet-grip{display:none}
@@ -1015,9 +1016,10 @@ header.top .top-search .ts-btn{width:40px;height:40px;margin-block:-6px}
 }
 /* Würfelfeld am Handy: Attribut und Fertigkeit, Disziplin und Modifikator, Schwierigkeit teilen sich je eine Zeile (1.101.0) */
 @media (max-width:600px){
-  .dice-panel>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dice-panel>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
   .dice-panel>.row>.field{min-width:0 !important;max-width:none !important;width:auto !important;flex:none !important}
   .dice-panel>.row input[type=number]{max-width:none !important;width:100%}
+  .dice-panel>.row select,.dice-panel>.row input[type=number]{min-height:44px;box-sizing:border-box}   /* gleich hoch, damit die Beschriftungen auf einer Linie stehen (1.118.2) */
 }
 /* ---------- v1.24.3: Seitenbreite folgt der Bildschirmbreite ---------- */
 /* Kein fester Deckel mehr (vorher 1280 px): Inhalt, Kopfzeile und Fußzeile nutzen die ganze Fensterbreite, der Seitenrand wächst mit ihr. */
