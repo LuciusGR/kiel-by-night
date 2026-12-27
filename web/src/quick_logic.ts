@@ -61,3 +61,9 @@ export function summary(s: Vitals, hmax: number, wmax: number): string {
   const h = counts(s.health, hmax), w = counts(s.wp, wmax);
   return "Hunger " + clampHunger(s.hunger) + " · Willpower " + (wmax - w.agg - w.sup) + "/" + wmax + " · Health " + (hmax - h.agg - h.sup) + "/" + hmax;
 }
+
+// V5: Die Fortitude-Kraft Resilience addiert die Fortitude-Punkte zur Health-Leiste (Health = Stamina + 3 + Fortitude)
+export const resilienceBonus = (s: { disc?: { name: string; lvl: number; powers?: string }[] }): number => {
+  const f = (s.disc || []).find(d => d.name === "Fortitude");
+  return f && /resilience/i.test(f.powers || "") ? Math.max(0, Number(f.lvl) || 0) : 0;
+};

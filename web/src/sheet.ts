@@ -1,6 +1,7 @@
 // Kiel by Night · Charakterbogen: Aufbau (Attribute, Fertigkeiten), Vorbelegung und wer ihn ändern darf
 import { S, sb } from "./core.ts";
 import type { Character } from "./core.ts";
+import { resilienceBonus } from "./quick_logic.ts";
 import type { Merit, Sheet, SheetText } from "./types.ts";
 
 export const ATTR: [string, string[]][] = [["Körperlich", ["Strength", "Dexterity", "Stamina"]], ["Sozial", ["Charisma", "Manipulation", "Composure"]], ["Geistig", ["Intelligence", "Wits", "Resolve"]]];
@@ -28,8 +29,8 @@ export function normSheet(raw: unknown): Sheet {
   for (const k of TEXTS) s[k] = s[k] || "";
   return s;
 }
-// Länge der Kästchenreihen: Health = Stamina + 3, Willpower = Composure + Resolve
-export const healthMax = (s: Sheet): number => (s.attr.Stamina || 1) + 3;
+// Länge der Kästchenreihen: Health = Stamina + 3 (+ Fortitude-Punkte mit der Kraft Resilience), Willpower = Composure + Resolve
+export const healthMax = (s: Sheet): number => (s.attr.Stamina || 1) + 3 + resilienceBonus(s);
 export const willMax = (s: Sheet): number => (s.attr.Composure || 0) + (s.attr.Resolve || 0);
 
 export const canEdit = (c: Pick<Character, "owner_id">): boolean => S.isST || (!!c.owner_id && c.owner_id === S.user.id);
