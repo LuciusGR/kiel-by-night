@@ -3,6 +3,13 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.120.0 – 27.12.2026
+- **Charakterbogen: Frenzy- und Remorse-Check.** Neues Feld „Frenzy und Remorse“ unter dem Würfelbereich, auch in der „Ansicht“ (für die Person selbst und den ST).
+  - **Frenzy widerstehen:** Art (Wut, Hunger, Angst) und Auslöser wählen, die Schwierigkeit kommt aus der Liste (V5 S. 220) oder wird selbst gesetzt. Pool = aktuelle Willenskraft aus dem Bogen + Humanity ÷ 3 (abgerundet), ohne Hunger-Würfel. Ergebnis: widerstanden (kostet eine Runde), kritisch (ohne Rundenverlust) oder Raserei.
+  - **Remorse:** Pool = freie Humanity-Kästchen (10 − Humanity − Stains, mindestens 1), ohne Hunger-Würfel und Neuwurf. Erst „Folgen eintragen“ ändert den Bogen (Stains weg, bei Fehlschlag Humanity −1); „Rückgängig“ im Feld und in der Schnellleiste stellt beides wieder her.
+  - Beide Würfe stehen im Würfelprotokoll (Art `pool`, Beschriftung „Frenzy-Widerstand: …“ bzw. „Remorse“).
+- Keine Migration. **Tests:** `tests/checks_test.mjs` neu (7 Fälle), U469 neu (Bogen, Protokoll, Folgen, Rückgängig).
+
 ## 1.119.0 – 27.12.2026
 - **Charakterbogen: Stains auch in der „Ansicht“ antippbar, Knöpfe „Stain +“ und „Stain −“ entfernt.** Ein Tipp auf ein leeres Humanity-Kästchen setzt die Stains bis dorthin, nochmal tippen nimmt einen zurück. Das geht für alle, die den Bogen ändern dürfen, ohne in „Bearbeitung“ zu wechseln (Stains ändern sich im Spiel laufend, kosten keine XP). Humanity und Hunger bleiben in der „Ansicht“ gesperrt.
 - Keine Migration. Test U36 angepasst und um die Ansicht erweitert.

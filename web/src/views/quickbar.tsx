@@ -7,21 +7,24 @@ import { canDamage, canHeal, clampHunger, damage, heal, healAgg, resilienceBonus
 import type { DamageKind, Vitals } from "../quick_logic.ts";
 import type { Sheet } from "../types.ts";
 import { postRoll } from "./dicelog.tsx";
+import type { ChecksActions } from "./checks.tsx";
 import type { DiceActions } from "./dicepanel.tsx";
 import { Boxes } from "./pccard.tsx";
 import { trackText } from "./sheetparts.tsx";
 
-const wpMax = (s: Sheet) => (s.attr.Composure || 0) + (s.attr.Resolve || 0), hpMax = (s: Sheet) => (s.attr.Stamina || 0) + 3 + resilienceBonus(s);
+export const wpMax = (s: Sheet) => (s.attr.Composure || 0) + (s.attr.Resolve || 0), hpMax = (s: Sheet) => (s.attr.Stamina || 0) + 3 + resilienceBonus(s);
 
 // Aktionen an Hunger, Willpower und Health mit Rückgängig-Verlauf. save schreibt den Bogen und zeichnet neu.
 export function useQuickActions(sheet: Sheet, save: () => void) {
-  const undo = useRef<{ label: string; snap: Vitals }[]>([]).current;
-  const act = (label: string, change: () => void) => { undo.push({ label, snap: snapshot(sheet) }); if (undo.length > 20) undo.shift(); change(); save(); };
+  const undo = useRef<{ label: string; snap: Vitals; hs?: { humanity: number; stains: number } }[]>([]).current;
+  // withHumanity: Humanity und Stains gehören zu dieser Aktion (Remorse) und kommen beim Rückgängig mit zurück
+  const act = (label: string, change: () => void, withHumanity = false) => { undo.push({ label, snap: snapshot(sheet), hs: withHumanity ? { humanity: sheet.humanity, stains: sheet.stains } : undefined }); if (undo.length > 20) undo.shift(); change(); save(); };
   const dice: DiceActions = {
     rouse: v => { const r = rouse(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; }); return r; },
     spendWp: () => { if (canDamage(sheet.wp, wpMax(sheet))) act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wpMax(sheet), "sup").track; }); },
   };
-  return { act, dice, last: undo.at(-1), back: () => { const u = undo.pop(); if (!u) return null; restore(sheet, u.snap); save(); return u.label; } };
+  const checks: ChecksActions = { remorse: (humanity, stains) => act("Remorse", () => { sheet.humanity = humanity; sheet.stains = stains; }, true) };
+  return { act, dice, checks, last: undo.at(-1), back: () => { const u = undo.pop(); if (!u) return null; restore(sheet, u.snap); if (u.hs) { sheet.humanity = u.hs.humanity; sheet.stains = u.hs.stains; } save(); return u.label; } };
 }
 
 export function QuickBar({ s, c, actions }: { s: Sheet; c: Character; actions: ReturnType<typeof useQuickActions> }) {
@@ -32,7 +35,7 @@ export function QuickBar({ s, c, actions }: { s: Sheet; c: Character; actions: R
     const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
     const r = actions.dice.rouse(v); setMsg("Rouse Check: " + v + (r.ok ? " · Hunger bleibt bei " + r.hunger : " · Hunger steigt auf " + r.hunger));
   };
-  const undo = () => { const label = actions.back(); if (label) setMsg("Zurückgenommen: " + label + (label === "Rouse Check" ? " (der Wurf bleibt im Würfelprotokoll)" : "")); };
+  const undo = () => { const label = actions.back(); if (label) setMsg("Zurückgenommen: " + label + (label === "Rouse Check" || label === "Remorse" ? " (der Wurf bleibt im Würfelprotokoll)" : "")); };
   const hunger = (d: 1 | -1) => { const t = "Hunger " + (d > 0 ? "+1" : "−1"); return <button class="btn small" type="button" aria-label={t} onClick={() => step(t, () => { s.hunger = clampHunger(s.hunger + d); })}>{d > 0 ? "+1" : "−1"}</button>; };
   // Schaden nur, solange ein Kästchen nicht schwer ist; sonst Knopf gesperrt und kein Eintrag im Rückgängig-Verlauf
   const track = (key: "wp" | "health", name: string, max: number, sup: { label: string; aria: string; act: string }, tipSup: string, tipAgg: string) => {

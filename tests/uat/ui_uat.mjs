@@ -2386,6 +2386,25 @@ T("U468", "Charaktere", "1.118.3: Würfelfeld am Handy: Disziplin und Modifikato
   await p.evaluate(() => { const d = document.createElement("div"); d.className = "toast"; d.id = "t-probe"; d.textContent = "Probe"; document.body.append(d); });
   assert.equal(await p.locator("#t-probe").evaluate(e => getComputedStyle(e).pointerEvents), "none"); return p;
 });
+T("U469", "Charaktere", "1.120.0: Frenzy-Widerstand und Remorse am Bogen, auch in der Ansicht: Pool aus Bogen, Wurf im Protokoll ohne Hunger-Würfel, Remorse trägt Folgen erst nach Tipp ein (Stains weg, bei Fehlschlag Humanity −1), Rückgängig stellt sie wieder her", async () => {
+  const p = await openApp("st", "chars", { init: DIE_INIT }); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
+  await p.getByRole("button", { name: "Stain 1", exact: true }).click(); await p.getByRole("button", { name: "Stain 2", exact: true }).click(); await p.waitForTimeout(200);
+  assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count());
+  const ck = p.locator('[data-checks]'); await ck.locator("summary").click();
+  assert.match(await ck.locator('[data-check-pool="frenzy"]').innerText(), /Humanity 7 ÷ 3 = 2 · keine Hunger-Würfel/);
+  assert.match(await ck.locator('[data-check-pool="remorse"]').innerText(), /Pool 1 · .*Humanity 7 − Stains 2/);
+  await p.evaluate(() => { window.__die = 9; }); await ck.locator('[data-check-roll="frenzy"]').click(); await p.waitForTimeout(300);
+  assert.equal(await ck.locator('[data-check-verdict="frenzy"]').innerText(), "Kritischer Erfolg"); assert.equal(await ck.locator(".die.hunger").count(), 0);
+  await p.evaluate(() => { window.__die = 0; }); await ck.locator('[data-check-roll="frenzy"]').click(); assert.equal(await ck.locator('[data-check-verdict="frenzy"]').innerText(), "Raserei");
+  const rolls = await db(p, "dice_rolls"); assert.ok(rolls.every(r => r.hunger_dice.length === 0) && /^Frenzy-Widerstand/.test(rolls[0].label), "im Protokoll, ohne Hunger");
+  await ck.locator('[data-check-roll="remorse"]').click(); await p.waitForTimeout(300);
+  assert.equal(await ck.locator('[data-check-verdict="remorse"]').innerText().then(t => t.split(" · ")[0]), "Das Biest gewinnt");
+  assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count(), "ohne Tipp ändert sich nichts");
+  await ck.locator("[data-check-apply]").click(); await p.waitForTimeout(300); assert.ok(await p.locator('h4[data-humanity="6"][data-stains="0"]').count(), "Humanity −1, Stains weg");
+  await ck.locator("[data-check-undo]").click(); assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count(), "Rückgängig");
+  await p.evaluate(() => { window.__die = 9; }); await ck.locator('[data-check-roll="remorse"]').click(); await ck.locator("[data-check-apply]").click(); await p.waitForTimeout(300);
+  assert.ok(await p.locator('h4[data-humanity="7"][data-stains="0"]').count(), "Erfolg: Humanity bleibt, Stains weg"); assert.equal(await ck.locator('[data-check-roll="remorse"]').isDisabled(), true, "ohne Stains kein Remorse"); return p;
+});
 T("U378", "Dokumente", "Ordner und Tags: beim Hochladen setzen, nach Ordner und Tags filtern (mehrere Tags gelten zusammen), am Dokument nachträglich ändern, Filter zurücksetzen", async () => {
   const p = await openApp("player", "docs", { wait: 300 });
   await p.evaluate(() => { const mk = (n, folder, tags) => window.__db.documents.push({ id: crypto.randomUUID(), title: n, description: "", storage_path: "x/" + n + ".txt", file_name: n + ".txt", content_type: "text/plain", size_bytes: 1, draft: false, uploader_id: "22222222-2222-2222-2222-222222222222", folder, tags, created_at: new Date().toISOString() }); mk("Karte Nord", "Karten", ["Kiel", "Nord"]); mk("Karte Süd", "Karten", ["Kiel"]); mk("Brief", "", ["Nord"]); });

@@ -15,6 +15,7 @@ import type { Portrait, Sheet } from "../types.ts";
 import { ConfirmButton, Empty, Field, Fold, StBadge, Toggle, useAutosave, useLoad, useRedraw } from "../ui.tsx";
 import { baseOf, book, canBook, hasBase, pending, revert, xpFree } from "../xp_logic.ts";
 import type { Booking } from "../xp_logic.ts";
+import { ChecksPanel } from "./checks.tsx";
 import { DicePanel } from "./dicepanel.tsx";
 import { RollLogPanel } from "./dicelog.tsx";
 import { QuickBar, useQuickActions } from "./quickbar.tsx";
@@ -143,6 +144,7 @@ function SheetEditor({ c }: { c: Character }) {
       <span class="row" style="margin-top:8px"><button class="btn small" type="button" onClick={reload}>Neu laden (meine Änderung verwerfen)</button><button class="btn small danger" type="button" onClick={overwrite}>Mit meinem Stand überschreiben</button></span></div>}</div>
     {/* Würfeln steht außerhalb des Bogens: Es bleibt auch in der Ansicht bedienbar. Gewürfelt wird nur für eigene Charaktere (der ST für alle). */}
     <div class="sheet-slot" style="margin:0 0 18px">{(S.isST || c.owner_id === S.user.id) && <DicePanel s={sheet} c={c} actions={editable ? quick.dice : null} />}</div>
+    <div class="sheet-slot" style="margin:0 0 18px">{(S.isST || c.owner_id === S.user.id) && <ChecksPanel s={sheet} c={c} actions={editable ? quick : null} />}</div>
     <RollLogPanel />
     <div class="sheet-slot">{editable && <Block name="Schnellleiste"><QuickBar s={sheet} c={c} actions={quick} /></Block>}</div>
     <div><SheetForm data={data} s={sheet} ed={ed} editable={editable} save={change} set={set} xp={xp} pickPortrait={pickPortrait} /></div>
