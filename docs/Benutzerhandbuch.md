@@ -405,3 +405,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **22.12.2026 (Version 1.85.0):** Die Altansichten „Klassisch“ und „Legacy“ sind entfernt. Es gibt nur noch das Board im Stil „Rulebook“; im Theme-Feld wählst du nur noch Auto, Hell oder Dunkel (Abschnitt 1 und 2).
 - **22.12.2026 (Version 1.100.0):** Storyteller: Die Gruppe zeigt gemeldete Browserfehler.
 - **24.12.2026 (Version 1.114.0):** Wiki: Der Verlauf zeigt Spielern nur Stände, die auch damals für sie sichtbar waren. Bestätigte Seiten gelten nach einer Änderung durch einen Spieler wieder als nicht kanonisch.
+- **27.12.2026 (Version 1.120.0):** Charakterbogen: Neues Feld „Frenzy und Remorse“ mit Würfen für Frenzy-Widerstand (Willenskraft + Humanity ÷ 3) und Remorse (freie Humanity-Kästchen). Die Folgen von Remorse trägst du erst per Tipp ein und kannst sie zurücknehmen.
