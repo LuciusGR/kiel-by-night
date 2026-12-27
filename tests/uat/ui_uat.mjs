@@ -3243,7 +3243,7 @@ T("U457", "Storyteller", "1.110.1: Gruppe: Kontrollkästchen „Für Spieler uns
   const p = await openApp("st", "st/group"); await p.locator("[data-hidden]").first().waitFor();
   assert.equal(await p.locator("[data-hidden]").evaluateAll(l => l.every(e => e.getAttribute("aria-label") === "Für Spieler unsichtbar")), true); return p;
 });
-T("U473", "Würfeln", "1.123.0: Schwebende Würfel: Knopf auf jeder Seite, Würfelfeld bleibt beim Seitenwechsel offen, kein Knopf am eigenen Bogen und für den ST", async () => {
+T("U473", "Würfeln", "1.123.0: Schwebende Würfel: Knopf auf jeder Seite, Würfelfeld bleibt beim Seitenwechsel offen, kein Knopf am geöffneten Bogen; der ST wählt den Charakter", async () => {
   const p = await openApp("player", "sessions"); const fab = p.locator(".dice-fab");
   await fab.waitFor(); assert.equal(await p.locator(".dice-float-pop").count(), 0, "zu: kein Feld");
   await fab.click(); await p.locator(".dice-float-pop [data-dice-pool]").waitFor();
@@ -3254,7 +3254,8 @@ T("U473", "Würfeln", "1.123.0: Schwebende Würfel: Knopf auf jeder Seite, Würf
   await p.keyboard.press("Escape"); await p.waitForTimeout(400); assert.equal(await p.locator(".dice-float-pop").count(), 0, "Esc schließt");
   await p.evaluate(() => { location.hash = "#chars"; }); await p.waitForTimeout(500); await p.locator(".pc", { hasText: "Lukas" }).click(); await p.waitForTimeout(600);
   assert.equal(await p.locator(".dice-fab").count(), 0, "eigener Bogen: kein Knopf");
-  const q = await openApp("st", "sessions"); await q.waitForTimeout(600); assert.equal(await q.locator(".dice-fab").count(), 0, "ST: kein Knopf"); return q;
+  const q = await openApp("st", "sessions"); await q.waitForTimeout(600); await q.locator(".dice-fab").click(); await q.locator(".dice-float-pop select[aria-label=\"Würfeln für Charakter\"]").waitFor();
+  await q.locator(".dice-float-pop .btn.primary", { hasText: "Würfeln" }).click(); await q.locator(".dice-float-pop [data-dice-verdict]").waitFor(); return q;
 });
 T("U471", "Übersicht", "1.122.0: Der ST wählt Sessions für die Übersicht; ohne Auswahl der früheste Termin; Spieler können die Auswahl nicht setzen", async () => {
   const d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
