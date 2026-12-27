@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.119.0 – 27.12.2026
+- **Charakterbogen: Stains auch in der „Ansicht“ antippbar, Knöpfe „Stain +“ und „Stain −“ entfernt.** Ein Tipp auf ein leeres Humanity-Kästchen setzt die Stains bis dorthin, nochmal tippen nimmt einen zurück. Das geht für alle, die den Bogen ändern dürfen, ohne in „Bearbeitung“ zu wechseln (Stains ändern sich im Spiel laufend, kosten keine XP). Humanity und Hunger bleiben in der „Ansicht“ gesperrt.
+- Keine Migration. Test U36 angepasst und um die Ansicht erweitert.
+
 ## 1.118.4 – 27.12.2026
 - **Health mit Resilience: Disziplinname tolerant.** Steht bei Fortitude ein Leerzeichen am Ende oder eine andere Schreibweise, wurde der Bonus nicht erkannt (`resilienceBonus` in `quick_logic.ts`). Der Vergleich ignoriert jetzt Leerzeichen und Groß-/Kleinschreibung. Weitere exakte Namensvergleiche: nur im Schöpfer (Namen aus festen Listen), dort unkritisch.
 - Keine Migration. Test: `quick_test.mjs` um zwei Fälle erweitert.
