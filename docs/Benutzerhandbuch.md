@@ -76,7 +76,7 @@ Bei einem Bogen, den du nicht ändern darfst (fremder Bogen, Spieler), gibt es k
 
 Bedienung im Bearbeitungsmodus:
 - **Punkte (Attribute, Fertigkeiten, Disziplinen):** auf den Punkt klicken. Erneutes Klicken auf den höchsten Punkt nimmt ihn zurück.
-- **Health und Willpower:** Kästchen anklicken: leer → oberflächlich → schwer → leer. Health = Stamina + 3, Willpower = Composure + Resolve (wird automatisch berechnet).
+- **Health und Willpower:** Kästchen anklicken: leer → oberflächlich → schwer → leer. Health = Stamina + 3, dazu die Fortitude-Punkte, wenn bei Fortitude die Kraft „Resilience“ eingetragen ist (seit 1.118.1); Willpower = Composure + Resolve (wird automatisch berechnet).
 - **Hunger und Humanity:** Kästchen anklicken. **Stain + / Stain −** zählt Stains.
 - **Blood Potency, XP gesamt, XP ausgegeben:** Zahlen eintippen. „XP frei“ rechnet sich selbst.
 - **Disziplinen:** „Disziplin hinzufügen“, Name, Stufe und Kräfte eintragen, mit ✕ entfernen.

@@ -4,7 +4,7 @@ import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { S, personName } from "../core.ts";
 import { fmtDate, fmtDateTime, toast } from "../lib.ts";
-import { counts } from "../quick_logic.ts";
+import { counts, resilienceBonus } from "../quick_logic.ts";
 import { ATTR, CLANS, SKILLS } from "../sheet.ts";
 import type { Goal, Merit, Sheet, SheetText } from "../types.ts";
 import { Field, Fold, StBadge, useFields, useScrollHints } from "../ui.tsx";
@@ -99,7 +99,7 @@ export function SheetForm(p: SheetFormProps) {
 
 // Feste Statusleiste (UX-Review C2): Hunger, Willpower, Health bleiben beim Scrollen sichtbar, eine Darstellung für den Zustand am Tisch
 function StatusStrip({ s }: { s: Sheet }) {
-  const hm = (s.attr.Stamina || 0) + 3, wm = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
+  const hm = (s.attr.Stamina || 0) + 3 + resilienceBonus(s), wm = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   const item = (name: string, track: number[], max: number) => { const k = counts(track, max); return <span><span class="eyebrow" aria-label={name + " " + (max - k.agg - k.sup) + " von " + max}>{name}</span><Boxes n={max} cls={damageClass(track)} /></span>; };
   return <div class="status-strip no-print" data-status-strip="1" role="group" aria-label="Zustand">
     <span><span class="eyebrow">Hunger</span><Boxes n={5} cls={i => i < s.hunger ? "hunger" : ""} /></span>
@@ -108,11 +108,11 @@ function StatusStrip({ s }: { s: Sheet }) {
 
 const steps = (n: number) => Array.from({ length: n }, (_, i) => i);
 function Condition({ s, ed, save, set, resonance }: SheetFormProps & { resonance: ComponentChildren }) {
-  const hmax = (s.attr.Stamina || 0) + 3, wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
+  const hmax = (s.attr.Stamina || 0) + 3 + resilienceBonus(s), wmax = (s.attr.Composure || 0) + (s.attr.Resolve || 0);
   return <Block name="Zustand"><div class="panel"><div class="grid3 zs-groups">
     <div class="stack zs-group"><h4 data-max={hmax}>Health</h4><Track track={s.health} len={hmax} editable={ed} label="Health" onChange={a => set(() => { s.health = a; })} />
       <h4 data-max={wmax}>Willpower</h4><Track track={s.wp} len={wmax} editable={ed} label="Willpower" onChange={a => set(() => { s.wp = a; })} />
-      <p class="muted expl" style="font-size:.82rem">Klick: leer → oberflächlich → schwer. Health = Stamina + 3, Willpower = Composure + Resolve.</p></div>
+      <p class="muted expl" style="font-size:.82rem">Klick: leer → oberflächlich → schwer. Health = Stamina + 3 (+ Fortitude-Punkte, wenn „Resilience“ bei den Kräften steht), Willpower = Composure + Resolve.</p></div>
     <div class="stack zs-group"><h4 data-humanity={s.humanity} data-stains={s.stains}>Humanity · Stains</h4>
       <span class="boxes">{steps(10).map(i => <button key={i} type="button" class={i < s.humanity ? "hum" : i >= 10 - s.stains ? "stain" : ""} aria-label={"Humanity " + (i + 1)} disabled={!ed} onClick={() => set(() => { s.humanity = s.humanity === i + 1 ? i : i + 1; })} />)}</span>
       <div class="row"><button class="btn small" type="button" disabled={!ed} onClick={() => set(() => { s.stains = Math.max(0, s.stains - 1); })}>Stain −</button><button class="btn small" type="button" disabled={!ed} onClick={() => set(() => { s.stains = Math.min(10, s.stains + 1); })}>Stain +</button></div>

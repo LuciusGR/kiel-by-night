@@ -3,7 +3,7 @@
 import { useRef, useState } from "preact/hooks";
 import type { Character } from "../core.ts";
 import { d10 } from "../dice.ts";
-import { canDamage, canHeal, clampHunger, damage, heal, healAgg, restore, rouse, snapshot, summary } from "../quick_logic.ts";
+import { canDamage, canHeal, clampHunger, damage, heal, healAgg, resilienceBonus, restore, rouse, snapshot, summary } from "../quick_logic.ts";
 import type { DamageKind, Vitals } from "../quick_logic.ts";
 import type { Sheet } from "../types.ts";
 import { postRoll } from "./dicelog.tsx";
@@ -11,7 +11,7 @@ import type { DiceActions } from "./dicepanel.tsx";
 import { Boxes } from "./pccard.tsx";
 import { trackText } from "./sheetparts.tsx";
 
-const wpMax = (s: Sheet) => (s.attr.Composure || 0) + (s.attr.Resolve || 0), hpMax = (s: Sheet) => (s.attr.Stamina || 0) + 3;
+const wpMax = (s: Sheet) => (s.attr.Composure || 0) + (s.attr.Resolve || 0), hpMax = (s: Sheet) => (s.attr.Stamina || 0) + 3 + resilienceBonus(s);
 
 // Aktionen an Hunger, Willpower und Health mit Rückgängig-Verlauf. save schreibt den Bogen und zeichnet neu.
 export function useQuickActions(sheet: Sheet, save: () => void) {
