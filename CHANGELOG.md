@@ -3,6 +3,9 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.121.1 – 27.12.2026
+- **Blood Surge nach Blood Potency** (Grundregelwerk S. 216, Roland): Der Bonus nach dem Rouse Check richtet sich nach der Blood Potency im Bogen (BP 1-2 +1, 3-4 +2, 5-6 +3, 7-8 +4, 9-10 +5), bei BP 0 gibt es keinen. Statt pauschal +1. Keine Migration. **Tests:** `tests/quick_test.mjs` angepasst.
+
 ## 1.121.0 – 27.12.2026
 - **Blood Surge nach Rouse Check.** Nach einem Rouse Check (Würfelbereich oder Schnellleiste) steigt der Pool im Würfelbereich automatisch um **+1** und zeigt „inkl. +1 Blood Surge“. Der Bonus gilt nur für den nächsten Wurf und verfällt danach. „Bonus weglassen“ nimmt ihn zurück (Rouse für Heilen, Aufwachen oder Kräfte), „Rückgängig“ der Schnellleiste ebenso. Die Höhe steht nur in `surgeBonus` (`quick_logic.ts`); der Schalter `SURGE_NACH_BLOOD_POTENCY` schaltet auf den Regelwert je Blood Potency (V5 Corebook S. 216: BP 1-2 +1 … BP 9-10 +5).
 - Keine Migration. **Tests:** `tests/quick_test.mjs` +1.

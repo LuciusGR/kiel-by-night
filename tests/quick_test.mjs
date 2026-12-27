@@ -60,7 +60,8 @@ T("Schweres Kästchen heilen: wird frei, oberflächliche bleiben; canHeal prüft
   assert.deepEqual(healAgg([2, 2, 1, 0], 4), [2, 1, 0, 0]); assert.deepEqual(healAgg([1, 0], 2), [1, 0]);
   assert.equal(canHeal([2, 0], 2, "agg"), true); assert.equal(canHeal([2, 0], 2, "sup"), false); assert.equal(canHeal([1, 0], 2, "sup"), true); assert.equal(canHeal([], 3, "agg"), false);
 });
-T("Blood Surge: Bonus an einer Stelle (aktuell pauschal +1; Regelwert je BP nur mit Schalter)", () => {
-  assert.equal(SURGE_NACH_BLOOD_POTENCY, false); assert.equal(surgeBonus(1), 1); assert.equal(surgeBonus(5), 1); assert.equal(surgeBonus(0), 1);
+T("Blood Surge: Bonus nach Blood Potency (Corebook S. 216), BP 0 keiner", () => {
+  assert.equal(SURGE_NACH_BLOOD_POTENCY, true);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(surgeBonus), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
 });
 console.log(n + " Tests bestanden");

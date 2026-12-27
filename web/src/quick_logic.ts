@@ -53,8 +53,8 @@ export function rouse(hunger: number, die: number): { blocked: boolean; ok: bool
 }
 
 // Blood Surge: Bonus auf den nächsten Wurf nach einem Rouse Check. Die Höhe steht nur hier.
-// false = pauschal +1 (Rolands Wunsch); true = Regelwert je Blood Potency (V5 Corebook S. 216: BP 1-2 +1, 3-4 +2, 5-6 +3, 7-8 +4, 9-10 +5; BP 0 keiner).
-export const SURGE_NACH_BLOOD_POTENCY = false;
+// true = Regelwert je Blood Potency (V5 Corebook S. 216: BP 1-2 +1, 3-4 +2, 5-6 +3, 7-8 +4, 9-10 +5; BP 0 keiner; Roland: Corebook gilt); false = pauschal +1.
+export const SURGE_NACH_BLOOD_POTENCY = true;
 export function surgeBonus(bp: number): number {
   if (!SURGE_NACH_BLOOD_POTENCY) return 1;
   const b = Math.max(0, Math.min(10, Math.floor(Number(bp)) || 0));
