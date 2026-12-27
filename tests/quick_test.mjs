@@ -1,6 +1,6 @@
 // Schnellleiste am Bogen (web/src/quick_logic.ts). Aufruf: node tests/quick_test.mjs
 import assert from "node:assert/strict";
-import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts, resilienceBonus } from "../web/src/quick_logic.ts";
+import { canDamage, damage, heal, healAgg, canHeal, rouse, clampHunger, snapshot, restore, summary, counts, resilienceBonus, surgeBonus, SURGE_NACH_BLOOD_POTENCY } from "../web/src/quick_logic.ts";
 
 let n = 0; const T = (name, fn) => { fn(); n++; console.log("PASS\t" + name); };
 
@@ -59,5 +59,8 @@ T("Schaden ist gesperrt, sobald alle Kästchen schwer sind", () => {
 T("Schweres Kästchen heilen: wird frei, oberflächliche bleiben; canHeal prüft beide Arten", () => {
   assert.deepEqual(healAgg([2, 2, 1, 0], 4), [2, 1, 0, 0]); assert.deepEqual(healAgg([1, 0], 2), [1, 0]);
   assert.equal(canHeal([2, 0], 2, "agg"), true); assert.equal(canHeal([2, 0], 2, "sup"), false); assert.equal(canHeal([1, 0], 2, "sup"), true); assert.equal(canHeal([], 3, "agg"), false);
+});
+T("Blood Surge: Bonus an einer Stelle (aktuell pauschal +1; Regelwert je BP nur mit Schalter)", () => {
+  assert.equal(SURGE_NACH_BLOOD_POTENCY, false); assert.equal(surgeBonus(1), 1); assert.equal(surgeBonus(5), 1); assert.equal(surgeBonus(0), 1);
 });
 console.log(n + " Tests bestanden");

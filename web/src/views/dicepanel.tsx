@@ -12,7 +12,7 @@ import { Field, useFields } from "../ui.tsx";
 import { DiceRow, RuleLink, loadRuleLinks, openRequests, partValue, postRoll } from "./dicelog.tsx";
 import type { RollRequest } from "./dicelog.tsx";
 
-export interface DiceActions { rouse: (die: number) => ReturnType<typeof rouse>; spendWp: () => void }
+export interface DiceActions { rouse: (die: number) => ReturnType<typeof rouse>; spendWp: () => void; surge: number; useSurge: () => void; dropSurge: () => void }
 type Result = { type: "pool"; roll: Roll; marked: number[]; difficulty: number; rerolled: boolean } | { type: "rouse"; die: number; tail: string };
 const attrs = ATTR.flatMap(([, l]) => l), skills = SKILLS.flatMap(([, l]) => l);
 const SMALL = "flex:0 1 90px", INPUT = "max-width:90px";
@@ -20,14 +20,15 @@ const SMALL = "flex:0 1 90px", INPUT = "max-width:90px";
 let keptOpen = true;   // Würfelbereich ein- oder ausgeklappt (bleibt beim Wechsel des Bogens erhalten)
 export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: DiceActions | null }) {
   const f = useFields({ attr: attrs[0], second: "", disc: "", mod: "0", diff: "", req: "" }), v = f.values;
-  const [reqs, setReqs] = useState<RollRequest[]>([]), [result, setResult] = useState<Result | null>(null), [open, setOpen] = useState(keptOpen);
+  const [, setTick] = useState(0), [reqs, setReqs] = useState<RollRequest[]>([]), [result, setResult] = useState<Result | null>(null), [open, setOpen] = useState(keptOpen);
   useEffect(() => { loadRuleLinks(); openRequests(c.id).then(setReqs, () => {}); }, []);
   const discs = s.disc.filter(d => d.name), disc = discs.find(d => d.name === v.disc), req = reqs.find(r => r.id === v.req);
   const difficulty = Math.max(0, Math.floor(Number(v.diff)) || 0);
-  const pool = Math.max(1, (s.attr[v.attr] || 0) + partValue(s, v.second) + (disc?.lvl || 0) + (Math.floor(Number(v.mod)) || 0));
+  const surge = actions?.surge || 0;
+  const pool = Math.max(1, (s.attr[v.attr] || 0) + partValue(s, v.second) + (disc?.lvl || 0) + (Math.floor(Number(v.mod)) || 0) + surge);
   const meta = { who: c.name || "", characterId: c.id, requestId: req ? req.id : null, label: req ? req.label : "", difficulty };
   const roll = async () => {
-    const r = rollPool(pool, s.hunger); setResult({ type: "pool", roll: r, marked: [], difficulty, rerolled: false });
+    const r = rollPool(pool, s.hunger); actions?.useSurge(); setResult({ type: "pool", roll: r, marked: [], difficulty, rerolled: false });
     await postRoll({ roll: r, ...meta });
     if (req) { setReqs(l => l.filter(x => x.id !== req.id)); f.set({ req: "" }); }
   };
@@ -39,6 +40,7 @@ export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: 
     const die = d10(); postRoll({ roll: { normal: [die], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
     const r = actions?.rouse(die);
     setResult({ type: "rouse", die, tail: die >= 6 ? (r ? " · Hunger " + r.hunger : "") : !r ? " · Hunger steigt um 1" : r.blocked ? " · Hunger 5: Hunger-Frenzy-Test, Schwierigkeit 4 (V5 S. 211)" : " · Hunger jetzt " + r.hunger + " (im Bogen eingetragen)" });
+    if (r && !r.blocked && actions?.surge) setResult(x => x && x.type === "rouse" ? { ...x, tail: x.tail + " · nächster Wurf +" + actions.surge + " Würfel (Blood Surge)" } : x);
   };
   const attrOptions = (prefix = "") => attrs.map(n => <option key={n} value={prefix + n}>{n + " (" + (s.attr[n] || 0) + ")"}</option>);
   return <details class="panel stack no-print dice-panel" data-sec="Würfeln" open={open} onToggle={e => { keptOpen = e.currentTarget.open; setOpen(keptOpen); }}>
@@ -54,7 +56,8 @@ export function DicePanel({ s, c, actions }: { s: Sheet; c: Character; actions: 
     <Field label="Angefordert vom Storyteller" id="dice-req" hidden={!reqs.length} data-dice-reqwrap="1">
       <select id="dice-req" aria-label="Anforderung des Storytellers" value={v.req} onChange={e => { const r = reqs.find(x => x.id === e.currentTarget.value); f.set({ req: r ? r.id : "", ...(r?.difficulty ? { diff: String(r.difficulty) } : {}) }); }}>
         <option value="">— frei würfeln —</option>{reqs.map(r => <option key={r.id} value={r.id}>{r.label + (r.difficulty ? " (Schwierigkeit " + r.difficulty + ")" : "")}</option>)}</select></Field>
-    <div><span class="muted" data-dice-pool="1">{"Pool " + pool + " · davon " + Math.min(s.hunger, pool) + " Hunger-Würfel"}</span></div>
+    <div><span class="muted" data-dice-pool="1">{"Pool " + pool + " · davon " + Math.min(s.hunger, pool) + " Hunger-Würfel"}</span>
+      {surge > 0 && <span data-dice-surge="1" style="margin-left:8px"><span class="muted">{"inkl. +" + surge + " Blood Surge"}</span> <button class="btn small" type="button" onClick={() => { actions?.dropSurge(); setTick(n => n + 1); }}>Bonus weglassen</button></span>}</div>
     <div class="row" style="align-items:center"><button class="btn primary" type="button" onClick={roll}>Würfeln</button><button class="btn" type="button" onClick={rouseCheck}>Rouse Check</button></div>
     <div class="stack" aria-live="polite" data-dice-out="1">
       {result?.type === "pool" && <PoolResult r={result} canSpend={!!actions} onReroll={() => reroll(result.roll)} />}

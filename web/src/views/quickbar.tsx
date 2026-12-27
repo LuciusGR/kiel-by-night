@@ -3,7 +3,7 @@
 import { useRef, useState } from "preact/hooks";
 import type { Character } from "../core.ts";
 import { d10 } from "../dice.ts";
-import { canDamage, canHeal, clampHunger, damage, heal, healAgg, resilienceBonus, restore, rouse, snapshot, summary } from "../quick_logic.ts";
+import { canDamage, canHeal, clampHunger, damage, heal, healAgg, resilienceBonus, restore, rouse, snapshot, summary, surgeBonus } from "../quick_logic.ts";
 import type { DamageKind, Vitals } from "../quick_logic.ts";
 import type { Sheet } from "../types.ts";
 import { postRoll } from "./dicelog.tsx";
@@ -16,15 +16,19 @@ export const wpMax = (s: Sheet) => (s.attr.Composure || 0) + (s.attr.Resolve || 
 
 // Aktionen an Hunger, Willpower und Health mit Rückgängig-Verlauf. save schreibt den Bogen und zeichnet neu.
 export function useQuickActions(sheet: Sheet, save: () => void) {
-  const undo = useRef<{ label: string; snap: Vitals; hs?: { humanity: number; stains: number } }[]>([]).current;
+  const surge = useRef({ v: 0 }).current;   // Pool-Bonus für den nächsten Wurf (nicht im Bogen gespeichert)
+  const undo = useRef<{ label: string; snap: Vitals; surge: number; hs?: { humanity: number; stains: number } }[]>([]).current;
   // withHumanity: Humanity und Stains gehören zu dieser Aktion (Remorse) und kommen beim Rückgängig mit zurück
-  const act = (label: string, change: () => void, withHumanity = false) => { undo.push({ label, snap: snapshot(sheet), hs: withHumanity ? { humanity: sheet.humanity, stains: sheet.stains } : undefined }); if (undo.length > 20) undo.shift(); change(); save(); };
+  const act = (label: string, change: () => void, withHumanity = false) => { undo.push({ label, snap: snapshot(sheet), surge: surge.v, hs: withHumanity ? { humanity: sheet.humanity, stains: sheet.stains } : undefined }); if (undo.length > 20) undo.shift(); change(); save(); };
   const dice: DiceActions = {
-    rouse: v => { const r = rouse(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; }); return r; },
+    rouse: v => { const r = rouse(sheet.hunger, v); if (!r.blocked) act("Rouse Check", () => { sheet.hunger = r.hunger; surge.v = surgeBonus(sheet.bp); }); return r; },
+    get surge() { return surge.v; },
+    useSurge: () => { surge.v = 0; },
+    dropSurge: () => { surge.v = 0; },
     spendWp: () => { if (canDamage(sheet.wp, wpMax(sheet))) act("Willpower ausgegeben", () => { sheet.wp = damage(sheet.wp, wpMax(sheet), "sup").track; }); },
   };
   const checks: ChecksActions = { remorse: (humanity, stains) => act("Remorse", () => { sheet.humanity = humanity; sheet.stains = stains; }, true) };
-  return { act, dice, checks, last: undo.at(-1), back: () => { const u = undo.pop(); if (!u) return null; restore(sheet, u.snap); if (u.hs) { sheet.humanity = u.hs.humanity; sheet.stains = u.hs.stains; } save(); return u.label; } };
+  return { act, dice, checks, last: undo.at(-1), back: () => { const u = undo.pop(); if (!u) return null; restore(sheet, u.snap); surge.v = u.surge; if (u.hs) { sheet.humanity = u.hs.humanity; sheet.stains = u.hs.stains; } save(); return u.label; } };
 }
 
 export function QuickBar({ s, c, actions }: { s: Sheet; c: Character; actions: ReturnType<typeof useQuickActions> }) {
@@ -33,7 +37,7 @@ export function QuickBar({ s, c, actions }: { s: Sheet; c: Character; actions: R
   const doRouse = () => {
     if (clampHunger(s.hunger) >= 5) { setMsg("Hunger 5: kein freiwilliger Rouse Check. Ein erzwungener Check (z. B. Aufwachen) führt zum Hunger-Frenzy-Test, Schwierigkeit 4 (V5 Grundregelwerk S. 211)."); return; }
     const v = d10(); postRoll({ roll: { normal: [v], hunger: [] }, kind: "rouse", who: c.name || "", characterId: c.id });
-    const r = actions.dice.rouse(v); setMsg("Rouse Check: " + v + (r.ok ? " · Hunger bleibt bei " + r.hunger : " · Hunger steigt auf " + r.hunger));
+    const r = actions.dice.rouse(v); setMsg("Rouse Check: " + v + (r.ok ? " · Hunger bleibt bei " + r.hunger : " · Hunger steigt auf " + r.hunger) + (actions.dice.surge ? " · nächster Wurf: +" + actions.dice.surge + " Würfel (Blood Surge, im Würfelbereich abwählbar)" : ""));
   };
   const undo = () => { const label = actions.back(); if (label) setMsg("Zurückgenommen: " + label + (label === "Rouse Check" || label === "Remorse" ? " (der Wurf bleibt im Würfelprotokoll)" : "")); };
   const hunger = (d: 1 | -1) => { const t = "Hunger " + (d > 0 ? "+1" : "−1"); return <button class="btn small" type="button" aria-label={t} onClick={() => step(t, () => { s.hunger = clampHunger(s.hunger + d); })}>{d > 0 ? "+1" : "−1"}</button>; };
