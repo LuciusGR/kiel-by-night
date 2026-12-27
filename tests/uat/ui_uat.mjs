@@ -340,7 +340,10 @@ T("U36", "Charaktere", "Stains: Stain + zählt hoch, Humanity-Kästchen wechseln
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400); await p.getByRole("button", { name: "Bearbeitung", exact: true }).click();
   await p.getByRole("button", { name: "Stain +" }).click(); await p.getByRole("button", { name: "Stain +" }).click();
   assert.ok(await p.locator('h4[data-humanity="7"][data-stains="2"]').count());
-  assert.equal(await p.locator('button.hum[aria-label^="Humanity"]').count(), 7); assert.equal(await p.locator('button.stain[aria-label^="Humanity"]').count(), 2);
+  assert.equal(await p.locator('button.hum[aria-label^="Humanity"]').count(), 7); assert.equal(await p.locator('button.stain[aria-label^="Stain"]').count(), 2);
+  await p.getByRole("button", { name: "Stain 3", exact: true }).click(); assert.ok(await p.locator('h4[data-stains="3"]').count(), "Tipp auf leeres Kästchen setzt Stains bis dorthin");
+  await p.getByRole("button", { name: "Stain 3", exact: true }).click(); assert.ok(await p.locator('h4[data-stains="2"]').count(), "zweiter Tipp nimmt eins zurück");
+  const bb = await p.locator('.boxes button.hum').first().boundingBox(); assert.ok(Math.abs(bb.width - bb.height) < 0.5, "Kästchen quadratisch");
   await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click(); await p.getByRole("button", { name: "Stain −" }).click();
   assert.ok(await p.locator('h4[data-stains="0"]').count(), "Stains nicht unter 0"); return p;
 });
