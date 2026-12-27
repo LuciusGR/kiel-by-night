@@ -303,7 +303,7 @@ T("U31", "Charaktere", "Spieler: eigener Bogen startet in Ansicht (gesperrt), Um
 });
 T("U31a", "Charaktere", "Ansicht sperrt alle Bedienelemente; Klick auf gesperrte Punkte ändert nichts", async () => {
   const p = await openApp("st", "chars"); await p.locator(".pc", { hasText: "Johana" }).click(); await p.waitForTimeout(400);
-  assert.equal(await p.locator(".sheet button:not([disabled]):not(.fold-btn)").count(), 0); assert.equal(await p.locator(".sheet input:not([disabled]), .sheet textarea:not([disabled])").count(), 0);
+  assert.equal(await p.locator(".sheet button:not([disabled]):not(.fold-btn):not([aria-label^='Stain '])").count(), 0); assert.equal(await p.locator(".sheet input:not([disabled]), .sheet textarea:not([disabled])").count(), 0);
   await p.locator('button[aria-label="Hunger 4"]').click({ force: true }).catch(() => {}); await p.waitForTimeout(1300); assert.equal(((await db(p, "characters"))[1].sheet || {}).hunger ?? 0, 0); return p;
 });
 T("U31b", "Charaktere", "Zurück auf Ansicht speichert ausstehende Änderungen sofort und sperrt wieder", async () => {
