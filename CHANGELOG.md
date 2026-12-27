@@ -3,9 +3,14 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.118.3 – 27.12.2026
+## 1.118.4 – 27.12.2026
 - **Health mit Resilience: Disziplinname tolerant.** Steht bei Fortitude ein Leerzeichen am Ende oder eine andere Schreibweise, wurde der Bonus nicht erkannt (`resilienceBonus` in `quick_logic.ts`). Der Vergleich ignoriert jetzt Leerzeichen und Groß-/Kleinschreibung. Weitere exakte Namensvergleiche: nur im Schöpfer (Namen aus festen Listen), dort unkritisch.
 - Keine Migration. Test: `quick_test.mjs` um zwei Fälle erweitert.
+
+## 1.118.3 – 27.12.2026
+- **Browserfehler behoben (Karte):** Beim Verlassen der Karte, während eine Anordnung oder Zoom-Animation lief, meldete Cytoscape „emit … undefined“. Beim Abbau werden nun laufende Anordnung und Animationen angehalten, danach greifen verspätete Aufrufe (Anordnung fertig, Neu-Einpassen) nicht mehr in die zerstörte Karte (`map_graph.ts`).
+- **Würfelfeld am Handy:** Selects und Zahlenfelder sind gleich hoch und oben ausgerichtet, sodass „Disziplin“ und „Modifikator“ auf einer Linie stehen. Hinweise (Toasts) fangen keine Tipps mehr ab und verdecken so keine Knöpfe darunter; Hinweise mit Aktionsknopf bleiben bedienbar.
+- Keine Migration.
 
 ## 1.118.2 – 27.12.2026
 - **Charakterbogen: Stains eintragbar, Punkte nicht mehr oval.** Ein Tipp auf ein leeres Humanity-Kästchen setzt die Stains bis dorthin (von rechts), nochmal tippen nimmt eins zurück; „Stain +“ und die Humanity-Änderung begrenzen Stains auf die leeren Kästchen (Humanity + Stains ≤ 10). Die Punkte und Kästchen schrumpfen in engen Zeilen nicht mehr (`flex:none`, quadratisch), dadurch keine Ovale mehr.
