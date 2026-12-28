@@ -3257,6 +3257,14 @@ T("U473", "Würfeln", "1.123.0: Schwebende Würfel: Knopf auf jeder Seite, Würf
   const q = await openApp("st", "sessions"); await q.waitForTimeout(600); await q.locator(".dice-fab").click(); await q.locator(".dice-float-pop select[aria-label=\"Würfeln für Charakter\"]").waitFor();
   await q.locator(".dice-float-pop .btn.primary", { hasText: "Würfeln" }).click(); await q.locator(".dice-float-pop [data-dice-verdict]").waitFor(); return q;
 });
+T("U474", "Sessions", "1.125.0: Private ST-Zusammenfassung: nur der ST sieht und speichert sie, Spieler weder Abschnitt noch Text", async () => {
+  const a = await openApp("player", "sessions/1"); assert.equal(await a.locator("[data-stsum]").count(), 0); assert.equal(await a.getByText("Geheimer Hinweis zum Test.").count(), 0);
+  await a.close();
+  const p = await stSession(); const box = p.locator("[data-stsum] textarea"); assert.equal(await box.inputValue(), "Geheimer Hinweis zum Test.");
+  await box.fill("Neue private Notiz"); await p.locator("[data-stsum]").getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  assert.equal((await db(p, "session_st_notes")).find(x => x.session_number === 1).body, "Neue private Notiz");
+  assert.equal((await db(p, "session_info")).find(x => x.session_number === 1).summary.includes("Neue private"), false, "nicht in der Zusammenfassung für alle"); return p;
+});
 T("U471", "Übersicht", "1.122.0: Der ST wählt Sessions für die Übersicht; ohne Auswahl der früheste Termin; Spieler können die Auswahl nicht setzen", async () => {
   const d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const p = await openApp("player", "start");

@@ -247,6 +247,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `chronicles` | `title`, `description`, `status` (`draft`, `running`, `done`), `started_on`, `sort` |
 | `chapters` | `chronicle_id`, `number` (je Chronik eindeutig), `title` |
 | `session_info` | `session_number` (Schlüssel), `chronicle_id`, `chapter_id` (beide `on delete set null`), `ingame_date`, `summary`. Nur der ST schreibt |
+| `session_st_notes` | Private ST-Zusammenfassung (seit 1.125.0): `session_number` (Schlüssel, kein Fremdschlüssel wie bei `session_info`), `body`. Eine Policy, nur ST; `anon` ohne Rechte; nicht in Realtime; Teil der Sicherung; `Session löschen` löscht die Zeile mit |
 | `scenes` | `session_number` (null = Vorrat), `chronicle_id` (Chronik, null = ohne, bei gelöschter Chronik bleibt die Szene), `position`, `title`, `place`, `mood`, `goal`, `antagonist`, `outcomes` und `threads` (jsonb-Listen), `body`, `details`, `status` (`open`, `played`, `skipped`, `postponed`). Nur ST |
 | `scene_npcs` | `scene_id` (Cascade), `notion_id` (Schlüssel zur ST-Karte), `name` (Rückfall), `motivation` (gilt nur für diese Szene). Nur ST |
 | `dice_rolls` | Würfelprotokoll (seit 1.30.0): `user_id`, `character_id` (set null), `who`, `kind` (`pool`, `reroll`, `rouse`), `label`, `pool`, `hunger`, `normal_dice`, `hunger_dice` (int[]), `difficulty`, `successes`, `win`, `critical`, `messy`, `bestial`, `request_id` (set null). Trigger `dice_rolls_check` prüft Werte (1 bis 10, Zahl passt zu Pool und Hunger) und berechnet die Ergebnisfelder neu |
@@ -301,6 +302,7 @@ Edge Function `supabase/functions/scene-import/index.ts`. Sie nimmt eine Szenend
 | `20261222190000_st_layouts_v1_95.sql` | Tabelle `st_layouts` (1 Policy, nur ST; `anon` ohne Rechte; nicht in Realtime), `restore_backup` um die Tabelle erweitert. Ohne Daten |
 | `20261222210000_client_errors_v1_100.sql` | Tabelle `client_errors` (3 Policies, Trigger `client_errors_limit`), siehe Abschnitt „Browserfehler erfassen“ |
 | `20261224050000_rechte_v1_114.sql` | Spalte `wiki_page_versions.st_only` (Standard `true`, setzt der Trigger `wiki_pages_keep_version`) samt Policy; `wiki_pages_guard_visibility` nimmt `kanonisch` zurück, wenn ein Spieler Titel oder Text ändert; `player_map_nodes_guard_pc` auch beim Anlegen; `client_errors_limit` setzt `created_at`; `push_subscribe` nur für bekannte Push-Dienste. Keine Daten gelöscht, Anzahl der Policies gleich |
+| `20261228100000_session_st_notiz_v1_125.sql` | Tabelle `session_st_notes` (1 Policy, nur ST; `anon` ohne Rechte; nicht in Realtime), `restore_backup` um die Tabelle erweitert |
 
 Anwenden: Supabase-Dashboard → *SQL Editor* (jede Datei ganz einfügen, Run) oder `npx supabase db push`. Der SQL-Editor führt ein Skript als eine Transaktion aus. **Achtung bei neuen Tabellen:** Supabase vergibt auf neue Tabellen in `public` automatisch alle Rechte an `anon` und `authenticated` (Default Privileges). Jede Migration mit neuen Tabellen muss sie wieder entziehen und gezielt vergeben. `tests/mock_supabase.sql` bildet die Default Privileges nach, so fängt der Rechte-Test (R191, R192) einen vergessenen Entzug ab.
 
@@ -334,6 +336,7 @@ Grundsatz: `anon` darf nichts außer `ping_write()`. `authenticated` bekommt Tab
 | `brain_cache` | ST (nur lesen) | ST liest direkt; geschrieben nur von `brain-import` über `service_role` |
 | `st_figures`, `st_relations` | ST | ST (kein Löschen); der Abgleich über `st_sync_apply()` |
 | `st_layouts` | ST | ST (kein Löschen) |
+| `session_st_notes` | ST | ST |
 | `client_errors` | ST | Anlegen: jedes angemeldete Konto, nur mit eigener Kennung; Löschen: ST; kein Ändern |
 | `st_sync_state`, `st_sync_log` | ST | nur `st_sync_apply()` (`service_role`) |
 | `st_map_changes` | ST | ST |
@@ -633,3 +636,4 @@ Bei jeder Änderung an Funktionen, Rechten, Datenbank, Function, Konfiguration o
 - Datenschutz: Die Meldung trägt Text, Stapel, Version, Adresse nach `#` und Browserkennung, keine Eingaben oder Antworten der Datenbank. Kostenlos: eigene Tabelle, Obergrenze 2000 Zeilen.
 - Tests: `tests/errlog_test.mjs`, R872 bis R880, U440, U441.
 - **27.12.2026 (Version 1.122.0):** Spalte `sessions.on_overview`, Trigger `sessions_guard_overview`, Auswahl in `MetaForm`, `nextOf()` in `overview.tsx`.
+- **28.12.2026 (Version 1.125.0):** Private ST-Zusammenfassung je Session: Tabelle `session_st_notes` (nur ST), `StSummary` in `sessions.tsx` (nur für den ST geladen und angezeigt), Sicherung und `Session löschen` angepasst.

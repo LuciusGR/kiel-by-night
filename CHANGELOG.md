@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.125.0 – 28.12.2026
+- **Private ST-Zusammenfassung je Session.** Unter der Zusammenfassung für alle hat der Storyteller einen eigenen Abschnitt „Meine Zusammenfassung“ (Kennzeichen „Nur Storyteller“) mit Textfeld und Speichern. Spieler sehen weder den Abschnitt noch den Text, auch nicht über die Schnittstelle: Der Schutz liegt in der Datenbank. Die Sicherung enthält die Tabelle, „Session löschen“ löscht sie mit.
+- **Migration** `20261228100000_session_st_notiz_v1_125`: Tabelle `session_st_notes` (Policy nur ST, `anon` ohne Rechte, nicht in Realtime), `restore_backup` um die Tabelle erweitert. **Tests:** U474, R860 bis R869.
+
 ## 1.124.0 – 27.12.2026
 - **Schwebende Würfel auch für den ST.** Der Knopf erscheint auf jeder Seite; im Feld wählt der ST den Charakter, für den er würfelt. Auf einem geöffneten Charakterbogen fehlt der Knopf weiter.
 - Keine Migration. **Tests:** `ui_uat.mjs` U473 angepasst.

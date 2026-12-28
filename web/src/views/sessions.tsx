@@ -12,16 +12,18 @@ import { SceneBoard, resetNpcCache } from "./scenes.tsx";
 type Note = Row<"session_notes">;
 type Session = Row<"sessions">;
 type Info = Row<"session_info">;
-interface Data { notes: Note[]; meta: Map<number, Session>; info: Map<number, Info>; chronicles: Row<"chronicles">[]; chapters: Row<"chapters">[]; attendees: Row<"session_attendees">[] }
-const EMPTY: Data = { notes: [], meta: new Map(), info: new Map(), chronicles: [], chapters: [], attendees: [] };
+interface Data { notes: Note[]; meta: Map<number, Session>; info: Map<number, Info>; chronicles: Row<"chronicles">[]; chapters: Row<"chapters">[]; attendees: Row<"session_attendees">[]; stNotes: Map<number, string> }
+const EMPTY: Data = { notes: [], meta: new Map(), info: new Map(), chronicles: [], chapters: [], attendees: [], stNotes: new Map() };
 
 async function loadAll(): Promise<Data | null> {
   const [n, s, i, c, k, at] = await Promise.all([sb.from("session_notes").select("*").order("created_at"), sb.from("sessions").select("*"), sb.from("session_info").select("*"), sb.from("chronicles").select("*"), sb.from("chapters").select("*"), sb.from("session_attendees").select("*")]);
+  // Private ST-Zusammenfassung: Die Datenbank liefert sie nur dem ST; Spieler fragen gar nicht erst.
+  const st = S.isST ? await sb.from("session_st_notes").select("*") : null;
   if (n.error || s.error) { toast("Sessions konnten nicht geladen werden.", true); return null; }
-  return { notes: n.data, meta: new Map(s.data.map(x => [x.number, x])), info: new Map((i.data || []).map(x => [x.session_number, x])), chronicles: c.data || [], chapters: k.data || [], attendees: at.data || [] };
+  return { notes: n.data, meta: new Map(s.data.map(x => [x.number, x])), info: new Map((i.data || []).map(x => [x.session_number, x])), chronicles: c.data || [], chapters: k.data || [], attendees: at.data || [], stNotes: new Map((st?.data || []).map(x => [x.session_number, x.body])) };
 }
 const numbersOf = (d: Data) => [...new Set([...d.notes.map(n => n.session_number), ...d.meta.keys(), ...d.info.keys()])].sort((a, b) => b - a);
-const signature = (d: Data) => JSON.stringify([d.notes.map(n => [n.id, n.updated_at]), [...d.meta], [...d.info]]);
+const signature = (d: Data) => JSON.stringify([d.notes.map(n => [n.id, n.updated_at]), [...d.meta], [...d.info], [...d.stNotes]]);
 // Entwürfe: ungespeicherter Text einer Notiz bleibt im Browser liegen (useDraft)
 const noteKey = (id: string | null, session: number) => id ? draftKey("note", id) : draftKey("note", "new", session);
 const hasDraft = (d: Data, num: number) => drafts.has(noteKey(null, num)) || d.notes.some(x => x.session_number === num && drafts.has(noteKey(x.id, num)));
@@ -100,6 +102,15 @@ function InfoForm({ num, info: i, data, reload }: { num: number; info: Info | un
       <Field label="Zusammenfassung (sichtbar für alle)" id="si-summary"><textarea id="si-summary" placeholder="Was ist geschehen? Alle Spieler lesen das." value={summary} onInput={e => setSummary(e.currentTarget.value)} /></Field>
       <div><button class="btn" type="button" onClick={save}>Speichern</button></div></div></details>;
 }
+// Private ST-Zusammenfassung: eigene Tabelle session_st_notes, nur der ST kann sie lesen und schreiben (Datenbankregel)
+function StSummary({ num, body, reload }: { num: number; body: string; reload: () => Promise<void> }) {
+  const [text, setText] = useState(body);
+  const save = async () => { await guard(sb.from("session_st_notes").upsert({ session_number: num, body: text }), "Gespeichert."); await reload(); };
+  return <div class="panel stack" data-stsum={String(num)} style="margin-top:16px">
+    <h3 class="eyebrow" style="margin:0">Meine Zusammenfassung <StBadge>Nur Storyteller</StBadge></h3>
+    <Field label="Private Zusammenfassung dieser Session" id={"stsum-" + num}><textarea id={"stsum-" + num} placeholder="Nur für dich: Hintergründe, offene Fäden, was die Spieler nicht wissen. Spieler sehen und erhalten das nicht." value={text} onInput={e => setText(e.currentTarget.value)} /></Field>
+    <div><button class="btn" type="button" onClick={save} disabled={text === body}>Speichern</button></div></div>;
+}
 // Optionale Spieler je Session hinzufügen oder herausnehmen (nur ST)
 function Attendees({ num, data, reload }: { num: number; data: Data; reload: () => Promise<void> }) {
   const optional = [...S.profiles.values()].filter(p => p.role !== "st" && p.player_kind === "optional"); if (!optional.length) return null;
@@ -115,11 +126,12 @@ function Attendees({ num, data, reload }: { num: number; data: Data; reload: () 
 // Nur ST: Session samt Notizen und Zusatzangaben löschen, Szenenkarten wandern in den Vorrat
 function DeleteSession({ num, notes, onDeleted }: { num: number; notes: number; onDeleted: () => Promise<void> }) {
   return <div class="panel" style="margin-top:16px">
-    <p class="muted">{"Löscht Session " + num + " mit " + notes + (notes === 1 ? " Notiz" : " Notizen") + " und den Zusatzangaben (Titel, Datum, Chronik, Zusammenfassung). Szenenkarten bleiben erhalten und landen im Vorrat."}</p>
+    <p class="muted">{"Löscht Session " + num + " mit " + notes + (notes === 1 ? " Notiz" : " Notizen") + " und den Zusatzangaben (Titel, Datum, Chronik, Zusammenfassungen). Szenenkarten bleiben erhalten und landen im Vorrat."}</p>
     <ConfirmButton label="Session löschen" onYes={async () => {
       await guard(sb.from("scenes").update({ session_number: null }).eq("session_number", num));
       await guard(sb.from("session_notes").delete().eq("session_number", num));
       await guard(sb.from("session_info").delete().eq("session_number", num));
+      await guard(sb.from("session_st_notes").delete().eq("session_number", num));
       await guard(sb.from("sessions").delete().eq("number", num), "Session " + num + " gelöscht.");
       await onDeleted();
     }} /></div>;
@@ -169,7 +181,8 @@ function Sessions() {
     // Nach dem Speichern stehen die Formulare mit dem neuen Stand wieder zugeklappt da (key)
     return <><div class="article"><h2 class="sr-only">{"Session " + num}</h2>
         <MetaForm key={"m" + JSON.stringify(meta)} num={num} meta={meta} fresh={num === fresh} reload={reload} />
-        {S.isST ? <div class="stack"><InfoView info={info} data={data} /><InfoForm key={"i" + JSON.stringify(info)} num={num} info={info} data={data} reload={reload} /></div> : <InfoView info={info} data={data} />}
+        {S.isST ? <div class="stack"><InfoView info={info} data={data} /><InfoForm key={"i" + JSON.stringify(info)} num={num} info={info} data={data} reload={reload} />
+          <StSummary key={"s" + num + (data.stNotes.get(num) || "")} num={num} body={data.stNotes.get(num) || ""} reload={reload} /></div> : <InfoView info={info} data={data} />}
         {notes.map(n => editing?.id === n.id ? form(n, n.session_number) : <Entry key={n.id} note={n} unfolded={unfolded} onEdit={() => edit(n)} />)}
         {!notes.length && <p class="muted" style="margin-top:12px">Zu dieser Session gibt es noch keine Notizen.</p>}
         {editing ? !editing.id && form(null, editing.session)
