@@ -109,7 +109,7 @@ function StSummary({ num, body, reload }: { num: number; body: string; reload: (
   return <div class="panel stack" data-stsum={String(num)} style="margin-top:16px">
     <h3 class="eyebrow" style="margin:0">Meine Zusammenfassung <StBadge>Nur Storyteller</StBadge></h3>
     <Field label="Private Zusammenfassung dieser Session" id={"stsum-" + num}><textarea id={"stsum-" + num} placeholder="Nur für dich: Hintergründe, offene Fäden, was die Spieler nicht wissen. Spieler sehen und erhalten das nicht." value={text} onInput={e => setText(e.currentTarget.value)} /></Field>
-    <div><button class="btn" type="button" onClick={save} disabled={text === body}>Speichern</button></div></div>;
+    <div><button class="btn" type="button" onClick={save} disabled={text === body}>Zusammenfassung sichern</button></div></div>;
 }
 // Optionale Spieler je Session hinzufügen oder herausnehmen (nur ST)
 function Attendees({ num, data, reload }: { num: number; data: Data; reload: () => Promise<void> }) {

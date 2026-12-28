@@ -3261,7 +3261,7 @@ T("U474", "Sessions", "1.125.0: Private ST-Zusammenfassung: nur der ST sieht und
   const a = await openApp("player", "sessions/1"); assert.equal(await a.locator("[data-stsum]").count(), 0); assert.equal(await a.getByText("Geheimer Hinweis zum Test.").count(), 0);
   await a.close();
   const p = await stSession(); const box = p.locator("[data-stsum] textarea"); assert.equal(await box.inputValue(), "Geheimer Hinweis zum Test.");
-  await box.fill("Neue private Notiz"); await p.locator("[data-stsum]").getByRole("button", { name: "Speichern" }).click(); await waitToast(p, /Gespeichert/);
+  await box.fill("Neue private Notiz"); await p.locator("[data-stsum]").getByRole("button", { name: "Zusammenfassung sichern" }).click(); await waitToast(p, /Gespeichert/);
   assert.equal((await db(p, "session_st_notes")).find(x => x.session_number === 1).body, "Neue private Notiz");
   assert.equal((await db(p, "session_info")).find(x => x.session_number === 1).summary.includes("Neue private"), false, "nicht in der Zusammenfassung für alle"); return p;
 });

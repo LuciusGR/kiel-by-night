@@ -140,7 +140,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 - **Nur meine** zeigt alle eigenen Notizen, **Alle** kehrt zurück.
 - Titel und Spieldatum einer Session stehen unter „… — bearbeiten“ (aufklappen, „Speichern“).
 - Oben in der Session steht die **Zusammenfassung** des Storytellers mit Chronik, Kapitel und Ingame-Datum. Alle lesen sie. Der Storyteller schreibt sie unter „Chronik, Kapitel und Zusammenfassung — bearbeiten“.
-- **Meine Zusammenfassung (seit 1.125.0, nur Storyteller):** Darunter steht ein eigener Abschnitt für deine private Zusammenfassung der Session (Hintergründe, offene Fäden, Geheimes). Nur du siehst und bearbeitest ihn; Spieler bekommen ihn nicht angezeigt und können ihn auch technisch nicht abrufen. „Speichern“ sichert den Text.
+- **Meine Zusammenfassung (seit 1.125.0, nur Storyteller):** Darunter steht ein eigener Abschnitt für deine private Zusammenfassung der Session (Hintergründe, offene Fäden, Geheimes). Nur du siehst und bearbeitest ihn; Spieler bekommen ihn nicht angezeigt und können ihn auch technisch nicht abrufen. „Zusammenfassung sichern“ speichert den Text.
 
 ## 5a. Chroniken
 
