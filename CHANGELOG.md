@@ -3,10 +3,14 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
-## 1.124.2 – 28.12.2026
+## 1.124.3 – 28.12.2026
 - **Schwebende Würfel: Felder gleich hoch.** Modifikator und Schwierigkeit waren höher als die Auswahlfelder, die Beschriftungen standen versetzt. Jetzt zwei gleich breite Spalten, alle Felder 44 px hoch. „Schließen“ ist ein ✕.
 - **Schwebende Würfel: Abstände im Kopf.** Titel, Charakterauswahl (ST) und „Schließen“ haben jetzt Abstand, die Auswahl nimmt den freien Platz.
 - Keine Migration.
+
+## 1.124.2 – 28.12.2026
+- **Lange Namen auf der Karte umbrechen.** Beschriftungen der Figuren werden bei etwa 110 px umgebrochen statt mit „…“ abgeschnitten (ST- und Spielerkarte).
+- Keine Migration. **Tests:** keine neuen.
 
 ## 1.124.1 – 28.12.2026
 - **Notizzeilen niedriger.** Die aufklappbaren Notizkacheln (Sessions, Charaktere) waren unnötig hoch, weil der Pfeil in eine eigene Zeile rutschte. Jetzt stehen Titel, Autor/Datum und Pfeil in einer Zeile, die Vorschau darunter.

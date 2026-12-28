@@ -43,7 +43,7 @@ export function cyStyle(): cytoscape.StylesheetJson {
   return [
     { selector: "node", style: { "background-color": (e: cytoscape.NodeSingular) => sectColor(e.data("sect")), "background-opacity": 0, "shape": "polygon", "shape-polygon-points": framePolygon(), "label": "data(label)", "font-size": 12.5, "color": ink, "text-valign": "bottom", "text-margin-y": 3,
       "background-image": face, "background-fit": "contain", "background-clip": "none", "bounds-expansion": 0,
-      "width": NODE_SIZE, "height": NODE_SIZE, "text-wrap": "ellipsis", "text-max-width": 162, "font-family": FONT,
+      "width": NODE_SIZE, "height": NODE_SIZE, "text-wrap": "wrap", "text-max-width": 110, "line-height": 1.15, "font-family": FONT,
       "text-background-color": paper, "text-background-opacity": .75, "text-background-padding": 1, "border-width": 0 } },
     { selector: "node[?dead]", style: { "opacity": .62 } },
     { selector: "edge", style: { "width": 1.1, "line-color": line, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": line, "arrow-scale": .7, "opacity": .8,
