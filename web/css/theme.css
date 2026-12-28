@@ -1339,7 +1339,10 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
 .dice-fab:hover{transform:translateY(-2px)}
 .dice-fab[aria-expanded="true"]{background:var(--raised,var(--surface));color:var(--brass)}
 .dice-float-pop{width:min(420px,calc(100vw - 24px));max-height:min(78vh,640px);overflow:auto;padding:14px;background:var(--raised,var(--surface));border:1px solid var(--line2);border-radius:26px;box-shadow:0 18px 48px rgba(0,0,0,.5);transform-origin:bottom right}
-.dice-float-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dice-float-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dice-float-head strong{flex:none}
+.dice-float-head select{flex:1;min-width:0}
+.dice-float-head .btn{flex:none;margin-left:auto}
 .dice-float-pop .row{flex-wrap:wrap}
 @media (prefers-reduced-motion:no-preference){
   .dice-float-pop{animation:dice-pop-in .18s cubic-bezier(.2,.7,.2,1)}
