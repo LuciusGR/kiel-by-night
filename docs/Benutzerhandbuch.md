@@ -140,6 +140,7 @@ Der Bereich **Würfel** zeigt alle Würfe der Gruppe, die neuesten oben, und akt
 - **Nur meine** zeigt alle eigenen Notizen, **Alle** kehrt zurück.
 - Titel und Spieldatum einer Session stehen unter „… — bearbeiten“ (aufklappen, „Speichern“).
 - Oben in der Session steht die **Zusammenfassung** des Storytellers mit Chronik, Kapitel und Ingame-Datum. Alle lesen sie. Der Storyteller schreibt sie unter „Chronik, Kapitel und Zusammenfassung — bearbeiten“.
+- **Meine Zusammenfassung (seit 1.125.0, nur Storyteller):** Darunter steht ein eigener Abschnitt für deine private Zusammenfassung der Session (Hintergründe, offene Fäden, Geheimes). Nur du siehst und bearbeitest ihn; Spieler bekommen ihn nicht angezeigt und können ihn auch technisch nicht abrufen. „Zusammenfassung sichern“ speichert den Text.
 
 ## 5a. Chroniken
 
@@ -412,3 +413,4 @@ Schlägt die Anmeldung wegen des Netzes fehl, prüft die Seite selbst, woran es 
 - **27.12.2026 (Version 1.121.2):** Abschnitt 2b: Hinweis auf der Übersicht, Gerät bleibt beim Abmelden angemeldet.
 - **27.12.2026 (Version 1.122.0):** Storyteller: In einer Session wählst du mit „Auf der Übersicht anzeigen“, welche Sessions für alle unter „Nächste Session“ stehen. Ohne Auswahl bleibt es beim frühesten Termin ab heute.
 - **27.12.2026 (Version 1.122.0):** Übersicht: Der Kalender wechselt mit ‹ und › den Monat, „Zum heutigen Monat“ springt zurück.
+- **28.12.2026 (Version 1.125.0):** Storyteller: Neuer Abschnitt „Meine Zusammenfassung“ in jeder Session, nur für den ST sichtbar.

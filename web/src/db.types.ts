@@ -756,6 +756,27 @@ export type Database = {
           { foreignKeyName: "session_rsvps_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ];
       };
+      session_st_notes: {
+        Row: {
+          body: string;
+          created_at: string;
+          session_number: number;
+          updated_at: string;
+        };
+        Insert: {
+          body?: string;
+          created_at?: string;
+          session_number: number;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          session_number?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       sessions: {
         Row: {
           number: number;
