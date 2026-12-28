@@ -1352,3 +1352,9 @@ a,.linkbtn,.wlink{text-underline-offset:3px}
 }
 @media (max-width:600px){.dice-float{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}   /* über der unteren Reiterleiste, sonst verdeckt der Knopf „Mehr“ */
 @media print{.dice-float{display:none}}
+/* v1.124.3: im schwebenden Feld zwei gleich breite Spalten, alle Felder gleich hoch, Beschriftungen auf einer Linie */
+.dice-float-pop .dice-panel>.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.dice-float-pop .dice-panel>.row>.field{min-width:0 !important;max-width:none !important;width:auto !important;flex:none !important}
+.dice-float-pop .dice-panel>.row select,.dice-float-pop .dice-panel>.row input[type=number]{width:100%;max-width:none !important;min-height:44px;box-sizing:border-box}
+.dice-x{flex:none;margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:1.1rem;line-height:1;cursor:pointer}
+.dice-x:hover,.dice-x:focus-visible{background:var(--surface);color:var(--ink)}
