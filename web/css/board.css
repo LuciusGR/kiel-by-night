@@ -492,6 +492,14 @@ main .toggle.wrap button{min-width:0;overflow-wrap:anywhere}
 main details>summary:not(.btn) .entry-preview{flex:1 1 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:0 !important}
 main details>summary.ses-row,main details>summary.by{min-width:0}
 main details>summary.by>.muted:not(.entry-preview){white-space:normal;min-width:0;max-width:100%}
+/* Notizzeile kompakt: Name, Autor/Datum und Pfeil in einer Zeile, Vorschau darunter; der Pfeil steht mittig statt unten rechts */
+main details.entry:not(.export-menu):not(.map-more)>summary.by:not(.btn){display:grid;grid-template-columns:minmax(0,1fr) auto auto var(--b-fold-size);column-gap:var(--b-gap);row-gap:2px;align-items:center;min-height:0}
+main details.entry>summary.by>strong{grid-column:1;grid-row:1}
+main details.entry>summary.by>.muted:not(.entry-preview){grid-column:2;grid-row:1}
+main details.entry>summary.by>.badge{grid-column:3;grid-row:1}
+main details.entry>summary.by>.entry-preview{grid-column:1/4;grid-row:2;padding-left:0;margin-left:0 !important;text-align:left}
+main details.entry>summary.by::after{grid-column:4;grid-row:1/span 2;align-self:center}
+main details.entry[open]>summary.by>.entry-preview{display:none}
 /* Umschalter (Vorrat/Zugeordnet/Alle/Fäden …) sprengen am Handy die Breite: Knöpfe teilen sich die Zeile, bei Bedarf in zwei Reihen */
 main .toggle{max-width:100%;flex-wrap:wrap}
 main .toggle button{flex:1 1 auto;min-width:0}
