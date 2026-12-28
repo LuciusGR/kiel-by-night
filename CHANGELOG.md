@@ -3,6 +3,10 @@
 Versionierung: `MAJOR.MINOR.PATCH`. MAJOR steht für Architekturwechsel, MINOR für neue Funktionen oder Schemaänderungen, PATCH für Korrekturen.
 Dokumente in `docs/` und Migrationen tragen ihre Version im Dateinamen (`_vX_Y`) und werden nie überschrieben. Ausnahme: `Technische_Doku.md` und `Benutzerhandbuch.md` sind lebende Dokumente (Version im Kopf, Änderungsliste am Ende) und werden bei jeder Änderung an Funktionen, Rechten, Datenbank oder Betrieb mitgepflegt. Änderungen am Schema kommen immer als **neue** Migration.
 
+## 1.124.1 – 28.12.2026
+- **Notizzeilen niedriger.** Die aufklappbaren Notizkacheln (Sessions, Charaktere) waren unnötig hoch, weil der Pfeil in eine eigene Zeile rutschte. Jetzt stehen Titel, Autor/Datum und Pfeil in einer Zeile, die Vorschau darunter.
+- Keine Migration. **Tests:** keine neuen.
+
 ## 1.124.0 – 27.12.2026
 - **Schwebende Würfel auch für den ST.** Der Knopf erscheint auf jeder Seite; im Feld wählt der ST den Charakter, für den er würfelt. Auf einem geöffneten Charakterbogen fehlt der Knopf weiter.
 - Keine Migration. **Tests:** `ui_uat.mjs` U473 angepasst.
